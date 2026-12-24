@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/domain/event_times.dart';
 import 'package:martha/domain/models.dart';
@@ -30,6 +33,26 @@ void main() {
       ];
       expect(_titles(pastEventsOf(events, now)), ['聖誕晚會', '十月初']);
     });
+  });
+
+  group('testdata/past_events.json, as the backend', () {
+    final rules = jsonDecode(File('../testdata/past_events.json').readAsStringSync()) as Map<String, dynamic>;
+    DateTime wall(Object? t) => DateTime.parse('${(t as String).length == 10 ? '${t}T00:00:00' : t}Z');
+    for (final r in (rules['rows'] as List).cast<Map<String, dynamic>>()) {
+      test(r['why'] as String, () {
+        final events = [
+          for (final e in (r['events'] as List).cast<Map<String, dynamic>>())
+            CalendarEvent(
+              title: e['title'] as String,
+              start: wall(e['start']),
+              end: wall(e['end']),
+              allDay: e['allDay'] == true,
+              googleOnly: e['googleOnly'] == true,
+            ),
+        ];
+        expect(_titles(pastEventsOf(events, wall(r['now']))), r['out']);
+      });
+    }
   });
 
   group('the ones like the name typed', () {

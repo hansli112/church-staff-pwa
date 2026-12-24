@@ -168,8 +168,34 @@ void main() {
     await openForm(tester, b);
     await type(tester, 0, '青年');
     final row = tester.widget<ListRow>(suggestion('青年營會'));
-    expect(row.subtitle, startsWith('7/3 19:00 – 7/5 12:00 · 宜蘭縣'));
+    expect(row.subtitle, startsWith('2026年7月3日 19:00 – 7/5 12:00 · 宜蘭縣'));
     expect(row.subtitleLines, 1);
+  });
+
+  testWidgets('one of several whole days says its year too', (tester) async {
+    final b = church([
+      CalendarEvent(
+        id: 'camp',
+        title: '青年營會',
+        start: DateTime(2025, 12, 30),
+        end: DateTime(2026, 1, 2),
+        allDay: true,
+      ),
+    ]);
+    await openForm(tester, b);
+    await type(tester, 0, '青年');
+    expect(tester.widget<ListRow>(suggestion('青年營會')).subtitle, '2025年12月30日 – 1/1');
+  });
+
+  testWidgets("the line's dot is the language's", (tester) async {
+    final b = church();
+    await pumpApp(tester, b, deviceLocales: const [Locale('ja')]);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/calendar');
+    await settle(tester);
+    await tester.tap(find.byTooltip('行事を追加'));
+    await settle(tester);
+    await type(tester, 0, '聖誕');
+    expect(tester.widget<ListRow>(suggestion('聖誕晚會')).subtitle, endsWith('21:30・3樓大堂'));
   });
 
   testWidgets('a group picked before the form opened stays', (tester) async {

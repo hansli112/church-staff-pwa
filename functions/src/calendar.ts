@@ -1086,6 +1086,33 @@ async function readMonth(deps: CalDeps, caller: Caller | null, data: unknown) {
   return { events, cached: false };
 }
 
+/** The start of this month last year, on the church's clock. */
+function pastFrom(timeZone: ChurchTimeZone, now: Date) {
+  const today = dateKeyIn(timeZone, now);
+  return new Date(instantOf(timeZone, `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`));
+}
+
+/**
+ * Those of [events] a new one can start from: the ones over, since
+ * [pastFrom], one of each name, the latest first. Google's own (a birthday)
+ * are none. The app's memory backend goes by the same rows
+ * (testdata/past_events.json).
+ */
+export function pastEventsOf(events: CalendarEvent[], timeZone: ChurchTimeZone, now: Date) {
+  const from = pastFrom(timeZone, now).getTime();
+  const at = (t: string) => instantOfTime(timeZone, t);
+  const names = new Set<string>();
+  return events
+    .filter((e) => !e.googleOnly && !e.cancelled && at(e.end) <= now.getTime() && at(e.end) > from)
+    .sort((a, b) => at(b.start) - at(a.start))
+    .filter((e) => {
+      const name = nameKey(e.title);
+      if (!name || names.has(name)) return false;
+      names.add(name);
+      return true;
+    });
+}
+
 /**
  * What a new event can start from: the events over, since the start of this
  * month last year, one of each name, the latest, with only what the editor
@@ -1103,25 +1130,14 @@ async function readPast(deps: CalDeps, caller: Caller | null, data: unknown) {
   if (!powers.makesEvents) fail('permission-denied', 'permissionDenied');
   const timeZone = timeZoneOf(church);
   const to = deps.now();
-  const today = dateKeyIn(timeZone, to);
-  const from = new Date(instantOf(timeZone, `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`));
+  const from = pastFrom(timeZone, to);
   const on = { timeZone, from, to };
   // Only apps that know of the church's own events ask this.
   const connected = await connectedCalendar(deps, churchId, { appEvents: true });
   const events = connected
     ? (await withOursIfRead(deps, churchId, await deps.google.events(connected.token, connected.calendarId, from, to), connected.calendarId, on)).events
     : await withOurs(deps, churchId, [], null, on);
-  const at = (t: string) => instantOfTime(timeZone, t);
-  const names = new Set<string>();
-  const past = events
-    .filter((e) => !e.googleOnly && !e.cancelled && at(e.end) <= to.getTime())
-    .sort((a, b) => at(b.start) - at(a.start))
-    .filter((e) => {
-      const name = nameKey(e.title);
-      if (!name || names.has(name)) return false;
-      names.add(name);
-      return true;
-    })
+  const past = pastEventsOf(events, timeZone, to)
     .map((e) => {
       const { title, start, end, allDay, location, description, group, groups } = inZone(e, timeZone);
       return Object.fromEntries(

@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/linked_text.dart';
+import '../../core/dates.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart' show WarmUp;
 import '../../domain/day.dart';
@@ -919,11 +920,19 @@ final _composedScripts = RegExp(
 
 /// A past event's line under its name: the day it was on, when and where.
 String _pastLine(L10n l10n, CalendarEvent e) {
-  return [
-    // Over several days, both of them, as the calendar's list says it.
-    e.lastDay == e.day ? '${DateFormat.yMMMd().format(e.start)} ${eventWhen(l10n, e)}' : eventWhen(l10n, e),
-    if (e.location case final place? when place.isNotEmpty) place,
-  ].join(' · ');
+  final date = DateFormat.yMMMd();
+  final time = DateFormat.Hm();
+  final String when;
+  if (e.lastDay == e.day) {
+    when = '${date.format(e.start)} ${eventWhen(l10n, e)}';
+  } else {
+    // Over several days, as the calendar's list says it, with the year.
+    final end = shortMonthDay(l10n);
+    when = e.allDay
+        ? '${date.format(e.start)} – ${end.format(e.lastDay.midnight)}'
+        : '${date.format(e.start)} ${time.format(e.start)} – ${end.format(e.end)} ${time.format(e.end)}';
+  }
+  return [when, if (e.location case final place? when place.isNotEmpty) place].join(l10n.dotSeparator);
 }
 
 /// 開始 or 結束: its day, and its time unless the event is all day, each
