@@ -19,6 +19,7 @@ import '../common/labels.dart';
 import '../common/site_pages.dart';
 import 'groups_screen.dart';
 import 'phone_calendar_screen.dart' show PhoneCalendarRow;
+import 'social_icons.dart';
 import 'service_settings.dart' show dutyPage;
 import '../../core/links.dart';
 
@@ -46,6 +47,8 @@ class SettingsScreen extends ConsumerWidget {
     final family = ref.watch(familyProvider);
     final isOperator = ref.watch(isOperatorProvider).value ?? false;
     final store = ref.watch(supportStoreProvider);
+    // Our posts are in Chinese, so only Chinese readers are asked to follow.
+    final chinese = const {AppLanguage.zhHant, AppLanguage.zhHans}.contains(AppLanguage.shownIn(context));
     // 身分 under the name, on one line: those that fit whole, 「+N」 for the
     // rest; nothing for a plain 同工.
     final identity = me == null
@@ -200,7 +203,7 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           // 馬大別忙's own, last as in most apps: supporting it, its guides,
-          // asking, and 關於 at the very bottom.
+          // asking, following, and 關於 at the very bottom.
           ListSection(
             children: [
               if (store.available)
@@ -233,6 +236,12 @@ class SettingsScreen extends ConsumerWidget {
                 title: l10n.whatsAppGroup,
                 onTap: () => openLink(whatsAppGroup, mode: LaunchMode.externalApplication),
               ),
+              if (chinese)
+                ListRow(
+                  leading: const FollowTile(),
+                  title: l10n.followUs,
+                  onTap: () => _follow(context, ref),
+                ),
               ListRow(
                 leading: const IconTile(Symbols.info_rounded, color: TileColors.neutral),
                 title: l10n.about,
@@ -262,6 +271,22 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 追蹤我們: our accounts in a sheet, the picked one opened in its app or
+/// the browser.
+Future<void> _follow(BuildContext context, WidgetRef ref) async {
+  final telemetry = ref.read(telemetryProvider);
+  final network = await pickOne<SocialNetwork>(
+    context,
+    title: L10n.of(context).followUs,
+    options: SocialNetwork.values,
+    label: (n) => n.label,
+    leading: SocialTile.new,
+  );
+  if (network == null) return;
+  telemetry.logEvent('social_open', {'network': network.name});
+  await openLink(Uri.parse(network.url), mode: LaunchMode.externalApplication);
 }
 
 /// 我負責的: the services, 事工, 小組 and 服事項目 [me] leads, each opening

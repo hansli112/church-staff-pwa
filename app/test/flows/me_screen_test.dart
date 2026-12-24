@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/domain/day.dart';
+import 'package:martha/state/session.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
+import '../support/telemetry.dart';
 
 Future<void> go(WidgetTester tester, String location) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
@@ -91,5 +93,67 @@ void main() {
     await settle(tester);
     expect(launches.opened.single, 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6');
     expect(launches.modes.single, PreferredLaunchMode.externalApplication);
+  });
+
+  Future<void> findRow(WidgetTester tester, String row) async {
+    await tester.scrollUntilVisible(find.text(row), 200, scrollable: find.byType(Scrollable).first);
+  }
+
+  testWidgets('追蹤我們 sits above 關於 and lists our four accounts in order', (tester) async {
+    await pumpApp(tester, seededChurch(as: staffMei));
+    await go(tester, '/me');
+    await findRow(tester, '關於馬大別忙');
+    final follow = tester.getCenter(find.text('追蹤我們')).dy;
+    expect(follow, greaterThan(tester.getCenter(find.text('WhatsApp 群組')).dy));
+    expect(follow, lessThan(tester.getCenter(find.text('關於馬大別忙')).dy));
+    await tester.tap(find.text('追蹤我們'));
+    await settle(tester);
+    final rows = [
+      for (final n in ['Instagram', 'Threads', 'Facebook', 'YouTube']) tester.getCenter(find.text(n)).dy,
+    ];
+    expect(rows, orderedEquals([...rows]..sort()));
+  });
+
+  for (final (network, url, counted) in [
+    ('Instagram', 'https://www.instagram.com/marthasitapp/', 'instagram'),
+    ('Threads', 'https://www.threads.com/@marthasitapp', 'threads'),
+    ('Facebook', 'https://www.facebook.com/marthasitapp', 'facebook'),
+    ('YouTube', 'https://www.youtube.com/@marthasitapp', 'youtube'),
+  ]) {
+    testWidgets('追蹤我們 opens our $network and counts it', (tester) async {
+      final launches = captureLaunches();
+      final telemetry = RecordingTelemetry();
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        overrides: [telemetryProvider.overrideWithValue(telemetry)],
+      );
+      await go(tester, '/me');
+      await findRow(tester, '追蹤我們');
+      await tester.tap(find.text('追蹤我們'));
+      await settle(tester);
+      await tester.tap(find.text(network));
+      await settle(tester);
+      expect(launches.opened.single, url);
+      expect(launches.modes.single, PreferredLaunchMode.externalApplication);
+      expect(telemetry.named('social_open'), [
+        {'network': counted},
+      ]);
+      expect(find.text(network), findsNothing, reason: 'the sheet closed');
+    });
+  }
+
+  testWidgets('简体中文 has 关注我们', (tester) async {
+    await pumpApp(tester, seededChurch(as: staffMei), deviceLocales: const [Locale('zh', 'CN')]);
+    await go(tester, '/me');
+    await findRow(tester, '关于马大别忙');
+    expect(find.text('关注我们'), findsOneWidget);
+  });
+
+  testWidgets('other languages have no 追蹤我們: our posts are in Chinese', (tester) async {
+    await pumpApp(tester, seededChurch(as: staffMei), deviceLocales: const [Locale('en')]);
+    await go(tester, '/me');
+    await findRow(tester, 'About Martha, sit');
+    expect(find.text('Follow us'), findsNothing);
   });
 }

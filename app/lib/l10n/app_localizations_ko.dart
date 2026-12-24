@@ -682,6 +682,9 @@ class L10nKo extends L10n {
   String get whatsAppGroup => 'WhatsApp 그룹';
 
   @override
+  String get followUs => '팔로우하기';
+
+  @override
   String get members => '멤버';
 
   @override

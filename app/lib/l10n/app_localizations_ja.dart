@@ -681,6 +681,9 @@ class L10nJa extends L10n {
   String get whatsAppGroup => 'WhatsApp グループ';
 
   @override
+  String get followUs => 'フォローする';
+
+  @override
   String get members => 'メンバー';
 
   @override

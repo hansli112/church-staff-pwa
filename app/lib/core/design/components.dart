@@ -1069,12 +1069,14 @@ class MenuRow<T extends Object> extends StatelessWidget {
 
 /// Asks for one of [options] in a sheet under [title], a pick closing it;
 /// null when closed without one. With [opens], each has a chevron: what
-/// is picked opens next, as 新增活動's form after its group.
+/// is picked opens next, as 新增活動's form after its group. [leading] is
+/// each row's tile, when the options have marks of their own.
 Future<T?> pickOne<T extends Object>(
   BuildContext context, {
   required String title,
   required List<T> options,
   required String Function(T option) label,
+  Widget Function(T option)? leading,
   bool opens = false,
 }) => showAppSheet<T>(
   context,
@@ -1083,7 +1085,8 @@ Future<T?> pickOne<T extends Object>(
     title: title,
     rows: ListSection(
       children: [
-        for (final o in options) ListRow(title: label(o), chevron: opens, onTap: () => Navigator.pop(context, o)),
+        for (final o in options)
+          ListRow(leading: leading?.call(o), title: label(o), chevron: opens, onTap: () => Navigator.pop(context, o)),
       ],
     ),
   ),
