@@ -137,6 +137,38 @@ void main() {
       );
     });
 
+    test('with no day, two of a title may be two days: both stay', () {
+      expect(
+        merged([
+          {'title': '野餐'},
+          {'title': '野餐'},
+        ]),
+        hasLength(2),
+      );
+    });
+
+    test('unsure as the reading that gave the time was', () {
+      bool low(Map<String, dynamic> a, String sureA, Map<String, dynamic> b, String sureB) {
+        final [e] = merged([
+          {...a, 'confidence': sureA},
+          {...b, 'confidence': sureB},
+        ]);
+        return e.low;
+      }
+
+      final noEnd = {...picnic, 'startTime': '09:30'};
+      // The time from one side only: an all-day one, then one with no end.
+      for (final (lacking, giving) in [(picnic, morning), (noEnd, morning)]) {
+        expect(low(lacking, 'high', giving, 'low'), isTrue);
+        expect(low(giving, 'low', lacking, 'high'), isTrue);
+        expect(low(lacking, 'low', giving, 'high'), isFalse);
+        expect(low(giving, 'high', lacking, 'low'), isFalse);
+      }
+      // Both read the same: one sure reading is enough.
+      expect(low(morning, 'high', morning, 'low'), isFalse);
+      expect(low(picnic, 'low', picnic, 'high'), isFalse);
+    });
+
     test('another group is another event', () {
       expect(
         mergeRepeatedEvents([

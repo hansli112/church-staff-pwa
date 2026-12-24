@@ -115,9 +115,11 @@ class ImportEvent {
 
   /// Whether [other] is this one read again: the same title, days and
   /// groups, at the same times (one end missing aside). An all-day one beside
-  /// a timed one is that one read without its time.
+  /// a timed one is that one read without its time. With no day, nothing
+  /// says they are the same.
   bool _repeats(ImportEvent other) =>
       title == other.title &&
+      day != null &&
       day == other.day &&
       lastDay == other.lastDay &&
       listEquals(groups, other.groups) &&
@@ -126,24 +128,27 @@ class ImportEvent {
           (startTime == other.startTime && (endTime == null || other.endTime == null || endTime == other.endTime)));
 
   /// This and [other], which [_repeats] it, as one: the times of whichever
-  /// read more of them, what either said in its notes, and unsure only when
-  /// both were.
+  /// read more of them, and as unsure as that reading; when neither read
+  /// more, unsure only when both were. What either said in its notes stays.
   ImportEvent _with(ImportEvent other) {
     final fuller = allDay != other.allDay
         ? (allDay ? other : this)
-        : (endTime == null && other.endTime != null ? other : this);
+        : allDay || (endTime == null) == (other.endTime == null)
+        ? null
+        : (endTime != null ? this : other);
+    final times = fuller ?? this;
     return ImportEvent(
       title: title,
       day: day,
       lastDay: lastDay,
-      startTime: fuller.startTime,
-      endTime: fuller.endTime,
-      allDay: fuller.allDay,
+      startTime: times.startTime,
+      endTime: times.endTime,
+      allDay: times.allDay,
       notes: {
         for (final text in [notes, other.notes])
           if (text.isNotEmpty) ...text.split('\n'),
       }.join('\n'),
-      low: low && other.low,
+      low: fuller?.low ?? (low && other.low),
       groups: groups,
     );
   }
