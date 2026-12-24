@@ -530,10 +530,10 @@ class ImportSession extends Notifier<ImportDraft> {
   /// unticking with it, so no later answer lands on it. One only renamed
   /// where it stands, its names as they were, stays unticked.
   void _rewrite(ImportRows rows) {
-    final before = state.rows;
+    var before = state.rows;
     _set(rows);
     final after = state.rows;
-    _moveWithDates(before, after);
+    before = _moveWithDates(before, after);
     List<({String role, List<String> names})> on(ImportRows rows, Day day) => [
       for (final row in rows.items)
         if (row.date == day) ...row.read,
@@ -557,22 +557,31 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// What was kept or ticked on a day goes with it to another date, when the
-  /// date is all that changed of it, as edited in the JSON.
-  void _moveWithDates(ImportRows before, ImportRows after) {
-    if (before.items.length != after.items.length) return;
+  /// date is all that changed of it, as edited in the JSON. All at once: days
+  /// may trade dates. Answers with [before] dated that way, to compare by day.
+  ImportRows _moveWithDates(ImportRows before, ImportRows after) {
+    if (before.items.length != after.items.length) return before;
     bool same(ImportRow a, ImportRow b) =>
         a.read.length == b.read.length &&
         a.read.indexed.every((d) => d.$2.role == b.read[d.$1].role && listEquals(d.$2.names, b.read[d.$1].names));
+    // A date on two rows says nothing of which is meant.
+    bool alone(ImportRows rows, Day day) => rows.items.where((r) => r.date == day).length == 1;
+    final moves = <Day, Day>{};
+    var dated = before;
     for (final (i, old) in before.items.indexed) {
       final from = old.date, to = after.items[i].date;
       if (from == null || to == null || from == to || !same(old, after.items[i])) continue;
-      // Not where either date is another row's too.
-      if (after.items.any((r) => r.date == from) || before.items.any((r) => r.date == to)) continue;
+      if (!alone(before, from) || !alone(after, to)) continue;
+      moves[from] = to;
+      dated = dated.withDate(i, to);
+    }
+    if (moves.isNotEmpty) {
       state = state.copyWith(
-        keep: {for (final k in state.keep) k.day == from ? ImportItem(to, k.kind, k.name) : k},
-        applyOff: {for (final d in state.applyOff) d == from ? to : d},
+        keep: {for (final k in state.keep) ImportItem(moves[k.day] ?? k.day, k.kind, k.name)},
+        applyOff: {for (final d in state.applyOff) moves[d] ?? d},
       );
     }
+    return dated;
   }
 
   /// The service's duties as set; none before they are read.

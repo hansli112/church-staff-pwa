@@ -868,6 +868,44 @@ void main() {
     });
   });
 
+  group('dates changed together in the JSON', () {
+    Map<String, Object> day(int day, String role, String name) => {
+      'date': '2026-10-$day',
+      'duties': [
+        {
+          'role': role,
+          'people': [name],
+        },
+      ],
+    };
+
+    ImportItem item(int date, String role) => ImportItem(Day(2026, 10, date), ImportItemKind.duty, role);
+
+    /// 10/11 and 10/18 with [unticked] kept, then dated [first] and [second].
+    Future<Set<ImportItem>> redated(ImportItem unticked, int first, int second) async {
+      final c = await opened(seededChurch());
+      session(c).load([day(11, '司琴', '李美玉'), day(18, '招待', '陳志豪')]);
+      session(c).setKept([unticked], kept: true);
+      final json = c.read(importSessionProvider('sunday')).rows.toJson();
+      (json[0] as Map)['date'] = '2026-10-$first';
+      (json[1] as Map)['date'] = '2026-10-$second';
+      session(c).edit(json);
+      return c.read(importSessionProvider('sunday')).keep;
+    }
+
+    test('a week later: the first day\'s unticking goes along', () async {
+      expect(await redated(item(11, '司琴'), 18, 25), {item(18, '司琴')});
+    });
+
+    test('a week later: the second day\'s unticking goes along', () async {
+      expect(await redated(item(18, '招待'), 18, 25), {item(25, '招待')});
+    });
+
+    test('the two swapped: each unticking goes along', () async {
+      expect(await redated(item(11, '司琴'), 18, 11), {item(18, '司琴')});
+    });
+  });
+
   group('editing a row', () {
     test('a date picked is the day the row is for', () async {
       final c = await opened(seededChurch());
