@@ -600,6 +600,7 @@ class RosterActions {
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
     Set<Day> applyOff = const {},
+    Set<ImportItem> scheduled = const {},
     T Function<T>(ProviderListenable<T>)? read,
   }) {
     final get = read ?? _ref.read;
@@ -614,6 +615,10 @@ class RosterActions {
       people: people,
       keep: keep,
       applyOff: applyOff,
+      scheduled: scheduled,
+      // Someone who arranges only some duties imports as before: the
+      // backend refuses them a day without their own.
+      dropBlank: get(arrangesProvider(type)).all,
     );
   }
 
@@ -628,9 +633,18 @@ class RosterActions {
     Map<String, ImportPersonChoice> people = const {},
     Set<ImportItem> keep = const {},
     Set<Day> applyOff = const {},
+    Set<ImportItem> scheduled = const {},
     ImportPlan? preview,
   }) {
-    final plan = previewImport(type, rows, mode: mode, people: people, keep: keep, applyOff: applyOff);
+    final plan = previewImport(
+      type,
+      rows,
+      mode: mode,
+      people: people,
+      keep: keep,
+      applyOff: applyOff,
+      scheduled: scheduled,
+    );
     if (!plan.canApply) throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unparseable);
     final scope = _writes.scope();
     void validate() {

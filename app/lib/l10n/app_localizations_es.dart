@@ -3138,6 +3138,54 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get importBlankHeader => 'Funciones en blanco en la foto';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días en blanco, sin programar',
+      one: '1 día en blanco, sin programar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled por definir, $off sin programar';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días por definir',
+      one: '1 día por definir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role: días en blanco';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return 'Marca los días en que hace falta $role';
+  }
+
+  @override
+  String get importBlankOff => 'Sin programar';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count sin programar';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return 'Reunión movida al $day';
   }

@@ -3134,6 +3134,60 @@ class L10nIt extends L10n {
   }
 
   @override
+  String get importBlankHeader => 'Ruoli vuoti nella foto';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni vuoti, non previsti',
+      one: '1 giorno vuoto, non previsto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled da definire, $off non previsti';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni da definire',
+      one: '1 giorno da definire',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role: giorni vuoti';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return 'Seleziona i giorni in cui serve $role';
+  }
+
+  @override
+  String get importBlankOff => 'Non previsto';
+
+  @override
+  String importSummaryDrop(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count non previsti',
+      one: '1 non previsto',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return 'Incontro spostato al $day';
   }

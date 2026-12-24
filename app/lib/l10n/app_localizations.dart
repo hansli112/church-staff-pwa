@@ -5196,6 +5196,54 @@ abstract class L10n {
   /// **'取代{names}'**
   String importSummaryReplace(String names);
 
+  /// Preview section: duties the photo leaves blank on some days
+  ///
+  /// In zh, this message translates to:
+  /// **'照片上空白的服事項目'**
+  String get importBlankHeader;
+
+  /// Under such a duty's name, no day ticked
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, =1{1 天空白，那天不排} other{{count} 天空白，那幾天不排}}'**
+  String importBlankNone(int count);
+
+  /// No description provided for @importBlankSome.
+  ///
+  /// In zh, this message translates to:
+  /// **'{scheduled} 天待定，{off} 天不排'**
+  String importBlankSome(int scheduled, int off);
+
+  /// No description provided for @importBlankAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天待定'**
+  String importBlankAll(int count);
+
+  /// No description provided for @importBlankDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{role}空白的日子'**
+  String importBlankDays(String role);
+
+  /// No description provided for @importBlankHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'要排{role}的日子請打勾'**
+  String importBlankHint(String role);
+
+  /// A blank day of such a duty that is not ticked
+  ///
+  /// In zh, this message translates to:
+  /// **'不排'**
+  String get importBlankOff;
+
+  /// No description provided for @importSummaryDrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項不排'**
+  String importSummaryDrop(int count);
+
   /// No description provided for @importOffMovedRow.
   ///
   /// In zh, this message translates to:

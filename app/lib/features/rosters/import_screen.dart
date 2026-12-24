@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -21,6 +21,7 @@ import '../../domain/photo_events.dart';
 import '../../domain/pick_list.dart';
 import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
+import '../../domain/text.dart' show isNobodyWord;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_update.dart';
 import '../../state/church_writes.dart';
@@ -613,10 +614,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       fields: [
         _ImportField(L10n.of(context).importDutyLabel, duty?.role ?? ''),
       ],
-      removable: dutyIndex != null,
+      // Not a blank cell's row (照片上空白的服事項目): without it the day
+      // would have the duty after all, as the service's.
+      removable:
+          dutyIndex != null &&
+          !(ref.read(importPlanProvider(widget.serviceType))?.blanks[duty?.role?.trim()]?.contains(row.date) ?? false),
       people: [
-        for (final p in duty?.people ?? const <Object?>[])
-          if (p is String && p.trim().isNotEmpty) p.trim(),
+        ...duty?.names ?? const <String>[],
       ],
       pickPeople: (role, current) => _pickPeople(role, current, row),
     );
@@ -1102,7 +1106,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// people are not a list, a mistake to fix.
   String _peopleText(List<Object?>? people, L10n l10n) => people == null
       ? l10n.importPeopleArrayHint
-      : people.isEmpty
+      : people.every((p) => p is String && isNobodyWord(p))
       ? l10n.nobodyYet
       : people.join(l10n.listSeparator);
 
@@ -1289,6 +1293,52 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
   }
 
+  /// 照片上空白的服事項目: one row a duty, with what its blank days come to,
+  /// opened to tick those to schedule.
+  Widget _blanks(ImportPlan plan, L10n l10n) {
+    if (plan.blanks.isEmpty) return const SizedBox.shrink();
+    return ListSection(
+      header: l10n.importBlankHeader,
+      children: [
+        for (final MapEntry(key: role, value: days) in plan.blanks.entries)
+          () {
+            final off = [
+              for (final day in days)
+                if (plan.notScheduled.contains(ImportItem(day, ImportItemKind.duty, role))) day,
+            ];
+            final scheduled = days.length - off.length;
+            return ListRow(
+              title: role,
+              subtitle: scheduled == 0
+                  ? l10n.importBlankNone(days.length)
+                  : off.isEmpty
+                  ? l10n.importBlankAll(days.length)
+                  : l10n.importBlankSome(scheduled, off.length),
+              onTap: _ready && !_busy ? () => _pickBlankDays(role, days, days.toSet().difference(off.toSet())) : null,
+            );
+          }(),
+      ],
+    );
+  }
+
+  Future<void> _pickBlankDays(String role, List<Day> days, Set<Day> scheduled) async {
+    final key = _session.draftKey;
+    final today = ref.read(todayProvider);
+    final picked = await _during(
+      () => showAppSheet<Set<Day>>(
+        context,
+        expand: days.length > 6,
+        builder: (context) => _BlankSheet(
+          role: role,
+          days: {for (final day in days) day: dayLabel(L10n.of(context), day, today)},
+          scheduled: scheduled,
+        ),
+      ),
+    );
+    if (picked == null || !(mounted && _sameDraft(key) && _ready)) return;
+    _session.schedule(role, picked);
+  }
+
   /// The sheet's duties answered 不匯入, each open to another answer.
   Widget _notImported(ImportDraft draft, L10n l10n) {
     final read = {
@@ -1375,6 +1425,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       final parts = [
         if (summary.added > 0) l10n.importSummaryAdd(summary.added),
         if (summary.changed > 0) l10n.importSummaryChange(summary.changed),
+        if (summary.dropped > 0) l10n.importSummaryDrop(summary.dropped),
         ?filled,
       ];
       lines = [(parts.join(l10n.dotSeparator), filled != null ? warn : grey)];
@@ -1527,16 +1578,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         onTap: enabled ? () => _editDate(index, row) : null,
       ),
       for (final (i, duty) in ordered)
-        item(
-          of(ImportItemKind.duty, duty.role),
-          duty.role ?? l10n.importFixDuty,
-          switch ((wrong('duty/${i + 1}'), of(ImportItemKind.duty, duty.role))) {
-            (final String text, _) => [(text, c.destructive)],
-            (null, final ImportDiffRow change) => dutyLines(change),
-            _ => [(_peopleText(peopleOf(duty), l10n), grey)],
-          },
-          () => _editDuty(index, row, i),
-        ),
+        // A blank one the day is written without: nothing to tick here.
+        if (issues.isEmpty &&
+            row.date != null &&
+            plan.notScheduled.contains(ImportItem(row.date!, ImportItemKind.duty, duty.role?.trim() ?? '')))
+          item(null, duty.role!, [(l10n.importBlankOff, grey)], () => _editDuty(index, row, i))
+        else
+          item(
+            of(ImportItemKind.duty, duty.role),
+            duty.role ?? l10n.importFixDuty,
+            switch ((wrong('duty/${i + 1}'), of(ImportItemKind.duty, duty.role))) {
+              (final String text, _) => [(text, c.destructive)],
+              (null, final ImportDiffRow change) => dutyLines(change),
+              _ => [(_peopleText(peopleOf(duty), l10n), grey)],
+            },
+            () => _editDuty(index, row, i),
+          ),
       for (final change in others)
         if (change.item.kind == ImportItemKind.duty) item(change, change.item.name, dutyLines(change), null),
       ListRow(
@@ -1751,6 +1808,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                       ),
                     ],
                   ),
+                _blanks(plan, l10n),
                 _replaced(plan, draft, l10n),
                 _matched(plan, draft, l10n),
                 _notImported(draft, l10n),
@@ -2237,6 +2295,71 @@ class _AddStaffSheetState extends State<_AddStaffSheet> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The days the sheet leaves [role] blank, those to schedule ticked. 完成
+/// gives them back.
+class _BlankSheet extends StatefulWidget {
+  const _BlankSheet({required this.role, required this.days, required this.scheduled});
+
+  final String role;
+
+  /// Each day with how it is written.
+  final Map<Day, String> days;
+  final Set<Day> scheduled;
+
+  @override
+  State<_BlankSheet> createState() => _BlankSheetState();
+}
+
+class _BlankSheetState extends State<_BlankSheet> {
+  late final _on = {...widget.scheduled};
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final c = AppColors.of(context);
+    return UnsavedChanges(
+      changed: () => !setEquals(_on, widget.scheduled),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetBar(
+            title: l10n.importBlankDays(widget.role),
+            actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context, _on))],
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: Space.l),
+              children: [
+                ListSection(
+                  header: l10n.importBlankHint(widget.role),
+                  children: [
+                    for (final MapEntry(key: day, value: label) in widget.days.entries)
+                      Semantics(
+                        checked: _on.contains(day),
+                        child: ListRow(
+                          title: label,
+                          subtitle: _on.contains(day) ? l10n.nobodyYet : l10n.importBlankOff,
+                          leading: Icon(
+                            _on.contains(day) ? Symbols.check_circle_rounded : Symbols.radio_button_unchecked_rounded,
+                            fill: _on.contains(day) ? 1 : 0,
+                            color: _on.contains(day) ? c.accent : c.tertiaryLabel,
+                          ),
+                          chevron: false,
+                          onTap: () => setState(() => _on.contains(day) ? _on.remove(day) : _on.add(day)),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

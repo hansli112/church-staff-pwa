@@ -2938,6 +2938,48 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get importBlankHeader => '写真で空欄の担当';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '空欄$count日、担当なし',
+      one: '空欄1日、担当なし',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '未定$scheduled日、担当なし$off日';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    return '未定$count日';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$roleが空欄の日';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return '$roleが必要な日にチェックを入れてください';
+  }
+
+  @override
+  String get importBlankOff => '担当なし';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count件は担当なし';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return '集会は$dayに変更';
   }

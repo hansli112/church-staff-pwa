@@ -320,6 +320,55 @@ describe('photoPrompt', () => {
   });
 });
 
+describe('a cell that says 待定 is not a blank one (#263)', () => {
+  beforeEach(clearFirestore);
+
+  const read: Gemini = async () => ({
+    rows: [{
+      date: '2026-10-04',
+      duties: [
+        { role: '司會', people: [] },
+        { role: '司琴', people: ['待定'] },
+        { role: '招待', people: [' tbd ', '陳小明'] },
+        { role: '領唱', people: ['未定', '미정'] },
+      ],
+    }],
+    inputTokens: 1,
+    outputTokens: 1,
+  });
+  const call = { churchId: 'C1', serviceType: 'sunday', images: [image] };
+
+  test('the rows stay as older apps read them, and the 待定 cells are listed beside them', async () => {
+    await church();
+    const r = await recognizeRoster({ ...deps, gemini: read }, caller('editor'), call);
+    assert.deepEqual((r.rows as { duties: { people: string[] }[] }[])[0].duties.map((d) => d.people), [[], [], ['陳小明'], []]);
+    assert.deepEqual(r.undecided, [{ date: '2026-10-04', role: '司琴' }, { date: '2026-10-04', role: '領唱' }]);
+  });
+
+  test('a reply with nothing 待定 says so with an empty list', async () => {
+    await church();
+    const r = await recognizeRoster({ ...deps, gemini: ok }, caller('editor'), call);
+    assert.deepEqual(r.undecided, []);
+  });
+
+  test('the photo call asks the AI to tell them apart', async () => {
+    await church();
+    let sent = '';
+    await recognizeRoster({ ...deps, gemini: async (p) => { sent = p; return ok(p, []); } }, caller('editor'), call);
+    assert.match(sent, /空白填 "people": \[\]/);
+    assert.match(sent, /填 "people": \["待定"\]/);
+  });
+
+  test('pasted JSON tells them apart only for an app that reads it so', async () => {
+    await church();
+    const older = await photoPrompt(deps, caller('editor'), { churchId: 'C1', serviceType: 'sunday' });
+    assert.doesNotMatch(older.prompt, /\["待定"\]/);
+    assert.match(older.prompt, /空白或.*填 "people": \[\]/);
+    const newer = await photoPrompt(deps, caller('editor'), { churchId: 'C1', serviceType: 'sunday', undecided: true });
+    assert.match(newer.prompt, /填 "people": \["待定"\]/);
+  });
+});
+
 describe('photoQuota', () => {
   beforeEach(clearFirestore);
   test('members see remaining photos; outsiders are refused', async () => {

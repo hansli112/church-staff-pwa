@@ -3127,6 +3127,60 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get importBlankHeader => 'Roles left blank in the photo';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count blank days, not scheduled',
+      one: '1 blank day, not scheduled',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled TBD, $off not scheduled';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days TBD',
+      one: '1 day TBD',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role: blank days';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return 'Check the days that need $role';
+  }
+
+  @override
+  String get importBlankOff => 'Not scheduled';
+
+  @override
+  String importSummaryDrop(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count not scheduled',
+      one: '1 not scheduled',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return 'Service moved to $day';
   }
