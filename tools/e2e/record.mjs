@@ -580,8 +580,16 @@ const CLIPS = {
       // A Sunday after the demo's arranged weeks.
       const day = new Date();
       day.setDate(day.getDate() + 21 + ((7 - day.getDay()) % 7));
-      const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-      const table = [{ date, duties: [{ role: duties[0], people: importNames }] }];
+      const sunday = (week) => {
+        const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7 * week);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      // Two Sundays, the second duty empty on the first of them, to show 照片上空白的服事項目.
+      const [close, ...unknown] = importNames;
+      const table = [
+        { date: sunday(0), duties: [{ role: duties[0], people: [close, unknown[0]] }, { role: duties[5], people: [] }] },
+        { date: sunday(1), duties: [{ role: duties[0], people: [unknown[1]] }, { role: duties[5], people: [close] }] },
+      ];
       await s.tap(s.page.getByRole('textbox').last());
       await s.page.keyboard.insertText(JSON.stringify(table));
       await s.wait(500);
@@ -589,7 +597,9 @@ const CLIPS = {
       await s.wait(2000);
       if (process.env.RECORD_DEBUG) await s.dump();
       await s.still('import-names');
-      await s.tap(s.nodes(importNames[0]).first());
+      // The row, at its name: the button on it (選林豪佳) would match him right away.
+      const pick = await s.page.getByRole('button', { name: new RegExp(close) }).first().boundingBox();
+      await s.tap([60, pick.y + pick.height / 2]);
       await s.wait(1200);
       await s.still('import-who');
     },

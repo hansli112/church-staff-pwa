@@ -1,18 +1,21 @@
 ---
 title: Importa da una foto: porta dentro i turni da carta o da Excel
 date: 2026-11-23
-description: Hai già i turni su carta o in un foglio di calcolo? Scatta una foto o fai uno screenshot, conferma i nomi e applicali, invece di scriverli cella per cella.
+updated: 2026-12-24
+description: Hai già i turni su carta o in un foglio di calcolo? Scatta una foto o fai uno screenshot, controlla l’anteprima e importali, invece di scriverli cella per cella.
 ---
 
-Se i tuoi turni sono già su carta, in Excel o in Google Sheets, non devi scriverli in Martha, sit cella per cella. Scatta una foto o fai uno screenshot e l’app legge date, ruoli e nomi. Tu li controlli, poi applichi.
+Se i tuoi turni sono già su carta, in Excel o in Google Sheets, non devi scriverli in Martha, sit cella per cella. Scatta una foto o fai uno screenshot e l’app legge date, ruoli e nomi. Tu li controlli, poi importi.
 
 Questa guida è per chi organizza i turni: admin, segreteria e responsabili di un culto o di un ruolo.
 
 ## Da dove iniziare
 
-Vai su **Turni** e tocca **Pianifica i turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa da una foto**. Si importa un culto alla volta.
+Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa da una foto**. Si importa un culto alla volta.
 
 Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa da una foto** sotto.
+
+Se hai l’app sul telefono, puoi anche condividere le immagini da Foto, File o da un’app di messaggi: tocca Condividi e scegli Martha, sit. Su iPhone Martha, sit si apre da sola; se non succede, aprila tu. Su Android si apre subito la pagina di importazione. Scegli di quale culto sono i turni e tocca **Leggi**. Le immagini lasciate lì per più di 30 minuti vengono eliminate: in quel caso condividile di nuovo.
 
 ## Scatta o scegli una foto
 
@@ -20,47 +23,59 @@ Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla
 
 - Vanno bene sia le foto di turni su carta sia gli screenshot di Excel o Google Sheets. Date, ruoli e nomi devono essere leggibili.
 - Due persone in una cella, separate da «/» o «+», vengono lette come due persone.
-- Le celle vuote e quelle che dicono «da definire» o «TBD» vengono lette come nessuno ancora in turno.
+- Una cella con «da definire» o «TBD» resta da definire. Una cella vuota vuol dire che quel giorno il ruolo non è previsto. Puoi cambiarlo prima di importare.
 - Vengono lette anche le occasioni presenti nel foglio, come la Cena del Signore o il Battesimo.
 - Se la foto è troppo grande, ritagliala sulla sola tabella e riprova.
 
 La pagina mostra quante importazioni da foto restano questo mese. Si azzerano il giorno 1.
 
-## Conferma i nomi
+## Abbina nomi e ruoli
 
-Quando la lettura è finita, si apre **Anteprima**. Un nome che corrisponde esattamente a un solo membro del team viene abbinato da solo. Gli altri sono elencati in alto sotto **Conferma i nomi prima di importare**:
+Quando la lettura è finita, si apre **Anteprima**. I tuoi turni non sono ancora cambiati. Un nome che corrisponde esattamente a un solo membro del team viene abbinato da solo.
 
-- **Suggeriti:** il nome sul foglio potrebbe essere una di queste persone, per esempio Daniel Chen per «Daniel Chan».
-- **Nessuno con questo nome:** nessuno nella tua chiesa ha questo nome.
+Gli altri sono elencati sotto **Nomi non ancora abbinati**, uno per riga:
 
-![In cima all’anteprima ci sono i nomi ancora da confermare](shot:import-names)
+- **Una sola persona simile:** il pulsante a destra dice, per esempio, **Scegli Daniel Chen**. Se è giusto, toccalo.
+- **Più persone simili:** compaiono come suggerimenti. Tocca la riga per scegliere.
+- **Non trovato:** nessuno nella tua chiesa ha questo nome o uno simile.
 
-Tocca un nome per aprire **Chi è ‘…’?**:
+![L’anteprima: i nomi non ancora abbinati e sotto i ruoli vuoti nella foto](shot:import-names)
+
+Tocca una riga per aprire **Chi è ‘…’?**:
 
 - In alto ci sono le persone suggerite, sotto gli altri membri del team, e puoi cercare. Tocca qualcuno per abbinarlo.
+- Per chi aiuta solo una volta, tocca **Inserisci ‘…’ solo per questa volta**. Nei turni compare solo il nome.
 - Per chi non è ancora entrato, tocca **Aggiungi ‘…’ al team**. Quando entra, i turni che hai pianificato diventano suoi.
-- Per chi aiuta solo una volta, tocca **Inserisci ‘…’ solo per questa volta**.
-- Se il foglio ha un soprannome o un errore di battitura, scrivi il nome giusto nella casella di ricerca. Se qualcuno nella tua chiesa ha quel nome, toccalo. Altrimenti scegli di aggiungerlo come membro del team o di inserirlo solo per questa volta, con il nome che hai scritto.
+- Se il foglio ha un soprannome o un errore di battitura, scrivi il nome giusto nella casella di ricerca. Se qualcuno nella tua chiesa ha quel nome, toccalo. Altrimenti inseriscilo solo per questa volta o aggiungilo al team, con il nome che hai scritto.
 
 ![Chi è ‘…’?: le persone suggerite in alto, gli altri membri del team sotto](shot:import-who)
 
-Se il foglio ha due o più nomi che nessuno nella tua chiesa ha e che non sembrano nessuno, in alto compare una riga **Aggiungi tutti al team**. Toccala per aggiungerli tutti.
+Se i nomi non trovati sono due o più, puoi toccare **Aggiungi al team chi non è stato trovato**. Prima vedi l’elenco e puoi deselezionare chi non vuoi aggiungere.
 
-## Correggi ciò che è stato letto male
+Se il foglio chiama un ruolo in modo diverso dalla tua chiesa, lo trovi sotto **Ruoli non ancora abbinati**. Ti viene chiesto una volta per ruolo e la scelta vale per tutto il foglio. Puoi scegliere un ruolo della tua chiesa, aggiungerlo solo in questi giorni o non importarlo. Un admin può anche aggiungerlo ai ruoli del culto.
 
-L’anteprima ha una sezione per ogni giorno, con i ruoli e i nomi letti. Se qualcosa è sbagliato, tocca quella riga per cambiarlo. Se manca qualcosa, tocca **Aggiungi un ruolo** o **Aggiungi un’occasione**.
+## Celle vuote nella foto
 
+Certe domeniche un ruolo non serve, altre volte manca ancora la persona. L’app non può saperlo, quindi non mette in turno le celle vuote e le elenca sotto **Ruoli vuoti nella foto**.
+
+Se il ruolo serve e manca solo la persona, toccalo e seleziona quei giorni: risulteranno **Da definire**. Se nell’app quel giorno c’è già qualcuno in turno, resta lui.
+
+## Controlla cosa cambia
+
+**Modifiche da applicare** ha una riga per giorno, con quanti ruoli sono nuovi e quanti modificati. Apri un giorno per cambiare data, ruoli o nomi, oppure tocca **Aggiungi un ruolo** o **Aggiungi occasione** se manca qualcosa. Un giorno deselezionato non viene importato.
+
+- Cambiano solo i ruoli presenti nel foglio. Gli altri ruoli di quel giorno restano come sono.
+- Se nella foto c’è una persona diversa da quella già in turno, la trovi sotto **Sostituisce chi era assegnato**. Deselezionala per tenere quella attuale.
 - Per un giorno la cui data non si è potuta leggere, l’intestazione dice **Data poco chiara**. Tocca **Data** e scegli il giorno.
-- Ciò che va corretto è in rosso sulla sua riga, e il pulsante dice quante cose restano da correggere, come **2 cose da correggere**.
 - Le date passate non vengono importate. Sono elencate sotto **Date passate, non importate**.
 
-## Applica
+Se il foglio contiene anche eventi del calendario, come un ritiro o una riunione del team, li trovi più in basso. Quelli con una data e non ancora nel calendario sono già selezionati. Se la data non è stata trovata, tocca l’evento per sceglierla. Questa parte la vede solo chi può aggiungere eventi al calendario.
 
-In basso, **Modifiche da applicare** elenca cosa cambia in ogni giorno, per esempio «Conduzione: da definire → Daniel Chen». Vengono sostituiti solo i ruoli presenti nel foglio. Gli altri ruoli di quel giorno restano come sono.
+## Importa
 
-Se il foglio ha un ruolo che le impostazioni del culto non hanno, un admin può toccare **Aggiungi il ruolo: …** sotto **Correggi le impostazioni della chiesa (facoltativo)** per aggiungerlo alle impostazioni.
+Finché il pulsante in basso dice **2 cose da correggere** o **2 voci da confermare**, toccandolo arrivi a quel punto. Quando è tutto a posto dice **Importa 8 giorni**, e toccandolo i turni vengono scritti. Compare il messaggio **Importati 8 giorni**. Tocca subito **Annulla** per ritirare l’intera importazione.
 
-Quando ogni nome è confermato e non resta nulla da correggere, tocca **Applica ai turni**. In basso compare un messaggio come **Importati 8 giorni**. Tocca subito **Annulla** per ritirare l’intera importazione.
+Se esci a metà, torna su **Importa da una foto** e tocca **Continua l’ultima importazione**.
 
 ## Dopo l’importazione
 

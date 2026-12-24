@@ -1,18 +1,21 @@
 ---
 title: Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen
 date: 2026-11-23
-description: Du hast deinen Dienstplan schon auf Papier oder in einer Tabelle? Mach ein Foto oder einen Screenshot, bestätige die Namen und übernimm ihn, statt ihn Feld für Feld abzutippen.
+updated: 2026-12-24
+description: Du hast deinen Dienstplan schon auf Papier oder in einer Tabelle? Mach ein Foto oder einen Screenshot, prüf die Vorschau und importiere ihn, statt ihn Feld für Feld abzutippen.
 ---
 
-Wenn dein Dienstplan schon auf Papier, in Excel oder in Google Tabellen steht, musst du ihn nicht Feld für Feld in Martha, sit abtippen. Mach ein Foto oder einen Screenshot, und die App liest Daten, Dienste und Namen. Du prüfst sie und übernimmst dann.
+Wenn dein Dienstplan schon auf Papier, in Excel oder in Google Tabellen steht, musst du ihn nicht Feld für Feld in Martha, sit abtippen. Mach ein Foto oder einen Screenshot, und die App liest Daten, Dienste und Namen. Du prüfst sie und importierst dann.
 
 Diese Anleitung ist für alle, die den Dienstplan erstellen: Admins, das Gemeindebüro und die Leitung eines Gottesdienstes oder Dienstes.
 
 ## Wo du anfängst
 
-Geh zu **Dienstplan** und tippe oben rechts auf **Dienste einteilen**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Aus Foto importieren**. Importiert wird ein Gottesdienst nach dem anderen.
+Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Aus Foto importieren**. Importiert wird ein Gottesdienst nach dem anderen.
 
 Bei einem Gottesdienst, in dem noch niemand eingeteilt ist, steht oben im **Dienstplan** **Noch niemand eingeteilt**, und du kannst darunter auch auf **Aus einem Foto importieren** tippen.
+
+Wenn du die App auf dem Handy hast, kannst du die Bilder auch aus Fotos, Dateien oder einem Messenger teilen: Tippe auf Teilen und wähle Martha, sit. Auf dem iPhone öffnet sich Martha, sit von selbst; falls nicht, öffne die App selbst. Auf Android öffnet sich gleich die Importseite. Wähle, für welchen Gottesdienst der Dienstplan ist, und tippe auf **Auslesen**. Bilder, die länger als 30 Minuten liegen bleiben, werden gelöscht. Teile sie dann einfach noch einmal.
 
 ## Foto aufnehmen oder auswählen
 
@@ -20,47 +23,59 @@ Tippe auf **Foto aufnehmen** oder auf **Foto auswählen**, um aus deiner Mediath
 
 - Fotos eines Dienstplans auf Papier und Screenshots von Excel oder Google Tabellen funktionieren beide. Daten, Dienste und Namen müssen lesbar sein.
 - Zwei Personen in einem Feld, getrennt durch ‚/‘ oder ‚+‘, werden als zwei Personen gelesen.
-- Leere Felder und Felder mit ‚offen‘ oder ‚TBD‘ werden als noch niemand eingeteilt gelesen.
+- Ein Feld mit ‚offen‘ oder ‚TBD‘ bleibt offen. Ein leeres Feld heißt, dass der Dienst an diesem Tag nicht eingeteilt wird. Das kannst du vor dem Import ändern.
 - Anlässe auf dem Blatt, etwa Abendmahl oder Taufe, werden ebenfalls eingelesen.
 - Wenn das Foto zu groß ist, schneide es auf die Tabelle zu und versuche es noch einmal.
 
 Die Seite zeigt, wie viele Foto-Importe in diesem Monat noch übrig sind. Am 1. wird zurückgesetzt.
 
-## Namen bestätigen
+## Namen und Dienste zuordnen
 
-Wenn das Lesen fertig ist, öffnet sich die **Vorschau**. Ein Name, der genau zu einer einzigen Person im Team passt, wird von allein zugeordnet. Die übrigen stehen oben unter **Bestätige die Namen vor dem Import**:
+Wenn das Lesen fertig ist, öffnet sich die **Vorschau**. An deinem Dienstplan hat sich noch nichts geändert. Ein Name, der genau zu einer einzigen Person im Team passt, wird von allein zugeordnet.
 
-- **Vorschläge:** Der Name auf dem Blatt könnte eine dieser Personen sein, zum Beispiel Daniel Chen für ‚Daniel Chan‘.
-- **Niemand mit diesem Namen:** Niemand in deiner Gemeinde hat diesen Namen.
+Die übrigen stehen unter **Noch nicht zugeordnete Namen**, einer pro Zeile:
 
-![Oben in der Vorschau stehen die Namen, die noch bestätigt werden müssen](shot:import-names)
+- **Eine Person ist ähnlich:** Rechts steht zum Beispiel die Schaltfläche **Daniel Chen wählen**. Tippe darauf, wenn es stimmt.
+- **Mehrere sind ähnlich:** Sie stehen als Vorschläge da. Tippe auf die Zeile, um zu wählen.
+- **Nicht gefunden:** Niemand in deiner Gemeinde heißt so oder so ähnlich.
 
-Tippe auf einen Namen, um **Wer ist ‚…‘?** zu öffnen:
+![Die Vorschau: noch nicht zugeordnete Namen, darunter die im Foto leeren Dienste](shot:import-names)
+
+Tippe auf eine Zeile, um **Wer ist ‚…‘?** zu öffnen:
 
 - Vorgeschlagene Personen stehen oben, die übrigen Mitarbeitenden darunter, und du kannst suchen. Tippe auf jemanden, um ihn zuzuordnen.
+- Für jemanden, der nur einmal aushilft, tippe auf **‚…‘ nur dieses eine Mal eintragen**. Im Dienstplan steht dann nur der Name.
 - Für jemanden, der noch nicht beigetreten ist, tippe auf **‚…‘ zum Team hinzufügen**. Sobald die Person beitritt, gehören ihr die Dienste, die du eingeteilt hast.
-- Für jemanden, der nur einmal aushilft, tippe auf **‚…‘ nur dieses eine Mal eintragen**.
-- Wenn das Blatt einen Spitznamen oder einen Tippfehler hat, gib den richtigen Namen ins Suchfeld ein. Wenn jemand in deiner Gemeinde so heißt, tippe auf die Person. Wenn nicht, wähle, sie als Mitarbeitende hinzuzufügen oder nur dieses eine Mal einzutragen, mit dem Namen, den du eingegeben hast.
+- Wenn das Blatt einen Spitznamen oder einen Tippfehler hat, gib den richtigen Namen ins Suchfeld ein. Wenn jemand in deiner Gemeinde so heißt, tippe auf die Person. Wenn nicht, trag sie nur dieses eine Mal ein oder füge sie zum Team hinzu, mit dem Namen, den du eingegeben hast.
 
 ![Wer ist ‚…‘?: vorgeschlagene Personen oben, übrige Mitarbeitende darunter](shot:import-who)
 
-Wenn das Blatt zwei oder mehr Namen hat, die niemand in deiner Gemeinde trägt und die nach niemandem aussehen, erscheint oben eine Zeile **Alle zum Team hinzufügen**. Tippe darauf, um alle hinzuzufügen.
+Wenn zwei oder mehr Namen nicht gefunden werden, kannst du auf **Nicht Gefundene zum Team hinzufügen** tippen. Du siehst zuerst die Liste und kannst abwählen, wen du nicht hinzufügen willst.
 
-## Falsch Gelesenes korrigieren
+Heißt ein Dienst auf dem Blatt anders als in deiner Gemeinde, steht er unter **Noch nicht zugeordnete Dienste**. Du wirst pro Dienst nur einmal gefragt, und die Antwort gilt für das ganze Blatt. Du kannst einen Dienst deiner Gemeinde wählen, ihn nur an diesen Tagen hinzufügen oder ihn nicht importieren. Admins können ihn auch zu den Diensten des Gottesdienstes hinzufügen.
 
-Die Vorschau hat für jeden Tag einen Abschnitt mit den gelesenen Diensten und Namen. Wenn etwas falsch ist, tippe auf die Zeile, um es zu ändern. Wenn etwas fehlt, tippe auf **Dienst hinzufügen** oder **Anlass hinzufügen**.
+## Leere Felder im Foto
 
+An manchen Sonntagen wird ein Dienst nicht gebraucht, an anderen fehlt nur noch jemand. Die App kann das nicht unterscheiden. Deshalb teilt sie leere Felder nicht ein und zeigt sie unter **Im Foto leere Dienste**.
+
+Wird der Dienst gebraucht und es fehlt nur noch jemand, tippe darauf und hake die Tage an. Dort steht dann **Offen**. Ist in der App an dem Tag schon jemand eingeteilt, bleibt es dabei.
+
+## Prüfen, was sich ändert
+
+**Änderungen zum Übernehmen** hat eine Zeile pro Tag und zeigt, wie viele Dienste neu oder geändert sind. Öffne einen Tag, um Datum, Dienste oder Namen zu ändern, oder tippe auf **Dienst hinzufügen** oder **Anlass hinzufügen**, wenn etwas fehlt. Ein Tag, den du abwählst, wird nicht importiert.
+
+- Es ändern sich nur die Dienste, die auf dem Blatt stehen. Die anderen Dienste dieses Tages bleiben, wie sie sind.
+- Steht auf dem Foto jemand anderes als im Dienstplan, findest du das unter **Ersetzt bisher Eingeteilte**. Entferne das Häkchen, um die bisherige Person zu behalten.
 - Bei einem Tag, dessen Datum nicht gelesen werden konnte, steht in der Überschrift **Datum unklar**. Tippe auf **Datum** und wähle den Tag.
-- Was korrigiert werden muss, steht rot in seiner Zeile, und die Schaltfläche nennt, wie viel noch zu korrigieren ist, etwa **2 Dinge korrigieren**.
 - Vergangene Termine werden nicht importiert. Sie stehen unter **Vergangene Termine, nicht importiert**.
 
-## Übernehmen
+Stehen auf dem Blatt auch Kalendertermine, etwa eine Freizeit oder ein Mitarbeitertreffen, findest du sie weiter unten. Termine mit Datum, die noch nicht im Kalender sind, sind schon angehakt. Wurde kein Datum gefunden, tippe auf den Termin und wähle eins. Diesen Teil sehen nur Personen, die Kalendertermine hinzufügen können.
 
-Unten listet **Zu übernehmende Änderungen** auf, was sich an jedem Tag ändert, zum Beispiel ‚Moderation: offen → Daniel Chen‘. Ersetzt werden nur die Dienste, die auf dem Blatt stehen. Die anderen Dienste dieses Tages bleiben, wie sie sind.
+## Importieren
 
-Wenn das Blatt einen Dienst hat, den die Einstellungen des Gottesdienstes nicht haben, kann ein Admin unter **Gemeinde-Einstellungen korrigieren (optional)** auf **Dienst hinzufügen: …** tippen, um ihn in die Einstellungen aufzunehmen.
+Solange die Schaltfläche unten **2 Punkte zu korrigieren** oder **2 Punkte zu bestätigen** zeigt, bringt dich ein Tippen dorthin. Wenn alles passt, steht dort **8 Tage importieren**, und erst dann wird in den Dienstplan geschrieben. Danach erscheint **8 Tage importiert**. Tippe gleich auf **Rückgängig**, um den ganzen Import zurückzunehmen.
 
-Wenn jeder Name bestätigt ist und nichts mehr zu korrigieren bleibt, tippe auf **In den Dienstplan übernehmen**. Unten erscheint eine Meldung wie **8 Tage importiert**. Tippe gleich auf **Rückgängig**, um den ganzen Import zurückzunehmen.
+Wenn du mittendrin aufhörst, geh zurück zu **Aus Foto importieren** und tippe auf **Letzten Import fortsetzen**.
 
 ## Nach dem Import
 

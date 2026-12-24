@@ -40,7 +40,7 @@ Depois de adicionados, veem a escala desse culto e aparecem na lista quando esco
 
 ## Organizar a escala
 
-Vá a «Escala» e toque em «Organizar a escala» no canto superior direito. Reúne várias semanas numa só tabela. Quando terminar, toque em «Concluído» e depois em «Avisar N pessoas»; cada colaborador recebe apenas uma notificação.
+Vá a «Escala» e toque em «Organizar escala» no canto superior direito. Reúne várias semanas numa só tabela. Quando terminar, toque em «Concluído» e depois em «Avisar N pessoas»; cada colaborador recebe apenas uma notificação.
 
 ![Toque em Direção durante duas semanas, escolha alguém para cada uma e toque em Concluído](media:plan)
 

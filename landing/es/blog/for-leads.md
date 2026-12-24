@@ -40,7 +40,7 @@ Una vez añadidas, ven la programación de ese culto y aparecen en la lista cuan
 
 ## Organizar la programación
 
-Ve a «Programación» y toca «Organizar la programación» arriba a la derecha. Reúne varias semanas en una sola tabla. Cuando termines, toca «Listo» y luego «Avisar a N»; cada miembro del equipo recibe una sola notificación.
+Ve a «Programación» y toca «Organizar turnos» arriba a la derecha. Reúne varias semanas en una sola tabla. Cuando termines, toca «Listo» y luego «Avisar a N»; cada miembro del equipo recibe una sola notificación.
 
 ![Toca Dirección durante dos semanas, elige a alguien para cada una y toca Listo](media:plan)
 

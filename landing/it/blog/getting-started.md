@@ -34,7 +34,7 @@ Quando hai finito, torna indietro e tocca “Prossimo passo: Pianifica i turni�
 
 ## 5. Pianifica i turni
 
-Puoi pianificare le persone prima che entrino. Tocca “Pianifica i turni” in alto a destra in “Turni”, tocca una cella, scrivi il nome del membro del team nella casella di ricerca e scegli la prima riga per aggiungerlo come membro del team. Quando entra, i turni che hai pianificato diventano suoi. Per chi aiuta solo una volta, scegli la riga successiva per inserirlo solo per questa volta.
+Puoi pianificare le persone prima che entrino. Tocca “Pianifica turni” in alto a destra in “Turni”, tocca una cella, scrivi il nome del membro del team nella casella di ricerca e scegli la prima riga per aggiungerlo come membro del team. Quando entra, i turni che hai pianificato diventano suoi. Per chi aiuta solo una volta, scegli la riga successiva per inserirlo solo per questa volta.
 
 ![Scrivi un nome mentre scegli per aggiungere un membro del team che non è ancora entrato](shot:start-arrange)
 

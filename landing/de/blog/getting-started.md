@@ -34,7 +34,7 @@ Wenn du fertig bist, geh zurück und tippe unten auf „Als Nächstes: Dienstpla
 
 ## 5. Dienstplan erstellen
 
-Du kannst Leute einteilen, bevor sie beitreten. Tippe auf „Dienste einteilen“ oben rechts im Tab „Dienstplan“, tippe auf ein Feld, gib den Namen der oder des Mitarbeitenden ins Suchfeld ein und wähle die erste Zeile, um die Person als Mitarbeitende hinzuzufügen. Sobald sie beitritt, gehören ihr die Dienste, die du eingeteilt hast. Bei jemandem, der nur einmal aushilft, wähle die nächste Zeile, um ihn nur dieses eine Mal einzutragen.
+Du kannst Leute einteilen, bevor sie beitreten. Tippe auf „Dienste planen“ oben rechts im Tab „Dienstplan“, tippe auf ein Feld, gib den Namen der oder des Mitarbeitenden ins Suchfeld ein und wähle die erste Zeile, um die Person als Mitarbeitende hinzuzufügen. Sobald sie beitritt, gehören ihr die Dienste, die du eingeteilt hast. Bei jemandem, der nur einmal aushilft, wähle die nächste Zeile, um ihn nur dieses eine Mal einzutragen.
 
 ![Gib beim Auswählen einen Namen ein, um Mitarbeitende hinzuzufügen, die noch nicht beigetreten sind](shot:start-arrange)
 

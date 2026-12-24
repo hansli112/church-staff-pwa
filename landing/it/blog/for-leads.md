@@ -40,7 +40,7 @@ Una volta aggiunti, vedono i turni di quel culto e compaiono nell’elenco quand
 
 ## Pianificare i turni
 
-Vai su “Turni” e tocca “Pianifica i turni” in alto a destra. Mette più settimane in un’unica tabella. Quando hai finito, tocca “Fine”, poi “Avvisa N persone”: ogni membro del team riceve una sola notifica.
+Vai su “Turni” e tocca “Pianifica turni” in alto a destra. Mette più settimane in un’unica tabella. Quando hai finito, tocca “Fine”, poi “Avvisa N persone”: ogni membro del team riceve una sola notifica.
 
 ![Tocca Conduzione per due settimane, scegli qualcuno per ciascuna, poi tocca Fine](media:plan)
 
