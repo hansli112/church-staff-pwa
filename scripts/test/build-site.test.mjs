@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
-import { LANGUAGES, SOCIAL, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
+import { LANGUAGES, SOCIAL, appStoreCampaign, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -143,6 +143,29 @@ describe('a guide says where its readers go next', () => {
       }
     }
     assert.ok(seen >= TAGS.length * 2, 'the install and getting-started guides, in every language');
+  });
+
+  test("its App Store links are campaign links naming the same guide and language, for App Store Connect's reports", () => {
+    // Where "<guide>_<language>" would pass Apple's 30 characters.
+    const short = { 'church-serving-schedule': 'serving-schedule' };
+    let seen = 0;
+    for (const path of guides) {
+      const [language = 'zh-Hant', slug] = parts(path);
+      for (const [, href] of built(path).matchAll(/href="(https:\/\/apps\.apple\.com\/[^"]*)"/g)) {
+        assert.equal(href, `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&amp;ct=${short[slug] ?? slug}_${language}&amp;mt=8`, path);
+        seen++;
+      }
+    }
+    assert.ok(seen >= TAGS.length * 2, 'the install and getting-started guides, in every language');
+  });
+
+  test('every guide in every language has its own campaign name, at most 30 characters', () => {
+    const slugs = [...new Set(guides.map((path) => parts(path)[1]))];
+    const names = slugs.flatMap((slug) => TAGS.map((language) => appStoreCampaign(slug, language)));
+    for (const name of names) assert.match(name, /^[A-Za-z0-9_.-]{1,30}$/);
+    assert.equal(new Set(names).size, names.length);
+    // A guide added with a longer name stops the build until it gets a short one.
+    assert.throws(() => appStoreCampaign('a-guide-with-a-very-long-name', 'zh-Hant'), /30/);
   });
 
   test("ends with 馬大別忙's own accounts in Chinese, the language they post in; the list and the other languages do not", () => {
