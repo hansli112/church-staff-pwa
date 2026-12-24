@@ -522,11 +522,6 @@ class L10nEs extends L10n {
   }
 
   @override
-  String pickerUseName(String name) {
-    return 'Añadir «$name»';
-  }
-
-  @override
   String get pickerLeaveEmpty => 'Dejar vacío';
 
   @override

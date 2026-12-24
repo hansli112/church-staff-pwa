@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "Adicionar «{name}»",
   "pickerLeaveEmpty": "Deixar vazio",
   "pickerAddStaff": "Adicionar «{name}» como colaborador",
   "pickerAddStaffDetail": "Quando se juntar, o que estiver escalado passa a ser seu",

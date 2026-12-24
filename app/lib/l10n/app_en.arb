@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "Add “{name}”",
   "pickerLeaveEmpty": "Leave empty",
   "pickerAddStaff": "Add “{name}” as a team member",
   "pickerAddStaffDetail": "When they join, what’s arranged is theirs",

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
@@ -124,10 +126,10 @@ void main() {
     await tapText(tester, '加入同工');
     await tester.enterText(find.byType(TextField).last, '黃鎮台');
     await settle(tester);
-    expect(find.textContaining('新增「'), findsNothing, reason: 'a name someone here has');
+    expect(find.textContaining('新增同工「'), findsNothing, reason: 'a name someone here has');
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
-    await tapText(tester, '新增「王小明」');
+    await tapText(tester, '新增同工「王小明」');
     await tapText(tester, '完成');
     final added = b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明');
     expect(added.zones.single.serviceType, 'sunday');
@@ -147,6 +149,29 @@ void main() {
     await tapText(tester, '完成');
     expect(peopleOn(b, 11, '招待'), contains('張講員'));
     expect(b.pendingMembers['grace']?.values.where((p) => p.name == '張講員'), isEmpty);
+  });
+
+  testWidgets('a name nobody has: 臨時排 first, then 新增同工, each saying what it does (#254)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final b = church(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/rosters/sunday/2026-10-11');
+    await tapText(tester, '招待');
+    await tester.enterText(find.byType(TextField).last, '王小明');
+    await settle(tester);
+    final once = find.widgetWithText(ListRow, '臨時排「王小明」');
+    final added = find.widgetWithText(ListRow, '新增同工「王小明」');
+    expect(tester.getTopLeft(once).dy, lessThan(tester.getTopLeft(added).dy));
+    expect(find.descendant(of: once, matching: find.text('只寫名字，不會新增同工')), findsOneWidget);
+    expect(find.descendant(of: added, matching: find.text('之後加入，就接得到排好的服事')), findsOneWidget);
+    for (final text in ['臨時排「王小明」', '新增同工「王小明」', '只寫名字，不會新增同工']) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(text), matching: find.byType(RichText)).first,
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: '$text is not cut at 390 wide');
+    }
   });
 
   testWidgets('or a 同工 without an account, arranged now and theirs when they join by that name', (tester) async {

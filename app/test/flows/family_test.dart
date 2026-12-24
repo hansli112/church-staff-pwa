@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
@@ -51,6 +52,17 @@ Future<void> add(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets("加入家人 is the last row of the family's list, under 本人 and the others (#254)", (tester) async {
+    await pumpApp(tester, church());
+    await go(tester, '/me/family');
+    final addRow = find.widgetWithText(ListRow, '加入家人');
+    expect(tester.widget<ListRow>(addRow).chevron, isFalse);
+    expect(find.byType(ListSection), findsOneWidget, reason: 'nobody yet: only 加入家人');
+    await add(tester, '李小恩');
+    expect(find.byType(ListSection), findsOneWidget);
+    expect(tester.getTopLeft(addRow).dy, greaterThan(tester.getTopLeft(find.text('李小恩')).dy));
+  });
+
   testWidgets('加入家人 waiting on the list shows so, and opens it once however often tapped', (tester) async {
     final list = Completer<List<FamilyCandidate>>();
     await pumpApp(tester, church(), overrides: [familyAddableProvider.overrideWith((ref) => list.future)]);

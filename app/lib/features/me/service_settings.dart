@@ -86,7 +86,7 @@ class ServiceListSection extends ConsumerWidget {
       keyOf: (s) => s.id,
       onReorder: save,
       row: open,
-      after: [ListRow(title: l10n.serviceAdd, leading: const Icon(Symbols.add_rounded), onTap: add)],
+      after: [ListRow(title: l10n.serviceAdd, leading: const Icon(Symbols.add_rounded), chevron: false, onTap: add)],
     );
   }
 }
@@ -503,7 +503,9 @@ Widget serviceDutiesSliver(BuildContext context, WidgetRef ref, Service service,
       onAction: () => unawaited(edits.removeDuty(d)),
       child: row(d),
     ),
-    after: [ListRow(title: l10n.addDuty, leading: const Icon(Symbols.add_rounded), onTap: edits.addDuty)],
+    after: [
+      ListRow(title: l10n.addDuty, leading: const Icon(Symbols.add_rounded), chevron: false, onTap: edits.addDuty),
+    ],
   );
 }
 
@@ -546,7 +548,9 @@ Widget serviceEventsSliver(BuildContext context, WidgetRef ref, Service service,
         onTap: () => edits.eventActions(e, stale),
       ),
     ),
-    after: [ListRow(title: l10n.addEvent, leading: const Icon(Symbols.add_rounded), onTap: edits.addEvent)],
+    after: [
+      ListRow(title: l10n.addEvent, leading: const Icon(Symbols.add_rounded), chevron: false, onTap: edits.addEvent),
+    ],
   );
 }
 

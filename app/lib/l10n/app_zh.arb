@@ -303,14 +303,6 @@
       }
     }
   },
-  "pickerUseName": "新增「{name}」",
-  "@pickerUseName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "pickerLeaveEmpty": "先空著",
   "pickerAddStaff": "新增同工「{name}」",
   "@pickerAddStaff": {

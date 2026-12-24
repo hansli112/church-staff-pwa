@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "Aggiungi “{name}”",
   "pickerLeaveEmpty": "Lascia vuoto",
   "pickerAddStaff": "Aggiungi “{name}” al team",
   "pickerAddStaffDetail": "Quando si unirà, avrà già i suoi turni",

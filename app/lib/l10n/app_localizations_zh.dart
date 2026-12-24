@@ -513,11 +513,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String pickerUseName(String name) {
-    return '新增「$name」';
-  }
-
-  @override
   String get pickerLeaveEmpty => '先空著';
 
   @override
@@ -5733,11 +5728,6 @@ class L10nZhHans extends L10nZh {
   @override
   String pickerOffList(String duty) {
     return '从$duty名单移除';
-  }
-
-  @override
-  String pickerUseName(String name) {
-    return '新增“$name”';
   }
 
   @override

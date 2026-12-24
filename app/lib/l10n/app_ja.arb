@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "「{name}」を追加",
   "pickerLeaveEmpty": "空けておく",
   "pickerAddStaff": "「{name}」をメンバーに追加",
   "pickerAddStaffDetail": "参加すると、割り当てた奉仕が引き継がれます",

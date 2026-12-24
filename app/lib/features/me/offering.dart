@@ -418,8 +418,9 @@ class OfferingSettingsScreen extends ConsumerWidget {
       ),
     );
     final addRow = ListRow(
-      leading: const IconTile(Symbols.add_rounded, color: TileColors.manage),
+      leading: const Icon(Symbols.add_rounded),
       title: l10n.offeringAddType,
+      chevron: false,
       onTap: () async {
         // The most a church counts at once, and what it keeps (those taken away stay for what was counted).
         if (settings.active.length >= Limits.offeringCategories ||

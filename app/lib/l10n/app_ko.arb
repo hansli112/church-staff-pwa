@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "‘{name}’ 추가",
   "pickerLeaveEmpty": "비워 두기",
   "pickerAddStaff": "‘{name}’ 님을 멤버로 추가",
   "pickerAddStaffDetail": "가입하면 배정한 봉사를 이어받아요",

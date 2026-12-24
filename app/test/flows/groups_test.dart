@@ -61,12 +61,13 @@ void main() {
     await go(tester, '/me/groups/ministry/media');
     await tester.scrollUntilVisible(find.text('0 人'), 200, scrollable: find.byType(Scrollable).last);
     await tapText(tester, '0 人');
+    expect(find.text('搜尋或新增同工'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '美玉');
     await settle(tester);
     await tapText(tester, '李美玉');
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
-    await tapText(tester, '新增「王小明」');
+    await tapText(tester, '新增同工「王小明」');
     await tapText(tester, '完成');
     expect(b.members['grace']!['mei']!.ministryStaff, {'media'});
     final added = b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明');
@@ -116,11 +117,11 @@ void main() {
       );
       await tester.enterText(find.byType(TextField).last, '李美玉');
       await settle(tester);
-      expect(find.text('新增「李美玉」'), findsNothing, reason: 'someone is named just that');
+      expect(find.text('新增同工「李美玉」'), findsNothing, reason: 'someone is named just that');
 
       await tester.enterText(find.byType(TextField).last, '王小明');
       await settle(tester);
-      expect(find.text('新增「王小明」'), findsOneWidget);
+      expect(find.text('新增同工「王小明」'), findsOneWidget);
     },
   );
 
@@ -136,7 +137,7 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '李美');
       await settle(tester);
       expect(find.text('李美玉'), findsOneWidget, reason: 'found, and');
-      expect(find.text('新增「李美」'), findsOneWidget, reason: 'nobody is named just that');
+      expect(find.text('新增同工「李美」'), findsOneWidget, reason: 'nobody is named just that');
       await tester.tap(find.text('完成').last);
       await settle(tester);
     }
@@ -199,7 +200,7 @@ void main() {
     await tapText(tester, '1 人');
     await tester.enterText(find.byType(TextField).last, '王小明');
     await settle(tester);
-    await tapText(tester, '新增「王小明」');
+    await tapText(tester, '新增同工「王小明」');
     await tapText(tester, '完成');
     expect(b.members['grace']!['hao']!.ministryStaff, {'media'}, reason: 'the 負責人 stays one of its 同工');
     expect(b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '王小明').ministryStaff, {'media'});
@@ -209,7 +210,7 @@ void main() {
     await tapText(tester, '1 人');
     await tester.enterText(find.byType(TextField).last, '陳小華');
     await settle(tester);
-    await tapText(tester, '新增「陳小華」');
+    await tapText(tester, '新增同工「陳小華」');
     await tapText(tester, '完成');
     expect(b.pendingMembers['grace']!.values.singleWhere((p) => p.name == '陳小華').smallGroups, {'joy'});
   });
@@ -713,6 +714,29 @@ void main() {
     await tester.enterText(find.byType(TextField), '沒有這個人');
     await settle(tester);
     expect(find.text('找不到這位同工'), findsOneWidget);
+  });
+
+  testWidgets('新增聚會、新增服事項目、新增特別活動 add in place: a ＋, no ＞ (#254)', (tester) async {
+    await pumpApp(tester, seededChurch());
+    for (final (path, label) in [
+      ('/me/groups', '新增聚會'),
+      ('/me/groups/service/sunday/duties', '新增服事項目'),
+      ('/me/groups/service/sunday/events', '新增特別活動'),
+    ]) {
+      await go(tester, path);
+      await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).last);
+      final row = find.widgetWithText(ListRow, label);
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Symbols.add_rounded)),
+        findsOneWidget,
+        reason: label,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Symbols.chevron_right_rounded)),
+        findsNothing,
+        reason: label,
+      );
+    }
   });
 
   testWidgets('行政 read 聚會與事工: each opens its page, with nothing to add or put in order (2026-12-13)', (tester) async {

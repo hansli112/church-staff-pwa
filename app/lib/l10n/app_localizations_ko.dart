@@ -514,11 +514,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String pickerUseName(String name) {
-    return '‘$name’ 추가';
-  }
-
-  @override
   String get pickerLeaveEmpty => '비워 두기';
 
   @override
