@@ -681,6 +681,9 @@ class L10nZh extends L10n {
   String get whatsAppGroup => 'WhatsApp 群組';
 
   @override
+  String get followUs => '追蹤我們';
+
+  @override
   String get members => '同工';
 
   @override
@@ -5962,6 +5965,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get whatsAppGroup => 'WhatsApp 群组';
+
+  @override
+  String get followUs => '关注我们';
 
   @override
   String get members => '同工';

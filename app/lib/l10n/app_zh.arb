@@ -430,6 +430,8 @@
   "manageChurch": "管理教會",
   "lineCommunity": "LINE 社群",
   "whatsAppGroup": "WhatsApp 群組",
+  "followUs": "追蹤我們",
+  "@followUs": { "description": "Row in 設定 above 關於, and the title of its sheet: our own Instagram, Threads, Facebook and YouTube. Shown in Chinese only, as the posts are." },
   "members": "同工",
   "invites": "邀請",
   "notifications": "通知",

@@ -1332,6 +1332,12 @@ abstract class L10n {
   /// **'WhatsApp 群組'**
   String get whatsAppGroup;
 
+  /// Row in 設定 above 關於, and the title of its sheet: our own Instagram, Threads, Facebook and YouTube. Shown in Chinese only, as the posts are.
+  ///
+  /// In zh, this message translates to:
+  /// **'追蹤我們'**
+  String get followUs;
+
   /// No description provided for @members.
   ///
   /// In zh, this message translates to:
