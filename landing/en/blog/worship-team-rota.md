@@ -47,7 +47,7 @@ The rota says who is on. The setlist, charts and rehearsal audio should reach th
 
 ## Related
 
-- [How to plan a church serving schedule: a template and monthly rotation](/en/blog/church-serving-schedule/)
+- [Church volunteer schedule template (Excel and Google Sheets)](/en/blog/church-serving-schedule/)
 - [Leads: add team members and arrange the serving you lead](/en/blog/for-leads/)
 - [Team members: see when you serve, find a cover, mark days you can’t serve](/en/blog/for-staff/)
 - [Arrange serving: several weeks at once, drag to swap](/en/blog/plan-weeks/)

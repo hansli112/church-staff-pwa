@@ -1,18 +1,21 @@
 ---
 title: Importar desde una foto: trae una programación en papel o en Excel
 date: 2026-11-23
-description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Haz una foto o una captura, confirma los nombres y aplícala en lugar de escribirla celda por celda.
+updated: 2026-12-24
+description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Haz una foto o una captura, revisa la vista previa e impórtala en lugar de escribirla celda por celda.
 ---
 
-Si tu programación ya está en papel, en Excel o en Google Sheets, no tienes que escribirla en Martha, sit celda por celda. Haz una foto o una captura de pantalla y la app lee las fechas, las funciones y los nombres. Tú los revisas y luego aplicas.
+Si tu programación ya está en papel, en Excel o en Google Sheets, no tienes que escribirla en Martha, sit celda por celda. Haz una foto o una captura de pantalla y la app lee las fechas, las funciones y los nombres. Tú los revisas y luego importas.
 
 Esta guía es para quien organiza la programación: administradores, secretaría y responsables de un culto o de una función.
 
 ## Por dónde empezar
 
-Ve a **Programación** y toca **Organizar la programación** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar desde una foto**. Se importa un culto cada vez.
+Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar foto**. Se importa un culto cada vez.
 
 En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar desde una foto** debajo.
+
+Si tienes la app en el teléfono, también puedes compartir las imágenes desde Fotos, Archivos o una app de mensajes: toca Compartir y elige Martha, sit. En iPhone, Martha, sit se abre sola; si no, ábrela tú. En Android se abre directamente la página de importación. Elige de qué culto es la programación y toca **Leer**. Las imágenes que pasan más de 30 minutos sin usarse se borran; en ese caso, compártelas otra vez.
 
 ## Haz o elige una foto
 
@@ -20,47 +23,59 @@ Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3
 
 - Sirven tanto las fotos de una programación en papel como las capturas de Excel o Google Sheets. Las fechas, las funciones y los nombres tienen que poder leerse.
 - Dos personas en una celda, separadas por “/” o “+”, se leen como dos personas.
-- Las celdas vacías y las que dicen “pendiente” o “TBD” se leen como que todavía no hay nadie programado.
+- Una celda que dice “por definir” o “TBD” queda por definir. Una celda vacía significa que esa función no se programa ese día. Puedes cambiarlo antes de importar.
 - Las ocasiones de la hoja, como la Cena del Señor o el Bautismo, también se leen.
 - Si la foto es demasiado grande, recórtala a solo la tabla y vuelve a intentarlo.
 
 La página muestra cuántas importaciones con foto quedan este mes. Se reinicia el día 1.
 
-## Confirma los nombres
+## Asigna nombres y funciones
 
-Cuando termina la lectura, se abre **Vista previa**. Un nombre que coincide exactamente con una sola persona del equipo se asocia solo. Los demás aparecen arriba en **Confirma los nombres antes de importar**:
+Cuando termina la lectura, se abre **Vista previa**. Tu programación todavía no ha cambiado. Un nombre que coincide exactamente con una sola persona del equipo se asigna solo.
 
-- **Sugeridos:** el nombre de la hoja podría ser una de estas personas, por ejemplo Daniel Chen para “Daniel Chan”.
-- **Nadie con este nombre:** nadie de tu iglesia tiene este nombre.
+Los demás aparecen en **Nombres sin asignar**, uno por fila:
 
-![Arriba en la vista previa aparecen los nombres que faltan por confirmar](shot:import-names)
+- **Una sola persona parecida:** el botón de la derecha dice, por ejemplo, **Elegir Daniel Chen**. Tócalo si es correcto.
+- **Varias personas parecidas:** aparecen como sugerencias. Toca la fila para elegir.
+- **No se encontró:** nadie de tu iglesia tiene este nombre ni uno parecido.
 
-Toca un nombre para abrir **¿Quién es “…”?**:
+![La vista previa: los nombres sin asignar y, debajo, las funciones en blanco en la foto](shot:import-names)
 
-- Arriba están las personas sugeridas, debajo las demás del equipo, y puedes buscar. Toca a alguien para asociarlo.
+Toca una fila para abrir **¿Quién es “…”?**:
+
+- Arriba están las personas sugeridas, debajo las demás del equipo, y puedes buscar. Toca a alguien para asignarlo.
+- Para alguien que ayuda solo una vez, toca **Poner a “…” solo esta vez**. En la programación solo aparece su nombre.
 - Para alguien que aún no se ha unido, toca **Añadir a “…” al equipo**. Cuando se una, el servicio que organizaste pasa a ser suyo.
-- Para alguien que ayuda solo una vez, toca **Poner a “…” solo esta vez**.
-- Si la hoja tiene un apodo o una errata, escribe el nombre correcto en el cuadro de búsqueda. Si alguien de tu iglesia se llama así, tócalo. Si no, elige añadirlo al equipo o anotarlo solo esta vez, con el nombre que escribiste.
+- Si la hoja tiene un apodo o una errata, escribe el nombre correcto en el cuadro de búsqueda. Si alguien de tu iglesia se llama así, tócalo. Si no, ponlo solo esta vez o añádelo al equipo, con el nombre que escribiste.
 
 ![¿Quién es “…”?: las personas sugeridas arriba, las demás del equipo debajo](shot:import-who)
 
-Si la hoja tiene dos o más nombres que nadie de tu iglesia tiene y que no parecen de nadie, arriba aparece una fila **Añadir a todos al equipo**. Tócala para añadirlos a todos.
+Si hay dos o más nombres que no se encontraron, puedes tocar **Añadir al equipo a quienes no aparecen**. Primero ves la lista y puedes desmarcar a quien no quieras añadir.
 
-## Corrige lo que se leyó mal
+Si la hoja llama a una función de otra manera que tu iglesia, aparece en **Funciones sin asignar**. Se te pregunta una vez por función, y la respuesta vale para toda la hoja. Puedes elegir una función de tu iglesia, añadirla solo estos días o no importarla. Un administrador también puede añadirla a las funciones del culto.
 
-La vista previa tiene una sección por cada día, con las funciones y los nombres que leyó. Si algo está mal, toca esa fila para cambiarlo. Si falta algo, toca **Añadir función** o **Añadir ocasión**.
+## Celdas en blanco en la foto
 
+Hay domingos en que una función no hace falta y otros en que todavía no hay nadie. La app no puede distinguirlo, así que no programa las celdas en blanco y las muestra en **Funciones en blanco en la foto**.
+
+Si la función hace falta y solo falta la persona, tócala y marca esos días: quedarán **Por definir**. Si en la app ya hay alguien programado ese día, se queda.
+
+## Revisa lo que va a cambiar
+
+**Cambios que se aplicarán** tiene una fila por día, con cuántas funciones son nuevas y cuántas cambian. Abre un día para cambiar la fecha, las funciones o los nombres, o toca **Añadir función** o **Añadir ocasión** si falta algo. Un día que desmarques no se importa.
+
+- Solo cambian las funciones que están en la hoja. Las demás funciones de ese día se quedan como están.
+- Si en la foto hay una persona distinta de la que ya estaba programada, aparece en **Sustituye a quien estaba asignado**. Desmárcala para mantener a la actual.
 - En un día cuya fecha no se pudo leer, el encabezado dice **Fecha poco clara**. Toca **Fecha** y elige el día.
-- Lo que hay que corregir sale en rojo en su fila, y el botón dice cuántas cosas quedan por corregir, como **2 cosas por corregir**.
 - Las fechas pasadas no se importan. Aparecen en **Fechas pasadas, no importadas**.
 
-## Aplica
+Si la hoja también tiene eventos del calendario, como un retiro o una reunión del equipo, aparecen más abajo. Los que tienen fecha y todavía no están en el calendario ya vienen marcados. Los que la IA no está segura de haber leído bien vienen sin marcar: revísalos y márcalos tú. Si no se encontró la fecha, toca el evento para elegirla. Esta parte solo la ve quien puede añadir eventos al calendario.
 
-Abajo, **Cambios por aplicar** enumera qué cambia cada día, por ejemplo “Dirección: pendiente → Daniel Chen”. Solo se sustituyen las funciones que están en la hoja. Las demás funciones de ese día se quedan como están.
+## Importa
 
-Si la hoja tiene una función que los ajustes del culto no tienen, un administrador puede tocar **Añadir función: …** en **Corregir la configuración de la iglesia (opcional)** para añadirla a los ajustes.
+Mientras el botón de abajo diga **2 cosas por corregir** o **2 elementos por confirmar**, al tocarlo vas a ese punto. Cuando todo está listo dice **Importar 8 días**, y al tocarlo se escribe en la programación. Aparece el mensaje **Se importaron 8 días**. Toca **Deshacer** enseguida para deshacer todos los cambios en la programación. Los eventos añadidos al calendario se quedan: si no los quieres, elimínalos en **Calendario**.
 
-Cuando todos los nombres estén confirmados y no quede nada por corregir, toca **Aplicar a la programación**. Abajo aparece un mensaje como **Se importaron 8 días**. Toca **Deshacer** enseguida para deshacer toda la importación.
+Si sales de esta pantalla a medias y la app no se ha cerrado, vuelve a **Importar desde una foto** y toca **Continuar la última importación**. Si la app se cerró, empieza de nuevo eligiendo las fotos.
 
 ## Después de importar
 

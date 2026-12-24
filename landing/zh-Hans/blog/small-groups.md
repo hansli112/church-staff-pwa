@@ -46,4 +46,4 @@ description: 小组长怎么加入组员、设置小组每周几聚会，以及�
 ## 相关文章
 
 - [马大别忙怎么下载、安装：iPhone、Android 和网页版](/zh-Hans/blog/install/)
-- [小组点名、聚会出席人数统计怎么做](/zh-Hans/blog/small-group-attendance/)
+- [教会小组点名表模板，出席人数怎么统计](/zh-Hans/blog/small-group-attendance/)

@@ -34,7 +34,7 @@ Cuando termines, vuelve atrás y toca «Siguiente: Organizar la programación» 
 
 ## 5. Organiza la programación
 
-Puedes organizar a las personas antes de que se unan. Toca «Organizar la programación» arriba a la derecha en «Programación», toca una celda, escribe el nombre de la persona del equipo en el cuadro de búsqueda y elige la primera fila para añadirla al equipo. Cuando se una, el servicio que organizaste pasa a ser suyo. Para alguien que ayuda solo una vez, elige la siguiente fila para anotarlo solo esta vez.
+Puedes organizar a las personas antes de que se unan. Toca «Organizar turnos» arriba a la derecha en «Programación», toca una celda, escribe el nombre de la persona del equipo en el cuadro de búsqueda y elige la primera fila para añadirla al equipo. Cuando se una, el servicio que organizaste pasa a ser suyo. Para alguien que ayuda solo una vez, elige la siguiente fila para anotarlo solo esta vez.
 
 ![Escribe un nombre al elegir para añadir a alguien del equipo que aún no se ha unido](shot:start-arrange)
 

@@ -8,7 +8,7 @@ Questa guida è per chi organizza i turni: admin, segreteria e responsabili di u
 
 ## Apri “Pianifica i turni”
 
-Vai su **Turni** e tocca **Pianifica i turni** in alto a destra.
+Vai su **Turni** e tocca **Pianifica turni** in alto a destra.
 
 - Ogni riga è un giorno e ogni colonna è un ruolo. Se i ruoli sono tanti, scorri di lato per vedere le altre colonne.
 - In alto passi da un culto all’altro, per esempio il culto domenicale e il culto giovani.

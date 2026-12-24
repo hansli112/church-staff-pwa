@@ -8,7 +8,7 @@ Esta guía es para quien organiza la programación: administradores, secretaría
 
 ## Abre «Organizar la programación»
 
-Ve a **Programación** y toca **Organizar la programación** arriba a la derecha.
+Ve a **Programación** y toca **Organizar turnos** arriba a la derecha.
 
 - Cada fila es un día y cada columna es una función. Si hay muchas funciones, desliza hacia los lados para ver las demás columnas.
 - Arriba cambias entre cultos, como el culto del domingo y el culto de jóvenes.

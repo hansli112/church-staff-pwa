@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
-import { LANGUAGES, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
+import { LANGUAGES, SOCIAL, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -121,6 +121,63 @@ describe('every page in the languages it is in', () => {
         }
       }
     }
+  });
+});
+
+describe('a guide says where its readers go next', () => {
+  const guides = listed.filter((path) => path.includes('/blog/') && !path.endsWith('/blog/'));
+  const parts = (path) => /^(?:\/([a-zA-Z-]+))?\/blog\/([a-z-]+)\/$/.exec(path).slice(1);
+  const chinese = (path) => !/^\/(?!blog\/|zh-Hans\/)/.test(path);
+
+  test("its Google Play links carry which guide they are in, for the console's and GA4's reports", () => {
+    let seen = 0;
+    for (const path of guides) {
+      const [language = 'zh-Hant', slug] = parts(path);
+      for (const [, href] of built(path).matchAll(/href="(https:\/\/play\.google\.com\/[^"]*)"/g)) {
+        const url = new URL(href.replaceAll('&amp;', '&'));
+        assert.equal(url.searchParams.get('id'), 'app.marthasit', path);
+        assert.deepEqual(Object.fromEntries(new URLSearchParams(url.searchParams.get('referrer'))), {
+          utm_source: 'marthasit.com', utm_medium: 'blog', utm_campaign: slug, utm_content: language,
+        }, path);
+        seen++;
+      }
+    }
+    assert.ok(seen >= TAGS.length * 2, 'the install and getting-started guides, in every language');
+  });
+
+  test("ends with 馬大別忙's own accounts in Chinese, the language they post in; the list and the other languages do not", () => {
+    const follow = { 'zh-Hant': '追蹤我們', 'zh-Hans': '关注我们' };
+    for (const path of listed) {
+      const [, nav] = /<nav class="follow"[^>]*>([\s\S]*?)<\/nav>/.exec(built(path)) ?? [];
+      if (!guides.includes(path) || !chinese(path)) {
+        assert.equal(nav, undefined, path);
+        continue;
+      }
+      assert.ok(nav.includes(`>${follow[parts(path)[0] ?? 'zh-Hant']}</h2>`), path);
+      assert.deepEqual([...nav.matchAll(/<a href="([^"]*)" rel="me">.*?<span>([^<]*)<\/span><\/a>/g)].map((m) => [m[2], m[1]]), SOCIAL.map(([name, url]) => [name, url]), path);
+    }
+  });
+
+  test("a template it offers (download:<name>) is the file of its language, saved under the template's own name", () => {
+    const offered = {
+      'church-serving-schedule': ['zh-Hant', 'zh-Hans', 'en'],
+      'small-group-attendance': ['zh-Hant', 'zh-Hans'],
+      'sunday-service-order': ['zh-Hant', 'zh-Hans'],
+      'usher-checklist': ['zh-Hant', 'zh-Hans'],
+    };
+    const found = {};
+    for (const path of guides) {
+      const [language = 'zh-Hant', slug] = parts(path);
+      assert.doesNotMatch(built(path), /href="download:/, path);
+      for (const [, href, name] of built(path).matchAll(/<a class="btn btn-soft" href="(\/downloads\/[^"]*)" download="([^"]*)">/g)) {
+        assert.equal(href, `/downloads/${language}/${slug}.xlsx`, path);
+        assert.match(name, /.\.xlsx$/, path);
+        // A zip, as every .xlsx is.
+        assert.equal(readFileSync(join(out, href)).subarray(0, 2).toString(), 'PK', path);
+        (found[slug] ??= []).push(language);
+      }
+    }
+    assert.deepEqual(found, offered);
   });
 });
 
@@ -605,7 +662,7 @@ describe('what search engines read of a guide', () => {
   test('is an article with its dates, picture and language; a post changed since says when', () => {
     const [article] = data(built('/zh-Hans/blog/church-serving-schedule/'));
     assert.equal(article['@type'], 'Article');
-    assert.equal(article.headline, '教会服事表怎么排：模板、轮值做法和排班 App');
+    assert.equal(article.headline, '教会服事表模板：Excel 和 Google 表格，附排法');
     assert.equal(article.datePublished, '2026-11-30');
     assert.equal(article.dateModified, rewritten);
     assert.equal(article.inLanguage, 'zh-Hans');
@@ -701,9 +758,18 @@ describe('what search engines read of a guide', () => {
 
 test("the home page's links to guides carry the guides' titles", () => {
   for (const tag of TAGS) {
-    for (const [, href, text] of built(sitePath(tag, '/')).matchAll(/<li><a href="((?:\/[a-zA-Z-]+)?\/blog\/church-serving-schedule\/)">([^<]*)<\/a><\/li>/g)) {
+    for (const [, href, text] of built(sitePath(tag, '/')).matchAll(/<li><a href="((?:\/[a-zA-Z-]+)?\/blog\/(?:church-serving-schedule|small-group-attendance)\/)">([^<]*)<\/a><\/li>/g)) {
       const title = /<h1>([^<]*)<\/h1>/.exec(built(href))[1];
       assert.equal(text, title, tag);
+    }
+  }
+});
+
+test("a guide's list of others to read carries their titles", () => {
+  const titled = ['church-serving-schedule', 'small-group-attendance', 'sunday-service-order', 'usher-checklist'];
+  for (const path of listed.filter((p) => p.includes('/blog/') && !p.endsWith('/blog/'))) {
+    for (const [, href, slug, text] of built(path).matchAll(/<li><a href="((?:\/[a-zA-Z-]+)?\/blog\/([a-z-]+)\/)">([^<]*)<\/a><\/li>/g)) {
+      if (titled.includes(slug)) assert.equal(text, /<h1>([^<]*)<\/h1>/.exec(built(href))[1], path);
     }
   }
 });

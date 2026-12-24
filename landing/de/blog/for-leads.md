@@ -40,7 +40,7 @@ Nach dem Hinzufügen sehen sie den Dienstplan dieses Gottesdienstes und tauchen 
 
 ## Dienste einteilen
 
-Geh zum Tab „Dienstplan“ und tippe oben rechts auf „Dienste einteilen“. Dort stehen mehrere Wochen in einer Tabelle. Wenn du fertig bist, tippe auf „Fertig“ und dann auf „N informieren“. Alle Mitarbeitenden bekommen nur eine einzige Benachrichtigung.
+Geh zum Tab „Dienstplan“ und tippe oben rechts auf „Dienste planen“. Dort stehen mehrere Wochen in einer Tabelle. Wenn du fertig bist, tippe auf „Fertig“ und dann auf „N informieren“. Alle Mitarbeitenden bekommen nur eine einzige Benachrichtigung.
 
 ![Tippe bei Moderation für zwei Wochen, wähle jeweils jemanden aus und tippe dann auf Fertig](media:plan)
 

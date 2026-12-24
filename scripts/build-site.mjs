@@ -40,6 +40,11 @@
 // language's <name>.jpg (a clip's still, or one of record.mjs's stills):
 //   ![按建立邀請連結，連結已複製](shot:start-invite)
 //
+// A template to download (landing/downloads/<language>/, made by
+// tools/templates/make.py) is a link whose address is download:<name> and
+// whose title is what the file is saved as:
+//   [下載服事表範本](download:church-serving-schedule "教會服事表範本")
+//
 // Languages: Traditional Chinese is landing/ itself, at the site's root;
 // each other language is landing/<tag>/, the same files translated, at
 // /<tag>/ (functions/src/languages.ts's sitePath). Every page says where its
@@ -103,6 +108,7 @@ export const LANGUAGES = {
     line: 'LINE 社群',
     whatsApp: 'WhatsApp 群組',
     social: '社群',
+    follow: '追蹤我們',
     help: '幫助',
     policies: '政策',
     operator: '本服務由個人營運。',
@@ -135,6 +141,7 @@ export const LANGUAGES = {
     line: 'LINE 社群',
     whatsApp: 'WhatsApp 群组',
     social: '社交媒体',
+    follow: '关注我们',
     help: '帮助',
     policies: '政策',
     operator: '本服务由个人运营。',
@@ -579,6 +586,38 @@ export const SOCIAL = [
   ['YouTube', 'https://www.youtube.com/@marthasitapp', 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'],
 ];
 
+const socialMark = (d) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+
+/**
+ * The same accounts by name at the end of a guide, only in the languages with
+ * a `follow`: Chinese, which is what they post in.
+ */
+function follow(language) {
+  const { follow: title } = LANGUAGES[language];
+  if (!title) return '';
+  return `
+    <nav class="follow" aria-labelledby="follow-title">
+      <h2 id="follow-title">${title}</h2>
+      ${SOCIAL.map(([name, url, d]) => `<a href="${url}" rel="me">${socialMark(d)}<span>${name}</span></a>`).join('\n      ')}
+    </nav>`;
+}
+
+/**
+ * [html] with its Google Play links saying which guide they are in; Play
+ * hands the referrer to the store's and the app's reports (GA4).
+ */
+function playLinks(html, language, slug) {
+  const referrer = encodeURIComponent(new URLSearchParams({
+    utm_source: 'marthasit.com', utm_medium: 'blog', utm_campaign: slug, utm_content: language,
+  }));
+  return html.replace(/href="(https:\/\/play\.google\.com\/store\/apps\/details\?[^"]*)"/g, `href="$1&amp;referrer=${referrer}"`);
+}
+
+/** [html] with its download:<name> links as buttons to the language's template. */
+function downloads(html, language) {
+  return html.replace(/<a href="download:([a-z-]+)" title="([^"]+)">/g, (_, name, title) => `<a class="btn btn-soft" href="/downloads/${language}/${name}.xlsx" download="${title}.xlsx">`);
+}
+
 /** Where churches ask and meet each other, as on the app's 設定 (app/lib/features/me/me_screen.dart). */
 const LINE_COMMUNITY = 'https://line.me/ti/g2/irPvG8tKHa9Iwf2hK7D9lcjdW5O-DUx4Coafcg';
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6';
@@ -614,7 +653,7 @@ function footer(language, page, available) {
     <div class="foot-end">
       ${languageLinks(language, page, available)}
       <nav class="social" aria-label="${w.social}">
-        ${SOCIAL.map(([name, url, d]) => `<a href="${url}" rel="me"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg><span class="vh">${name}</span></a>`).join('\n        ')}
+        ${SOCIAL.map(([name, url, d]) => `<a href="${url}" rel="me">${socialMark(d)}<span class="vh">${name}</span></a>`).join('\n        ')}
       </nav>
       <p>${w.operator}</p>
     </div>
@@ -764,7 +803,7 @@ ${main}
   listed.lastmod = {};
   mkdirSync(out, { recursive: true });
   for (const file of ['site.css', 'intro.js', OG_IMAGE]) copyFileSync(join(landing, file), join(out, file));
-  if (existsSync(join(landing, 'media'))) cpSync(join(landing, 'media'), join(out, 'media'), { recursive: true });
+  for (const dir of ['media', 'downloads']) if (existsSync(join(landing, dir))) cpSync(join(landing, dir), join(out, dir), { recursive: true });
 
   for (const language of TAGS) {
     const w = LANGUAGES[language];
@@ -798,7 +837,7 @@ ${main}
     const words = /<script type="application\/json" id="intro-text">[^<]*<\/script>/.exec(readFileSync(join(from, 'index.html'), 'utf8'))[0];
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
-      const { html: body, videos } = embedVideos(post.body, words);
+      const { html: body, videos } = embedVideos(downloads(playLinks(post.body, language, post.slug), language), words);
       // Its first picture of the app (a clip's first frame), for a link to it.
       const image = /(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(clips(body, language))?.[1];
       const maker = { '@type': 'Organization', name: w.appName, url: `__ORIGIN__${sitePath(language, '/')}` };
@@ -835,7 +874,7 @@ ${main}
         main: `    <article class="prose">
       <p class="meta"><a href="${sitePath(language, '/blog/')}">${w.posts}</a> · <time datetime="${post.date}">${w.date(post.date)}</time></p>
       <h1>${escapeHtml(post.title)}</h1>
-${body}    </article>`,
+${body}    </article>${follow(language)}`,
       }));
       listed.lastmod[sitePath(language, page)] = changed(post);
     }

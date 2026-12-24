@@ -8,7 +8,7 @@ Este guia é para quem organiza a escala: administradores, secretaria e respons�
 
 ## Abra «Organizar a escala»
 
-Vá a **Escala** e toque em **Organizar a escala** no canto superior direito.
+Vá a **Escala** e toque em **Organizar escala** no canto superior direito.
 
 - Cada linha é um dia e cada coluna é uma função. Se houver muitas funções, deslize para os lados para ver as outras colunas.
 - No topo, alterna entre cultos, como o culto dominical e o culto de jovens.

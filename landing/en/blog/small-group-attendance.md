@@ -33,7 +33,7 @@ Martha, sit records the headcount for each meeting plus a one-line note. It does
 
 - **Forgot to fill it in:** if nobody has filled it in by the evening at 9 pm on the day of the meeting, or the next day, the leader gets a reminder.
 - **We didn’t meet:** tap **We didn’t meet** so it doesn’t stay as **Not filled**, and the totals can tell the difference. For a longer break, turn off **Attendance** for that group.
-- **Sunday services can report too:** under **Reported by**, assign an usher to fill it in. The person in charge is always included.
+- **Sunday services can report too:** under **Reported by**, assign an usher to fill it in. The person in charge is checked to begin with. Uncheck them if they don’t need to fill it in.
 - **Meetings with no schedule, like a prayer meeting:** an admin or office staff adds it in the other-meetings section of the **Attendance** page, sets the time, and picks who reports. If it also has leads, members, or events on the calendar, make it a ministry instead: turn on **Attendance** on the ministry page and set the meeting time.
 - **Several groups meeting together:** when filling in, tick the groups under **Met together with**. The number is recorded only for the group that fills it in. The others show who they met with, so nobody is counted twice.
 
@@ -53,4 +53,4 @@ Martha, sit doesn’t record each person’s attendance. For groups that need ro
 
 - [Small group leaders: set when you meet and fill in attendance](/en/blog/small-groups/)
 - [Church roles: what admins, pastors, office staff and leads can do](/en/blog/roles/)
-- [How to plan a church serving schedule: a template and monthly rotation](/en/blog/church-serving-schedule/)
+- [Church volunteer schedule template (Excel and Google Sheets)](/en/blog/church-serving-schedule/)

@@ -62,6 +62,6 @@ LINE 要用官方账号的 Messaging API，要注意条数：发到群组是[按
 
 ## 相关文章
 
-- [教会服事表怎么排：模板、轮值做法和排班 App](/zh-Hans/blog/church-serving-schedule/)
+- [教会服事表模板：Excel 和 Google 表格，附排法](/zh-Hans/blog/church-serving-schedule/)
 - [排服事前，怎么收集大家哪天不能服事](/zh-Hans/blog/unavailable-dates/)
 - [安排服事：几周一起排、拖动交换](/zh-Hans/blog/plan-weeks/)

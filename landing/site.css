@@ -260,12 +260,22 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 .prose blockquote { margin: 0 0 16px; padding-left: 16px; border-left: 4px solid var(--line); color: var(--text2); }
 /* 範本這類寬表格：在手機上表格自己左右滑，頁面不跟著滑 */
 .prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 16px; font-size: 0.9375rem; line-height: 1.5; }
-.prose th, .prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 4.5em; }
+.prose th, .prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 5.6em; overflow-wrap: break-word; }
+/* An order of service: narrow columns, and a name stays on one line. */
+.prose .order-table :is(th, td) { min-width: 0; word-break: keep-all; }
 .prose th { font-weight: 700; }
+
+/* 文末「追蹤我們」：和頁尾同樣的帳號，加上名字 */
+.follow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+.follow h2 { flex-basis: 100%; margin-bottom: 4px; font-size: 1.0625rem; font-weight: 700; }
+.follow a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--fill); color: var(--text); font-size: 0.9375rem; text-decoration: none; }
+.follow a:hover { filter: brightness(0.96); }
+.follow a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.follow svg { flex: none; width: 20px; height: 20px; }
 
 /* App 的短片（media:<clip>）和截圖（shot:<name>）：手機畫面，不畫手機外框 */
 .video { margin: 24px 0; text-align: center; }
-.prose .video-watch { text-decoration: none; }
+.prose .btn { text-decoration: none; }
 .video-watch::before { content: ""; flex: none; width: 12px; height: 14px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .clip { margin: 24px auto; width: min(100%, 280px); }
 .clip video, .clip img { display: block; width: 100%; height: auto; aspect-ratio: 393 / 852; border-radius: 28px; background: var(--app-bg); box-shadow: var(--shadow); }

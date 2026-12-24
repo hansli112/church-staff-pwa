@@ -34,7 +34,7 @@ Quando terminar, volte atrás e toque em «Seguinte: Organizar a escala» em bai
 
 ## 5. Organize a escala
 
-Pode organizar as pessoas antes de entrarem. Toque em «Organizar a escala» no canto superior direito de «Escala», toque numa célula, escreva o nome do colaborador na caixa de pesquisa e escolha a primeira linha para o adicionar como colaborador. Quando entrar, o serviço que organizou passa a ser seu. Para quem ajuda só uma vez, escolha a linha seguinte para o preencher apenas desta vez.
+Pode organizar as pessoas antes de entrarem. Toque em «Organizar escala» no canto superior direito de «Escala», toque numa célula, escreva o nome do colaborador na caixa de pesquisa e escolha a primeira linha para o adicionar como colaborador. Quando entrar, o serviço que organizou passa a ser seu. Para quem ajuda só uma vez, escolha a linha seguinte para o preencher apenas desta vez.
 
 ![Escreva um nome ao escolher para adicionar um colaborador que ainda não entrou](shot:start-arrange)
 
