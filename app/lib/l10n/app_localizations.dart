@@ -8903,6 +8903,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'不匯入的服事項目'**
   String get importDutiesSkipped;
+
+  /// Preview's first row: how many 行事曆活動 the photo had; leads to them
+  ///
+  /// In zh, this message translates to:
+  /// **'讀到 {count} 個活動'**
+  String importEventsRead(int count);
+
+  /// Button on a name or duty not matched yet with one suggestion: picks it
+  ///
+  /// In zh, this message translates to:
+  /// **'選{name}'**
+  String importPickName(String name);
+
+  /// Screen reader label of that button: what the photo says and what is picked
+  ///
+  /// In zh, this message translates to:
+  /// **'「{from}」選{to}'**
+  String importPickFor(String from, String to);
+
+  /// Toast, with 復原: a name on the photo is now this person
+  ///
+  /// In zh, this message translates to:
+  /// **'已把「{from}」改成「{to}」'**
+  String importNameChanged(String from, String to);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

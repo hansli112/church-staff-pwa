@@ -5223,6 +5223,26 @@ class L10nZh extends L10n {
 
   @override
   String get importDutiesSkipped => '不匯入的服事項目';
+
+  @override
+  String importEventsRead(int count) {
+    return '讀到 $count 個活動';
+  }
+
+  @override
+  String importPickName(String name) {
+    return '選$name';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return '「$from」選$to';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '已把「$from」改成「$to」';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10444,4 +10464,24 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get importDutiesSkipped => '不导入的服事项目';
+
+  @override
+  String importEventsRead(int count) {
+    return '读到 $count 个活动';
+  }
+
+  @override
+  String importPickName(String name) {
+    return '选$name';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return '“$from”选$to';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '已把“$from”改成“$to”';
+  }
 }

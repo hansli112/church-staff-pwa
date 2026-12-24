@@ -1503,5 +1503,13 @@
   "importApplyDays": "导入 {days} 天",
   "importSkipDuty": "不导入“{name}”",
   "importDutySkipped": "{count, plural, =1{1 天的“{name}”不导入} other{{count} 天的“{name}”都不导入}}",
-  "importDutiesSkipped": "不导入的服事项目"
+  "importDutiesSkipped": "不导入的服事项目",
+  "importEventsRead": "读到 {count} 个活动",
+  "@importEventsRead": {"description": "Preview's first row: how many 行事曆活動 the photo had; leads to them", "placeholders": {"count": {"type": "int"}}},
+  "importPickName": "选{name}",
+  "@importPickName": {"description": "Button on a name or duty not matched yet with one suggestion: picks it", "placeholders": {"name": {"type": "String"}}},
+  "importPickFor": "“{from}”选{to}",
+  "@importPickFor": {"description": "Screen reader label of that button: what the photo says and what is picked", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "importNameChanged": "已把“{from}”改成“{to}”",
+  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}}
 }

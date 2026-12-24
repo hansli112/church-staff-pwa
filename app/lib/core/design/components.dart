@@ -577,9 +577,14 @@ class ListRow extends StatelessWidget {
     this.subtitleAction = false,
     this.subtitleParts,
     this.note,
+    this.tight = false,
   });
 
   final String title;
+
+  /// Less room above and below: for a [trailing] button, which is as tall as
+  /// a tap target by itself.
+  final bool tight;
 
   /// Shown in place of [title], which screen readers still read: a title
   /// laid out in parts that line up with the rows around it.
@@ -696,9 +701,9 @@ class ListRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: Space.minTap(platform)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: Space.m,
-            vertical: 11,
+            vertical: tight ? Space.xs : 11,
           ),
           child: LayoutBuilder(
             builder: (context, box) {

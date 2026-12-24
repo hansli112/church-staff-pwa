@@ -5662,4 +5662,30 @@ class L10nPt extends L10n {
 
   @override
   String get importDutiesSkipped => 'Funções não importadas';
+
+  @override
+  String importEventsRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eventos encontrados',
+      one: '1 evento encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPickName(String name) {
+    return 'Escolher $name';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return 'Escolher $to para «$from»';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '“$from” mudado para “$to”';
+  }
 }

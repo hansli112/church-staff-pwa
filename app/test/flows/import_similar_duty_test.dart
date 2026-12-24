@@ -25,7 +25,7 @@ void main() {
     await pumpApp(tester, b);
     final saved = Map.of(b.rosters['grace']!);
     await previewPasted(tester, [_row('2026-10-18', '招待組')]);
-    expect(findShown('建議：招待'), findsOneWidget);
+    expect(findShown('選招待'), findsOneWidget);
     await tapText(tester, '還有 1 項要確認');
     expect(b.rosters['grace'], saved);
   });

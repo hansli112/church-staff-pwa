@@ -76,7 +76,7 @@ void main() {
       await previewPasted(tester, rows);
       expect(find.text('還沒對到的服事項目'), findsOneWidget);
       expect(find.widgetWithText(ListRow, '招待組'), findsOneWidget);
-      expect(findShown('建議：招待'), findsOneWidget);
+      expect(findShown('選招待'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, '還有 1 項要確認'), findsOneWidget);
 
       await tapText(tester, '招待組');

@@ -1547,5 +1547,13 @@
   "importApplyDays": "{days, plural, =1{Importar 1 día} other{Importar {days} días}}",
   "importSkipDuty": "No importar «{name}»",
   "importDutySkipped": "{count, plural, =1{«{name}» no se importará en 1 día} other{«{name}» no se importará en {count} días}}",
-  "importDutiesSkipped": "Funciones que no se importan"
+  "importDutiesSkipped": "Funciones que no se importan",
+  "importEventsRead": "{count, plural, =1{1 evento encontrado} other{{count} eventos encontrados}}",
+  "@importEventsRead": {"description": "Preview's first row: how many 行事曆活動 the photo had; leads to them", "placeholders": {"count": {"type": "int"}}},
+  "importPickName": "Elegir {name}",
+  "@importPickName": {"description": "Button on a name or duty not matched yet with one suggestion: picks it", "placeholders": {"name": {"type": "String"}}},
+  "importPickFor": "Elegir {to} para «{from}»",
+  "@importPickFor": {"description": "Screen reader label of that button: what the photo says and what is picked", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "importNameChanged": "Se cambió “{from}” por “{to}”",
+  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}}
 }

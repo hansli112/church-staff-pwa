@@ -5226,4 +5226,24 @@ class L10nJa extends L10n {
 
   @override
   String get importDutiesSkipped => '取り込まない担当';
+
+  @override
+  String importEventsRead(int count) {
+    return '予定を$count件読み取りました';
+  }
+
+  @override
+  String importPickName(String name) {
+    return '$nameを選ぶ';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return '「$from」に$toを選ぶ';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '「$from」を「$to」にしました';
+  }
 }

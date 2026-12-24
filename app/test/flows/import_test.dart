@@ -547,7 +547,7 @@ void main() {
     final unmatched = find.widgetWithText(ListSection, '還沒對到的名字');
     expect(find.descendant(of: unmatched, matching: find.text('吳小芬')), findsOneWidget);
     expect(find.descendant(of: unmatched, matching: find.text('陳志鈞')), findsOneWidget);
-    expect(find.descendant(of: unmatched, matching: find.text('建議：陳志豪')), findsOneWidget);
+    expect(find.descendant(of: unmatched, matching: find.text('選陳志豪')), findsOneWidget);
     expect(find.text('已對到'), findsNothing);
     expect(find.widgetWithText(FilledButton, '還有 2 項要確認'), findsOneWidget);
     await tapText(tester, '陳志鈞');

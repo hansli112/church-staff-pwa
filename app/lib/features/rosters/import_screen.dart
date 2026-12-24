@@ -86,6 +86,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   int? _aside;
 
   final _scroll = ScrollController();
+
+  /// The 活動 section, for 讀到 N 個活動 to lead to.
+  final _eventsKey = GlobalKey();
+
   var _fixAt = -1;
   var _fixTries = 0;
 
@@ -120,6 +124,35 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(index));
   }
+
+  void _showEvents() {
+    final context = _eventsKey.currentContext;
+    if (context == null) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        context,
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  /// Calendar icon, how many events were read, and the way down to them.
+  Widget _eventsHint(int count, L10n l10n) => ListSection(
+    children: [
+      ListRow(
+        title: l10n.importEventsRead(count),
+        leading: const Icon(Symbols.event_rounded),
+        // The arrow turned down: a down arrow of its own is a new icon, which
+        // a Shorebird patch cannot bring.
+        trailing: RotatedBox(
+          quarterTurns: 3,
+          child: Icon(Icons.arrow_back, size: 22, color: AppColors.of(context).tertiaryLabel),
+        ),
+        onTap: _showEvents,
+      ),
+    ],
+  );
 
   TextEditingController _json = TextEditingController();
 
@@ -172,8 +205,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   }
 
+  /// Running while the rows move up after a suggestion was picked: a
+  /// second tap of a double tap is not to reach the row now under it.
+  Timer? _settling;
+
+  void _holdStill() {
+    _settling?.cancel();
+    setState(() => _settling = Timer(const Duration(milliseconds: 500), () => setState(() => _settling = null)));
+  }
+
   @override
   void dispose() {
+    _settling?.cancel();
     _json.dispose();
     _scroll.dispose();
     super.dispose();
@@ -380,6 +423,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ),
     );
     if (!mounted || answer == null || !_ready || _busy || !_sameDraft(key)) return;
+    _answerDuty(role, answer, service);
+  }
+
+  void _answerDuty(String role, _DutyAnswer answer, Service service) {
     final scope = ref.read(churchWritesProvider).scope();
     // Over the preview's button.
     final page = _page.currentContext;
@@ -408,6 +455,52 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       write.done.catchError((Object e) {
         if (mounted && scope.holds) showToast(_page.currentContext ?? context, saveErrorText(l10n, e));
       }),
+    );
+  }
+
+  /// The one suggestion for a duty, picked on its row: as from the sheet.
+  void _pickDuty(String role, String to) {
+    final service = ref.read(servicesProvider).value?.byId(widget.serviceType);
+    if (service == null || !_ready || _busy) return;
+    _holdStill();
+    _answerDuty(role, _DutyAnswer(to), service);
+  }
+
+  /// The one suggestion for a name, picked on its row: as from the sheet,
+  /// and said, since the sheet was never opened.
+  void _pickName(String raw, Member member) {
+    final l10n = L10n.of(context);
+    final page = _page.currentContext;
+    if (page == null || !_ready || _busy) return;
+    _holdStill();
+    final undo = _session.chooseWithUndo(raw, ImportPersonChoice.member(member.uid));
+    showChurchToast(
+      ref.read(churchWritesProvider).scope(),
+      page,
+      l10n.importNameChanged(raw, member.name.trim()),
+      onUndo: undo,
+    );
+  }
+
+  /// A name or duty not matched yet with one suggestion: a button that picks
+  /// it, the rest of the row asking as ever.
+  Widget _suggestionRow(String title, String suggestion, {required VoidCallback onPick, required VoidCallback onTap}) {
+    final l10n = L10n.of(context);
+    final enabled = _ready && !_busy;
+    return ListRow(
+      title: title,
+      trailing: ConstrainedBox(
+        // The rest is the name's.
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.45),
+        child: RowButton(
+          label: l10n.importPickName(suggestion),
+          semanticsLabel: l10n.importPickFor(title, suggestion),
+          onPressed: enabled && _settling == null ? onPick : null,
+        ),
+      ),
+      chevron: true,
+      tight: true,
+      onTap: enabled ? onTap : null,
     );
   }
 
@@ -1411,7 +1504,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       for (final r in listed)
         if (!named.contains((r.item.kind, r.item.name))) r,
     ];
-    final saved = row.date == null ? null : plan.proposed[Roster.idFor(widget.serviceType, row.date!)]?.before;
+    final change = row.date == null ? null : plan.proposed[Roster.idFor(widget.serviceType, row.date!)];
+    final saved = change?.before;
+    // As the day is written, whole names; the photo's words where it is not.
+    List<Object?>? peopleOf(ImportRowDuty duty) => duty.people == null
+        ? null
+        : change?.after.duties.where((d) => d.role == duty.role?.trim()).firstOrNull?.people ?? duty.people;
     return [
       if (wrong('row') case final text?) _jsonFixRow(text, l10n),
       ListRow(
@@ -1431,7 +1529,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           switch ((wrong('duty/${i + 1}'), of(ImportItemKind.duty, duty.role))) {
             (final String text, _) => [(text, c.destructive)],
             (null, final ImportDiffRow change) => dutyLines(change),
-            _ => [(_peopleText(duty.people, l10n), grey)],
+            _ => [(_peopleText(peopleOf(duty), l10n), grey)],
           },
           () => _editDuty(index, row, i),
         ),
@@ -1540,6 +1638,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ]
         : const <String>[];
     final duties = _dutiesToAsk(draft, plan);
+    final arranges = _session.arranges;
+    // The one near name of [role], when it is one this person may pick.
+    String? onlyNear(String role) {
+      final near = report.similar[role];
+      return near != null && near.length == 1 && (arranges.all || arranges.has(near.single)) ? near.single : null;
+    }
+
     final toConfirm = _toConfirm(draft, plan);
     final toFix = {
       for (final MapEntry(key: row, value: issues) in report.errors.entries)
@@ -1555,102 +1660,127 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         duration: const Duration(milliseconds: 200),
         child: IgnorePointer(
           ignoring: draft.write != null,
-          child: ListView(
-            controller: _scroll,
-            padding: const EdgeInsets.only(bottom: Space.xl),
-            children: [
-              if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
-              for (final (i, row) in draft.effective.items.indexed)
-                if (!row.isObject)
+          child: AbsorbPointer(
+            absorbing: _settling != null,
+            child: ListView(
+              controller: _scroll,
+              // The 活動 are last: built too, so the way to them is one scroll.
+              scrollCacheExtent: events.isEmpty ? null : const ScrollCacheExtent.pixels(100000),
+              padding: const EdgeInsets.only(bottom: Space.xl),
+              children: [
+                if (events.isNotEmpty) _eventsHint(events.length, l10n),
+                if (draft.rows.isEmpty) EmptyState(message: l10n.importNothing),
+                for (final (i, row) in draft.effective.items.indexed)
+                  if (!row.isObject)
+                    KeyedSubtree(
+                      key: _rowKey(i),
+                      child: ListSection(
+                        header: l10n.importRow(i + 1),
+                        children: [
+                          _jsonFixRow(
+                            [
+                              for (final issue in report.errors[i + 1] ?? const <ImportIssue>[])
+                                importIssueText(l10n, issue),
+                            ].join('\n'),
+                            l10n,
+                          ),
+                        ],
+                      ),
+                    ),
+                // What is asked first, once for every day it is on.
+                if (duties.isNotEmpty)
+                  ListSection(
+                    header: l10n.importDutiesNoMatch,
+                    children: [
+                      for (final role in duties)
+                        if (onlyNear(role) case final near?)
+                          _suggestionRow(
+                            role,
+                            near,
+                            onPick: () => _pickDuty(role, near),
+                            onTap: () => _askDuty(role),
+                          )
+                        else
+                          ListRow(
+                            title: role,
+                            value: report.similar[role] == null ? l10n.importNoCandidate : null,
+                            subtitle: switch (report.similar[role]) {
+                              final near? => l10n.importCandidates(near.join(l10n.listSeparator)),
+                              null => null,
+                            },
+                            onTap: _ready && !_busy ? () => _askDuty(role) : null,
+                          ),
+                    ],
+                  ),
+                if (report.unresolved.isNotEmpty)
+                  ListSection(
+                    header: l10n.importNamesNoMatch,
+                    children: [
+                      for (final MapEntry(key: name, value: candidates) in report.unresolved.entries)
+                        if (candidates.length == 1)
+                          _suggestionRow(
+                            name,
+                            candidates.single.name.trim(),
+                            onPick: () => _pickName(name, candidates.single),
+                            onTap: () => _resolveName(name),
+                          )
+                        else
+                          ListRow(
+                            title: name,
+                            value: candidates.isEmpty ? l10n.importNoCandidate : null,
+                            subtitle: candidates.isEmpty
+                                ? null
+                                : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
+                            onTap: _ready && !_busy ? () => _resolveName(name) : null,
+                          ),
+                    ],
+                  ),
+                if (newStaff.length > 1)
+                  ListSection(
+                    children: [
+                      ListRow(
+                        title: l10n.importAddAllStaff,
+                        leading: const Icon(Symbols.group_add_rounded),
+                        tinted: true,
+                        chevron: false,
+                        onTap: _ready && !_busy ? () => _confirmAddAllStaff(newStaff) : null,
+                      ),
+                    ],
+                  ),
+                _replaced(plan, draft, l10n),
+                _matched(plan, draft, l10n),
+                _notImported(draft, l10n),
+                // Arranged for this once, who are no 同工: just the name,
+                // open to change.
+                if (report.guests.isNotEmpty)
+                  ListSection(
+                    header: l10n.importGuestsHeader,
+                    children: [
+                      for (final name in report.guests)
+                        ListRow(title: name, onTap: _ready && !_busy ? () => _resolveName(name) : null),
+                    ],
+                  ),
+                // What the service's settings lack is offered under the event
+                // it is for; those who cannot change them are told so.
+                if (!editsSettings && report.unknownEvents.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
+                    child: Text(
+                      l10n.importNoSettingsChange,
+                      style: AppText.footnote.copyWith(color: c.secondaryLabel),
+                    ),
+                  ),
+                _days(plan, draft, l10n),
+                if (events.isNotEmpty)
                   KeyedSubtree(
-                    key: _rowKey(i),
+                    key: _eventsKey,
                     child: ListSection(
-                      header: l10n.importRow(i + 1),
-                      children: [
-                        _jsonFixRow(
-                          [
-                            for (final issue in report.errors[i + 1] ?? const <ImportIssue>[])
-                              importIssueText(l10n, issue),
-                          ].join('\n'),
-                          l10n,
-                        ),
-                      ],
+                      header: l10n.importEventsHeader(eventsTicked),
+                      children: [for (final row in events) _eventRow(row, l10n)],
                     ),
                   ),
-              // What is asked first, once for every day it is on.
-              if (duties.isNotEmpty)
-                ListSection(
-                  header: l10n.importDutiesNoMatch,
-                  children: [
-                    for (final role in duties)
-                      ListRow(
-                        title: role,
-                        value: report.similar[role] == null ? l10n.importNoCandidate : null,
-                        subtitle: switch (report.similar[role]) {
-                          final near? => l10n.importCandidates(near.join(l10n.listSeparator)),
-                          null => null,
-                        },
-                        onTap: _ready && !_busy ? () => _askDuty(role) : null,
-                      ),
-                  ],
-                ),
-              if (report.unresolved.isNotEmpty)
-                ListSection(
-                  header: l10n.importNamesNoMatch,
-                  children: [
-                    for (final MapEntry(key: name, value: candidates) in report.unresolved.entries)
-                      ListRow(
-                        title: name,
-                        value: candidates.isEmpty ? l10n.importNoCandidate : null,
-                        subtitle: candidates.isEmpty
-                            ? null
-                            : l10n.importCandidates(candidates.map((m) => m.name).join(l10n.listSeparator)),
-                        onTap: _ready && !_busy ? () => _resolveName(name) : null,
-                      ),
-                  ],
-                ),
-              if (newStaff.length > 1)
-                ListSection(
-                  children: [
-                    ListRow(
-                      title: l10n.importAddAllStaff,
-                      leading: const Icon(Symbols.group_add_rounded),
-                      tinted: true,
-                      chevron: false,
-                      onTap: _ready && !_busy ? () => _confirmAddAllStaff(newStaff) : null,
-                    ),
-                  ],
-                ),
-              _replaced(plan, draft, l10n),
-              _matched(plan, draft, l10n),
-              _notImported(draft, l10n),
-              // Arranged for this once, who are no 同工: just the name,
-              // open to change.
-              if (report.guests.isNotEmpty)
-                ListSection(
-                  header: l10n.importGuestsHeader,
-                  children: [
-                    for (final name in report.guests)
-                      ListRow(title: name, onTap: _ready && !_busy ? () => _resolveName(name) : null),
-                  ],
-                ),
-              // What the service's settings lack is offered under the event
-              // it is for; those who cannot change them are told so.
-              if (!editsSettings && report.unknownEvents.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
-                  child: Text(
-                    l10n.importNoSettingsChange,
-                    style: AppText.footnote.copyWith(color: c.secondaryLabel),
-                  ),
-                ),
-              _days(plan, draft, l10n),
-              if (events.isNotEmpty)
-                ListSection(
-                  header: l10n.importEventsHeader(eventsTicked),
-                  children: [for (final row in events) _eventRow(row, l10n)],
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

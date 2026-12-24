@@ -1503,5 +1503,13 @@
   "importApplyDays": "{days}日分を取り込む",
   "importSkipDuty": "「{name}」は取り込まない",
   "importDutySkipped": "{count}日分の「{name}」は取り込みません",
-  "importDutiesSkipped": "取り込まない担当"
+  "importDutiesSkipped": "取り込まない担当",
+  "importEventsRead": "予定を{count}件読み取りました",
+  "@importEventsRead": {"description": "Preview's first row: how many 行事曆活動 the photo had; leads to them", "placeholders": {"count": {"type": "int"}}},
+  "importPickName": "{name}を選ぶ",
+  "@importPickName": {"description": "Button on a name or duty not matched yet with one suggestion: picks it", "placeholders": {"name": {"type": "String"}}},
+  "importPickFor": "「{from}」に{to}を選ぶ",
+  "@importPickFor": {"description": "Screen reader label of that button: what the photo says and what is picked", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "importNameChanged": "「{from}」を「{to}」にしました",
+  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}}
 }
