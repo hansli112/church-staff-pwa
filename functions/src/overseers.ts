@@ -70,12 +70,18 @@ export async function overseersIn(deps: Pick<Deps, 'db'>, cid: string, of: Overs
 }
 
 /** The members of church [cid] who may oversee [of] ([overseersIn]'s), each once. */
-export async function mayOversee(deps: Pick<Deps, 'db'>, cid: string, of: Overseen, duties: string[] = []) {
+export async function mayOversee(
+  deps: Pick<Deps, 'db'>,
+  cid: string,
+  of: Overseen,
+  duties: string[] = [],
+  read?: Parameters<typeof findMembers>[2],
+) {
   const groups: ChurchGroup[] =
     of.serviceId !== null ? [{ kind: 'service', id: of.serviceId }] : groupsOfOverseen(of).flatMap((key) => groupOf(key) ?? []);
   return findMembers(deps.db.collection(`churches/${cid}/members`), [
     ...mayEditAnyRoster(),
     ...groups.flatMap(mayLead),
     ...(of.serviceId !== null ? mayLeadDuties(of.serviceId, duties) : []),
-  ]);
+  ], read);
 }

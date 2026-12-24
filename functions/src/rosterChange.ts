@@ -171,8 +171,8 @@ async function tellRosterWritten(
     // The people on the day and who oversees it (rosterNewsQueue.ts).
     push: () => takeRosterChange(deps, cid, change, after),
     webhook: () => queueRosterChange(deps, change, eventId),
-    // 找人代／交換 (#92) the roster no longer bears.
-    swaps: () => voidStaleSwaps(deps, cid, (after ?? before)!.id),
+    // 找人代／交換 (#92) the roster no longer bears, or bears again (復原).
+    swaps: () => voidStaleSwaps(deps, cid, (after ?? before)!.id, { before, after }),
   });
   return { push, webhook };
 }

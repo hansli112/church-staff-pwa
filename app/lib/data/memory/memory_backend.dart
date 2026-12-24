@@ -339,6 +339,14 @@ class MemoryBackend implements Backend {
   /// with an error fails it.
   Completer<void>? smallGroupSaveHeld;
 
+  /// Scripted: the read of openCovers is refused, as by rules from before
+  /// them.
+  bool openCoversRefused = false;
+
+  /// Scripted: while set, everyone's 不能服事的日子 are read only once this
+  /// completes, as on a slow network.
+  Completer<void>? unavailableReadHeld;
+
   /// Scripted: while set, every write waits for this to complete, as on a
   /// slow network. Completing it with an error fails them.
   Completer<void>? writeHeld;

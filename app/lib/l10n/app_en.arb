@@ -1328,6 +1328,8 @@
   "swapRequestTitle": "Cover or swap",
   "swapWaitingForYou": "Waiting on you",
   "swapCoverAsks": "{name} asks you to cover",
+  "homeOpenCovers": "Not taken yet",
+  "homeCoverLooking": "{name} is looking for a cover",
   "swapSwapAsks": "{name} asks to swap with you",
   "swapYouGet": "You take",
   "swapTheyGet": "{name} takes",

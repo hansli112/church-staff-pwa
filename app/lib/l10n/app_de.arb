@@ -1371,6 +1371,8 @@
   "swapRequestTitle": "Vertretung oder Tausch",
   "swapWaitingForYou": "Wartet auf dich",
   "swapCoverAsks": "{name} bittet dich um eine Vertretung",
+  "homeOpenCovers": "Noch nicht übernommen",
+  "homeCoverLooking": "{name} sucht eine Vertretung",
   "swapSwapAsks": "{name} bittet dich um einen Tausch",
   "swapYouGet": "Du übernimmst",
   "swapTheyGet": "{name} übernimmt",

@@ -514,6 +514,26 @@ final swapRequestsToMeProvider = StreamProvider<List<SwapRequest>>((ref) {
   return openChurch(ref).swaps.toMe();
 });
 
+/// The open 找人代 I see as a lead (#267), as the backend keeps them; none
+/// where the church's rules are not there yet to let me read them.
+final openCoversProvider = StreamProvider<List<OpenCover>>((ref) {
+  if (ref.watch(uidProvider) == null) return Stream.value(const []);
+  return openChurch(ref).swaps.openCovers();
+});
+
+/// What 首頁 lists under 還沒有人接手, the soonest first
+/// ([openCoversShown]).
+final shownOpenCoversProvider = Provider.autoDispose<List<OpenCover>>((ref) {
+  final covers = ref.watch(openCoversProvider).value ?? const <OpenCover>[];
+  if (covers.isEmpty) return const [];
+  return openCoversShown(
+    covers,
+    today: ref.watch(todayProvider),
+    serviceIds: {for (final s in ref.watch(servicesProvider).value?.services ?? const <Service>[]) s.id},
+    rosters: {for (final r in ref.watch(savedRostersProvider).value ?? const <Roster>[]) r.id: r},
+  );
+});
+
 /// The families I am in (家人).
 final myHouseholdsProvider = StreamProvider<List<Household>>((ref) {
   if (ref.watch(uidProvider) == null) return Stream.value(const []);

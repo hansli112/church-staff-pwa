@@ -4926,6 +4926,14 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get homeOpenCovers => 'Aún sin sustituto';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '$name busca sustituto';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '$name te pide cambiar';
   }

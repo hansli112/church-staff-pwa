@@ -7,7 +7,7 @@
  * fields themselves.
  */
 
-import type { CollectionReference, DocumentSnapshot } from 'firebase-admin/firestore';
+import type { CollectionReference, DocumentSnapshot, Query, QuerySnapshot } from 'firebase-admin/firestore';
 
 import { strings } from './common.js';
 import { dutyKey, dutyOfKey, identitiesOf, isLeadOf, pastorOffOf, PASTORS } from './identities.js';
@@ -174,9 +174,13 @@ export function mayBeRemindedOfAttendance(group: AttendanceGroup): MemberQuery[]
 }
 
 /** The members of [members] any of [queries] finds, each once. */
-export async function findMembers(members: CollectionReference, queries: MemberQuery[]): Promise<DocumentSnapshot[]> {
+export async function findMembers(
+  members: CollectionReference,
+  queries: MemberQuery[],
+  read: (q: Query) => Promise<QuerySnapshot> = (q) => q.get(),
+): Promise<DocumentSnapshot[]> {
   const found = new Map<string, DocumentSnapshot>();
-  for (const q of await Promise.all(queries.map((q) => members.where(q.field, q.op, q.value).get()))) {
+  for (const q of await Promise.all(queries.map((q) => read(members.where(q.field, q.op, q.value))))) {
     for (const d of q.docs) found.set(d.id, d);
   }
   return [...found.values()];

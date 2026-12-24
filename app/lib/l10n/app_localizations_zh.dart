@@ -4557,6 +4557,14 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get homeOpenCovers => '還沒有人接手';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '「$name」在找人代';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '「$name」想和你交換';
   }
@@ -9840,6 +9848,14 @@ class L10nZhHans extends L10nZh {
   @override
   String swapCoverAsks(String name) {
     return '“$name”想请你代';
+  }
+
+  @override
+  String get homeOpenCovers => '还没有人接手';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '“$name”在找人代';
   }
 
   @override

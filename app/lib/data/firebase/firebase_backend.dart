@@ -1338,6 +1338,14 @@ class _FirestoreSwaps implements SwapData {
   }
 
   @override
+  Stream<List<OpenCover>> openCovers() => _c
+      ._col('openCovers')
+      .where('uid', isEqualTo: _c._calls._auth.currentUser?.uid)
+      .live()
+      .map((snap) => [for (final d in snap.docs) ?openCoverFromJson(d.data())])
+      .translated();
+
+  @override
   Stream<SwapRequest?> request(String id) => _c
       ._col('swapRequests')
       .doc(id)

@@ -2162,6 +2162,31 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('還沒有人接手 (#267): a lead sees an open cover they are not waiting on, and only their own', () async {
+      final (g, mine, _) = await pianists();
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.askCover(mine, '司琴'), 1);
+      final id = (await g.church.swaps.mineOpen().firstWhere((l) => l.isNotEmpty).timeout(wait)).single.id;
+      expect(await g.church.swaps.openCovers().first, isEmpty, reason: 'who asked');
+
+      await w.signIn(Grace.editorEmail);
+      expect(await g.church.swaps.openCovers().first, isEmpty, reason: 'asked: under 等你回覆');
+      await g.church.answerSwap(id, yes: false);
+      final open = (await g.church.swaps.openCovers().firstWhere((l) => l.isNotEmpty).timeout(wait)).single;
+      expect(
+        (open.requestId, open.serviceId, open.day, open.duty, open.from, open.fromName),
+        (id, 'sunday', mine.day, '司琴', g.mei, '李美玉'),
+      );
+
+      await w.signIn(Grace.pastorEmail);
+      expect(await g.church.swaps.openCovers().first, isEmpty, reason: 'the service has a lead');
+
+      await w.signIn(Grace.meiEmail);
+      await g.church.withdrawSwap(id);
+      await w.signIn(Grace.editorEmail);
+      await g.church.swaps.openCovers().firstWhere((l) => l.isEmpty).timeout(wait);
+    });
+
     test('the one asked to swap accepts, and the two days trade', () async {
       final (g, mine, his) = await pianists();
       await w.signIn(Grace.meiEmail);

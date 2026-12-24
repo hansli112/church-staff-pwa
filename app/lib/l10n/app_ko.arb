@@ -1327,6 +1327,8 @@
   "swapRequestTitle": "대신 봉사·교환",
   "swapWaitingForYou": "답을 기다려요",
   "swapCoverAsks": "{name} 님이 대신 봉사를 부탁했어요",
+  "homeOpenCovers": "아직 맡은 사람이 없어요",
+  "homeCoverLooking": "{name} 님이 대신 봉사할 사람을 찾고 있어요",
   "swapSwapAsks": "{name} 님이 교환을 원해요",
   "swapYouGet": "내가 맡게 될 날",
   "swapTheyGet": "{name} 님이 맡게 될 날",

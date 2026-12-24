@@ -32,6 +32,7 @@ import * as attendance from './attendance.js';
 import * as offering from './offering.js';
 import * as unavailable from './unavailable.js';
 import * as swaps from './swaps.js';
+import * as openCovers from './openCovers.js';
 import * as calendar from './calendar.js';
 import * as calendarKeep from './calendarKeep.js';
 import * as calendarMove from './calendarMove.js';
@@ -318,6 +319,26 @@ export const askSwap = callable(swaps.askSwap, pushDeps);
 export const answerSwap = callable(swaps.answerSwap, pushDeps);
 export const undoSwap = callable(swaps.undoSwap, pushDeps);
 export const withdrawSwap = callable(swaps.withdrawSwap);
+// 首頁's 還沒有人接手 (#267), worked out again from what is there now: when
+// a request, a member or a service's day changes.
+export const onSwapRequestWritten = onDocumentWritten(
+  { region: REGION, document: 'churches/{cid}/swapRequests/{id}', retry: true },
+  async (event) => {
+    await openCovers.syncOpenCover(deps(), event.params.cid, event.params.id);
+  },
+);
+export const onCoversMemberWritten = onDocumentWritten(
+  { region: REGION, document: 'churches/{cid}/members/{uid}', retry: true },
+  async (event) => {
+    await openCovers.onCoversMemberWritten(deps(), event.params.cid, event.data?.before, event.data?.after);
+  },
+);
+export const onCoversRosterWritten = onDocumentWritten(
+  { region: REGION, document: 'churches/{cid}/rosters/{rosterId}', retry: true },
+  async (event) => {
+    await openCovers.onCoversRosterWritten(deps(), event.params.cid, event.data?.before, event.data?.after);
+  },
+);
 export const setGroupMember = callable(groupMembers.setGroupMember);
 export const setMinistryColor = callable(ministries.setMinistryColor);
 export const setDuty = callable(groupMembers.setDuty);

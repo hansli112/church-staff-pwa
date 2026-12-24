@@ -64,6 +64,13 @@ final class AsksRow extends HomeRow {
   final List<Household> families;
 }
 
+/// 找人代 nobody has taken, of what I lead (#267), 還沒有人接手.
+final class OpenCoversRow extends HomeRow {
+  const OpenCoversRow(this.covers);
+
+  final List<OpenCover> covers;
+}
+
 /// 通知同工填 (#91) asking me, until I send mine.
 final class UnavailableAskedRow extends HomeRow {
   const UnavailableAskedRow(this.asked);
@@ -127,6 +134,8 @@ final homeRowsProvider = Provider.autoDispose<List<HomeRow>?>((ref) {
   final families = read(ref.watch(familyAskingProvider)) ?? const [];
   final asked = read(ref.watch(unavailableAskedProvider));
   read(ref.watch(churchLinkProvider));
+  read(ref.watch(openCoversProvider));
+  final openCovers = ref.watch(shownOpenCoversProvider);
   final members = (me?.isAdmin ?? false) ? read(ref.watch(membersProvider)) ?? const <Member>[] : const <Member>[];
   final link = ref.watch(shownChurchLinkProvider);
   final today = ref.watch(todayProvider);
@@ -164,6 +173,7 @@ final homeRowsProvider = Provider.autoDispose<List<HomeRow>?>((ref) {
     const FirstRosterAskRow(),
     // 填寫人數 (#85): what a lead is asked, first among their own things.
     if (swapsToMe.isNotEmpty || families.isNotEmpty) AsksRow(swaps: swapsToMe, families: families),
+    if (openCovers.isNotEmpty) OpenCoversRow(openCovers),
     if (asked != null && asked.waitingOn(today)) UnavailableAskedRow(asked),
     if (attendanceDue.isNotEmpty) AttendanceDueRow(attendanceDue),
     if (offeringDue.isNotEmpty) OfferingDueRow(offeringDue),

@@ -4914,6 +4914,14 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get homeOpenCovers => 'Not taken yet';
+
+  @override
+  String homeCoverLooking(String name) {
+    return '$name is looking for a cover';
+  }
+
+  @override
   String swapSwapAsks(String name) {
     return '$name asks to swap with you';
   }

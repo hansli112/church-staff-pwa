@@ -1327,6 +1327,8 @@
   "swapRequestTitle": "找人代／交换",
   "swapWaitingForYou": "等你回复",
   "swapCoverAsks": "“{name}”想请你代",
+  "homeOpenCovers": "还没有人接手",
+  "homeCoverLooking": "“{name}”在找人代",
   "swapSwapAsks": "“{name}”想和你交换",
   "swapYouGet": "你改成",
   "swapTheyGet": "“{name}”改成",
