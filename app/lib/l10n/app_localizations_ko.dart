@@ -5225,4 +5225,24 @@ class L10nKo extends L10n {
 
   @override
   String get importDutiesSkipped => '가져오지 않는 담당';
+
+  @override
+  String importEventsRead(int count) {
+    return '일정 $count개를 읽었어요';
+  }
+
+  @override
+  String importPickName(String name) {
+    return '$name 선택';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return '‘$from’에 $to 선택';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '‘$from’을(를) ‘$to’(으)로 바꿨어요';
+  }
 }

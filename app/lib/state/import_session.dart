@@ -742,6 +742,20 @@ class ImportSession extends Notifier<ImportDraft> {
   void choose(String name, ImportPersonChoice choice) =>
       state = state.copyWith(people: {...state.people, name: choice});
 
+  /// [choose], with the undo, refused once [name] was chosen again.
+  Future<void> Function() chooseWithUndo(String name, ImportPersonChoice choice) {
+    final before = state.people[name];
+    choose(name, choice);
+    final draft = _draft;
+    return () async {
+      if (!_isCurrent(draft) || !identical(state.people[name], choice)) {
+        throw const CloudException(CloudErrorCode.conflict);
+      }
+      state = state.copyWith(people: {...state.people}..remove(name));
+      if (before != null) choose(name, before);
+    };
+  }
+
   /// [from] written as [to] wherever the rows have it: a name the person
   /// typed for one on the sheet. Who [to] is is asked as for any name.
   void rename(String from, String to) => _set(state.rows.renamed(from, to));

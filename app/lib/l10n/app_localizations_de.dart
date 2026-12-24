@@ -5674,4 +5674,30 @@ class L10nDe extends L10n {
 
   @override
   String get importDutiesSkipped => 'Nicht importierte Dienste';
+
+  @override
+  String importEventsRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Termine erkannt',
+      one: '1 Termin erkannt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPickName(String name) {
+    return '$name wählen';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return '$to für „$from“ wählen';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '„$from“ in „$to“ geändert';
+  }
 }

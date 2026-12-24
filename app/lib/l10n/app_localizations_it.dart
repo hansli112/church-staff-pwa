@@ -5659,4 +5659,30 @@ class L10nIt extends L10n {
 
   @override
   String get importDutiesSkipped => 'Ruoli non importati';
+
+  @override
+  String importEventsRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eventi trovati',
+      one: '1 evento trovato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPickName(String name) {
+    return 'Scegli $name';
+  }
+
+  @override
+  String importPickFor(String from, String to) {
+    return 'Scegli $to per “$from”';
+  }
+
+  @override
+  String importNameChanged(String from, String to) {
+    return '“$from” cambiato in “$to”';
+  }
 }
