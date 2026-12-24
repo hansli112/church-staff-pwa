@@ -495,7 +495,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         child: RowButton(
           label: l10n.importPickName(suggestion),
           semanticsLabel: l10n.importPickFor(title, suggestion),
-          onPressed: enabled && _settling == null ? onPick : null,
+          onPressed: enabled ? onPick : null,
+          compact: true,
         ),
       ),
       chevron: true,
@@ -1504,7 +1505,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       for (final r in listed)
         if (!named.contains((r.item.kind, r.item.name))) r,
     ];
-    final change = row.date == null ? null : plan.proposed[Roster.idFor(widget.serviceType, row.date!)];
+    // A row to fix is not the one planned for its date (a date read twice).
+    final change = row.date == null || issues.isNotEmpty
+        ? null
+        : plan.proposed[Roster.idFor(widget.serviceType, row.date!)];
     final saved = change?.before;
     // As the day is written, whole names; the photo's words where it is not.
     List<Object?>? peopleOf(ImportRowDuty duty) => duty.people == null

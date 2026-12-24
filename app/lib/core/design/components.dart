@@ -177,7 +177,12 @@ class RowButton extends StatelessWidget {
     required this.onPressed,
     this.semanticsLabel,
     this.prominent = false,
+    this.compact = false,
   });
+
+  /// A smaller pill, 36 high with smaller bold words, in a tap target still
+  /// 48 high: for buttons on rows one under another, to stand apart.
+  final bool compact;
 
   final String label;
   final VoidCallback? onPressed;
@@ -197,6 +202,12 @@ class RowButton extends StatelessWidget {
         backgroundColor: prominent ? c.accent : c.fill,
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: Space.m),
+        minimumSize: compact ? const Size(48, 36) : null,
+        textStyle: compact
+            ? AppText.subheadline.copyWith(fontFamily: appFontFamily, fontWeight: FontWeight.w600)
+            : null,
+        tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
+        visualDensity: compact ? VisualDensity.standard : null,
       ),
       child: Semantics(
         label: semanticsLabel,
@@ -703,7 +714,9 @@ class ListRow extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: Space.m,
-            vertical: tight ? Space.xs : 11,
+            // Large text makes the button taller than the tap target, and
+            // needs the room.
+            vertical: tight && textScaler.scale(1) <= 1.3 ? 2 : 11,
           ),
           child: LayoutBuilder(
             builder: (context, box) {

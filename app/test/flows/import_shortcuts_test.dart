@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:martha/core/design/components.dart';
@@ -152,6 +153,26 @@ void main() {
       expect(_button('還有 1 項要確認'), findsOneWidget);
     });
 
+    testWidgets('the other buttons do not grey while the rows move', (tester) async {
+      await open(tester);
+      await tester.tap(_pick('高怡心'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<RowButton>(_pick('賴瑞翔')).onPressed, isNotNull);
+      await settle(tester);
+    });
+
+    testWidgets('a small pill with a full tap target, rows apart', (tester) async {
+      await open(tester);
+      final button = _pick('高怡心');
+      final pill = find.descendant(of: button, matching: find.byType(Material));
+      expect(tester.getSize(pill).height, 36);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(find.ancestor(of: button, matching: find.byType(ListRow))).height, 52);
+      final style = tester.renderObject<RenderParagraph>(findShown('選高怡心')).text.style!;
+      expect(style.fontSize, 15);
+      expect(style.fontWeight, FontWeight.w600);
+    });
+
     testWidgets('a duty with one near name too', (tester) async {
       await open(
         tester,
@@ -221,5 +242,22 @@ void main() {
       );
     }
     expect(find.text('高大明', skipOffstage: false), findsWidgets);
+  });
+
+  testWidgets('a date read twice: the row to fix shows the photo\'s words, not the other row\'s people', (
+    tester,
+  ) async {
+    await pumpApp(tester, seededChurch());
+    await previewPasted(tester, [
+      _row('2026-10-04', {
+        '司琴': ['美玉'],
+      }),
+      _row('2026-10-04', {
+        '司琴': ['怡欣'],
+      }),
+    ]);
+    // The row to fix is open, the other closed.
+    expect(find.text('怡欣', skipOffstage: false), findsWidgets);
+    expect(find.text('李美玉', skipOffstage: false), findsNothing);
   });
 }
