@@ -498,6 +498,48 @@ void main() {
       expect(find.widgetWithText(FilledButton, '匯入 1 天'), findsOneWidget);
     });
 
+    testWidgets('a whole day ticked again ticks what of it is not imported too', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await previewPasted(tester, [
+        _row('2026-10-18', {
+          '備註': ['陳志豪'],
+          '司琴': ['李美玉'],
+        }),
+        _row('2026-10-25', {
+          '備註': ['陳志豪'],
+        }),
+      ]);
+      final day = find.bySemanticsLabel('10月18日 週日');
+      Future<void> tickDay() async {
+        await tester.ensureVisible(day);
+        await tester.tap(day);
+        await settle(tester);
+      }
+
+      await tickDay();
+      await skip(tester);
+      await tickDay();
+      await tapText(tester, '備註');
+      await tester.tap(_sheet('招待'));
+      await settle(tester);
+      await tapImport(tester);
+      expect(peopleOn(b, 18, '招待'), ['陳志豪']);
+    });
+
+    testWidgets('put on a day again by hand: one of it, to be asked about', (tester) async {
+      await pumpApp(tester, seededChurch());
+      await previewPasted(tester, [rows.first]);
+      await skip(tester);
+      await openDay(tester, '10月18日 週日');
+      await tapText(tester, '新增服事項目');
+      await tester.enterText(find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)), '備註');
+      await tester.tap(_sheet('完成'));
+      await settle(tester);
+      expect(find.textContaining('處要修'), findsNothing);
+      expect(find.text('還沒對到的服事項目'), findsOneWidget);
+    });
+
     testWidgets('390 wide, a long name: none of it cut', (tester) async {
       const long = '直播字幕與簡報播放支援同工（第二堂加開時段）';
       await pumpApp(tester, seededChurch());

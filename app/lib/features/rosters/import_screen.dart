@@ -1291,7 +1291,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       } else if (off != null) {
         _session.setApplyOff(day!, apply: false);
       } else {
-        _session.setKept([for (final r in diff) r.item], kept: on);
+        on ? _session.setKept([for (final r in diff) r.item], kept: true) : _session.tickDay(day!);
       }
     }
 

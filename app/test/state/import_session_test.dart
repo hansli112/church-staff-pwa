@@ -780,6 +780,75 @@ void main() {
       expect(plan(c).report.unknownDuties, {'備註'});
     });
 
+    /// 備註 not imported on a day with nothing else answered.
+    Future<ProviderContainer> alone() async {
+      final c = await opened(seededChurch());
+      session(c).load([
+        {
+          'date': '2026-10-11',
+          'duties': [
+            {
+              'role': '備註',
+              'people': ['聖餐'],
+            },
+            {
+              'role': '司琴',
+              'people': ['李美玉'],
+            },
+          ],
+        },
+      ]);
+      session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '備註')], kept: true);
+      session(c).answerDuty('備註', notImported);
+      return c;
+    }
+
+    List<(String, List<String>)> onSheet(ProviderContainer c) => [
+      for (final d in c.read(importSessionProvider('sunday')).rows.items.single.duties!) (d.role!, d.names),
+    ];
+
+    test('added by hand, it takes the place of the one left out', () async {
+      final c = await alone();
+      session(c).putDuty(0, null, role: '備註', people: const ['林同工']);
+      expect(plan(c).report.badRows, isEmpty);
+      expect([for (final (role, _) in onSheet(c)) role], ['司琴', '備註']);
+      expect(plan(c).rosters.single.duties.firstWhere((d) => d.role == '備註').people, ['林同工']);
+    });
+
+    test('another renamed to it takes the place of the one left out', () async {
+      final c = await alone();
+      session(c).putDuty(0, 0, role: '備註', people: const ['李美玉']);
+      expect(plan(c).report.badRows, isEmpty);
+      expect([for (final (role, _) in onSheet(c)) role], ['備註']);
+      expect(plan(c).rosters.single.duties.firstWhere((d) => d.role == '備註').people, ['李美玉']);
+    });
+
+    test('a name left blank in the JSON is not taken for one left out', () async {
+      final c = await alone();
+      List<dynamic> renamed(String from, String to) {
+        final json = c.read(importSessionProvider('sunday')).rows.toJson();
+        for (final d in (json.single as Map)['duties'] as List) {
+          if ((d as Map)['role'] == from) d['role'] = to;
+        }
+        return json;
+      }
+
+      session(c).edit(renamed('司琴', ''));
+      // Named again on its day: 備註, the only one hidden, is effective none.
+      session(c).putDuty(0, 0, role: '司琴', people: const ['李美玉']);
+      expect(plan(c).rosters.single.duties.firstWhere((d) => d.role == '司琴').people, ['李美玉']);
+    });
+
+    test('the date changed in the JSON, what was unticked goes with it', () async {
+      final c = await opened(seededChurch());
+      session(c).load(_rows);
+      session(c).setKept([ImportItem(Day(2026, 10, 11), ImportItemKind.duty, '司琴')], kept: true);
+      final json = c.read(importSessionProvider('sunday')).rows.toJson();
+      (json.single as Map)['date'] = '2026-10-18';
+      session(c).edit(json);
+      expect(c.read(importSessionProvider('sunday')).keep, {ImportItem(Day(2026, 10, 18), ImportItemKind.duty, '司琴')});
+    });
+
     test('a saved day with nothing else is not written', () async {
       final c = await opened(seededChurch());
       session(c).load([

@@ -1260,6 +1260,15 @@ class ImportRows {
     });
   }
 
+  /// Row [index] without its duties named [role].
+  ImportRows withoutDutiesNamed(int index, String role) => _changed(
+    index,
+    (row) => row['duties'] = [
+      for (final d in _list(row, 'duties'))
+        if (d is! Map || d['role'] is! String || (d['role'] as String).trim() != role) d,
+    ],
+  );
+
   static List<String> _trimmed(List<String> people) => [
     for (final p in people)
       if (p.trim().isNotEmpty) p.trim(),

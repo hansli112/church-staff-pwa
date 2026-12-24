@@ -88,11 +88,17 @@ class ImportDraft {
 
   /// [keep] as the duties are now answered.
   Set<ImportItem> get kept => {
-    for (final k in keep) k.kind == ImportItemKind.duty ? ImportItem(k.day, k.kind, roleOf(k.name)) : k,
+    for (final k in keep)
+      if (k.kind != ImportItemKind.duty) k else if (roleOf(k.name) case final role?) ImportItem(k.day, k.kind, role),
   };
 
-  /// What the duty [written] on the sheet is imported as.
-  String roleOf(String written) => answers[written] ?? written;
+  /// What the duty [written] on the sheet is imported as; null: it is not
+  /// ([notImported]), which no name is equal to, a blank one included.
+  String? roleOf(String written) => switch (answers[written]) {
+    null => written,
+    notImported => null,
+    final other => other,
+  };
 
   /// Days with no meeting, or moved (#93), the person chose to write
   /// anyway: left alone otherwise.
@@ -527,6 +533,7 @@ class ImportSession extends Notifier<ImportDraft> {
     final before = state.rows;
     _set(rows);
     final after = state.rows;
+    _moveWithDates(before, after);
     List<({String role, List<String> names})> on(ImportRows rows, Day day) => [
       for (final row in rows.items)
         if (row.date == day) ...row.read,
@@ -547,6 +554,25 @@ class ImportSession extends Notifier<ImportDraft> {
       }
     }
     state = state.copyWith(keep: keep);
+  }
+
+  /// What was kept or ticked on a day goes with it to another date, when the
+  /// date is all that changed of it, as edited in the JSON.
+  void _moveWithDates(ImportRows before, ImportRows after) {
+    if (before.items.length != after.items.length) return;
+    bool same(ImportRow a, ImportRow b) =>
+        a.read.length == b.read.length &&
+        a.read.indexed.every((d) => d.$2.role == b.read[d.$1].role && listEquals(d.$2.names, b.read[d.$1].names));
+    for (final (i, old) in before.items.indexed) {
+      final from = old.date, to = after.items[i].date;
+      if (from == null || to == null || from == to || !same(old, after.items[i])) continue;
+      // Not where either date is another row's too.
+      if (after.items.any((r) => r.date == from) || before.items.any((r) => r.date == to)) continue;
+      state = state.copyWith(
+        keep: {for (final k in state.keep) k.day == from ? ImportItem(to, k.kind, k.name) : k},
+        applyOff: {for (final d in state.applyOff) d == from ? to : d},
+      );
+    }
   }
 
   /// The service's duties as set; none before they are read.
@@ -606,6 +632,15 @@ class ImportSession extends Notifier<ImportDraft> {
     );
   }
 
+  /// Everything of [day] ticked again, what is not imported too, so that no
+  /// later answer finds it unticked.
+  void tickDay(Day day) => state = state.copyWith(
+    keep: {
+      for (final k in state.keep)
+        if (k.day != day) k,
+    },
+  );
+
   /// A kept [kind] item named [from] on row [index] is now named [to].
   void _rekey(int index, ImportItemKind kind, String? from, String to) {
     final rows = state.rows;
@@ -622,12 +657,24 @@ class ImportSession extends Notifier<ImportDraft> {
     final rows = state.effective;
     role = dutyAsSet(role, _duties);
     final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
-    _rekey(index, ImportItemKind.duty, was, role.trim());
-    _rewrite(state.rows.withShownDuty(index, at, role: role, people: people, answers: state.answers));
-    // Put there by hand, it would not show: asked about again instead.
-    if (state.answers[role.trim()] == notImported) {
-      state = state.copyWith(answers: {...state.answers}..remove(role.trim()));
+    final name = role.trim();
+    // Put there by hand, it takes the place of the one of that name left out,
+    // unticking and all, and is asked about again: it would not show.
+    final hidden = state.answers[name] == notImported;
+    var written = state.rows;
+    if (hidden) {
+      written = written.withoutDutiesNamed(index, name);
+      final day = index < written.items.length ? written.items[index].date : null;
+      state = state.copyWith(
+        keep: {
+          for (final k in state.keep)
+            if (k.day != day || k.kind != ImportItemKind.duty || k.name != name) k,
+        },
+      );
     }
+    _rekey(index, ImportItemKind.duty, was, name);
+    _rewrite(written.withShownDuty(index, at, role: role, people: people, answers: state.answers));
+    if (hidden) state = state.copyWith(answers: {...state.answers}..remove(name));
   }
 
   /// Takes duty [at] off row [index].
