@@ -160,7 +160,7 @@ def roster(path, t):
     b = Book(path, t['roster_title'])
     p, tbd = t['people'], t['tbd']
     first_row, last_row = 4, 4 + WEEKS - 1  # rows 5 to 17
-    list_top, list_size = 4, 16  # names from row 5, after "to be decided" in row 4
+    list_size = 30  # names from row 5, after "to be decided" in row 4
 
     who = {  # by role, in t['duties']' order
         0: 'isaac grace jacob', 1: 'grace isaac', 2: 'ruth sarah', 3: 'joshua eli', 4: 'mark jacob sarah',
@@ -190,7 +190,8 @@ def roster(path, t):
     l.freeze_panes(3, 0)
 
     def heading(sheet, c0, duty, c1=None):
-        formula, fmt = f"={ref(t['lists'], f'{col(duty)}$3')}", b.head()
+        at, fmt = ref(t['lists'], f'{col(duty)}$3'), b.head()
+        formula = f'=IF({at}="","",{at})'
         if c1:
             sheet.merge_range(3, c0, 3, c1, '', fmt)
         sheet.write_formula(3, c0, formula, fmt, t['duties'][duty])
@@ -263,7 +264,7 @@ def roster(path, t):
         source = ref(t['roster'], '$A$5')
         formula = f'=DATE(YEAR({source}),MONTH({source}),1)' if m == 0 else f'=EDATE({col(1 + m)}4,1)'
         c.write_formula(3, 2 + m, formula, b.head(num_format=t['month']), serial(month))
-    last_name = 40
+    last_name = 204  # 200 names
     names = list(p.values())
     for r in range(4, last_name):
         name = names[r - 4] if r - 4 < len(names) else ''
@@ -282,6 +283,10 @@ def roster(path, t):
     c.set_column(0, 0, 20)
     c.set_column(1, 5, 11)
     c.freeze_panes(4, 0)
+    # As many pages as it takes, the headings on each: on one, 200 names are too small to read.
+    c.print_area(0, 0, last_name - 1, 5)
+    c.fit_to_pages(1, 0)
+    c.repeat_rows(3)
     b.book.close()
 
 
@@ -396,19 +401,22 @@ def order(path, t):
         s.merge_range(2, 2, 2, 3, t['ends'], b.head())
         s.merge_range(3, 2, 3, 3, t['left'], b.head())
         top, bottom = 7, 7 + rows - 1
-        s.write_formula(2, 4, f'=B3+SUM(C{top - 1}:C{bottom + 1})/1440', b.auto(num_format='h:mm', bold=True), clock(start + length))
-        d = 'ROUND((B4-E3)*1440,0)'
+        parts_sum = f'C{top - 1}:C{bottom + 1}'
+        s.write_formula(2, 4, f'=IF(B3="","",B3+SUM({parts_sum})/1440)', b.auto(num_format='h:mm', bold=True), clock(start + length))
+        # Within a day of the start, for one that goes past midnight.
+        d = f'(MOD(ROUND((B4-B3)*1440,0),1440)-ROUND(SUM({parts_sum}),0))'
+        unset = 'OR(B3="",B4="")'
         spare = planned - start - length
         words = f"{t['spare']}{spare}{t['minutes']}" if spare >= 0 else f"{t['over']}{-spare}{t['minutes']}"
-        s.write_formula(3, 4, f'=IF({d}>=0,"{t["spare"]}"&{d}&"{t["minutes"]}","{t["over"]}"&-{d}&"{t["minutes"]}")', b.auto(bold=True), words)
-        s.conditional_format(3, 4, 3, 4, {'type': 'formula', 'criteria': '=ROUND((B4-E3)*1440,0)<0', 'format': b.book.add_format({'bg_color': '#FFD9A8', 'font_color': '#7A3E00'})})
+        s.write_formula(3, 4, f'=IF({unset},"",IF({d}>=0,"{t["spare"]}"&{d}&"{t["minutes"]}","{t["over"]}"&-{d}&"{t["minutes"]}"))', b.auto(bold=True), words)
+        s.conditional_format(3, 4, 3, 4, {'type': 'formula', 'criteria': f'=AND(NOT({unset}),{d}<0)', 'format': b.book.add_format({'bg_color': '#FFD9A8', 'font_color': '#7A3E00'})})
         for i, label in enumerate(t['cols']):
             s.write(5, i, label, b.head())
         # A row's time adds up everything above it by position, so rows can be cut and put elsewhere.
         at = start
         for r in range(top, bottom + 1):
             part = parts[r - top] if r - top < len(parts) else ('', '', '', '')
-            s.write_formula(r - 1, 0, f'=IF(C{r}="","",$B$3+SUM(C$6:INDEX(C:C,ROW()-1))/1440)', b.auto(num_format='h:mm', bold=True), clock(at) if part[1] else '')
+            s.write_formula(r - 1, 0, f'=IF(OR(C{r}="",$B$3=""),"",$B$3+SUM(C$6:INDEX(C:C,ROW()-1))/1440)', b.auto(num_format='h:mm', bold=True), clock(at) if part[1] else '')
             at += part[1] or 0
             for i, value in enumerate(part):
                 s.write(r - 1, 1 + i, value, b.cell(**({} if i == 1 else {'align': 'left', 'indent': 1, 'text_wrap': True})))
