@@ -586,7 +586,9 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 /// service the sheet leaves blank on a day is not on that day, unless it is
 /// one of [scheduled]: then it is there with nobody yet, as one reading 待定
 /// is. Someone on it already stays. A day blank throughout, and a duty blank
-/// on every day, say nothing: they are written as any empty cell.
+/// on every day, say nothing: they are written as any empty cell. Which those
+/// are is judged by [read], the rows as they were first read, row for row
+/// with [rows]: nothing edited since changes it.
 ImportPlan planImport({
   required ImportRows rows,
   required Service service,
@@ -600,14 +602,16 @@ ImportPlan planImport({
   Set<Day> applyOff = const {},
   Set<ImportItem> scheduled = const {},
   bool dropBlank = true,
+  ImportRows? read,
 }) {
   final report = ImportReport();
   final drops = dropBlank && mode == ImportMode.merge;
+  final asRead = (read ?? rows).items;
+  bool filled(ImportRowDuty d) => d.people?.isNotEmpty ?? false;
   final filledColumns = {
-    for (final row in rows.items)
-      if (row.issues.isEmpty)
-        for (final d in row.duties ?? const <ImportRowDuty>[])
-          if (!d.isBlank) d.role?.trim(),
+    for (final row in asRead)
+      for (final d in row.duties ?? const <ImportRowDuty>[])
+        if (filled(d)) d.role?.trim(),
   };
   final blankDays = <String, List<Day>>{};
   final notScheduled = <ImportItem>{};
@@ -670,7 +674,7 @@ ImportPlan planImport({
     final duties = row.duties;
     final blank = <String>[];
     if (duties != null) {
-      final says = duties.any((d) => !d.isBlank);
+      final says = asRead.elementAtOrNull(i)?.duties?.any(filled) ?? false;
       for (final d in duties) {
         final rawRole = d.role;
         if (rawRole == null) continue;
@@ -873,6 +877,7 @@ ImportPlan planImport({
             applyOff: applyOff,
             scheduled: scheduled,
             dropBlank: dropBlank,
+            read: read,
           ).changes,
   );
 }

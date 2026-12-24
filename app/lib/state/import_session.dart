@@ -37,6 +37,7 @@ enum ImportWrite { writing, written }
 class ImportDraft {
   const ImportDraft({
     this.rows = const ImportRows.empty(),
+    this.read = const ImportRows.empty(),
     this.loaded = false,
     this.people = const {},
     this.busy = false,
@@ -58,6 +59,10 @@ class ImportDraft {
 
   /// The rows in the documented JSON format, read.
   final ImportRows rows;
+
+  /// [rows] as they were read, from photos or JSON, before any edit in the
+  /// preview: what says whether a column or a day was blank altogether.
+  final ImportRows read;
 
   /// Whether rows were loaded: an empty list from a photo still previews.
   final bool loaded;
@@ -134,6 +139,9 @@ class ImportDraft {
   /// [rows] as they are imported: each duty as [answers] has it.
   ImportRows get effective => answers.isEmpty ? rows : rows.withDutiesAs(answers);
 
+  /// [read] with each duty as [answers] has it, row for row with [effective].
+  ImportRows get effectiveRead => answers.isEmpty ? read : read.withDutiesAs(answers);
+
   /// These rows being imported, or imported; null: not yet, or it failed.
   final ImportWrite? write;
 
@@ -151,6 +159,7 @@ class ImportDraft {
 
   ImportDraft copyWith({
     ImportRows? rows,
+    ImportRows? read,
     bool? loaded,
     Map<String, ImportPersonChoice>? people,
     bool? busy,
@@ -172,6 +181,7 @@ class ImportDraft {
     bool clearReading = false,
   }) => ImportDraft(
     rows: rows ?? this.rows,
+    read: read ?? this.read,
     loaded: loaded ?? this.loaded,
     people: people ?? this.people,
     busy: busy ?? this.busy,
@@ -430,11 +440,13 @@ class ImportSession extends Notifier<ImportDraft> {
     final group = _defaultGroup;
     _finished = false;
     _kept ??= ref.keepAlive();
+    // Read as a copy: never shares the recognizer's response or a caller's list.
+    final read = _scoped(
+      ImportRows.parse(fromPhotos ? mergeRepeats(dutiesAsSet(rows, _duties)) : dutiesAsSet(rows, _duties)),
+    );
     state = state.copyWith(
-      // Read as a copy: never shares the recognizer's response or a caller's list.
-      rows: _scoped(
-        ImportRows.parse(fromPhotos ? mergeRepeats(dutiesAsSet(rows, _duties)) : dutiesAsSet(rows, _duties)),
-      ),
+      rows: read,
+      read: read,
       loaded: true,
       people: const {},
       clearError: true,
@@ -540,7 +552,12 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Replaces the rows with [rows], edited: who each name is stays.
-  void edit(List<dynamic> rows) => _rewrite(ImportRows.parse(dutiesAsSet(rows, _duties)));
+  void edit(List<dynamic> rows) {
+    final before = jsonEncode(state.rows.toJson());
+    _rewrite(ImportRows.parse(dutiesAsSet(rows, _duties)));
+    // Changed in the JSON, they are read anew.
+    if (jsonEncode(state.rows.toJson()) != before) state = state.copyWith(read: state.rows);
+  }
 
   /// [_set], for a change that may take duties off a day: each takes its
   /// unticking with it, so no later answer lands on it. One only renamed
@@ -758,9 +775,9 @@ class ImportSession extends Notifier<ImportDraft> {
     state = state.copyWith(keep: keep);
   }
 
-  /// [role] is scheduled on [days], of those the sheet leaves it blank, and
-  /// on no other of them.
-  void schedule(String role, Set<Day> days) {
+  /// Of [of], days the sheet leaves [role] blank, it is scheduled on [days]
+  /// and no other. Days not among them keep what was ticked.
+  void schedule(String role, Set<Day> days, {required Iterable<Day> of}) {
     // By what the sheet wrote there, as [setKept] keeps.
     Set<String> written(Day day) => {
       for (final row in state.rows.items)
@@ -771,7 +788,7 @@ class ImportSession extends Notifier<ImportDraft> {
     state = state.copyWith(
       scheduled: {
         for (final k in state.scheduled)
-          if (state.roleOf(k.name) != role) k,
+          if (state.roleOf(k.name) != role || !of.contains(k.day)) k,
         for (final day in days)
           for (final name in written(day)) ImportItem(day, ImportItemKind.duty, name),
       },
@@ -964,6 +981,7 @@ class ImportSession extends Notifier<ImportDraft> {
           people: state.people,
           keep: state.kept,
           scheduled: state.scheduledNow,
+          asRead: state.effectiveRead,
           applyOff: state.applyOff,
           preview: shown,
         );
@@ -997,6 +1015,7 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
         people: draft.people,
         keep: draft.kept,
         scheduled: draft.scheduledNow,
+        asRead: draft.effectiveRead,
         applyOff: draft.applyOff,
         read: ref.watch,
       );

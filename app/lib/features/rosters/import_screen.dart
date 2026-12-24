@@ -609,6 +609,19 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _editDuty(int index, ImportRow row, int? dutyIndex) async {
     final duty = dutyIndex == null ? null : row.duties![dutyIndex];
     if (duty != null && !duty.isObject) return _editJson();
+    // Who the row shows: of a blank cell, whoever the day is written with.
+    var shown = duty?.names ?? const <String>[];
+    final day = row.date;
+    if (duty != null && duty.isBlank && day != null) {
+      final written = ref
+          .read(importPlanProvider(widget.serviceType))
+          ?.proposed[Roster.idFor(widget.serviceType, day)]
+          ?.after
+          .duties
+          .where((d) => d.role == duty.role?.trim())
+          .firstOrNull;
+      shown = written?.people ?? const [];
+    }
     final result = await _edit(
       title: dutyIndex == null ? L10n.of(context).addDuty : L10n.of(context).importEditDuty,
       fields: [
@@ -619,15 +632,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       removable:
           dutyIndex != null &&
           !(ref.read(importPlanProvider(widget.serviceType))?.blanks[duty?.role?.trim()]?.contains(row.date) ?? false),
-      people: [
-        ...duty?.names ?? const <String>[],
-      ],
+      people: [...shown],
       pickPeople: (role, current) => _pickPeople(role, current, row),
     );
     if (result == null) return;
     if (result.remove) {
       _session.removeDuty(index, dutyIndex!);
-    } else {
+    } else if (duty == null || result.values[0].trim() != duty.role?.trim() || !listEquals(result.people, shown)) {
+      // Saved as it was opened, nothing is written: putting nobody there
+      // would make it 待定, and take off whoever the day has.
       final key = _session.draftKey;
       _session.putDuty(index, dutyIndex, role: result.values[0], people: result.people);
       // What the picker settled about the names, once the duty is saved.
@@ -1336,7 +1349,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ),
     );
     if (picked == null || !(mounted && _sameDraft(key) && _ready)) return;
-    _session.schedule(role, picked);
+    _session.schedule(role, picked, of: days);
   }
 
   /// The sheet's duties answered 不匯入, each open to another answer.

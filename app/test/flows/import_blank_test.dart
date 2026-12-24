@@ -46,8 +46,20 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
-Future<MemoryBackend> previewed(WidgetTester tester) async {
+/// With [saved], the app has 陳志豪 on 招待 on 25 October.
+Future<MemoryBackend> previewed(WidgetTester tester, {bool saved = false}) async {
   final b = seededChurch(as: editor);
+  if (saved) {
+    final day = Day(2026, 10, 25);
+    b.rosters['grace']![Roster.idFor('sunday', day)] = Roster(
+      type: 'sunday',
+      day: day,
+      duties: const [
+        Duty(role: '招待', people: ['陳志豪'], uids: {'陳志豪': 'hao'}),
+      ],
+    );
+    b.notify();
+  }
   await pumpApp(tester, b);
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/rosters/import/sunday');
   await settle(tester);
@@ -96,6 +108,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(findShown('編輯服事項目'), findsOneWidget);
     expect(findShown('移除'), findsNothing);
+  });
+
+  testWidgets('an editor saved as it was opened writes nothing: whoever the app has stays', (tester) async {
+    final b = await previewed(tester, saved: true);
+    await tapText(tester, '10月25日 週日');
+    await tapText(tester, '招待');
+    await tester.pumpAndSettle();
+    expect(findShown('陳志豪'), findsWidgets, reason: 'the editor holds who the row shows');
+    await tapText(tester, '完成');
+    await tapText(tester, '匯入 3 天');
+    expect(peopleOn(b, 25, '招待'), ['陳志豪']);
+  });
+
+  testWidgets('a row not scheduled saved as it was opened stays not scheduled', (tester) async {
+    await previewed(tester);
+    await tapText(tester, '10月25日 週日');
+    await tapText(tester, '招待');
+    await tester.pumpAndSettle();
+    await tapText(tester, '完成');
+    expect(findShown('2 天空白，那幾天不排'), findsOneWidget);
   });
 
   testWidgets('every day ticked says so', (tester) async {
