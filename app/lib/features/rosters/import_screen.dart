@@ -637,7 +637,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     // Said, with its 復原, whether or not the page is still there by then.
     final app = Navigator.of(context, rootNavigator: true).context;
     final route = ModalRoute.of(context);
-    bool here() => mounted && _sameDraft(key) && (route?.isCurrent ?? false);
+    // The router's too: images shared meanwhile come up over the whole page,
+    // which this one's own navigator does not see.
+    final router = GoRouter.of(context);
+    final page = router.state.pageKey;
+    bool here() => mounted && _sameDraft(key) && router.state.pageKey == page && (route?.isCurrent ?? false);
+    // On the page's own, above its button; left, on the app's.
+    void refused(String text) {
+      if (!scope.holds || !app.mounted) return;
+      final own = here() ? _page.currentContext : null;
+      showToast(own != null && own.mounted ? own : app, text);
+    }
+
     try {
       final applied = await _session.applyShown(shown, ticked);
       if (!scope.holds || !app.mounted) return;
@@ -653,7 +664,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         if (applied.eventsFailed.isNotEmpty) l10n.importEventsFailed(applied.eventsFailed.join(l10n.listSeparator)),
       ].join('\n');
       showChurchToast(scope, app, text, onUndo: applied.undo);
-      if (!mounted || !here()) return;
+      if (!mounted) return;
+      if (!here()) {
+        // Left under another page: not to be found there as written.
+        setState(() => _aside = _draft.load);
+        return;
+      }
       // 服事表 comes back on this service, at the first day imported.
       ref.read(selectedServiceProvider.notifier).select(widget.serviceType);
       if (shown.rosters.isNotEmpty) {
@@ -666,11 +682,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         Navigator.of(context).pop();
       }
     } on CloudException catch (error) {
-      if (scope.holds && app.mounted) {
-        showToast(app, error.code == CloudErrorCode.conflict ? l10n.importConflict : errorText(l10n, error));
-      }
+      refused(error.code == CloudErrorCode.conflict ? l10n.importConflict : errorText(l10n, error));
     } catch (_) {
-      if (scope.holds && app.mounted) showToast(app, l10n.saveFailed);
+      refused(l10n.saveFailed);
     }
   }
 

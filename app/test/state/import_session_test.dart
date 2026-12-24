@@ -588,6 +588,34 @@ void main() {
       expect(c.read(importSessionProvider('sunday')).rows.items.single.duties, isEmpty);
     });
 
+    test('an unticked duty taken off takes its unticking with it', () async {
+      final c = await loaded([
+        day(11, {
+          '招待': ['陳志豪'],
+          '招待組': ['吳小芬'],
+          '司琴': ['林同工'],
+        }),
+      ]);
+      session(c).answerDuty('招待組', '招待');
+      session(c).setKept([item(11, '招待')], kept: true);
+      session(c).putDuty(0, 0, role: '招待', people: const ['陳志豪']);
+      session(c).answerDuty('招待組', '司琴');
+      expect(written(c, 11, '司琴'), ['林同工']);
+      expect(written(c, 11, '招待'), ['李美玉'], reason: 'still unticked');
+    });
+
+    test('an unticked duty renamed in the JSON stays unticked, under its new name', () async {
+      final c = await loaded(rows);
+      session(c).answerDuty('招待組', '招待');
+      session(c).setKept([item(11, '招待')], kept: true);
+      final json = c.read(importSessionProvider('sunday')).rows.toJson();
+      (((json.first as Map)['duties'] as List)[1] as Map)['role'] = '招待';
+      session(c).edit(json);
+      session(c).answerDuty('招待組', '司會');
+      expect(written(c, 11, '招待'), ['李美玉'], reason: 'still unticked');
+      expect(written(c, 11, '司會'), ['陳志豪'], reason: 'never unticked');
+    });
+
     test('unticked stays with what the sheet wrote, whatever it is answered next', () async {
       final c = await loaded(rows);
       session(c).setKept([item(11, '司會')], kept: true);

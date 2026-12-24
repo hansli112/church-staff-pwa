@@ -513,7 +513,36 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Replaces the rows with [rows], edited: who each name is stays.
-  void edit(List<dynamic> rows) => _set(ImportRows.parse(dutiesAsSet(rows, _duties)));
+  void edit(List<dynamic> rows) => _rewrite(ImportRows.parse(dutiesAsSet(rows, _duties)));
+
+  /// [_set], for a change that may take duties off a day: each takes its
+  /// unticking with it, so no later answer lands on it. One only renamed
+  /// where it stands, its names as they were, stays unticked.
+  void _rewrite(ImportRows rows) {
+    final before = state.rows;
+    _set(rows);
+    final after = state.rows;
+    List<({String role, List<String> names})> on(ImportRows rows, Day day) => [
+      for (final row in rows.items)
+        if (row.date == day) ...row.read,
+    ];
+    final keep = <ImportItem>{};
+    for (final k in state.keep) {
+      final old = on(before, k.day), now = on(after, k.day);
+      final was = {for (final d in old) d.role}, has = {for (final d in now) d.role};
+      // Not one of the sheet's, or there still.
+      if (k.kind != ImportItemKind.duty || !was.contains(k.name) || has.contains(k.name)) {
+        keep.add(k);
+        continue;
+      }
+      for (final (i, d) in old.indexed) {
+        if (d.role == k.name && i < now.length && !was.contains(now[i].role) && listEquals(now[i].names, d.names)) {
+          keep.add(ImportItem(k.day, k.kind, now[i].role));
+        }
+      }
+    }
+    state = state.copyWith(keep: keep);
+  }
 
   /// The service's duties as set; none before they are read.
   List<String> get _duties => ref.read(servicesProvider).value?.byId(serviceType)?.duties ?? const [];
@@ -589,11 +618,11 @@ class ImportSession extends Notifier<ImportDraft> {
     role = dutyAsSet(role, _duties);
     final was = at == null || index >= rows.items.length ? null : rows.items[index].duties?.elementAtOrNull(at)?.role;
     _rekey(index, ImportItemKind.duty, was, role.trim());
-    _set(state.rows.withShownDuty(index, at, role: role, people: people, answers: state.answers));
+    _rewrite(state.rows.withShownDuty(index, at, role: role, people: people, answers: state.answers));
   }
 
   /// Takes duty [at] off row [index].
-  void removeDuty(int index, int at) => _set(state.rows.withoutShownDuty(index, at, state.answers));
+  void removeDuty(int index, int at) => _rewrite(state.rows.withoutShownDuty(index, at, state.answers));
 
   /// 特別活動 [at] of row [index] (null: a new one, last) is [name] in
   /// [color]; none, the day's 每週主題.

@@ -17,6 +17,7 @@ import '../support/seed.dart';
 import '../support/shared_images.dart';
 import 'import_events_test.dart' as photo_events;
 import 'import_test.dart' show agreedChurch, back, go, openDay, PhotoPickerFake, previewPasted, tapImport, tapText;
+import 'shared_import_test.dart' show shareTo;
 
 // 照片匯入的確認流程 (#252). The tests start on Thursday 1 October 2026;
 // 主日崇拜 has 司會, 司琴 and 招待.
@@ -468,6 +469,49 @@ void main() {
       expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
       await _push(tester, '/rosters/import/sunday');
       expect(resume, findsOneWidget);
+    });
+
+    /// The write lands with images shared meanwhile up over the page.
+    Future<FakeSharedImages> sharedMeanwhile(WidgetTester tester) async {
+      final b = seededChurch(as: editor)..recognized = [rows.first];
+      b.users[editor.uid] = b.users[editor.uid]!.copyWith(photoAiConsent: true);
+      final phone = FakeSharedImages();
+      await pumpApp(tester, b, overrides: [sharedImagesProvider.overrideWithValue(phone)]);
+      await _previewOver(tester, rows);
+      b.writeHeld = Completer();
+      await tapImport(tester);
+      await shareTo(tester, phone, sharedBatch());
+      b.writeHeld!.complete();
+      await settle(tester);
+      expect(findShown('已匯入 1 天'), findsOneWidget);
+      expect(phone.batch, isNotNull, reason: 'not read yet');
+      return phone;
+    }
+
+    testWidgets('images shared meanwhile: their page stays, to be recognized', (tester) async {
+      await sharedMeanwhile(tester);
+      await tapText(tester, '辨識');
+      expect(_preview, findsOneWidget);
+    });
+
+    testWidgets('images shared meanwhile: the page under them is back at its start', (tester) async {
+      await sharedMeanwhile(tester);
+      await back(tester);
+      expect(find.text('選照片'), findsOneWidget);
+      expect(_preview, findsNothing, reason: 'the written one is not left up');
+      expect(resume, findsNothing);
+    });
+
+    testWidgets('refused while still on the page: 匯入 can be pressed again at once', (tester) async {
+      final b = seededChurch();
+      await pumpApp(tester, b);
+      await _previewOver(tester, rows);
+      b.failNextWrite = Exception('refused');
+      await tapImport(tester);
+      expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
+      await tester.tap(find.textContaining(RegExp(r'^匯入 \d+ 天$')), warnIfMissed: false);
+      await settle(tester);
+      expect(peopleOn(b, 18, '司琴'), ['李美玉']);
     });
 
     testWidgets('with events: each made once, said, nothing to go on with', (tester) async {
