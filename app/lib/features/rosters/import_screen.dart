@@ -611,6 +611,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (duty != null && !duty.isObject) return _editJson();
     // Who the row shows: of a blank cell, whoever the day is written with.
     var shown = duty?.names ?? const <String>[];
+    // Of those, the ones the day has as arranged once, no 同工 behind them.
+    var once = const <String>[];
     final day = row.date;
     if (duty != null && duty.isBlank && day != null) {
       final written = ref
@@ -621,6 +623,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           .where((d) => d.role == duty.role?.trim())
           .firstOrNull;
       shown = written?.people ?? const [];
+      once = [
+        for (final name in shown)
+          if (!written!.uids.containsKey(name) && !written.groups.containsKey(name)) name,
+      ];
     }
     final result = await _edit(
       title: dutyIndex == null ? L10n.of(context).addDuty : L10n.of(context).importEditDuty,
@@ -638,10 +644,21 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (result == null) return;
     if (result.remove) {
       _session.removeDuty(index, dutyIndex!);
-    } else if (duty == null || result.values[0].trim() != duty.role?.trim() || !listEquals(result.people, shown)) {
+    } else if (duty == null ||
+        row.issues.isNotEmpty ||
+        result.values[0].trim() != duty.role?.trim() ||
+        !listEquals(result.people, shown)) {
       // Saved as it was opened, nothing is written: putting nobody there
-      // would make it 待定, and take off whoever the day has.
+      // would make it 待定, and take off whoever the day has. A row with a
+      // mistake is written all the same, which puts it right.
       final key = _session.draftKey;
+      // Still arranged once, not a 同工 of that name. Who a name is holds for
+      // the whole draft: not one the sheet has too, or someone chose for.
+      for (final name in once) {
+        if (result.people.contains(name) && !_draft.names.contains(name) && !_draft.people.containsKey(name)) {
+          _session.choose(name, const ImportPersonChoice.guest());
+        }
+      }
       _session.putDuty(index, dutyIndex, role: result.values[0], people: result.people);
       // What the picker settled about the names, once the duty is saved.
       for (final name in result.guests) {
