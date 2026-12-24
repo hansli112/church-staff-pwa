@@ -18,7 +18,7 @@ import '../../domain/day.dart';
 import '../../domain/event_writes.dart';
 import '../../domain/family.dart';
 import '../../domain/holidays.dart';
-import '../../domain/roster_import.dart' show normalizeImportRows;
+import '../../domain/roster_import.dart' show normalizeImportRows, withUndecided;
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/offering.dart';
@@ -1766,7 +1766,10 @@ class _FirestorePhotos implements PhotoData {
       ],
     });
     return PhotoRecognition(
-      rows: normalizeImportRows(d['rows'] as List<dynamic>? ?? const []),
+      // [withUndecided]: the backend keeps 待定 cells beside the rows.
+      rows: normalizeImportRows(
+        withUndecided(d['rows'] as List<dynamic>? ?? const [], d['undecided'] as List<dynamic>?),
+      ),
       // Not there from a backend that does not read events yet.
       calendarEvents: d['calendarEvents'] as List<dynamic>? ?? const [],
     );
@@ -1774,7 +1777,8 @@ class _FirestorePhotos implements PhotoData {
 
   @override
   Future<String> prompt(String serviceType) async =>
-      (await _c._call('photoPrompt', {'serviceType': serviceType}))['prompt'] as String;
+      // [undecided]: this app reads ["待定"] as nobody yet, not a blank cell.
+      (await _c._call('photoPrompt', {'serviceType': serviceType, 'undecided': true}))['prompt'] as String;
 }
 
 /// [OfferingData] of a [FirestoreChurchData].

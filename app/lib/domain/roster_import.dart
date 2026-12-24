@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import 'day.dart';
 import 'models.dart';
+import 'roster_edit.dart' show withoutDuty;
 import 'staff_order.dart';
 import 'text.dart';
 
@@ -217,29 +218,34 @@ class ImportOffDay {
 /// ([filled]), by their roles ([filledRoles], in the day's order). What is
 /// in [keep] is left out.
 class ImportDaySummary {
-  const ImportDaySummary(this.added, this.changed, this.filled, [this.filledRoles = const []]);
+  const ImportDaySummary(this.added, this.changed, this.filled, [this.filledRoles = const [], this.dropped = 0]);
   final int added;
   final int changed;
   final int filled;
   final List<String> filledRoles;
-  bool get isEmpty => added + changed + filled == 0;
+
+  /// Duties with nobody on them taken off the day.
+  final int dropped;
+  bool get isEmpty => added + changed + filled + dropped == 0;
 }
 
 ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> keep) {
-  var added = 0, changed = 0, filled = 0;
+  var added = 0, changed = 0, filled = 0, dropped = 0;
   final filledRoles = <String>[];
   for (final row in rows) {
     if (keep.contains(row.item)) continue;
     if (row.replaces) {
       filled++;
       filledRoles.add(row.item.name);
+    } else if (row.kind == ImportDiffKind.remove && row.item.kind == ImportItemKind.duty) {
+      dropped++;
     } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
       added++;
     } else {
       changed++;
     }
   }
-  return ImportDaySummary(added, changed, filled, filledRoles);
+  return ImportDaySummary(added, changed, filled, filledRoles, dropped);
 }
 
 class ImportPlan {
@@ -250,7 +256,16 @@ class ImportPlan {
     this.changes = const {},
     this._proposed,
     this.offDays = const {},
+    this.blanks = const {},
+    this.notScheduled = const {},
   });
+
+  /// 照片上空白的服事項目: by the service's duty, in its order, the days to
+  /// write whose sheet leaves it blank, ticked to be scheduled or not.
+  final Map<String, List<Day>> blanks;
+
+  /// Those of the blanks the day is written without.
+  final Set<ImportItem> notScheduled;
 
   /// The sheet's days with no meeting or moved, in the sheet's order.
   final Map<Day, ImportOffDay> offDays;
@@ -566,6 +581,14 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 /// Each of [keep] stays as it is saved (merge: untouched; replace: put
 /// back): it is read, matched and learned from no more. A day with changes
 /// where all of them are kept is not written.
+///
+/// With [dropBlank] (someone who arranges the whole day), a duty of the
+/// service the sheet leaves blank on a day is not on that day, unless it is
+/// one of [scheduled]: then it is there with nobody yet, as one reading 待定
+/// is. Someone on it already stays. A day blank throughout, and a duty blank
+/// on every day, say nothing: they are written as any empty cell. Which those
+/// are is judged by [read], the rows as they were first read, row for row
+/// with [rows]: nothing edited since changes it.
 ImportPlan planImport({
   required ImportRows rows,
   required Service service,
@@ -577,8 +600,21 @@ ImportPlan planImport({
   ImportMode mode = ImportMode.merge,
   Set<ImportItem> keep = const {},
   Set<Day> applyOff = const {},
+  Set<ImportItem> scheduled = const {},
+  bool dropBlank = true,
+  ImportRows? read,
 }) {
   final report = ImportReport();
+  final drops = dropBlank && mode == ImportMode.merge;
+  final asRead = (read ?? rows).items;
+  bool filled(ImportRowDuty d) => d.people?.isNotEmpty ?? false;
+  final filledColumns = {
+    for (final row in asRead)
+      for (final d in row.duties ?? const <ImportRowDuty>[])
+        if (filled(d)) d.role?.trim(),
+  };
+  final blankDays = <String, List<Day>>{};
+  final notScheduled = <ImportItem>{};
   final offDays = <Day, ImportOffDay>{};
   final matcher = NameMatcher(members);
   final matches = <String, ImportNameMatch>{};
@@ -636,7 +672,9 @@ ImportPlan planImport({
               );
     final sheetDuties = <Duty>[];
     final duties = row.duties;
+    final blank = <String>[];
     if (duties != null) {
+      final says = asRead.elementAtOrNull(i)?.duties?.any(filled) ?? false;
       for (final d in duties) {
         final rawRole = d.role;
         if (rawRole == null) continue;
@@ -644,6 +682,10 @@ ImportPlan planImport({
         if (keep.contains(ImportItem(day, ImportItemKind.duty, role))) continue;
         final peopleOnDuty = d.names;
         if (!service.duties.contains(role)) report.unknownDuties.add(role);
+        if (drops && d.isBlank) {
+          if (byDay[day]?.duties.any((old) => old.role == role && old.people.isNotEmpty) ?? false) continue;
+          if (says && filledColumns.contains(role) && service.duties.contains(role)) blank.add(role);
+        }
         final ids = <String, String>{};
         final names = <String>[];
         for (final p in peopleOnDuty) {
@@ -760,6 +802,16 @@ ImportPlan planImport({
         }
       }
     }
+    final full = roster;
+    var dropped = [
+      for (final role in blank)
+        if (!scheduled.contains(ImportItem(day, ImportItemKind.duty, role))) role,
+    ];
+    // Never every duty of a day.
+    if (roster.duties.every((d) => dropped.contains(d.role))) dropped = const [];
+    for (final role in dropped) {
+      roster = withoutDuty(roster, role);
+    }
     if (keep.any((i) => i.day == day)) {
       final baseline =
           original ??
@@ -770,8 +822,15 @@ ImportPlan planImport({
                   day: day,
                   duties: [for (final d in service.duties) Duty(role: d)],
                 ));
-      if (importDiffRows(baseline, roster).isEmpty) unchanged.add(day);
+      // A new day with nothing but its blanks taken off is as unticked.
+      if (importDiffRows(baseline, original == null ? full : roster).isEmpty) unchanged.add(day);
     }
+    if (!unchanged.contains(day)) {
+      for (final role in blank) {
+        (blankDays[role] ??= []).add(day);
+      }
+    }
+    notScheduled.addAll([for (final role in dropped) ImportItem(day, ImportItemKind.duty, role)]);
     imported.add(roster);
     sheetRosters.add(Roster(type: service.id, day: day, duties: sheetDuties));
   }
@@ -796,6 +855,11 @@ ImportPlan planImport({
     nextOrder,
     report,
     offDays: offDays,
+    blanks: {
+      for (final role in service.duties)
+        if (blankDays[role] case final days?) role: days..sort((a, b) => a.compareTo(b)),
+    },
+    notScheduled: notScheduled,
     changes: {
       for (final r in rosters) r.id: ImportChange(before: byDay[r.day], after: r),
     },
@@ -811,14 +875,18 @@ ImportPlan planImport({
             people: people,
             mode: mode,
             applyOff: applyOff,
+            scheduled: scheduled,
+            dropBlank: dropBlank,
+            read: read,
           ).changes,
   );
 }
 
 /// Rows with every event colour that is a whole-number double (what the web
 /// build decodes `4` as) turned into an int, so it reads and re-encodes as
-/// `4`, and every word for nobody yet ([isNobodyWord]) taken off the duties:
-/// a sheet's 「待定」 is an empty duty, not a name.
+/// `4`, and the words for nobody yet ([isNobodyWord]) written one way: a
+/// sheet's 「待定」 is not a name. Beside names it is left off; on its own it
+/// stays as [undecidedWord], apart from a blank cell.
 List<dynamic> normalizeImportRows(List<dynamic> rows) => [
   for (final row in rows)
     if (row is Map)
@@ -845,16 +913,55 @@ List<dynamic> normalizeImportRows(List<dynamic> rows) => [
 Object? _withoutNobodyWords(Object? duty) {
   if (duty case final Map<dynamic, dynamic> map) {
     if (map['people'] case final List<dynamic> people) {
+      final others = [
+        for (final p in people)
+          if (p is! String || !isNobodyWord(p)) p,
+      ];
       return {
         ...map,
-        'people': [
-          for (final p in people)
-            if (p is! String || !isNobodyWord(p)) p,
-        ],
+        'people': others.isEmpty && people.isNotEmpty ? [undecidedWord] : others,
       };
     }
   }
   return duty;
+}
+
+/// A duty's one entry in the rows' JSON when the sheet says nobody yet: a
+/// blank cell's is none.
+const undecidedWord = '待定';
+
+/// [rows] as the photo service gave them, with [undecided], the date and
+/// duty of each cell that read 待定, marked so. Null from a backend that
+/// does not say: which empty cell was blank is unknown, so each is 待定.
+List<dynamic> withUndecided(List<dynamic> rows, List<dynamic>? undecided) {
+  final said = undecided == null
+      ? null
+      : {
+          for (final e in undecided)
+            if (e case {'date': final String date, 'role': final String role}) (date.trim(), role.trim()),
+        };
+  return [
+    for (final row in rows)
+      if (row case {'duties': final List<dynamic> duties})
+        {
+          ...row,
+          'duties': [
+            for (final duty in duties)
+              if (duty case {
+                'role': final String role,
+                'people': [],
+              } when said == null || said.contains(('${row['date']}'.trim(), role.trim())))
+                {
+                  ...duty,
+                  'people': [undecidedWord],
+                }
+              else
+                duty,
+          ],
+        }
+      else
+        row,
+  ];
 }
 
 List<ImportIssue> _rowErrors(Map<dynamic, dynamic> row) {
@@ -944,11 +1051,14 @@ class ImportRowDuty {
   /// As written: a name that is not a string is a mistake to fix.
   final List<Object?>? people;
 
-  /// The names, trimmed, blank ones left out.
+  /// The names, trimmed, blank ones and a word for nobody yet left out.
   List<String> get names => [
     for (final p in people ?? const <Object?>[])
-      if (p is String && p.trim().isNotEmpty) p.trim(),
+      if (p is String && p.trim().isNotEmpty && !isNobodyWord(p)) p.trim(),
   ];
+
+  /// A blank cell: nobody, and nothing said of it.
+  bool get isBlank => people?.isEmpty ?? false;
 }
 
 /// A 特別活動 of an imported row, as read.

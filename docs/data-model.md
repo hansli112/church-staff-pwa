@@ -261,6 +261,8 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 
 App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、Storage 還是 Function，都在那間教會的 `ChurchData`（`app/lib/data/backend.dart`）上（行事曆、首頁連結、Webhook、照片匯入、回報人數、匯出資料各是它底下的一個介面，`church.calendar.save(...)` 這樣用），被擋下一律是 `CloudException`。規則擋下的讀寫和 Function 一樣是 `permissionDenied`，所以畫面說的是同一句「沒有權限」。原樣送給某個 callable 的寫入是一個 `ChurchCall`（`app/lib/data/church_calls.dart`）：名稱、送的資料、回的東西都寫在那裡，`ChurchData.run` 送出，畫面還是照名字叫（`church.askSwap(...)`）。記憶體版照 `functions/src` 一個檔一個 part 做（`app/lib/data/memory/`）。
 
+照片辨識（`recognizeRoster`）回 `rows`、`calendarEvents`、`undecided`、`remaining`。`rows` 每項服事是 `{role, people}`，沒人是空陣列；照片寫「待定」（各語言的說法）的格子另外列在 `undecided: [{date, role}]`，和空白分開（#263）。不放進 `rows`：1.0.13 以前的 App 會把留在裡面的字當人名，多一個欄位則當成格式錯誤。App 把這些格子記成 `people: ["待定"]`，這也是貼上 JSON 的寫法；沒回 `undecided`（舊後端）時所有空格都當待定。`photoPrompt` 只有帶 `undecided: true`（讀得懂 `["待定"]` 的 App）才要求 AI 這樣寫。
+
 `previewInvite` 不用登入：邀請連結開的登入頁要能顯示是哪間教會邀請。沒登入時只回教會名稱；登入後才回教會 id 和到期日。邀請碼本身就是秘密，拿到碼就能註冊加入，所以這不多露出什麼。
 
 ## Storage

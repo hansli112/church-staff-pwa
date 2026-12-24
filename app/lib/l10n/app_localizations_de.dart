@@ -3145,6 +3145,60 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get importBlankHeader => 'Im Foto leere Dienste';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Tage, nicht eingeteilt',
+      one: '1 leerer Tag, nicht eingeteilt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled offen, $off nicht eingeteilt';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage offen',
+      one: '1 Tag offen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role: leere Tage';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return 'Hake die Tage an, an denen $role gebraucht wird';
+  }
+
+  @override
+  String get importBlankOff => 'Nicht eingeteilt';
+
+  @override
+  String importSummaryDrop(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nicht eingeteilt',
+      one: '1 nicht eingeteilt',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return 'Gottesdienst verschoben auf $day';
   }

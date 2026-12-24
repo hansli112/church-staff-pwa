@@ -3136,6 +3136,54 @@ class L10nPt extends L10n {
   }
 
   @override
+  String get importBlankHeader => 'Funções em branco na foto';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias em branco, sem escala',
+      one: '1 dia em branco, sem escala',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled por definir, $off sem escala';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dias por definir',
+      one: '1 dia por definir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role: dias em branco';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return 'Assinale os dias em que é preciso $role';
+  }
+
+  @override
+  String get importBlankOff => 'Sem escala';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count sem escala';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return 'Culto mudou para $day';
   }

@@ -2937,6 +2937,48 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get importBlankHeader => '사진에서 빈칸인 담당';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '빈칸 $count일, 배정 안 함',
+      one: '빈칸 1일, 배정 안 함',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '미정 $scheduled일, 배정 안 함 $off일';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    return '미정 $count일';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role 빈칸인 날';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return '$role 담당이 필요한 날을 선택하세요';
+  }
+
+  @override
+  String get importBlankOff => '배정 안 함';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count개 배정 안 함';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return '예배가 $day(으)로 변경됨';
   }

@@ -2932,6 +2932,48 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get importBlankHeader => '照片上空白的服事項目';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天空白，那幾天不排',
+      one: '1 天空白，那天不排',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled 天待定，$off 天不排';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    return '$count 天待定';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role空白的日子';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return '要排$role的日子請打勾';
+  }
+
+  @override
+  String get importBlankOff => '不排';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count 項不排';
+  }
+
+  @override
   String importOffMovedRow(String day) {
     return '聚會改到 $day';
   }
@@ -8170,6 +8212,48 @@ class L10nZhHans extends L10nZh {
   @override
   String importSummaryReplace(String names) {
     return '取代$names';
+  }
+
+  @override
+  String get importBlankHeader => '照片上空白的服事项目';
+
+  @override
+  String importBlankNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天空白，那几天不排',
+      one: '1 天空白，那天不排',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importBlankSome(int scheduled, int off) {
+    return '$scheduled 天待定，$off 天不排';
+  }
+
+  @override
+  String importBlankAll(int count) {
+    return '$count 天待定';
+  }
+
+  @override
+  String importBlankDays(String role) {
+    return '$role空白的日子';
+  }
+
+  @override
+  String importBlankHint(String role) {
+    return '要排$role的日子请打勾';
+  }
+
+  @override
+  String get importBlankOff => '不排';
+
+  @override
+  String importSummaryDrop(int count) {
+    return '$count 项不排';
   }
 
   @override

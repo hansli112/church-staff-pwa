@@ -37,6 +37,7 @@ enum ImportWrite { writing, written }
 class ImportDraft {
   const ImportDraft({
     this.rows = const ImportRows.empty(),
+    this.read = const ImportRows.empty(),
     this.loaded = false,
     this.people = const {},
     this.busy = false,
@@ -45,6 +46,7 @@ class ImportDraft {
     this.fromPhotos = false,
     this.events = const [],
     this.keep = const {},
+    this.scheduled = const {},
     this.applyOff = const {},
     this.answers = const {},
     this.photos = const [],
@@ -57,6 +59,10 @@ class ImportDraft {
 
   /// The rows in the documented JSON format, read.
   final ImportRows rows;
+
+  /// [rows] as they were read, from photos or JSON, before any edit in the
+  /// preview: what says whether a column or a day was blank altogether.
+  final ImportRows read;
 
   /// Whether rows were loaded: an empty list from a photo still previews.
   final bool loaded;
@@ -87,8 +93,18 @@ class ImportDraft {
   final Set<ImportItem> keep;
 
   /// [keep] as the duties are now answered.
-  Set<ImportItem> get kept => {
-    for (final k in keep)
+  Set<ImportItem> get kept => _answered(keep);
+
+  /// The duties of days the sheet leaves blank that the person ticked to be
+  /// scheduled (照片上空白的服事項目), by their role as [rows] wrote it. Read as
+  /// [scheduledNow].
+  final Set<ImportItem> scheduled;
+
+  /// [scheduled] as the duties are now answered.
+  Set<ImportItem> get scheduledNow => _answered(scheduled);
+
+  Set<ImportItem> _answered(Set<ImportItem> items) => {
+    for (final k in items)
       if (k.kind != ImportItemKind.duty) k else if (roleOf(k.name) case final role?) ImportItem(k.day, k.kind, role),
   };
 
@@ -123,6 +139,9 @@ class ImportDraft {
   /// [rows] as they are imported: each duty as [answers] has it.
   ImportRows get effective => answers.isEmpty ? rows : rows.withDutiesAs(answers);
 
+  /// [read] with each duty as [answers] has it, row for row with [effective].
+  ImportRows get effectiveRead => answers.isEmpty ? read : read.withDutiesAs(answers);
+
   /// These rows being imported, or imported; null: not yet, or it failed.
   final ImportWrite? write;
 
@@ -140,6 +159,7 @@ class ImportDraft {
 
   ImportDraft copyWith({
     ImportRows? rows,
+    ImportRows? read,
     bool? loaded,
     Map<String, ImportPersonChoice>? people,
     bool? busy,
@@ -148,6 +168,7 @@ class ImportDraft {
     bool? fromPhotos,
     List<DraftEvent>? events,
     Set<ImportItem>? keep,
+    Set<ImportItem>? scheduled,
     Set<Day>? applyOff,
     Map<String, String>? answers,
     List<Uint8List>? photos,
@@ -160,6 +181,7 @@ class ImportDraft {
     bool clearReading = false,
   }) => ImportDraft(
     rows: rows ?? this.rows,
+    read: read ?? this.read,
     loaded: loaded ?? this.loaded,
     people: people ?? this.people,
     busy: busy ?? this.busy,
@@ -168,6 +190,7 @@ class ImportDraft {
     fromPhotos: fromPhotos ?? this.fromPhotos,
     events: events ?? this.events,
     keep: keep ?? this.keep,
+    scheduled: scheduled ?? this.scheduled,
     applyOff: applyOff ?? this.applyOff,
     answers: answers ?? this.answers,
     photos: photos ?? this.photos,
@@ -417,16 +440,19 @@ class ImportSession extends Notifier<ImportDraft> {
     final group = _defaultGroup;
     _finished = false;
     _kept ??= ref.keepAlive();
+    // Read as a copy: never shares the recognizer's response or a caller's list.
+    final read = _scoped(
+      ImportRows.parse(fromPhotos ? mergeRepeats(dutiesAsSet(rows, _duties)) : dutiesAsSet(rows, _duties)),
+    );
     state = state.copyWith(
-      // Read as a copy: never shares the recognizer's response or a caller's list.
-      rows: _scoped(
-        ImportRows.parse(fromPhotos ? mergeRepeats(dutiesAsSet(rows, _duties)) : dutiesAsSet(rows, _duties)),
-      ),
+      rows: read,
+      read: read,
       loaded: true,
       people: const {},
       clearError: true,
       fromPhotos: fromPhotos,
       keep: const {},
+      scheduled: const {},
       applyOff: const {},
       answers: const {},
       photos: photos,
@@ -526,7 +552,12 @@ class ImportSession extends Notifier<ImportDraft> {
   }
 
   /// Replaces the rows with [rows], edited: who each name is stays.
-  void edit(List<dynamic> rows) => _rewrite(ImportRows.parse(dutiesAsSet(rows, _duties)));
+  void edit(List<dynamic> rows) {
+    final before = jsonEncode(state.rows.toJson());
+    _rewrite(ImportRows.parse(dutiesAsSet(rows, _duties)));
+    // Changed in the JSON, they are read anew.
+    if (jsonEncode(state.rows.toJson()) != before) state = state.copyWith(read: state.rows);
+  }
 
   /// [_set], for a change that may take duties off a day: each takes its
   /// unticking with it, so no later answer lands on it. One only renamed
@@ -540,22 +571,26 @@ class ImportSession extends Notifier<ImportDraft> {
       for (final row in rows.items)
         if (row.date == day) ...row.read,
     ];
-    final keep = <ImportItem>{};
-    for (final k in state.keep) {
-      final old = on(before, k.day), now = on(after, k.day);
-      final was = {for (final d in old) d.role}, has = {for (final d in now) d.role};
-      // Not one of the sheet's, or there still.
-      if (k.kind != ImportItemKind.duty || !was.contains(k.name) || has.contains(k.name)) {
-        keep.add(k);
-        continue;
-      }
-      for (final (i, d) in old.indexed) {
-        if (d.role == k.name && i < now.length && !was.contains(now[i].role) && listEquals(now[i].names, d.names)) {
-          keep.add(ImportItem(k.day, k.kind, now[i].role));
+    Set<ImportItem> carried(Set<ImportItem> items) {
+      final out = <ImportItem>{};
+      for (final k in items) {
+        final old = on(before, k.day), now = on(after, k.day);
+        final was = {for (final d in old) d.role}, has = {for (final d in now) d.role};
+        // Not one of the sheet's, or there still.
+        if (k.kind != ImportItemKind.duty || !was.contains(k.name) || has.contains(k.name)) {
+          out.add(k);
+          continue;
+        }
+        for (final (i, d) in old.indexed) {
+          if (d.role == k.name && i < now.length && !was.contains(now[i].role) && listEquals(now[i].names, d.names)) {
+            out.add(ImportItem(k.day, k.kind, now[i].role));
+          }
         }
       }
+      return out;
     }
-    state = state.copyWith(keep: keep);
+
+    state = state.copyWith(keep: carried(state.keep), scheduled: carried(state.scheduled));
   }
 
   /// What was kept or ticked on a day goes with it to another date, when the
@@ -580,6 +615,7 @@ class ImportSession extends Notifier<ImportDraft> {
     if (moves.isNotEmpty) {
       state = state.copyWith(
         keep: {for (final k in state.keep) ImportItem(moves[k.day] ?? k.day, k.kind, k.name)},
+        scheduled: {for (final k in state.scheduled) ImportItem(moves[k.day] ?? k.day, k.kind, k.name)},
         applyOff: {for (final d in state.applyOff) moves[d] ?? d},
       );
     }
@@ -639,6 +675,7 @@ class ImportSession extends Notifier<ImportDraft> {
     if (from == null) return;
     state = state.copyWith(
       keep: {for (final k in state.keep) k.day == from ? ImportItem(date, k.kind, k.name) : k},
+      scheduled: {for (final k in state.scheduled) k.day == from ? ImportItem(date, k.kind, k.name) : k},
       applyOff: {for (final d in state.applyOff) d == from ? date : d},
     );
   }
@@ -659,7 +696,10 @@ class ImportSession extends Notifier<ImportDraft> {
     if (day == null || from == null || from == to) return;
     bool isFrom(ImportItem k) =>
         k.day == day && k.kind == kind && (kind == ImportItemKind.duty ? state.roleOf(k.name) : k.name) == from;
-    state = state.copyWith(keep: {for (final k in state.keep) isFrom(k) ? ImportItem(day, kind, to) : k});
+    Set<ImportItem> renamed(Set<ImportItem> items) => {
+      for (final k in items) isFrom(k) ? ImportItem(day, kind, to) : k,
+    };
+    state = state.copyWith(keep: renamed(state.keep), scheduled: renamed(state.scheduled));
   }
 
   /// Duty [at] of row [index] (null: a new one, last) is [role], served by
@@ -676,15 +716,16 @@ class ImportSession extends Notifier<ImportDraft> {
     if (hidden) {
       written = written.withoutDutiesNamed(index, name);
       final day = index < written.items.length ? written.items[index].date : null;
-      state = state.copyWith(
-        keep: {
-          for (final k in state.keep)
-            if (k.day != day || k.kind != ImportItemKind.duty || k.name != name) k,
-        },
-      );
+      Set<ImportItem> without(Set<ImportItem> items) => {
+        for (final k in items)
+          if (k.day != day || k.kind != ImportItemKind.duty || k.name != name) k,
+      };
+      state = state.copyWith(keep: without(state.keep), scheduled: without(state.scheduled));
     }
     _rekey(index, ImportItemKind.duty, was, name);
-    _rewrite(written.withShownDuty(index, at, role: role, people: people, answers: state.answers));
+    // Saved with nobody, it is a duty of the day, not a blank cell.
+    final put = people.any((p) => p.trim().isNotEmpty) ? people : const [undecidedWord];
+    _rewrite(written.withShownDuty(index, at, role: role, people: put, answers: state.answers));
     if (hidden) state = state.copyWith(answers: {...state.answers}..remove(name));
   }
 
@@ -732,6 +773,26 @@ class ImportSession extends Notifier<ImportDraft> {
       };
     }
     state = state.copyWith(keep: keep);
+  }
+
+  /// Of [of], days the sheet leaves [role] blank, it is scheduled on [days]
+  /// and no other. Days not among them keep what was ticked.
+  void schedule(String role, Set<Day> days, {required Iterable<Day> of}) {
+    // By what the sheet wrote there, as [setKept] keeps.
+    Set<String> written(Day day) => {
+      for (final row in state.rows.items)
+        if (row.date == day)
+          for (final d in row.read)
+            if (state.roleOf(d.role) == role) d.role,
+    };
+    state = state.copyWith(
+      scheduled: {
+        for (final k in state.scheduled)
+          if (state.roleOf(k.name) != role || !of.contains(k.day)) k,
+        for (final day in days)
+          for (final name in written(day)) ImportItem(day, ImportItemKind.duty, name),
+      },
+    );
   }
 
   /// A day with no meeting, or moved, written as the photo says
@@ -919,6 +980,8 @@ class ImportSession extends Notifier<ImportDraft> {
           state.effective,
           people: state.people,
           keep: state.kept,
+          scheduled: state.scheduledNow,
+          asRead: state.effectiveRead,
           applyOff: state.applyOff,
           preview: shown,
         );
@@ -951,6 +1014,8 @@ final importPlanProvider = Provider.autoDispose.family<ImportPlan?, String>((ref
         draft.effective,
         people: draft.people,
         keep: draft.kept,
+        scheduled: draft.scheduledNow,
+        asRead: draft.effectiveRead,
         applyOff: draft.applyOff,
         read: ref.watch,
       );

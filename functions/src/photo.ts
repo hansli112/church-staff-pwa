@@ -112,9 +112,45 @@ const CALENDAR_PROMPT = [
   '沒有行事曆活動時 calendarEvents 填 []。',
 ];
 
-/** The prompt, built from the church's live settings on every call. */
-export function buildPrompt(opts: { service: Service; names: string[]; today: string; calendar?: boolean }) {
-  const { service, names, today, calendar = false } = opts;
+/** 「待定」 in each language the app has: a cell saying so has nobody, and is not a blank one. */
+const NOBODY_WORDS = [...new Set(LANGUAGES.map((l) => words(l).placeholder))];
+const wordKey = (w: string) => w.normalize('NFKC').toLowerCase().replace(/\s/g, '');
+const NOBODY_KEYS = new Set(NOBODY_WORDS.map(wordKey));
+
+/**
+ * [rows] with every word for nobody yet taken off the duties, and the date
+ * and duty of those that held nothing else. Apart from the rows, whose
+ * duties stay `{role, people}`: apps before 1.0.14 take any word left in
+ * them for a name, and any other key for an error.
+ */
+function splitUndecided(rows: unknown[]) {
+  const undecided: { date: string; role: string }[] = [];
+  const bare = rows.map((row) => {
+    const { date, duties } = (row ?? {}) as { date?: unknown; duties?: unknown };
+    if (!Array.isArray(duties)) return row;
+    return {
+      ...(row as object),
+      duties: duties.map((duty: unknown) => {
+        const { role, people } = (duty ?? {}) as { role?: unknown; people?: unknown };
+        if (!Array.isArray(people)) return duty;
+        const others = people.filter((p) => typeof p !== 'string' || !NOBODY_KEYS.has(wordKey(p)));
+        if (others.length === people.length) return duty;
+        if (others.length === 0 && typeof date === 'string' && typeof role === 'string') undecided.push({ date, role });
+        return { ...(duty as object), people: others };
+      }),
+    };
+  });
+  return { rows: bare, undecided };
+}
+
+/**
+ * The prompt, built from the church's live settings on every call. With
+ * [undecided], a cell reading 待定 is asked for as `["待定"]`, apart from a
+ * blank one: only for a reader that takes that for no name.
+ */
+export function buildPrompt(opts: { service: Service; names: string[]; today: string; calendar?: boolean; undecided?: boolean }) {
+  const { service, names, today, calendar = false, undecided = false } = opts;
+  const nobody = NOBODY_WORDS.map((p) => `「${p}」`).join('');
   const roles = (service.duties ?? []).map((d) => `- ${d}`).join('\n');
   const events = JSON.stringify(service.events ?? []);
   return [
@@ -133,7 +169,9 @@ export function buildPrompt(opts: { service: Service; names: string[]; today: st
     '以下同工名單僅供辨識已寫完整的人名，不能拿來補字或替換：',
     names.join('、'),
     '一格有多人（/ 或 + 分隔）拆成多個字串，保留照片先後順序。',
-    `空白或${[...new Set(LANGUAGES.map((l) => words(l).placeholder))].map((p) => `「${p}」`).join('')}填 "people": []；「暫停」的服事項目不輸出。`,
+    undecided
+      ? `空白填 "people": []；寫著${nobody}這類還沒排定字樣的格子不是空白，填 "people": ["待定"]；「暫停」的服事項目不輸出。`
+      : `空白或${nobody}填 "people": []；「暫停」的服事項目不輸出。`,
     '## 合併格',
     '先判斷：跨多列的合併格裡，是只有一位或一組人，還是同一格裡由上往下排了好幾個小標（站名、組名、項目名），每個小標底下各有人名？',
     '只有一位或一組人、明顯整段期間都由他們負責：攤到它跨過的每一列，每一週都輸出同樣的內容，不要只放在其中一週；整列合併的特別日那一列除外。',
@@ -172,7 +210,7 @@ async function churchPrompt(
   deps: Deps,
   { cid, church }: Pick<ChurchAccess, 'cid' | 'church'>,
   type: string,
-  calendar = false,
+  { calendar = false, undecided = false }: { calendar?: boolean; undecided?: boolean } = {},
 ) {
   const [settings, members] = await Promise.all([
     deps.db.doc(`churches/${cid}/settings/services`).get(),
@@ -185,6 +223,7 @@ async function churchPrompt(
     names: members.docs.map((m) => m.get('name') as string).filter(Boolean),
     today: dateKeyIn(timeZoneOf(church), deps.now()),
     calendar,
+    undecided,
   });
 }
 
@@ -195,7 +234,9 @@ async function churchPrompt(
  */
 export async function photoPrompt(deps: Deps, caller: Caller | null, data: unknown) {
   const { type, ...access } = await rosterEditorAccess(deps, caller, data);
-  return { prompt: await churchPrompt(deps, access, type) };
+  // Said by an app that reads ["待定"] as nobody yet.
+  const undecided = (data as { undecided?: unknown }).undecided === true;
+  return { prompt: await churchPrompt(deps, access, type, { undecided }) };
 }
 
 function parseImages(raw: unknown): GeminiImage[] {
@@ -239,7 +280,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   };
 
   try {
-    const prompt = await churchPrompt(deps, { cid, church }, type, true);
+    const prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
     const result = await deps.gemini(prompt, images).catch(async (e) => {
       if (e instanceof UnparseableReply) {
         // The editor hears why the photo failed, not why the spend did.
@@ -249,7 +290,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
     });
     await spend(result);
     const usage = await usageRef.get();
-    return { rows: result.rows, calendarEvents: result.calendarEvents ?? [], remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
+    return { ...splitUndecided(result.rows), calendarEvents: result.calendarEvents ?? [], remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
   } catch (e) {
     await usageRef.set({ photos: FieldValue.increment(-1) }, { merge: true });
     throw e;
@@ -302,7 +343,7 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
                       type: 'OBJECT', required: ['role', 'people'],
                       properties: {
                         role: { type: 'STRING', description: '服事項目，照片原文' },
-                        people: { type: 'ARRAY', items: { type: 'STRING' }, description: '只放人的名字，照原文；沒有人填空陣列' },
+                        people: { type: 'ARRAY', items: { type: 'STRING' }, description: '只放人的名字，照原文；空白填空陣列，寫著待定等字樣的填 ["待定"]' },
                       },
                     },
                   },
