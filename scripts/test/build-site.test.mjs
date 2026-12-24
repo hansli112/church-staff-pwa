@@ -147,7 +147,7 @@ describe('a guide says where its readers go next', () => {
 
   test("its App Store links are campaign links naming the same guide and language, for App Store Connect's reports", () => {
     // Where "<guide>_<language>" would pass Apple's 30 characters.
-    const short = { 'church-serving-schedule': 'serving-schedule' };
+    const short = { 'church-serving-schedule': 'serving-schedule', 'scheduling-tools-compared': 'tools-compared' };
     let seen = 0;
     for (const path of guides) {
       const [language = 'zh-Hant', slug] = parts(path);
