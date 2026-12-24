@@ -161,7 +161,6 @@
       }
     }
   },
-  "pickerUseName": "Añadir «{name}»",
   "pickerLeaveEmpty": "Dejar vacío",
   "pickerAddStaff": "Añadir a «{name}» al equipo",
   "pickerAddStaffDetail": "Cuando se una, lo programado será suyo",

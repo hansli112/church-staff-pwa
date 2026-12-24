@@ -323,7 +323,7 @@ void main() {
         ],
         rights: const DutyRights(addsStaff: true),
       )..query = '美';
-      expect(shown(list), ['# serves', '美玉', '# service', '美華', '# others', '美惠', '+同工 美', '+一次 美']);
+      expect(shown(list), ['# serves', '美玉', '# service', '美華', '# others', '美惠', '+一次 美', '+同工 美']);
       list.query = '';
       expect(shown(list).last, '# others 2 ▸');
     });
@@ -408,9 +408,9 @@ void main() {
 
     test('新增同工 only for whoever adds them, and a name nobody has however written', () {
       final list = pickList(rights: const DutyRights(addsStaff: true))..query = '陳';
-      expect(shown(list), ['+同工 陳', '+一次 陳']);
+      expect(shown(list), ['+一次 陳', '+同工 陳']);
       list.query = ' 林恩x';
-      expect(shown(list), ['+同工 林恩x', '+一次 林恩x']);
+      expect(shown(list), ['+一次 林恩x', '+同工 林恩x']);
       list.useTyped(asStaff: true);
       list.query = '';
       expect(shown(list), ['# serves', '美玉', '小豪', '安安', '雨晴', '✓林恩x']);

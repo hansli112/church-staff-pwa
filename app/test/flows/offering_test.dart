@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/state/export.dart';
@@ -132,6 +133,14 @@ void main() {
     expect(b.churches['grace']!.offeringSince, Day(2026, 10, 4));
 
     await tapText(tester, '奉獻設定');
+    final addRow = find.widgetWithText(ListRow, '新增類型');
+    expect(find.descendant(of: addRow, matching: find.byIcon(Symbols.add_rounded)), findsOneWidget);
+    expect(
+      find.descendant(of: addRow, matching: find.byType(IconTile)),
+      findsNothing,
+      reason: 'a plain ＋',
+    );
+    expect(find.descendant(of: addRow, matching: find.byIcon(Symbols.chevron_right_rounded)), findsNothing);
     await tapText(tester, '新增類型');
     await tester.enterText(find.byType(TextField), '十一奉獻');
     await tester.pump();

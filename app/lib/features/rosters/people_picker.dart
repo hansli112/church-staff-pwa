@@ -269,6 +269,7 @@ class _PeoplePickerState extends State<PeoplePicker> {
     ),
     PickTyped(:final name) => ListRow(
       title: l10n.pickerOnce(name),
+      subtitle: l10n.importOnceDetail,
       leading: const Icon(Symbols.add_rounded),
       // Done at once: nothing further to open.
       chevron: false,

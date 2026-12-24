@@ -157,7 +157,7 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
         askedFound.isNotEmpty ||
         sectionsFound.any((s) => s.people.isNotEmpty);
     final newName = ListRow(
-      title: l10n.pickerUseName(typed),
+      title: l10n.pickerAddStaff(typed),
       subtitle: l10n.noAccount,
       leading: const Icon(Symbols.add_rounded),
       chevron: false,
@@ -180,7 +180,10 @@ class _StaffPickSheetState extends State<_StaffPickSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-              child: SearchField(hint: l10n.searchMembers, onChanged: (q) => setState(() => _query = q)),
+              child: SearchField(
+                hint: widget.byName != null ? l10n.pickerSearchAddHint : l10n.searchMembers,
+                onChanged: (q) => setState(() => _query = q),
+              ),
             ),
             Expanded(
               child: ListView(

@@ -743,14 +743,15 @@ class PickList {
         );
       }
     }
+    // Every search lists something: whoever it finds, or the name as typed
+    // (只排這一次, whoever picks); a blank one is no search. First, as it
+    // leaves nothing behind.
+    if (!typedIsKnown) rows.add(PickTyped('typed', typed));
     // Nobody in the church by that name, however written: adding would
     // refuse it.
     if (!typedIsKnown && rights.addsStaff && !_staff.hasName(typed)) {
       rows.add(PickTyped('typed-staff', typed, asStaff: true));
     }
-    // Every search lists something: whoever it finds, or the name as typed
-    // (只排這一次, whoever picks); a blank one is no search.
-    if (!typedIsKnown) rows.add(PickTyped('typed', typed));
     return rows;
   }
 }

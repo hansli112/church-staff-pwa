@@ -148,22 +148,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       body: ListView(
         children: [
           ListSection(
+            footer: family.isEmpty ? null : l10n.familyFooter,
             children: [
-              ListRow(
-                leading: const Icon(Symbols.add_rounded),
-                title: l10n.familyAdd,
-                chevron: false,
-                trailing: _adding && addable.isLoading
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
-                    : null,
-                onTap: _adding ? null : () => _add(context, ref),
-              ),
-            ],
-          ),
-          if (family.isNotEmpty)
-            ListSection(
-              footer: l10n.familyFooter,
-              children: [
+              if (family.isNotEmpty) ...[
                 ListRow(title: l10n.familyMe(me?.name ?? '')),
                 for (final p in family)
                   ListRow(
@@ -180,7 +167,17 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                     ),
                   ),
               ],
-            ),
+              ListRow(
+                leading: const Icon(Symbols.add_rounded),
+                title: l10n.familyAdd,
+                chevron: false,
+                trailing: _adding && addable.isLoading
+                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
+                    : null,
+                onTap: _adding ? null : () => _add(context, ref),
+              ),
+            ],
+          ),
         ],
       ),
     );

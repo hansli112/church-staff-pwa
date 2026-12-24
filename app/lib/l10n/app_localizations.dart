@@ -1032,12 +1032,6 @@ abstract class L10n {
   /// **'從{duty}名單移除'**
   String pickerOffList(String duty);
 
-  /// No description provided for @pickerUseName.
-  ///
-  /// In zh, this message translates to:
-  /// **'新增「{name}」'**
-  String pickerUseName(String name);
-
   /// No description provided for @pickerLeaveEmpty.
   ///
   /// In zh, this message translates to:
@@ -8838,7 +8832,7 @@ abstract class L10n {
   /// **'新增同工'**
   String get importAddedStaff;
 
-  /// Under 臨時排 when asking who a name is
+  /// Under 臨時排 when asking who a name is, and in the picker when nobody has the name searched for
   ///
   /// In zh, this message translates to:
   /// **'只寫名字，不會新增同工'**
