@@ -33,7 +33,7 @@ O Martha, sit regista o número de pessoas de cada reunião e uma nota de uma li
 
 - **Se se esquecer:** se no dia da reunião e na noite seguinte, às 21:00, ainda não houver nada registado, o responsável recebe um aviso.
 - **Se não se reuniram:** toque em **Não nos reunimos** para não ficar como **Por preencher** e as estatísticas conseguirem distinguir. Para uma pausa mais longa, desative **Presenças** para esse grupo.
-- **O culto de domingo também pode comunicar:** em **Registado por**, atribua a alguém do acolhimento a tarefa de o preencher. O responsável fica sempre incluído.
+- **O culto de domingo também pode comunicar:** em **Registado por**, atribua a alguém do acolhimento a tarefa de o preencher. O responsável já vem assinalado. Se não precisar de o preencher, pode desmarcá-lo.
 - **Reuniões sem escala, como uma reunião de oração:** um administrador ou a secretaria adiciona-a na secção de outras reuniões da página **Presenças** e define a hora e quem comunica. Se tiver responsáveis, membros ou precisar de eventos no calendário, crie-a como ministério: ative **Presenças** na página do ministério e defina a hora da reunião.
 - **Vários grupos que se reúnem juntos:** ao preencher, assinale os grupos em **Reuniu-se junto com**. O número fica registado só para o grupo que preenche. Os outros mostram com quem se reuniram, por isso ninguém é contado duas vezes.
 

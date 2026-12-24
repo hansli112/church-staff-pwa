@@ -33,7 +33,7 @@ Martha, sit registra il numero di persone di ogni incontro e una nota di una rig
 
 - **Se si dimentica:** se nel giorno dell’incontro e la sera dopo alle 21:00 non è ancora stato inserito nulla, il responsabile riceve un promemoria.
 - **Se non vi siete incontrati:** tocca **Nessun incontro**, così non resta tra le **Non compilate** e le statistiche possono distinguerlo. Per una pausa più lunga, disattiva **Presenze** per quel gruppo.
-- **Anche il culto della domenica può comunicare:** in **Segnalate da** assegna una persona dell’accoglienza che lo inserisca. Il responsabile è sempre incluso.
+- **Anche il culto della domenica può comunicare:** in **Segnalate da** assegna una persona dell’accoglienza che lo inserisca. Il responsabile è già selezionato. Se non deve inserirla lui, puoi deselezionarlo.
 - **Incontri senza turni, come una riunione di preghiera:** un admin o la segreteria lo aggiunge nella sezione degli altri incontri della pagina **Presenze** e imposta l’orario e chi lo segnala. Se ha responsabili, membri o servono eventi in calendario, crealo come ministero: attiva **Presenze** nella pagina del ministero e imposta l’orario dell’incontro.
 - **Più gruppi che si incontrano insieme:** quando inserisci, spunta i gruppi sotto **Si è incontrato insieme a**. Il numero viene registrato solo per il gruppo che lo inserisce. Gli altri mostrano con chi si sono incontrati, così nessuno è contato due volte.
 

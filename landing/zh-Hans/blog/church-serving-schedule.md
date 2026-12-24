@@ -27,6 +27,8 @@ description: 免费下载教会服事表模板（xlsx），Excel 和 Google 表�
 | 1/10 | 陈恩惠 | 王以撒 | 周撒拉 | 张约书亚 | 刘雅各 | 林路得、蔡约翰 | |
 | 1/17 | 刘雅各 | 陈恩惠 | 林路得 | 何以利 | 李马可 | 待定 | |
 
+模板的招待有两格，一格填一个人。两个名字写在同一格，次数就不会算进去。
+
 ## 改成你们教会的
 
 1. 到**名单**，把第 3 行的服事项目改成你们的，前两张表的标题会跟着改。
@@ -79,7 +81,7 @@ description: 免费下载教会服事表模板（xlsx），Excel 和 Google 表�
 
 马大别忙是我们做的教会服事表 App，免费，有 iPhone、Android 和网页版。<span data-from-app="hide">可以从 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-CN) 下载，或打开[网页版](/home)。</span>
 
-已经用模板或纸质表排好的，[拍照或截图导入](/zh-Hans/blog/import-photo/)就行，不用重打。
+已经用模板或纸质表排好的，可以[拍照或截图导入](/zh-Hans/blog/import-photo/)，不用重打。导入前会先给你看读到的内容，留意招待那两格的人是不是都读到了。
 
 要从头排，管理员先在「设置」→「聚会与事工」设好聚会、服事项目和每一项能排的人，之后到「服事表」点「安排服事」。
 

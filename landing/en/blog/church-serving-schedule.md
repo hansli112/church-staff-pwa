@@ -27,6 +27,8 @@ Filled in, the schedule looks like this:
 | Jan 10 | Grace | Isaac | Sarah | Joshua | Jacob | Ruth, John |  |
 | Jan 17 | Jacob | Grace | Ruth | Eli | Mark | TBD |  |
 
+The template has two cells for the welcome team, one person in each. Two names in one cell won’t be counted.
+
 ## Make it yours
 
 1. On **Volunteers**, change the roles in row 3 to yours. The headings on the first two sheets follow.
@@ -73,7 +75,7 @@ Posting the schedule in the group chat doesn't mean everyone will remember it. R
 
 Martha, sit is our free church volunteer scheduling app for iPhone, Android and the web. <span data-from-app="hide">Get it from the [App Store](https://apps.apple.com/app/id6823826952) or [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=en), or open the [web app](/home).</span>
 
-If you already filled in the template, take a screenshot and [import it](/en/blog/import-photo/). You don't need to type it again.
+If you already filled in the template, take a screenshot and [import it](/en/blog/import-photo/) instead of typing it again. You see what was read before anything is saved, so check that both people on the welcome team are there.
 
 Here is how the steps above work in the app:
 

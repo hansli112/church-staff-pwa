@@ -33,7 +33,7 @@ Martha, sit erfasst pro Treffen die Personenzahl und eine kurze Notiz. Wer da wa
 
 - **Vergessen:** Ist am Tag des Treffens und am Abend des nächsten Tages um 21 Uhr noch nichts eingetragen, bekommt die Leitung eine Erinnerung.
 - **Treffen ausgefallen:** Tippe auf **Kein Treffen**, dann bleibt es nicht bei **Nicht eingetragen** stehen, und die Auswertung kann beides unterscheiden. Bei einer längeren Pause schaltest du **Anwesenheit** für diese Gruppe aus.
-- **Gottesdienste am Sonntag können auch melden:** Bei **Gemeldet von** legst du jemanden vom Begrüßungsdienst fest, der einträgt. Die verantwortliche Person ist immer dabei.
+- **Gottesdienste am Sonntag können auch melden:** Bei **Gemeldet von** legst du jemanden vom Begrüßungsdienst fest, der einträgt. Die verantwortliche Person ist von Anfang an angehakt. Wenn sie nichts eintragen soll, entferne das Häkchen.
 - **Treffen ohne Dienstplan, etwa ein Gebetstreffen:** Ein Admin oder das Gemeindebüro legt es auf der Seite **Anwesenheit** im Bereich für weitere Treffen an und bestimmt Zeit und meldende Person. Hat es eine Leitung, Mitglieder oder soll es im Kalender stehen, mach daraus einen Bereich: schalte auf der Bereichsseite **Anwesenheit** ein und stelle die Treffzeit ein.
 - **Mehrere Gruppen treffen sich gemeinsam:** Hake beim Eintragen unter **Gemeinsam getroffen mit** die Gruppen an. Die Zahl wird nur für die eintragende Gruppe gespeichert. Bei den anderen steht, mit wem sie sich getroffen haben, so wird niemand doppelt gezählt.
 

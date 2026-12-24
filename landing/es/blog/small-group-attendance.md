@@ -33,7 +33,7 @@ Martha, sit registra el número de personas de cada reunión y una nota de una l
 
 - **Si se olvida:** si el día de la reunión y la noche siguiente a las 21:00 todavía no hay nada anotado, el responsable recibe un aviso.
 - **Si no se reunieron:** toca **No nos reunimos** para que no se quede en **Sin anotar** y las estadísticas puedan distinguirlo. Si van a parar un tiempo, desactiva **Asistencia** para ese grupo.
-- **El culto del domingo también puede informar:** en **Informado por**, asigna a alguien de acogida para que lo anote. La persona responsable siempre está incluida.
+- **El culto del domingo también puede informar:** en **Informado por**, asigna a alguien de acogida para que lo anote. La persona responsable ya viene marcada. Si no tiene que anotarlo, puedes desmarcarla.
 - **Reuniones sin programación, como una reunión de oración:** un administrador o la secretaría la añade en la sección de otras reuniones de la página **Asistencia** y fija la hora y quién informa. Si tiene responsables, miembros o necesita eventos en el calendario, créala como ministerio: activa **Asistencia** en la página del ministerio y fija la hora de reunión.
 - **Varios grupos que se reúnen juntos:** al anotar, marca los grupos en **Se reunió junto con**. El número solo se registra para el grupo que lo anota. Los demás muestran con quién se reunieron, así nadie se cuenta dos veces.
 
