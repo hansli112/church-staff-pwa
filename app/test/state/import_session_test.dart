@@ -292,15 +292,38 @@ void main() {
       expect(titles(b), ['受洗']);
     });
 
-    test('two alike but for their notes: the one not made yet is made', () async {
-      const second = {...baptism, 'notes': '第二梯'};
+    test('one event read three times is shown once, with the time one of them had', () async {
       final b = church(
-        events: const [
-          {...baptism, 'notes': '第一梯'},
-          second,
+        events: [
+          baptism,
+          {...baptism, 'allDay': false, 'startTime': '09:30', 'endTime': '11:00'},
+          baptism,
         ],
       );
       final c = await photoLoaded(b, const []);
+      final [only] = ticked(c);
+      expect((only.title, only.allDay, only.startTime), ('受洗', false, (hour: 9, minute: 30)));
+    });
+
+    // Two the person made alike themselves are two events.
+    Future<ProviderContainer> alike(MemoryBackend b) async {
+      final c = await photoLoaded(b, const []);
+      final [first, second] = [for (final d in c.read(importSessionProvider('sunday')).events) d.event];
+      session(c).editCalendarEvent(1, second.copyWith(startTime: first.startTime));
+      return c;
+    }
+
+    final early = {...baptism, 'allDay': false, 'startTime': '09:00'};
+    final late = {...baptism, 'allDay': false, 'startTime': '10:00'};
+
+    test('two alike but for their notes: the one not made yet is made', () async {
+      final b = church(
+        events: [
+          {...early, 'notes': '第一梯'},
+          {...late, 'notes': '第二梯'},
+        ],
+      );
+      final c = await alike(b);
       final both = ticked(c);
       b.calendarAnswerLost = true;
       await session(c).applyShown(plan(c), [both.first]);
@@ -308,9 +331,9 @@ void main() {
       expect([for (final e in b.calendarEvents['grace']!) e.description], ['第一梯', '第二梯']);
     });
 
-    test('two alike on one photo are both made', () async {
-      final b = church(events: const [baptism, baptism]);
-      final c = await photoLoaded(b, const []);
+    test('two made alike by editing are both made', () async {
+      final b = church(events: [early, late]);
+      final c = await alike(b);
       b.calendarAnswerLost = true;
       await applyShown(c);
       expect(titles(b), ['受洗', '受洗']);

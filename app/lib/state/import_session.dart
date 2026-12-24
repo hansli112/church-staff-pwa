@@ -222,8 +222,8 @@ class ImportApplied {
 enum ImportOutcome { nothingDone, eventsOnly, daysOnly, daysAndEvents }
 
 /// What makes an event of a photo the same one when the photo is read
-/// again, and where it was to be made. Its notes too: two on one photo may
-/// differ by them alone.
+/// again, and where it was to be made. Its notes too: two the person made
+/// alike may differ by them alone.
 typedef _EventKey = ({
   String churchId,
   String? uid,
@@ -434,8 +434,10 @@ class ImportSession extends Notifier<ImportDraft> {
       load: state.load + 1,
       clearWrite: true,
       events: [
-        for (final json in fromPhotos ? calendarEvents : const [])
-          if (ImportEvent.fromJson(json, group: group) case final e?) DraftEvent(e),
+        for (final event in mergeRepeatedEvents([
+          for (final json in fromPhotos ? calendarEvents : const []) ?ImportEvent.fromJson(json, group: group),
+        ]))
+          DraftEvent(event),
       ],
     );
   }
@@ -504,7 +506,7 @@ class ImportSession extends Notifier<ImportDraft> {
         missed.add((key, request));
       }
     }
-    // Only now: two alike on one photo are two events.
+    // Only now: two the person made alike are two events.
     unanswered.addAll(missed);
     return failed;
   }
