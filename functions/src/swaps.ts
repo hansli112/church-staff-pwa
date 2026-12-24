@@ -872,7 +872,7 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db' | 'now'>, cid: string
       const other = req.toRosterId ? await tx.get(rosterOf(deps, cid, req.toRosterId)) : null;
       const holds = (a: unknown, b: unknown) => stillHolds(req.kind, req.duty, req.from, req.to ?? null, a, b);
       if (holds(roster.get('duties'), other?.get('duties'))) return 0;
-      let undo: Record<string, string> | null = null;
+      let undo: Record<string, unknown> | null = null;
       if (write) {
         const own = req.rosterId === rosterId;
         const now = (own ? roster : other)?.get('duties');
@@ -882,7 +882,7 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db' | 'now'>, cid: string
         // Only when this write alone did it: it held before, and nothing
         // has touched the duty since.
         if (was !== left && left === onDutyNow(now, req.duty) && holds(own ? before : roster.get('duties'), own ? other?.get('duties') : before)) {
-          undo = { rosterId, was, left };
+          undo = { rosterId, was, left, at: Timestamp.fromDate(deps.now()) };
         }
       }
       tx.update(r.ref, { status: 'voided', ...(undo ? { undo } : {}) });
@@ -894,9 +894,10 @@ export async function voidStaleSwaps(deps: Pick<Deps, 'db' | 'now'>, cid: string
 
 /**
  * Opens again the requests voided by a change to [rosterId] that [write]
- * takes back exactly: still to come, held by the rosters as they are, and
- * not asked again since. Nobody is asked anew. Once the duty has become
- * anything else, they stay void for good. Each is read again in a
+ * takes back exactly: within [UNDO_MS] of voiding, still to come, held by
+ * the rosters as they are, and not asked again since. Nobody is asked anew.
+ * Once the duty has become anything else, or later than that, they stay
+ * void for good. Each is read again in a
  * transaction, so the writes may be heard in any order, and again.
  */
 async function reopenUndone(deps: Pick<Deps, 'db' | 'now'>, cid: string, rosterId: string, write: RosterWrite) {
@@ -909,13 +910,18 @@ async function reopenUndone(deps: Pick<Deps, 'db' | 'now'>, cid: string, rosterI
       const r = await tx.get(doc.ref);
       const req = r.data();
       if (req?.status !== 'voided' || req.undo?.rosterId !== rosterId) return;
-      const { was, left } = req.undo;
+      const { was, left, at } = req.undo;
+      const drop = { undo: FieldValue.delete() };
+      // Too late for 復原: the same name set later is a new arrangement.
+      if (deps.now().getTime() - at.toMillis() > UNDO_MS) {
+        tx.update(r.ref, drop);
+        return;
+      }
       const roster = await tx.get(rosterOf(deps, cid, req.rosterId));
       const other = req.toRosterId ? await tx.get(rosterOf(deps, cid, req.toRosterId)) : null;
       const now = onDutyNow((req.rosterId === rosterId ? roster : other)?.get('duties'), req.duty);
       // Nothing since it was voided.
       if (now === left) return;
-      const drop = { undo: FieldValue.delete() };
       if (now !== was) {
         tx.update(r.ref, drop);
         return;

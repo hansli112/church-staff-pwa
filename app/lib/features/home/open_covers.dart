@@ -37,6 +37,8 @@ List<Widget> openCoverRows(BuildContext context, WidgetRef ref, List<OpenCover> 
     for (final type in types)
       if (ref.watch(rosterEditingErrorProvider(type)) != null) type,
   ];
+  final away = ref.watch(unavailableDaysProvider);
+  final awayFailed = away.hasError && !away.hasValue;
   return [
     for (final c in covers)
       ListRow(
@@ -49,10 +51,11 @@ List<Widget> openCoverRows(BuildContext context, WidgetRef ref, List<OpenCover> 
         ].where((t) => t.isNotEmpty).join(' · '),
         onTap: ready[c.serviceId]! ? () => _pick(context, ref, c) : null,
       ),
-    if (failed.isNotEmpty)
+    if (failed.isNotEmpty || awayFailed)
       ErrorRetry(
         message: l10n.loadFailed,
         onRetry: () {
+          if (awayFailed) ref.invalidate(unavailableDaysProvider);
           for (final type in failed) {
             readEditingAgain(ref, type: type);
           }

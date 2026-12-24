@@ -32,17 +32,25 @@ export async function planOpenCovers(deps: Pick<Deps, 'db' | 'now'>, churches: s
   return total;
 }
 
-async function main(argv: string[]) {
+/** What the command line asks for; a flag named without its value throws. */
+export function backfillArgs(argv: string[]) {
   const flag = (name: string) => {
     const i = argv.indexOf(`--${name}`);
-    return i >= 0 ? argv[i + 1] : undefined;
+    if (i < 0) return undefined;
+    const value = argv[i + 1];
+    if (!value || value.startsWith('--')) throw new Error(`--${name} needs a value`);
+    return value;
   };
+  return { project: flag('project'), church: flag('church'), apply: argv.includes('--apply') };
+}
+
+async function main(argv: string[]) {
+  const args = backfillArgs(argv);
   const emulated = !!process.env.FIRESTORE_EMULATOR_HOST;
-  const project = flag('project') ?? (emulated ? 'demo-martha' : undefined);
+  const project = args.project ?? (emulated ? 'demo-martha' : undefined);
   if (!project) throw new Error('Need --project (or the emulators)');
-  const church = flag('church');
+  const { church, apply } = args;
   const db = getFirestore(initializeApp({ projectId: project }));
-  const apply = argv.includes('--apply');
   console.log(JSON.stringify(await planOpenCovers({ db, now: () => new Date() }, church ? [church] : [], apply), null, 2));
   if (!apply) console.log('Preview only: nothing written. Add --apply to write.');
 }

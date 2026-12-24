@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, test } from 'node:test';
 
-import { planOpenCovers } from '../scripts/backfill-open-covers.js';
+import { backfillArgs, planOpenCovers } from '../scripts/backfill-open-covers.js';
 import { coverViewers, onCoversMemberWritten, onCoversRosterWritten, syncOpenCover } from '../src/openCovers.js';
 import { answerSwap, askCover, askSwap, sendSwapPushes, undoSwap, voidStaleSwaps, withdrawSwap } from '../src/swaps.js';
 import { caller, clearFirestore, db, deps, fakePush, seedChurch, setNow } from './support.js';
@@ -303,9 +303,50 @@ describe('復原 of the change that voided a 找人代 opens it again', () => {
     assert.equal((await request(id)).status, 'open');
   });
 
-  test('not once the day has gone by', async () => {
+  /** [minutes] after the clock every test starts on. */
+  const later = (minutes: number) => setNow(new Date(Date.parse('2026-11-02T10:00:00+08:00') + minutes * 60_000));
+
+  test('put back within 復原\'s ten minutes: open', async () => {
     const id = await voided();
-    setNow(new Date('2026-11-16T10:00:00+08:00'));
+    later(10);
+    await (await write(['王小明']))();
+    assert.equal((await request(id)).status, 'open');
+  });
+
+  test('put back later than that: stays void, and no longer watched for', async () => {
+    const id = await voided();
+    later(11);
+    await (await write(['王小明']))();
+    const req = await request(id);
+    assert.equal(req.status, 'voided');
+    assert.equal(req.undo, undefined);
+  });
+
+  test('three quick writes heard late leave nothing to reopen later', async () => {
+    await church();
+    const id = await cover();
+    const first = await write(['陳志豪']);
+    await first();
+    // Two more before either is heard: neither is the 復原 of the first.
+    const second = await write(['李美玉']);
+    const third = await write(['王小明']);
+    await second();
+    await third();
+    assert.equal((await request(id)).status, 'voided');
+    later(60);
+    await (await write(['陳志豪']))();
+    await (await write(['王小明']))();
+    const req = await request(id);
+    assert.equal(req.status, 'voided');
+    assert.equal(req.undo, undefined);
+  });
+
+  test('not once the day has gone by', async () => {
+    await church();
+    const id = await cover();
+    setNow(new Date('2026-11-15T23:55:00+08:00'));
+    await (await write(['陳志豪']))();
+    setNow(new Date('2026-11-16T00:01:00+08:00'));
     await (await write(['王小明']))();
     assert.equal((await request(id)).status, 'voided');
   });
@@ -337,6 +378,14 @@ describe('復原 of the change that voided a 找人代 opens it again', () => {
 });
 
 describe('the backfill of those open already (scripts/backfill-open-covers.ts)', () => {
+  test('one church with --church; a flag left without its value stops it, not all churches', () => {
+    assert.deepEqual(backfillArgs(['--project', 'p', '--church', 'C1', '--apply']), { project: 'p', church: 'C1', apply: true });
+    assert.deepEqual(backfillArgs(['--project', 'p']), { project: 'p', church: undefined, apply: false });
+    for (const argv of [['--church'], ['--church', '--apply'], ['--church', ''], ['--project', '--apply']]) {
+      assert.throws(() => backfillArgs(argv), /needs a value/, argv.join(' '));
+    }
+  });
+
   test('looks without writing, then writes, then has nothing left', async () => {
     await church();
     const { id } = await askCover(d(), caller('wang'), { churchId: 'C1', serviceId: 'sunday', dateKey: '2026-11-15', duty: '司琴' });

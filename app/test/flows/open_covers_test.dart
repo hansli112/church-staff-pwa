@@ -270,6 +270,40 @@ void main() {
     expect(find.byType(PeoplePicker), findsOneWidget);
   });
 
+  testWidgets('who cannot serve not read for an error: 重試, then picking', (tester) async {
+    final b = church();
+    b.unavailableReadHeld = Completer();
+    await pumpApp(tester, b);
+    b.unavailableReadHeld!.completeError(const CloudException(CloudErrorCode.unknown));
+    await settle(tester);
+    await tester.tap(find.text(row));
+    await settle(tester);
+    expect(find.byType(PeoplePicker), findsNothing);
+    b.unavailableReadHeld = null;
+    await tester.tap(find.text('重試'));
+    await settle(tester);
+    expect(find.text('重試'), findsNothing);
+    await tester.tap(find.text(row));
+    await settle(tester);
+    expect(find.byType(PeoplePicker), findsOneWidget);
+  });
+
+  // As functions/src/swaps.ts reopenUndone: within 復原's time only.
+  for (final (minutes, status) in [(10, SwapStatus.open), (11, SwapStatus.voided)]) {
+    test('who asked put back $minutes minutes after the change that voided it', () async {
+      var now = testClock();
+      final b = seededChurch(as: staffMei, extra: const [yu], clock: () => now);
+      b.swapRequests['grace'] = {'r1': asking('r1')};
+      final id = Roster.idFor('sunday', Day(2026, 10, 4));
+      final was = b.rosters['grace']![id]!;
+      await b.write(() => b.rosters['grace']![id] = was.copyWith(duties: const []));
+      now = now.add(Duration(minutes: minutes));
+      await b.write(() => b.rosters['grace']![id] = was);
+      final mine = await b.church('grace').swaps.request('r1').first;
+      expect(mine!.status, status);
+    });
+  }
+
   testWidgets('rules not deployed yet (the read refused): 首頁 as before', (tester) async {
     final b = church()..openCoversRefused = true;
     await pumpApp(tester, b);
