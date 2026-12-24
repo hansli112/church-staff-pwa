@@ -1541,14 +1541,6 @@ class L10nZh extends L10n {
   String get importPreview => '預覽';
 
   @override
-  String get importApply => '套用到服事表';
-
-  @override
-  String importConfirmNamesFirst(int count) {
-    return '還有 $count 個人名要確認';
-  }
-
-  @override
   String importFixFirst(int count) {
     return '還有 $count 處要修';
   }
@@ -1562,7 +1554,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importAddAllStaff => '全部新增成同工';
+  String get importAddAllStaff => '找不到的都新增成同工';
 
   @override
   String importApplied(int count) {
@@ -2861,43 +2853,13 @@ class L10nZh extends L10n {
   String get importFixEvent => '修正特別活動';
 
   @override
-  String importRemoveDuty(String role, String names) {
-    return '移除$role：$names';
-  }
-
-  @override
-  String importAddDuty(String role, String names) {
-    return '新增$role：$names';
-  }
-
-  @override
   String importChangeDuty(String role, String before, String after) {
     return '$role：$before → $after';
   }
 
   @override
-  String importMemberIdentity(String name) {
-    return '$name（同工）';
-  }
-
-  @override
-  String importGuestIdentity(String name) {
-    return '$name（無帳號）';
-  }
-
-  @override
   String importRemoveEvent(String name) {
     return '移除特別活動：$name';
-  }
-
-  @override
-  String importAddEvent(String name) {
-    return '新增特別活動：$name';
-  }
-
-  @override
-  String importChangeEvent(String name) {
-    return '特別活動：$name';
   }
 
   @override
@@ -2917,26 +2879,13 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importNamesNoMatch => '還沒對到';
+  String get importNamesNoMatch => '還沒對到的名字';
 
   @override
   String get importNamesMatched => '已對到';
 
   @override
   String get importGuestsHeader => '不是同工，只寫名字';
-
-  @override
-  String importSimilarTitle(String name) {
-    return '「$name」對不到同工，但有相近的人';
-  }
-
-  @override
-  String importIsMember(String name) {
-    return '是$name';
-  }
-
-  @override
-  String get importIsSomeoneElse => '是其他人';
 
   @override
   String importFromPhoto(String name) {
@@ -2957,11 +2906,6 @@ class L10nZh extends L10n {
   @override
   String importAddConfiguredDuty(String role, String service) {
     return '新增「$role」到$service的服事項目';
-  }
-
-  @override
-  String importUnconfiguredDuty(String role) {
-    return '未設定的服事項目：$role';
   }
 
   @override
@@ -3000,11 +2944,6 @@ class L10nZh extends L10n {
   @override
   String importOffRead(int count) {
     return '讀到 $count 個名字';
-  }
-
-  @override
-  String importKeepRowKept(String role, String name) {
-    return '$role：$name';
   }
 
   @override
@@ -5166,11 +5105,6 @@ class L10nZh extends L10n {
   String get planRemoveDutyNone => '明天起還沒有排好的服事表';
 
   @override
-  String importRenameDuty(String from, String to) {
-    return '「$from」都改成「$to」';
-  }
-
-  @override
   String importDutyRenamed(int count, String from, String to) {
     return '已把 $count 天的「$from」改成「$to」';
   }
@@ -5207,6 +5141,90 @@ class L10nZh extends L10n {
 
   @override
   String get sharedImportJoin => '加入教會';
+
+  @override
+  String get importDutiesNoMatch => '還沒對到的服事項目';
+
+  @override
+  String importWhichDuty(String name) {
+    return '「$name」是哪一項';
+  }
+
+  @override
+  String get importOtherDuties => '其他服事項目';
+
+  @override
+  String importOnlyTheseDays(String name) {
+    return '只在這幾天加「$name」';
+  }
+
+  @override
+  String get importOnlyTheseNote => '只在這幾天加';
+
+  @override
+  String importDutyAdded(String role, String service) {
+    return '已新增「$role」到$service的服事項目';
+  }
+
+  @override
+  String get importReplaces => '會取代原本排的人';
+
+  @override
+  String importMatchedCount(int count) {
+    return '$count 個';
+  }
+
+  @override
+  String get importAddedStaff => '新增同工';
+
+  @override
+  String get importOnceDetail => '只寫名字，不會新增同工';
+
+  @override
+  String importConfirmFirst(int count) {
+    return '還有 $count 項要確認';
+  }
+
+  @override
+  String get importPhoto => '照片';
+
+  @override
+  String get importUnfinished => '照片匯入還沒完成';
+
+  @override
+  String get importContinue => '繼續';
+
+  @override
+  String get importContinueLast => '繼續上次的匯入';
+
+  @override
+  String importDateRange(String first, String last) {
+    return '$first–$last';
+  }
+
+  @override
+  String importApplyDays(int days) {
+    return '匯入 $days 天';
+  }
+
+  @override
+  String importSkipDuty(String name) {
+    return '不匯入「$name」';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天的「$name」都不匯入',
+      one: '1 天的「$name」不匯入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => '不匯入的服事項目';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -6746,14 +6764,6 @@ class L10nZhHans extends L10nZh {
   String get importPreview => '预览';
 
   @override
-  String get importApply => '应用到服事表';
-
-  @override
-  String importConfirmNamesFirst(int count) {
-    return '还有 $count 个人名要确认';
-  }
-
-  @override
   String importFixFirst(int count) {
     return '还有 $count 处要修';
   }
@@ -6767,7 +6777,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importAddAllStaff => '全部新增成同工';
+  String get importAddAllStaff => '找不到的都新增成同工';
 
   @override
   String importApplied(int count) {
@@ -8066,43 +8076,13 @@ class L10nZhHans extends L10nZh {
   String get importFixEvent => '修正特别活动';
 
   @override
-  String importRemoveDuty(String role, String names) {
-    return '移除$role：$names';
-  }
-
-  @override
-  String importAddDuty(String role, String names) {
-    return '添加$role：$names';
-  }
-
-  @override
   String importChangeDuty(String role, String before, String after) {
     return '$role：$before → $after';
   }
 
   @override
-  String importMemberIdentity(String name) {
-    return '$name（同工）';
-  }
-
-  @override
-  String importGuestIdentity(String name) {
-    return '$name（无账号）';
-  }
-
-  @override
   String importRemoveEvent(String name) {
     return '移除特别活动：$name';
-  }
-
-  @override
-  String importAddEvent(String name) {
-    return '添加特别活动：$name';
-  }
-
-  @override
-  String importChangeEvent(String name) {
-    return '特别活动：$name';
   }
 
   @override
@@ -8122,26 +8102,13 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importNamesNoMatch => '还没对到';
+  String get importNamesNoMatch => '还没对到的名字';
 
   @override
   String get importNamesMatched => '已对到';
 
   @override
   String get importGuestsHeader => '不是同工，只写名字';
-
-  @override
-  String importSimilarTitle(String name) {
-    return '“$name”对不到同工，但有相近的人';
-  }
-
-  @override
-  String importIsMember(String name) {
-    return '是$name';
-  }
-
-  @override
-  String get importIsSomeoneElse => '是其他人';
 
   @override
   String importFromPhoto(String name) {
@@ -8162,11 +8129,6 @@ class L10nZhHans extends L10nZh {
   @override
   String importAddConfiguredDuty(String role, String service) {
     return '添加“$role”到$service的服事项目';
-  }
-
-  @override
-  String importUnconfiguredDuty(String role) {
-    return '未设置的服事项目：$role';
   }
 
   @override
@@ -8205,11 +8167,6 @@ class L10nZhHans extends L10nZh {
   @override
   String importOffRead(int count) {
     return '读到 $count 个名字';
-  }
-
-  @override
-  String importKeepRowKept(String role, String name) {
-    return '$role：$name';
   }
 
   @override
@@ -10371,11 +10328,6 @@ class L10nZhHans extends L10nZh {
   String get planRemoveDutyNone => '明天起还没有排好的服事表';
 
   @override
-  String importRenameDuty(String from, String to) {
-    return '“$from”都改成“$to”';
-  }
-
-  @override
   String importDutyRenamed(int count, String from, String to) {
     return '已把 $count 天的“$from”改成“$to”';
   }
@@ -10412,4 +10364,88 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get sharedImportJoin => '加入教会';
+
+  @override
+  String get importDutiesNoMatch => '还没对到的服事项目';
+
+  @override
+  String importWhichDuty(String name) {
+    return '“$name”是哪一项';
+  }
+
+  @override
+  String get importOtherDuties => '其他服事项目';
+
+  @override
+  String importOnlyTheseDays(String name) {
+    return '只在这几天加“$name”';
+  }
+
+  @override
+  String get importOnlyTheseNote => '只在这几天加';
+
+  @override
+  String importDutyAdded(String role, String service) {
+    return '已添加“$role”到$service的服事项目';
+  }
+
+  @override
+  String get importReplaces => '会取代原本排的人';
+
+  @override
+  String importMatchedCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String get importAddedStaff => '新增同工';
+
+  @override
+  String get importOnceDetail => '只写名字，不会新增同工';
+
+  @override
+  String importConfirmFirst(int count) {
+    return '还有 $count 项要确认';
+  }
+
+  @override
+  String get importPhoto => '照片';
+
+  @override
+  String get importUnfinished => '照片导入还没完成';
+
+  @override
+  String get importContinue => '继续';
+
+  @override
+  String get importContinueLast => '继续上次的导入';
+
+  @override
+  String importDateRange(String first, String last) {
+    return '$first–$last';
+  }
+
+  @override
+  String importApplyDays(int days) {
+    return '导入 $days 天';
+  }
+
+  @override
+  String importSkipDuty(String name) {
+    return '不导入“$name”';
+  }
+
+  @override
+  String importDutySkipped(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天的“$name”都不导入',
+      one: '1 天的“$name”不导入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importDutiesSkipped => '不导入的服事项目';
 }

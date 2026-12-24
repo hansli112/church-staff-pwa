@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
+import 'import_test.dart' show tapImport;
 
 // A duty's 負責人: 李美玉 leads 主日崇拜's 司琴.
 MemoryBackend withWorship() => seededChurch(
@@ -116,7 +117,7 @@ void main() {
     await tapText(tester, '找不到');
     expect(find.text('新增同工「小芬」'), findsNothing);
     await tapText(tester, '臨時排「小芬」');
-    await tapText(tester, '套用到服事表');
+    await tapImport(tester);
     expect(b.pendingMembers['grace'] ?? const {}, isEmpty);
   });
 
@@ -152,8 +153,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('預覽'), 200, scrollable: find.byType(Scrollable).first);
     await tapText(tester, '預覽');
     expect(find.text('取代當天全部安排'), findsNothing);
-    await tester.scrollUntilVisible(find.text('套用到服事表'), 300);
-    await tapText(tester, '套用到服事表');
+    await tapImport(tester);
     expect(peopleOn(b, 11, '司琴'), ['陳志豪']);
     expect(peopleOn(b, 11, '司會'), ['王牧師'], reason: 'not 敬拜團’s');
     expect(savedDay(b, 11).events, isEmpty);

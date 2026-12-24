@@ -150,14 +150,14 @@ void main() {
     await tapText(tester, '浸禮');
     await tapText(tester, '不匯入這個活動');
     expect(find.text('浸禮'), findsNothing);
-    expect(find.text('套用到服事表'), findsOneWidget, reason: 'no event left ticked');
+    expect(find.text('匯入 1 天'), findsOneWidget, reason: 'no event left ticked');
   });
 
   testWidgets('no events on the photo: no events section, the button as before', (tester) async {
     await pumpApp(tester, church(events: const []));
     await readPhoto(tester);
     expect(find.textContaining('已選'), findsNothing);
-    expect(find.text('套用到服事表'), findsOneWidget);
+    expect(find.text('匯入 1 天'), findsOneWidget);
   });
 
   testWidgets('no Google calendar: the events are imported all the same', (tester) async {

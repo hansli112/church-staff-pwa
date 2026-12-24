@@ -141,6 +141,10 @@ class ImportDiffRow {
   final Duty? newDuty;
   final EventTag? oldEvent;
   final EventTag? newEvent;
+
+  /// A duty that had people would lose them.
+  bool get replaces =>
+      item.kind == ImportItemKind.duty && kind != ImportDiffKind.add && (oldDuty?.people.isNotEmpty ?? false);
 }
 
 /// What differs between [before] (null: only a template draft, everything
@@ -226,8 +230,7 @@ ImportDaySummary importDaySummary(Iterable<ImportDiffRow> rows, Set<ImportItem> 
   final filledRoles = <String>[];
   for (final row in rows) {
     if (keep.contains(row.item)) continue;
-    final hadPeople = row.item.kind == ImportItemKind.duty && (row.oldDuty?.people.isNotEmpty ?? false);
-    if (hadPeople && row.kind != ImportDiffKind.add) {
+    if (row.replaces) {
       filled++;
       filledRoles.add(row.item.name);
     } else if (row.kind == ImportDiffKind.add || row.item.kind == ImportItemKind.duty) {
@@ -435,16 +438,16 @@ List<dynamic> _mergeDuties(List<dynamic> duties, List<dynamic> more) {
   final out = <dynamic>[];
   final byRole = <String, Map<String, dynamic>>{};
   for (final duty in [...duties, ...more]) {
-    final role = duty is Map ? duty['role'] : null;
-    final people = duty is Map ? duty['people'] : null;
-    if (duty is! Map || role is! String || people is! List || duty.keys.any((k) => k != 'role' && k != 'people')) {
+    final key = _mergeableRole(duty);
+    if (key == null) {
       out.add(duty);
       continue;
     }
-    final into = byRole[role.trim()];
+    final {'role': String role, 'people': List<dynamic> people} = duty as Map;
+    final into = byRole[key];
     if (into == null) {
       final first = {'role': role, 'people': <dynamic>[]};
-      byRole[role.trim()] = first;
+      byRole[key] = first;
       out.add(first);
       _addNames(first['people']! as List<dynamic>, people);
     } else {
@@ -452,6 +455,18 @@ List<dynamic> _mergeDuties(List<dynamic> duties, List<dynamic> more) {
     }
   }
   return out;
+}
+
+/// The answer for a duty of the sheet that is not to be imported (不匯入): no
+/// duty of a service has no name.
+const notImported = '';
+
+/// The role [duty] is merged by, trimmed; null for one left on its own: not
+/// only a role and a list of people.
+String? _mergeableRole(Object? duty) {
+  if (duty is! Map || duty.keys.any((k) => k != 'role' && k != 'people')) return null;
+  final role = duty['role'], people = duty['people'];
+  return role is String && people is List ? role.trim() : null;
 }
 
 void _addNames(List<dynamic> names, List<dynamic> more) {
@@ -594,6 +609,8 @@ ImportPlan planImport({
       report.pastDays.add(day.key);
       continue;
     }
+    // As a day the sheet says nothing about.
+    if (row.emptied && (row.events?.isEmpty ?? true)) continue;
     final savedDay = byDay[day];
     if (savedDay != null && (savedDay.noService || savedDay.movedTo != null)) {
       final applied = applyOff.contains(day);
@@ -961,9 +978,9 @@ class ImportRowEvent {
 /// and what is wrong with it. A row that is not an object (JSON pasted
 /// wrong) is kept for the person to fix.
 class ImportRow {
-  ImportRow._(this.json, {this.duties, this.events, this.issues = const []});
+  ImportRow._(this.json, {this.duties, this.events, this.issues = const [], this.emptied = false});
 
-  factory ImportRow._parse(Object? json) {
+  factory ImportRow._parse(Object? json, {bool emptied = false}) {
     if (json is! Map) {
       return ImportRow._(json, issues: [const ImportIssue(ImportIssueCode.rowObject)]);
     }
@@ -972,8 +989,12 @@ class ImportRow {
       duties: json['duties'] is List ? [for (final d in json['duties'] as List) ImportRowDuty._(d)] : null,
       events: json['events'] is List ? [for (final e in json['events'] as List) ImportRowEvent._(e)] : null,
       issues: _rowErrors(json),
+      emptied: emptied,
     );
   }
+
+  /// Every duty it had was answered [notImported].
+  final bool emptied;
 
   /// The row as JSON, with every key it came with.
   final Object? json;
@@ -1067,13 +1088,7 @@ class ImportRows {
     required List<String> people,
   }) => _changed(index, (row) {
     final duties = _list(row, 'duties');
-    _put(duties, at, {
-      'role': role.trim(),
-      'people': [
-        for (final p in people)
-          if (p.trim().isNotEmpty) p.trim(),
-      ],
-    });
+    _put(duties, at, {'role': role.trim(), 'people': _trimmed(people)});
     row['duties'] = duties;
   });
 
@@ -1102,22 +1117,162 @@ class ImportRows {
     (row) => row['events'] = _list(row, 'events')..removeAt(at),
   );
 
-  /// Duty [from] is [to] on every row that has it (「都改成」).
-  ImportRows withDutyRenamed(String from, String to) => ImportRows._([
+  /// Duties answered as others ([answers]: the sheet's role to the one it
+  /// is) named so on every row that has them, merged with one already on the
+  /// day, and those answered [notImported] left out. These rows stay as they
+  /// are: an answer can be taken back.
+  ImportRows withDutiesAs(Map<String, String> answers) => ImportRows._([
     for (final row in items)
-      if (row.json case final Map<dynamic, dynamic> json when row.read.any((d) => d.role == from))
-        ImportRow._parse(
-          _copy({
-            ...json,
-            'duties': [
-              for (final duty in json['duties'] as List)
-                if (duty case {'role': final String role} when role.trim() == from) {...duty, 'role': to} else duty,
-            ],
-          }),
-        )
+      if (row.json case final Map<dynamic, dynamic> json when _answered(row, answers))
+        _answeredRow(json, answers)
       else
         row,
   ]);
+
+  static ImportRow _answeredRow(Map<dynamic, dynamic> json, Map<String, String> answers) {
+    final imported = [
+      for (final duty in json['duties'] as List)
+        if (!_leftOut(duty, answers)) duty,
+    ];
+    return ImportRow._parse(
+      _copy({
+        ...json,
+        'duties': _mergeDuties(const [], [
+          for (final duty in imported)
+            if (duty case {'role': final String role} when answers[role.trim()] != null)
+              {...duty, 'role': answers[role.trim()]}
+            else
+              duty,
+        ]),
+      }),
+      emptied: imported.isEmpty,
+    );
+  }
+
+  static bool _leftOut(Object? duty, Map<String, String> answers) =>
+      duty is Map && duty['role'] is String && answers[(duty['role'] as String).trim()] == notImported;
+
+  static bool _answered(ImportRow row, Map<String, String> answers) => row.read.any((d) => answers[d.role] != null);
+
+  /// What each duty of row [index], as [withDutiesAs] shows it, is made of:
+  /// the places of its own duties.
+  List<List<int>> _sourcesOf(int index, Map<String, String> answers) {
+    final row = items[index];
+    final duties = row.json is Map ? (row.json as Map)['duties'] : null;
+    if (duties is! List) return const [];
+    if (!_answered(row, answers)) {
+      return [
+        for (var i = 0; i < duties.length; i++) [i],
+      ];
+    }
+    final out = <List<int>>[];
+    final byRole = <String, List<int>>{};
+    for (final (i, duty) in duties.indexed) {
+      if (_leftOut(duty, answers)) continue;
+      final role = _mergeableRole(duty);
+      if (role == null) {
+        out.add([i]);
+        continue;
+      }
+      final as = answers[role] ?? role;
+      final into = byRole[as];
+      if (into == null) {
+        out.add(byRole[as] = [i]);
+      } else {
+        into.add(i);
+      }
+    }
+    return out;
+  }
+
+  /// Duty [at] of row [index] as [answers] shows it (null: a new one, last)
+  /// changed to [role] served by [people]. Only what it is made of changes:
+  /// every other duty, and a role left as shown, stays as the sheet wrote
+  /// it, so an answer can still be changed or taken back.
+  ImportRows withShownDuty(
+    int index,
+    int? at, {
+    required String role,
+    required List<String> people,
+    required Map<String, String> answers,
+  }) {
+    final sources = index < items.length && at != null ? _sourcesOf(index, answers).elementAtOrNull(at) : null;
+    if (sources == null) return withDuty(index, null, role: role, people: people);
+    final own = items[index].duties!;
+    final written = [for (final i in sources) own[i].role?.trim()];
+    final shown = withDutiesAs(answers).items[index].duties![at!].role?.trim();
+    final same = role.trim() == shown;
+    if (sources.length == 1) {
+      return withDuty(index, sources.single, role: same ? written.single! : role, people: people);
+    }
+    // Another role: one duty now, no longer any of those.
+    if (!same) {
+      return _changed(index, (row) {
+        final duties = _list(row, 'duties');
+        duties[sources.first] = {'role': role.trim(), 'people': _trimmed(people)};
+        for (final i in sources.skip(1).toList().reversed) {
+          duties.removeAt(i);
+        }
+        row['duties'] = duties;
+      });
+    }
+    // Each keeps the names still on it; new ones go to the one the sheet
+    // already wrote that way, else the first.
+    final left = _trimmed(people);
+    final kept = <int, List<String>>{
+      for (final i in sources)
+        i: [
+          for (final name in own[i].names)
+            if (left.contains(name)) name,
+        ],
+    };
+    final main = sources.firstWhere((i) => own[i].role?.trim() == shown, orElse: () => sources.first);
+    final had = {for (final i in sources) ...own[i].names};
+    kept[main]!.addAll(left.where((name) => !had.contains(name)));
+    // One with nobody left goes, but not the last of them.
+    final drop = [
+      for (final i in sources)
+        if (kept[i]!.isEmpty && (i != main || kept.values.any((names) => names.isNotEmpty))) i,
+    ];
+    return _changed(index, (row) {
+      final duties = _list(row, 'duties');
+      for (final i in sources) {
+        duties[i] = {'role': own[i].role!.trim(), 'people': kept[i]};
+      }
+      for (final i in drop.reversed) {
+        duties.removeAt(i);
+      }
+      row['duties'] = duties;
+    });
+  }
+
+  /// Duty [at] of row [index] as [answers] shows it taken off, with all it
+  /// is made of.
+  ImportRows withoutShownDuty(int index, int at, Map<String, String> answers) {
+    final sources = index < items.length ? _sourcesOf(index, answers).elementAtOrNull(at) : null;
+    if (sources == null) return this;
+    return _changed(index, (row) {
+      final duties = _list(row, 'duties');
+      for (final i in sources.reversed) {
+        duties.removeAt(i);
+      }
+      row['duties'] = duties;
+    });
+  }
+
+  /// Row [index] without its duties named [role].
+  ImportRows withoutDutiesNamed(int index, String role) => _changed(
+    index,
+    (row) => row['duties'] = [
+      for (final d in _list(row, 'duties'))
+        if (d is! Map || d['role'] is! String || (d['role'] as String).trim() != role) d,
+    ],
+  );
+
+  static List<String> _trimmed(List<String> people) => [
+    for (final p in people)
+      if (p.trim().isNotEmpty) p.trim(),
+  ];
 
   /// [from] written as [to] wherever the rows have it, once on each duty.
   ImportRows renamed(String from, String to) => ImportRows._([
