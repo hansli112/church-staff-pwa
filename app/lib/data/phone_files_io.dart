@@ -58,9 +58,13 @@ class PickedCopies {
         final name = _nameOf(copy), size = await copy.length();
         for (final MapEntry(key: path, value: since) in (await _inboxes(folder)).entries) {
           final file = File(path);
-          // The system puts one in place of another of its name.
-          if (before[path] == since || _nameOf(file) != name || await file.length() != size) continue;
-          await file.delete();
+          try {
+            // The system puts one in place of another of its name.
+            if (before[path] == since || _nameOf(file) != name || await file.length() != size) continue;
+            await file.delete();
+          } on FileSystemException {
+            // file_picker's goes all the same.
+          }
         }
       }
       await copy.delete();

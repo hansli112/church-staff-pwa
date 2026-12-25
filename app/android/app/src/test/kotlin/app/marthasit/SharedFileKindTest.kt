@@ -78,6 +78,16 @@ class SharedFileKindTest {
     }
 
     @Test
+    fun aDotInANameIsNotAlwaysAnExtension() {
+        for (name in listOf("2026.12 服事表", "12.服事表", "a.document", "服事表.")) {
+            assertEquals(name, SharedLook.Zipped, look(name, any, zip))
+        }
+        assertEquals("2026.12 服事表.xlsx", SharedFileKind.XLSX.named("2026.12 服事表"))
+        // An extension, and not one of them.
+        for (name in listOf("a.7z", "流程.PPTX", "a.numbe")) assertEquals(name, SharedLook.Other, look(name, any, zip))
+    }
+
+    @Test
     fun anImageIsNotOpened() {
         val opened: () -> ByteArray? = { throw AssertionError("opened") }
         assertEquals(SharedLook.Other, look("IMG_1.jpg", "image/jpeg", opened))

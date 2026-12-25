@@ -86,7 +86,11 @@ private const val ANY = "application/octet-stream"
 private val ZIP = byteArrayOf(0x50, 0x4B, 3, 4)
 private val OLE = intArrayOf(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1).map { it.toByte() }.toByteArray()
 
-private fun extensionOf(name: String) = name.substringAfterLast('.', "").lowercase()
+private val EXTENSION = Regex("[A-Za-z0-9]{1,5}")
+
+/** What [name] ends in, or empty: the dot in 「2026.12 服事表」 begins none. */
+private fun extensionOf(name: String) =
+    name.substringAfterLast('.', "").takeIf { EXTENSION.matches(it) }.orEmpty().lowercase()
 
 private fun ByteArray.startsWith(start: ByteArray) = size >= start.size && start.indices.all { this[it] == start[it] }
 

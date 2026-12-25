@@ -142,6 +142,17 @@ void main() {
       }
     });
 
+    test('cannot be deleted: the other goes all the same', () async {
+      final picking = await iPhonePicking();
+      final first = file('$inbox/服事表.pdf');
+      final copy = file('tmp/UUID/服事表.pdf');
+      Process.runSync('chmod', ['555', first.parent.path]);
+      addTearDown(() => Process.runSync('chmod', ['755', first.parent.path]));
+      await picking.delete(copy.path);
+      expect(first.existsSync(), isTrue);
+      expect(copy.parent.existsSync(), isFalse);
+    });
+
     test('never through a link out of tmp', () async {
       final own = file('Documents/服事表.pdf');
       final picking = await iPhonePicking();
