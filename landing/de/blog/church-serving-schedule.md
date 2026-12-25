@@ -59,7 +59,7 @@ Martha, sit ist eine kostenlose App für den Dienstplan der Gemeinde, für iPhon
 
 ![Die Tabelle bei „Dienste planen“, eine Zeile pro Woche, die Moderation für mehrere Wochen ist schon eingetragen](shot:plan-still)
 
-Du hast schon einen Plan in Excel oder auf Papier? Du musst nichts abtippen. Mit einem Foto oder Screenshot kannst du ihn importieren, siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
+Du hast schon einen Plan in Excel oder auf Papier? Du musst nichts abtippen. Mit einem Foto, einem Screenshot oder einer PDF-, Word- oder Excel-Datei kannst du ihn importieren, siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
 
 ## Weiterlesen
 

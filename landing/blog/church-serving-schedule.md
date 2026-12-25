@@ -81,7 +81,7 @@ description: 免費下載教會服事表範本（xlsx），Excel 和 Google 試�
 
 馬大別忙是我們做的教會服事表 App，免費，有 iPhone、Android 和網頁版。<span data-from-app="hide">可以從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載，或打開[網頁版](/home)。</span>
 
-已經用範本或紙本排好的，可以[拍照或截圖匯入](/blog/import-photo/)，不用重打。匯入前會先給你看讀到的內容，留意招待那兩格的人是不是都讀到了。
+已經用範本或紙本排好的，可以[拍照、截圖或選 PDF、Word、Excel 檔匯入](/blog/import-photo/)，不用重打。匯入前會先給你看讀到的內容，留意招待那兩格的人是不是都讀到了。
 
 要從頭排，管理員先在「設定」→「聚會與事工」設好聚會、服事項目和每一項能排的人，之後到「服事表」點「安排服事」。
 
