@@ -273,7 +273,9 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 費用（`functions/src/photo.ts`）：扣次數的同一個 transaction 裡，先在全站和教會兩份文件的 `held` 預留這次最多會花的錢（每個模型都答滿、都讀不懂；Word、Excel 當作塞滿 100 萬 token，照片和 PDF 當作 2 萬），跑完刪掉預留、`costUsd` 加上實際花的。行程中途死掉的，預留 10 分鐘後（函式最多跑 420 秒）不再算，下一次呼叫順手清掉。實際花掉的 `costUsd`，全站到 20 美元回 `quotaExceeded`／`platform`，單一教會到 5 美元回 `quotaExceeded`／`church`（失敗會還次數但照樣花錢，所以次數擋不住一直重試），`photoQuota` 這時的 `remaining` 是 0。只是加上還有效的 `held` 才到上限的，回 `unavailable`：等在跑的跑完就有空間，不是這個月用完；預留的 transaction 搶不到鎖（`ABORTED`）也回 `unavailable`，兩者都不扣次數。還沒到上限就放行，所以最多超出一次的費用。
 
-Word、Excel 不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），由上面的預留和教會上限擋住。
+檢查 Word、Excel 時不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），由上面的預留和教會上限擋住。
+
+.docx 檢查過後、送出前，只解開內文，把直向合併的儲存格拆開，每一列都填上原本那格的內容（`functions/src/wordMerges.ts`，#270l）：Gemini 會把合併格的第二列起讀成空白，漏掉連排兩週的人。本來就空白的格子不填；沒有直向合併、內文結構不對、內文沒有壓縮（stored）、或追蹤修訂裡有刪除整列或單一格的檔，都原樣送出。內文解開後或填完超過 20 MB 回 `tooLarge`。.doc 不處理，仍可能漏。
 
 模型依序是 `gemini-helium`、`gemini-4-hydrogen`、`gemini-3.8-flash`（`DEFAULT_MODELS`）。前一個不管怎麼失敗（連不上、逾時、拒絕、回覆讀不懂或被截斷）都換下一個，合計最多 160 秒；時間只夠再問一個時先問最後一個，它很快失敗才回頭問跳過的。只扣 1 次；每次有回 token 的都計入預算。Word、Excel 只有 Gemini 4 讀得了，不送 3.8，都失敗時回 `unavailable`。Word、Excel 只讀今天以後的日子，隱藏的工作表不讀；照片和 PDF 上過去的日子照讀。
 
