@@ -29,6 +29,7 @@ import '../../domain/swap.dart';
 import '../../env.dart';
 import '../admin_codec.dart';
 import '../backend.dart';
+import '../call_wait.dart';
 import '../cache/kept_logo_url.dart';
 import '../connectivity.dart';
 import 'codec.dart';
@@ -2516,6 +2517,7 @@ class _Callables {
 
   /// Functions that may take longer than the 60 seconds a call waits by
   /// default: as long as each may run (functions/src/index.ts), and a bit.
+  /// recognizeRoster adds the time its files take to upload.
   /// Recognizing a photo takes 20 to 60 seconds; waiting less said 離線中
   /// while the photo was still being read, and counted.
   static const _waits = {
@@ -2526,7 +2528,11 @@ class _Callables {
 
   Future<Object?> _callOnce(String name, Map<String, Object?>? data) => _online(_connectivity, () async {
     try {
-      final wait = _waits[name];
+      var wait = _waits[name];
+      // Up to 20 MB of file, about 27 MB as sent: minutes on a slow line.
+      if (data case {'images': final List<Object?> images} when wait != null) {
+        wait = waitWithUpload(wait, images.fold(0, (total, i) => total + ((i as Map)['data'] as String).length));
+      }
       final callable = wait == null
           ? _functions.httpsCallable(name)
           : _functions.httpsCallable(name, options: HttpsCallableOptions(timeout: wait));
