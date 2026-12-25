@@ -58,6 +58,8 @@
 | `fundingPayments/{商店_交易 id}` | 只有後端讀寫：`store`（`apple` / `google` / `ecpay`）、`productId`（網站付款是 `web_once`）、`amount`、`currency`、`amountTwd`、`refundedTwd`、`month`、`at`。id 是 `apple_<交易 id>`、`google_<訂單 id>`、`ecpay_<訂單號碼>`。退款比付款先到時，先只有 `store`、`refundShare`（退了幾成），付款到了再補上其他欄位。綠界後台退款不會通知後端，由營運者在平台後台填訂單號碼（`adminRefundOnlineSupport`）整筆扣回，可復原。不記帳號或名字 |
 | `ecpayOrders/{訂單號碼}` | 只有後端讀寫：網站線上支持（綠界）的訂單。訂單號碼（MerchantTradeNo）由後端產生，`YYYYMMDD` 加 12 個十六進位字元。開單時 `amount`（新台幣整數，30–1,000）、`status`（`pending`）、`createdAt`、`expiresAt`；付款通知到了改成 `status: paid`，加上 `tradeNo`（綠界交易編號）、`paymentType`、`paidAt`，拿掉 `expiresAt`。沒付款的過了 `expiresAt`（3 天）就刪掉。不記卡號、email 或名字 |
 | `platform/ecpayRate` | 只有後端讀寫：這個小時開了幾張綠界訂單，`hour`（UTC 的 `YYYY-MM-DDTHH`）、`count`。全站每小時最多 60 張 |
+| `platform/photoBudget_{YYYY-MM}` | 只有後端讀寫：照片辨識當月（UTC+8）全站的花費。`costUsd`（已花，美元估計）、`calls`、`held`（`{這次的 id: {costUsd, until}}`，還在跑的每一次先預留的最高費用，`until` 是毫秒時間） |
+| `churches/{cid}/usage/{YYYY-MM}` | 只有後端讀寫：這個教會當月（教會時區）的照片辨識。`photos`（用掉的次數）、`costUsd`、`held`（同上，只算這個教會的） |
 
 - 一個教會的所有資料都在 `churches/{cid}` 底下，可以整棵匯出。
 - 推播 token 放在 `users/{uid}`，只有本人和 Cloud Functions 讀得到。self-host 版的 roster editor 讀得到全部 token，這裡改掉了。
@@ -269,9 +271,11 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、整個行程的記憶體多長了 200 MB、或超過 750 MB 就停掉（函式有 1 GiB），回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫；`maxInstances` 是 50（其他函式 10）。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
 
-Word、Excel 不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），一樣計入每月預算。
+費用（`functions/src/photo.ts`）：扣次數的同一個 transaction 裡，先在全站和教會兩份文件的 `held` 預留這次最多會花的錢（每個模型都答滿、都讀不懂；Word、Excel 當作塞滿 100 萬 token，照片和 PDF 當作 2 萬），跑完刪掉預留、`costUsd` 加上實際花的。行程中途死掉的，預留 10 分鐘後（函式最多跑 420 秒）不再算，下一次呼叫順手清掉。`costUsd` 加還有效的 `held`，全站到 20 美元回 `quotaExceeded`／`platform`，單一教會到 5 美元回 `quotaExceeded`／`church`（失敗會還次數但照樣花錢，所以次數擋不住一直重試）；`photoQuota` 這時的 `remaining` 是 0。還沒到上限就放行，所以最多超出一次的費用。
 
-模型依序是 `gemini-helium`、`gemini-4-hydrogen`、`gemini-3.8-flash`（`DEFAULT_MODELS`）。前一個不管怎麼失敗（連不上、逾時、拒絕、回覆讀不懂或被截斷）都換下一個，只扣 1 次；每次有回 token 的都計入預算。Word、Excel 只有 Gemini 4 讀得了，不送 3.8，都失敗時回 `unavailable`。Word、Excel 只讀今天以後的日子，隱藏的工作表不讀；照片和 PDF 上過去的日子照讀。
+Word、Excel 不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），由上面的預留和教會上限擋住。
+
+模型依序是 `gemini-helium`、`gemini-4-hydrogen`、`gemini-3.8-flash`（`DEFAULT_MODELS`）。前一個不管怎麼失敗（連不上、逾時、拒絕、回覆讀不懂或被截斷）都換下一個，合計最多 160 秒；時間只夠再問一個時先問最後一個，它很快失敗才回頭問跳過的。只扣 1 次；每次有回 token 的都計入預算。Word、Excel 只有 Gemini 4 讀得了，不送 3.8，都失敗時回 `unavailable`。Word、Excel 只讀今天以後的日子，隱藏的工作表不讀；照片和 PDF 上過去的日子照讀。
 
 `previewInvite` 不用登入：邀請連結開的登入頁要能顯示是哪間教會邀請。沒登入時只回教會名稱；登入後才回教會 id 和到期日。邀請碼本身就是秘密，拿到碼就能註冊加入，所以這不多露出什麼。
 

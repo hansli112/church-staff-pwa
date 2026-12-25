@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { beforeEach, describe, test, type TestContext } from 'node:test';
+import { afterEach, beforeEach, describe, test, type TestContext } from 'node:test';
 
 import {
   buildPrompt,
@@ -494,6 +494,121 @@ describe('a Word or Excel roster', () => {
     await church();
     await db.doc('churches/C1/usage/2026-10').set({ photos: PHOTOS_PER_MONTH });
     await rejectsWith(recognize([file(XLSX, Buffer.from('broken'))]), 'quotaExceeded');
+  });
+});
+
+describe("the month's money", () => {
+  const sheet = { mimeType: XLSX, data: xlsx().toString('base64') };
+  beforeEach(async () => {
+    await clearFirestore();
+    await church();
+    await db.doc('churches/C2/settings/services').set({ services: [{ id: 'sunday', name: '主日崇拜' }], ids: ['sunday'] });
+  });
+  const start = new Date('2026-10-01T10:00:00+08:00');
+  afterEach(() => setNow(start));
+
+  const recognize = (cid: 'C1' | 'C2', gemini: Gemini, images: unknown[] = [sheet]) =>
+    recognizeRoster({ ...deps, gemini }, caller(cid === 'C1' ? 'editor' : 'other'), { churchId: cid, serviceType: 'sunday', images });
+  const refused = async (call: Promise<unknown>, detail: string) =>
+    assert.equal(((await rejectsWith(call, 'quotaExceeded')) as { details: { detail: string } }).details.detail, detail);
+  const spentByAll = async () => (await db.doc('platform/photoBudget_2026-10').get()).get('costUsd') ?? 0;
+
+  /** A call out to Gemini; [answer] is what ends it. */
+  const callOut = async (cid: 'C1' | 'C2', images?: unknown[]) => {
+    let answer!: (r: Awaited<ReturnType<Gemini>>) => void;
+    let asked!: () => void;
+    const out = new Promise<void>((r) => (asked = r));
+    const done = recognize(cid, () => new Promise((r) => { answer = r; asked(); }), images);
+    await Promise.race([out, done]);
+    return { answer, done };
+  };
+
+  test('what a call out may cost is held until it is back, and then only what it did', async () => {
+    await db.doc('platform/photoBudget_2026-10').set({ costUsd: 17 });
+    const { answer, done } = await callOut('C1');
+    await refused(recognize('C2', ok), 'platform');
+    answer({ rows: [], inputTokens: 100_000, outputTokens: 0 });
+    await done;
+    assert.equal(await spentByAll(), 17.15);
+    assert.equal((await recognize('C2', ok)).rows.length, 1);
+  });
+
+  test('a failed call holds nothing on', async () => {
+    await db.doc('platform/photoBudget_2026-10').set({ costUsd: 17 });
+    await assert.rejects(recognize('C1', async () => { throw new Error('boom'); }), /boom/);
+    assert.equal(await spentByAll(), 17);
+    assert.equal((await recognize('C2', ok)).rows.length, 1);
+  });
+
+  test('one whose instance died holds it ten minutes; if it was only slow, what it cost still counts', async () => {
+    await db.doc('platform/photoBudget_2026-10').set({ costUsd: 17 });
+    const { answer, done } = await callOut('C1');
+    setNow(new Date(start.getTime() + 9 * 60_000));
+    await refused(recognize('C2', ok), 'platform');
+    setNow(new Date(start.getTime() + 10 * 60_000));
+    assert.equal((await recognize('C2', async () => ({ rows: [], inputTokens: 100_000, outputTokens: 0 }))).rows.length, 0);
+    answer({ rows: [], inputTokens: 100_000, outputTokens: 0 });
+    await done;
+    assert.ok(Math.abs((await spentByAll()) - 17.3) < 1e-9);
+  });
+
+  /** An answer that fills the context and cannot be read, from both models: the worst an Office file costs. */
+  const worst = (t: TestContext) => {
+    t.mock.method(console, 'warn', () => {});
+    t.mock.method(globalThis, 'fetch', async () => Response.json({
+      candidates: [{ content: { parts: [{ text: '{' }] }, finishReason: 'MAX_TOKENS' }],
+      usageMetadata: { promptTokenCount: 1_000_000, candidatesTokenCount: 32_768 },
+    }));
+    return geminiClient({ project: 'p1', accessToken: async () => 'token' });
+  };
+
+  test('one church failing over and over is stopped as its own limit, and the others go on', async (t) => {
+    const gemini = worst(t);
+    let failed = 0;
+    for (; failed < 20; failed++) {
+      const e = await recognize('C1', gemini).catch((e) => e);
+      if (e.message === 'quotaExceeded') break;
+      assert.equal(e.message, 'unavailable');
+    }
+    assert.ok(failed < 20);
+    await refused(recognize('C1', gemini), 'church');
+    assert.ok((await spentByAll()) < 10, `${await spentByAll()}`);
+    // The app is told so before it sends another.
+    const quota = await photoQuota(deps, caller('editor'), { churchId: 'C1' });
+    assert.deepEqual([quota.remaining, quota.platformOpen], [0, true]);
+    assert.equal((await recognize('C2', ok)).rows.length, 1);
+    assert.equal((await photoQuota(deps, caller('other'), { churchId: 'C2' })).remaining, PHOTOS_PER_MONTH - 1);
+  });
+
+  test('nor by many calls at once', async (t) => {
+    const gemini = worst(t);
+    const errors = await Promise.all(Array.from({ length: 10 }, () => recognize('C1', gemini).catch((e) => e.message)));
+    assert.ok(errors.includes('unavailable') && errors.includes('quotaExceeded'), `${errors}`);
+    assert.ok((await spentByAll()) < 10, `${await spentByAll()}`);
+    assert.equal((await recognize('C2', ok)).rows.length, 1);
+  });
+
+  test("a church's whole month of the dearest ordinary files, and ten that failed, fit", async (t) => {
+    // Six years of sheets, as measured: 49,807 tokens in and 5,000 out.
+    const dear = { inputTokens: 49_807, outputTokens: 5_000 };
+    t.mock.method(console, 'warn', () => {});
+    t.mock.method(globalThis, 'fetch', async () => Response.json({
+      candidates: [{ content: { parts: [{ text: '{' }] } }],
+      usageMetadata: { promptTokenCount: 3_150, candidatesTokenCount: 4_275 },
+    }));
+    const failing = geminiClient({ project: 'p1', accessToken: async () => 'token' });
+    for (let i = 0; i < 10; i++) await rejectsWith(recognize('C1', failing), 'unavailable');
+    for (let i = 0; i < PHOTOS_PER_MONTH; i++) await recognize('C1', async () => ({ rows: [], ...dear }));
+    await refused(recognize('C1', ok), 'church');
+  });
+
+  test('churches reading photos and Office files at once are not turned away', async () => {
+    const out = [];
+    for (const images of [[image], [sheet]]) for (const cid of ['C1', 'C2'] as const) out.push(await callOut(cid, images));
+    for (const { answer, done } of out) {
+      answer({ rows: [], inputTokens: 1, outputTokens: 1 });
+      await done;
+    }
   });
 });
 
@@ -1021,7 +1136,39 @@ describe('when a model fails, the next one is asked', () => {
     assert.ok(seconds < 165, `${seconds}`);
   });
 
-  test('however they fail, it answers before the function is stopped at 180 seconds', async (t) => {
+  test('one passed over for want of time is asked once the last has failed at once', async (t) => {
+    const slowly = (seconds: number, answer: () => Response) =>
+      new Promise<Response>((r) => setTimeout(() => r(answer()), seconds * 1000));
+    for (const status of [429, 404, 500, 503]) {
+      for (const first of [(signal: AbortSignal) => hang(signal), () => slowly(80, () => reply('看不清楚'))]) {
+        await t.test(`${status}`, async (t) => {
+          const asked = vertexSays(t, async (model, signal) => {
+            if (model === 'gemini-helium') return first(signal);
+            if (model === 'gemini-3.8-flash') return new Response('no', { status });
+            return slowly(40, read);
+          });
+          const { seconds, result } = await clock(t, () => geminiClient(vertex, models)('prompt', [image]));
+          assert.equal(result.rows?.length, 1);
+          assert.deepEqual(asked, ['gemini-helium', 'gemini-3.8-flash', 'gemini-4-hydrogen']);
+          assert.ok(seconds <= 160, `${seconds}`);
+        });
+      }
+    }
+  });
+
+  test('one passed over is not asked when too little time is left', async (t) => {
+    const asked = vertexSays(t, async (model, signal) => {
+      if (model === 'gemini-helium') return hang(signal);
+      await new Promise((r) => setTimeout(r, 55_000));
+      return new Response('no', { status: 500 });
+    });
+    const { seconds, result } = await clock(t, () => geminiClient(vertex, models)('prompt', [image]));
+    assert.ok(result instanceof Error);
+    assert.deepEqual(asked, ['gemini-helium', 'gemini-3.8-flash']);
+    assert.ok(seconds <= 160, `${seconds}`);
+  });
+
+  test('however they fail, it answers within 160 seconds', async (t) => {
     const slowThen = (seconds: number, answer: () => Response) => (_: string, signal: AbortSignal) =>
       Promise.race([hang(signal), new Promise<Response>((r) => setTimeout(() => r(answer()), seconds * 1000))]);
     for (const [answer, images] of [
@@ -1030,6 +1177,8 @@ describe('when a model fails, the next one is asked', () => {
       [slowThen(80, () => reply('看不清楚')), [image]],
       [slowThen(50, () => new Response('busy', { status: 503 })), [image]],
       [slowThen(50, () => new Response('busy', { status: 503 })), [xlsx]],
+      // The one passed over hangs too.
+      [(model: string, signal: AbortSignal) => (model === 'gemini-3.8-flash' ? new Response('no', { status: 429 }) : hang(signal)), [image]],
     ] as const) {
       await t.test('', async (t) => {
         vertexSays(t, answer);

@@ -1928,6 +1928,21 @@ describe('平台統計與名稱保留', () => {
     }
   });
 
+  it('照片辨識的次數、花費和預留只有後端碰：沒登入、外人、同工、管理員、營運者都不能讀寫', async () => {
+    const kept = { photos: 3, costUsd: 0.2, held: { a: { costUsd: 3.6, until: 1 } } };
+    const paths = [`churches/${A}/usage/2026-10`, 'platform/photoBudget_2026-10'];
+    for (const path of paths) await seed(path, kept);
+    const op = testEnv.authenticatedContext('hans', { operator: true }).firestore();
+    for (const db of [testEnv.unauthenticatedContext().firestore(), as(STRANGER), as(MEMBER_A), as(ADMIN_A), op]) {
+      for (const path of paths) {
+        await assertFails(getDoc(doc(db, path)));
+        await assertFails(setDoc(doc(db, path), { photos: 0, costUsd: 0 }));
+        await assertFails(updateDoc(doc(db, path), { held: {} }));
+        await assertFails(deleteDoc(doc(db, path)));
+      }
+    }
+  });
+
   it('每人每週紀錄（activity）只有後端碰：本人、管理員、營運者、沒登入都不能讀寫', async () => {
     await seed('activity/2026-12-07/people/mei', { opened: ['2026-12-08'], acts: { report: ['A'] } });
     const op = testEnv.authenticatedContext('hans', { operator: true }).firestore();

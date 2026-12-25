@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
@@ -18,11 +20,18 @@ import { scrub } from './redact.js';
  * files only pass through. Identity confirmation and format errors stay in the
  * app's shared editable import preview.
  *
- * Limits: PHOTOS_PER_MONTH per church; the whole platform stops for the
+ * Limits: PHOTOS_PER_MONTH and CHURCH_BUDGET_USD per church; the whole platform stops for the
  * month once the estimated spend reaches MONTHLY_BUDGET_USD.
  */
 export const PHOTOS_PER_MONTH = LIMITS.photosPerMonth;
 export const MONTHLY_BUDGET_USD = 20;
+/**
+ * What one church may spend of it. A failed recognition gives its photo back
+ * but is billed all the same, so photos alone do not stop a church that fails
+ * over and over. PHOTOS_PER_MONTH of the dearest files measured (USD 0.11, six
+ * years of sheets) come to 3.4, which leaves some to fail and be tried again.
+ */
+const CHURCH_BUDGET_USD = 5;
 export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = LIMITS.photoBytes;
 /**
@@ -45,6 +54,16 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/hei
  */
 export const DEFAULT_MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
 
+/** Word and Excel are read from Gemini 4 on. */
+const readsOffice = (model: string) => !/^gemini-3\b/.test(model);
+
+/**
+ * The most one answer may be, thinking included. Ten pages, a month on each,
+ * took 13,300; the time runs out before this does. Each model's own most is
+ * 65,536, but past 32K Gemini 4 bills even a call that times out.
+ */
+const MAX_OUTPUT_TOKENS = 32768;
+
 /** GEMINI_MODELS, comma separated, or [DEFAULT_MODELS] when it names none. */
 export function geminiModels(env: string | undefined): string[] {
   const models = (env ?? '').split(',').map((m) => m.trim()).filter(Boolean);
@@ -60,6 +79,8 @@ export function geminiModels(env: string | undefined): string[] {
  * Check it when the models change, GEMINI_MODELS included.
  */
 const PRICE_PER_M = { input: 1.5, output: 7.5 };
+const costOf = ({ inputTokens, outputTokens }: Tokens) =>
+  (inputTokens * PRICE_PER_M.input + outputTokens * PRICE_PER_M.output) / 1e6;
 
 export interface GeminiImage {
   mimeType: string;
@@ -103,8 +124,9 @@ export async function photoQuota(deps: Deps, caller: Caller | null, data: unknow
     deps.db.doc(`platform/photoBudget_${platformMonth(deps.now())}`).get(),
   ]);
   const used = (usage.get('photos') as number | undefined) ?? 0;
+  const spent = (usage.get('costUsd') as number | undefined) ?? 0;
   return {
-    remaining: Math.max(0, PHOTOS_PER_MONTH - used),
+    remaining: spent >= CHURCH_BUDGET_USD ? 0 : Math.max(0, PHOTOS_PER_MONTH - used),
     limit: PHOTOS_PER_MONTH,
     platformOpen: ((budget.get('costUsd') as number | undefined) ?? 0) < MONTHLY_BUDGET_USD,
   };
@@ -305,12 +327,54 @@ async function checkFile({ mimeType, data }: GeminiImage) {
   if (refusal) fail('invalid-argument', 'unknown', refusal);
 }
 
-/** Refuses when the church's photos or the platform's budget for the month are used up. */
-function assertQuota(usage: DocumentSnapshot, budget: DocumentSnapshot) {
-  if (((budget.get('costUsd') as number | undefined) ?? 0) >= MONTHLY_BUDGET_USD) {
+/**
+ * The most one recognition may cost: every model answers, to its full length,
+ * and no answer can be read. An Office file is taken to fill the model's
+ * context, since its own word is all there is on how much is in it (.doc and
+ * .xls do not even say).
+ */
+const mostCost = (mimeType: string) => {
+  const office = isOffice(mimeType);
+  const one = costOf({ inputTokens: office ? 1_048_576 : 20_000, outputTokens: MAX_OUTPUT_TOKENS });
+  return one * (office ? DEFAULT_MODELS.filter(readsOffice) : DEFAULT_MODELS).length;
+};
+
+/**
+ * What the calls out now may cost, by call: `held.{id}`, beside the costUsd it
+ * becomes when the call is back. An instance that dies never says so, so
+ * after HOLD_MS, longer than the function may run (420 s), it no longer
+ * counts, and the next call clears it away.
+ */
+const HOLD_MS = 10 * 60_000;
+type Held = Record<string, { costUsd: number; until: number }>;
+const heldIn = (doc: DocumentSnapshot) => (doc.get('held') as Held | undefined) ?? {};
+
+/** The month's money in [doc]: spent, and held for the calls out at [now]. */
+function committed(doc: DocumentSnapshot, now: Date) {
+  const held = Object.values(heldIn(doc)).filter((h) => h.until > now.getTime());
+  return held.reduce((sum, h) => sum + h.costUsd, (doc.get('costUsd') as number | undefined) ?? 0);
+}
+
+/** The `held` to merge into [doc] for a new call [id]: it, and those past their time gone. */
+function hold(doc: DocumentSnapshot, id: string, costUsd: number, now: Date) {
+  const past = Object.entries(heldIn(doc)).filter(([, h]) => h.until <= now.getTime());
+  return {
+    ...Object.fromEntries(past.map(([old]) => [old, FieldValue.delete()])),
+    [id]: { costUsd, until: now.getTime() + HOLD_MS },
+  };
+}
+
+/**
+ * Refuses when the church's photos or money, or the platform's budget, for
+ * the month are used up. One more is let in while any is left, so the month
+ * may end over by one call at most: an Office file, held at several dollars
+ * and costing cents, is not refused for the last few of them.
+ */
+function assertQuota(usage: DocumentSnapshot, budget: DocumentSnapshot, now: Date) {
+  if (committed(budget, now) >= MONTHLY_BUDGET_USD) {
     fail('resource-exhausted', 'quotaExceeded', 'platform');
   }
-  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH) {
+  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH || committed(usage, now) >= CHURCH_BUDGET_USD) {
     fail('resource-exhausted', 'quotaExceeded', 'church');
   }
 }
@@ -327,53 +391,75 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   // Before a photo is counted: a file refused here costs the church nothing.
   // And with nothing left, no file is opened for it.
   if (fileBytes(mimeType)) {
-    assertQuota(...(await Promise.all([usageRef.get(), budgetRef.get()])));
+    const [usage, budget] = await Promise.all([usageRef.get(), budgetRef.get()]);
+    assertQuota(usage, budget, deps.now());
     await checkFile(images[0]);
   }
 
-  // Reserve one photo before calling, so two editors at once cannot both
-  // take the last one. Refunded if Gemini fails.
+  // Reserve one photo and the most it may cost before calling, so that two
+  // editors at once cannot both take the last one, nor many calls at once
+  // spend past the budget.
+  const id = randomUUID();
   await db.runTransaction(async (tx) => {
     const [usage, budget] = await Promise.all([tx.get(usageRef), tx.get(budgetRef)]);
-    assertQuota(usage, budget);
-    tx.set(usageRef, { photos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    const now = deps.now();
+    assertQuota(usage, budget, now);
+    const updatedAt = FieldValue.serverTimestamp();
+    const most = mostCost(mimeType);
+    tx.set(usageRef, { photos: FieldValue.increment(1), held: hold(usage, id, most, now), updatedAt }, { merge: true });
+    tx.set(budgetRef, { held: hold(budget, id, most, now), updatedAt }, { merge: true });
   });
 
-  const spend = async ({ inputTokens, outputTokens }: Tokens) => {
-    const cost = (inputTokens * PRICE_PER_M.input + outputTokens * PRICE_PER_M.output) / 1e6;
-    await budgetRef.set(
-      { costUsd: FieldValue.increment(cost), calls: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
-      { merge: true },
-    );
+  /**
+   * What it did cost, in place of what was held; and the photo back when
+   * nothing was read. Never throws: the editor hears how the photo went, not
+   * the books, and what is held runs out by itself.
+   */
+  const settle = async (tokens: Tokens, { read }: { read: boolean }) => {
+    const costUsd = costOf(tokens);
+    const spent = {
+      costUsd: FieldValue.increment(costUsd),
+      held: { [id]: FieldValue.delete() },
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    const writes = await Promise.allSettled([
+      (async () => usageRef.set({ ...spent, photos: FieldValue.increment(read ? 0 : -1) }, { merge: true }))(),
+      (async () => budgetRef.set({ ...spent, calls: FieldValue.increment(read || costUsd > 0 ? 1 : 0) }, { merge: true }))(),
+    ]);
+    for (const w of writes) if (w.status === 'rejected') console.warn('photo spend not recorded', scrub(String(w.reason)));
   };
 
+  let tokens: Tokens = { inputTokens: 0, outputTokens: 0 };
+  let answer;
   try {
     let prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
     if (mimeType === PDF_TYPE) prompt = `${prompt}\n${PDF_PROMPT}`;
     if (isOffice(mimeType)) prompt = `${prompt}\n${officePrompt(dateKeyIn(timeZone, deps.now()))}`;
-    const result = await deps.gemini(prompt, images).catch(async (e) => {
-      if (e instanceof Unread && e.tokens.inputTokens + e.tokens.outputTokens > 0) {
-        // The editor hears why the photo failed, not why the spend did.
-        await spend(e.tokens).catch((failure) => console.warn('photo spend not recorded', scrub(String(failure))));
-      }
-      throw e;
-    });
-    await spend(result);
+    const result = await deps.gemini(prompt, images);
+    tokens = result;
     const usage = await usageRef.get();
-    return { ...splitUndecided(result.rows), calendarEvents: (result.calendarEvents ?? []).map(tidyTimes), remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)) };
+    answer = {
+      ...splitUndecided(result.rows),
+      calendarEvents: (result.calendarEvents ?? []).map(tidyTimes),
+      remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)),
+    };
   } catch (e) {
-    await usageRef.set({ photos: FieldValue.increment(-1) }, { merge: true });
+    await settle(e instanceof Unread ? e.tokens : tokens, { read: false });
     throw e;
   }
+  await settle(tokens, { read: true });
+  return answer;
 }
 
 /** Before those that answered 503 are asked again. */
 const RETRY_DELAYS_MS = [3000, 10000];
 
 /**
- * How long the models may take. The function is stopped at 180 s (the app
- * waits 190), and up to 20 go to starting it, reading the church and opening
- * a PDF. Ten pages take Gemini 4 60 to 70 s, and gemini-3.8-flash 35.
+ * How long the models may take, all together. The app waits 190 s, and from
+ * #270c on the time a file takes to send at 1 Mbps besides; up to 20 go to
+ * starting the function, reading the church and opening a PDF. The function itself has 420 s, so that a file
+ * slow to arrive does not have it stopped half way (index.ts). Ten pages take
+ * Gemini 4 60 to 70 s, and gemini-3.8-flash 35.
  */
 const ALL_CALLS_MS = 160_000;
 /** One that hangs is given up on after this, which leaves LAST_CALL_MS for the last. */
@@ -381,9 +467,6 @@ const FIRST_CALL_MS = 90_000;
 const LAST_CALL_MS = ALL_CALLS_MS - FIRST_CALL_MS;
 /** With less than this a call is not started: a page takes 9 s at best. */
 const LEAST_CALL_MS = 20_000;
-
-/** Word and Excel are read from Gemini 4 on. */
-const readsOffice = (model: string) => !/^gemini-3\b/.test(model);
 
 /** Where Gemini runs and how to sign the call: the Functions service account. */
 export interface VertexConfig {
@@ -417,10 +500,7 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
         // Gemini 4 Hydrogen takes no less: MINIMAL or a thinkingBudget is a 400.
         thinkingConfig: { thinkingLevel: 'LOW' },
         responseMimeType: 'application/json',
-        // Thinking included. Ten pages, a month on each, took 13,300; the time
-        // runs out before this does. Each model's own most is 65,536, but past
-        // 32K Gemini 4 bills even a call that times out.
-        maxOutputTokens: 32768,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
         responseSchema: {
           type: 'OBJECT', required: ['rows', 'calendarEvents'],
           properties: {
@@ -484,12 +564,18 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
       if (ends - Date.now() - delay < LEAST_CALL_MS) break;
       if (delay) await new Promise((r) => setTimeout(r, delay));
       const busy: string[] = [];
-      for (let i = 0; i < round.length; i++) {
-        const model = round[i];
-        const last = i === round.length - 1;
+      const queue = [...round];
+      while (queue.length > 0) {
         const left = ends - Date.now();
-        const most = last ? left : Math.min(FIRST_CALL_MS, left - LAST_CALL_MS);
-        if (most < LEAST_CALL_MS) continue;
+        if (left < LEAST_CALL_MS) break;
+        let most = Math.min(FIRST_CALL_MS, left - LAST_CALL_MS);
+        // Time for one more, as after one that hung: the last, not the next,
+        // which is as slow. Should it fail at once, those passed over follow.
+        if (queue.length === 1 || most < LEAST_CALL_MS) {
+          queue.unshift(queue.pop()!);
+          most = left;
+        }
+        const model = queue.shift()!;
         const answer = await ask(model, body, most);
         if ('found' in answer || 'finishReason' in answer) {
           tokens.inputTokens += answer.tokens.inputTokens;
@@ -504,9 +590,6 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
         // The reason (no permission, API off, model gone) is only in the answer.
         console.warn('gemini refused', model, answer.status, scrub(answer.detail));
         if (answer.status === 503) busy.push(model);
-        // What is left is enough for one more: the last, not the next, which
-        // is as slow as this one.
-        if (answer.status === 'timeout') i = Math.max(i, round.length - 2);
       }
       if (busy.length === 0) break;
       round = busy;

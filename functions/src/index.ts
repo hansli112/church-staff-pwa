@@ -711,9 +711,12 @@ export const recognizeRoster = callable(
   () => ({ ...deps(), gemini: photo.geminiClient(vertex, photo.geminiModels(process.env.GEMINI_MODELS)) }),
   // One call an instance: opening a PDF is held to a memory budget measured
   // for the whole process (pdfCheck.ts).
-  // So it takes more instances than the others' 10 (a 429 past them, which
-  // the app reads as the month's photos used up).
-  { timeoutSeconds: 180, memory: '1GiB', concurrency: 1, maxInstances: 50 },
+  // So it takes more instances than the others' 10: past them a call gets a
+  // 429, which apps from before #270c show as the month's photos used up.
+  // The time counts from the first byte sent, as far as Google says: a 20 MB
+  // file (28 MB sent) takes 224 s at 1 Mbps, and the models up to 160
+  // (ALL_CALLS_MS). Stopped, it could not give the photo back.
+  { timeoutSeconds: 420, memory: '1GiB', concurrency: 1, maxInstances: 50 },
 );
 export const photoQuota = callable(photo.photoQuota);
 export const photoPrompt = callable(photo.photoPrompt);
