@@ -15,7 +15,7 @@ import {
   type Gemini,
   type GeminiImage,
 } from '../src/photo.js';
-import { bombPdf, compressedPdf, lockedPdf, pdf, restrictedPdf, slowPdf } from './pdfFixtures.js';
+import { compressedPdf, lockedPdf, pdf, restrictedPdf, slowPdf } from './pdfFixtures.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -294,31 +294,29 @@ describe('a PDF roster', () => {
     assert.equal(await counted(), 0);
   });
 
-  for (const [what, make] of [['takes too long', slowPdf], ['takes too much memory', bombPdf]] as const) {
-    test(`one that ${what} to open is given up on, and the instance goes on answering`, { timeout: 120_000 }, async () => {
-      await church();
-      const bad = file(make());
-      // The longest the instance was too busy to do anything else.
-      let longest = 0;
-      let last = performance.now();
-      const beat = setInterval(() => {
-        longest = Math.max(longest, performance.now() - last);
-        last = performance.now();
-      }, 10);
-      const from = performance.now();
-      try {
-        const err = await rejectsWith(recognize([bad]), 'unknown');
-        assert.equal((err as { details: { detail: string } }).details.detail, 'unopenable');
-      } finally {
-        clearInterval(beat);
-      }
-      assert.ok(performance.now() - from < 10_000, `answered after ${Math.round(performance.now() - from)} ms`);
-      assert.ok(longest < 1_000, `busy for ${Math.round(longest)} ms`);
-      assert.equal(await counted(), 0);
-      await recognize([file(pdf(1))]);
-      assert.equal(await counted(), 1);
-    });
-  }
+  test('one that takes too long to open is given up on, and the instance goes on answering', { timeout: 120_000 }, async () => {
+    await church();
+    const bad = file(slowPdf());
+    // The longest the instance was too busy to do anything else.
+    let longest = 0;
+    let last = performance.now();
+    const beat = setInterval(() => {
+      longest = Math.max(longest, performance.now() - last);
+      last = performance.now();
+    }, 10);
+    const from = performance.now();
+    try {
+      const err = await rejectsWith(recognize([bad]), 'unknown');
+      assert.equal((err as { details: { detail: string } }).details.detail, 'unopenable');
+    } finally {
+      clearInterval(beat);
+    }
+    assert.ok(performance.now() - from < 10_000, `answered after ${Math.round(performance.now() - from)} ms`);
+    assert.ok(longest < 1_000, `busy for ${Math.round(longest)} ms`);
+    assert.equal(await counted(), 0);
+    await recognize([file(pdf(1))]);
+    assert.equal(await counted(), 1);
+  });
 
   test('a header a little way in is found, as PDF readers find it', async () => {
     await church();

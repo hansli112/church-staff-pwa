@@ -711,7 +711,9 @@ export const recognizeRoster = callable(
   () => ({ ...deps(), gemini: photo.geminiClient(vertex, photo.geminiModels(process.env.GEMINI_MODELS)) }),
   // One call an instance: opening a PDF is held to a memory budget measured
   // for the whole process (pdfCheck.ts).
-  { timeoutSeconds: 180, memory: '512MiB', concurrency: 1 },
+  // So it takes more instances than the others' 10 (a 429 past them, which
+  // the app reads as the month's photos used up).
+  { timeoutSeconds: 180, memory: '512MiB', concurrency: 1, maxInstances: 50 },
 );
 export const photoQuota = callable(photo.photoQuota);
 export const photoPrompt = callable(photo.photoPrompt);

@@ -267,7 +267,7 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 `recognizeRoster` 的 `images` 是 `[{mimeType, data}]`（`data` 是 base64），兩種送法擇一（#270b）：1 到 3 張圖片（`image/jpeg`、`png`、`webp`、`heic`，每張 2 MB 以內），或單獨一份 PDF（`application/pdf`，5 MB、5 頁以內，`MAX_PDF_BYTES`、`MAX_PDF_PAGES`）。兩種的回傳一樣，都是扣 1 次。拒收的檔案是 `unknown`，`detail` 是 `tooLarge`（圖片或 PDF 太大）、`tooManyPages`、`passwordProtected`（要密碼才打得開）、`unopenable`（不是 PDF、壞掉；只限制列印或複製、不用密碼就打得開的照收），在扣次數之前擋下。本月次數或全站預算用完時先回 `quotaExceeded`，不開檔。
 
-上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、或整個行程的記憶體多長了 150 MB 就停掉，回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
+上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、整個行程的記憶體多長了 150 MB、或超過 400 MB 就停掉，回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫；`maxInstances` 是 50（其他函式 10）。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
 
 `previewInvite` 不用登入：邀請連結開的登入頁要能顯示是哪間教會邀請。沒登入時只回教會名稱；登入後才回教會 id 和到期日。邀請碼本身就是秘密，拿到碼就能註冊加入，所以這不多露出什麼。
 

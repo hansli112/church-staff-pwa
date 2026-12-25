@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads';
  * Opens an uploaded PDF to see whether Gemini may be sent it. The file is not
  * to be trusted: a few hundred KB can keep a parser busy for minutes, or unpack
  * to more than the instance has. So it is opened in a worker thread, which is
- * stopped after PDF_CHECK_MS or PDF_CHECK_BYTES. The memory is the whole
+ * stopped after PDF_CHECK_MS, PDF_CHECK_BYTES or PDF_CHECK_TOTAL_BYTES. The memory is the whole
  * process's, so the instance must be answering this call only (index.ts).
  */
 export type PdfRefusal = 'passwordProtected' | 'unopenable' | 'tooManyPages';
@@ -15,6 +15,8 @@ const PDF_CHECK_MS = 5000;
  * resourceLimits cover its JavaScript heap only, not the unpacked bytes.
  */
 const PDF_CHECK_BYTES = 150 * 1024 * 1024;
+/** And how large it may be at all, however large it was before. */
+const PDF_CHECK_TOTAL_BYTES = 400 * 1024 * 1024;
 
 /**
  * The worker, as text so that it runs the same from lib/ and from the sources
@@ -82,7 +84,7 @@ export async function pdfRefusal(bytes: Uint8Array, most: number): Promise<PdfRe
       watch = setInterval(() => {
         const now = process.memoryUsage.rss();
         least = Math.min(least, now);
-        if (now - least > PDF_CHECK_BYTES) giveUp();
+        if (now - least > PDF_CHECK_BYTES || now > PDF_CHECK_TOTAL_BYTES) giveUp();
       }, 10);
     });
   } finally {
