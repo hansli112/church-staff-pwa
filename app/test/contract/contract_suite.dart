@@ -671,6 +671,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final filled = await g.church.offering.filled('service:sunday').firstWhere((f) => f.isNotEmpty);
       expect(filled.keys, [today]);
       await expectLater(g.church.offering.days('service:sunday').first, denied());
+      await expectLater(g.church.offering.day('service:sunday', today), denied(), reason: 'hers too: through week()');
       await expectLater(
         g.church.offering.save('service:sunday', Day(2026, 1, 4), given),
         denied(),
@@ -681,6 +682,8 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.pastorEmail);
       expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], given);
       await g.church.offering.save('service:sunday', Day(2026, 1, 4), const OfferingDay.none());
+      expect(await g.church.offering.day('service:sunday', Day(2026, 1, 4)), const OfferingDay.none());
+      expect(await g.church.offering.day('service:sunday', Day(2026, 1, 5)), isNull, reason: 'none told that day');
       await g.church.offering.save('service:sunday', today, null);
       expect((await g.church.offering.filled('service:sunday').firstWhere((f) => f.length == 1)).keys, [
         Day(2026, 1, 4),
@@ -786,7 +789,10 @@ void contractTests(Future<ContractWorld> Function() open) {
       const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
       expect((await g.church.offering.settings().first)!.categories, [tithe, gone]);
       const now = OfferingSettings(
-        categories: [OfferingCategory(id: 'tithe', name: '什一'), gone],
+        categories: [
+          OfferingCategory(id: 'tithe', name: '什一'),
+          gone,
+        ],
         currency: OfferingCurrency.jpy,
         access: OfferingAccess(officeSees: true),
       );
@@ -794,7 +800,12 @@ void contractTests(Future<ContractWorld> Function() open) {
       await g.church.offering.setTypeRemoved('thanks', removed: false);
       expect(
         await g.church.offering.settings().first,
-        now.copyWith(categories: const [OfferingCategory(id: 'tithe', name: '什一'), thanks]),
+        now.copyWith(
+          categories: const [
+            OfferingCategory(id: 'tithe', name: '什一'),
+            thanks,
+          ],
+        ),
       );
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.offering.setTypeRemoved('thanks', removed: true), denied());

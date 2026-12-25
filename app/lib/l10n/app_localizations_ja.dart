@@ -3615,7 +3615,10 @@ class L10nJa extends L10n {
 
   @override
   String attendanceCount(int count) {
-    return '$count人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString人';
   }
 
   @override
@@ -4932,9 +4935,6 @@ class L10nJa extends L10n {
   String get offeringFinance => '会計';
 
   @override
-  String get offeringFillers => '入力する人';
-
-  @override
   String get offeringNobody => 'なし';
 
   @override
@@ -4982,10 +4982,21 @@ class L10nJa extends L10n {
   String get notifOffering => '献金のお知らせ';
 
   @override
-  String get notifOfferingSub => '集まりの日の21時に献金が未入力のとき、翌日にもう一度';
+  String get notifOfferingSub => '集まりの日と翌日の21時に、まだ誰も入力していないとき';
 
   @override
   String get offeringStats => '統計';
+
+  @override
+  String offeringOf(String name) {
+    return '$nameの献金';
+  }
+
+  @override
+  String get statsAverage => '1回の平均';
+
+  @override
+  String get statsNoData => 'データなし';
 
   @override
   String get offeringFill => '献金を入力';

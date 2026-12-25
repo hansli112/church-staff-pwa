@@ -24,7 +24,8 @@ import 'backend.dart';
 /// change goes off the screen again at once; a written one stays until the
 /// backend's copy shows it, or for [linger] at most.
 class EchoingChurchData implements ChurchData {
-  EchoingChurchData(this._inner, {DateTime Function()? clock, this._beginWrite, this._me}) : _clock = clock ?? DateTime.now;
+  EchoingChurchData(this._inner, {DateTime Function()? clock, this._beginWrite, this._me})
+    : _clock = clock ?? DateTime.now;
 
   /// How long a written change keeps showing over a backend copy that does
   /// not show it: two changes landing together, or someone else's right
@@ -946,6 +947,9 @@ class _EchoingOffering implements OfferingData {
   @override
   Stream<Map<Day, OfferingDay>> days(String key, {Day? from}) =>
       _d._echoedAt(_inner.days(key, from: from), _daysAt(key));
+
+  @override
+  Future<OfferingDay?> day(String key, Day day) => _inner.day(key, day);
 
   @override
   Future<Map<Day, OfferingDay>> week(String key) => _inner.week(key);

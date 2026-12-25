@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/languages.dart';
-import 'package:martha/domain/attendance.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/export.dart';
+import 'package:martha/domain/models.dart';
 import 'package:martha/domain/offering.dart';
+import 'package:martha/domain/stats_period.dart';
 
 /// 奉獻統計 (#135): money kept as whole minor units (角分), one currency a church.
 void main() {
@@ -109,30 +110,30 @@ void main() {
   });
 
   group('近 6 週統計', () {
-    // Weeks run Monday to Sunday, the service's own Sunday last in its week.
+    // Weeks run Sunday to Saturday, as 人數統計's do (2026-12-25).
     final today = Day(2026, 10, 4);
     const tithe = OfferingDay(amounts: {'tithe': 100000, 'thanks': 50000});
 
     test('six weeks to the one today is in, each a total; a day before them counts for nothing', () {
       final stats = offeringStats([
         (Day(2026, 10, 4), tithe),
-        (Day(2026, 9, 28), const OfferingDay(amounts: {'tithe': 1000})),
-        (Day(2026, 8, 24), const OfferingDay(amounts: {'thanks': 2000})),
-        (Day(2026, 8, 23), const OfferingDay(amounts: {'tithe': 99999})),
+        (Day(2026, 10, 3), const OfferingDay(amounts: {'tithe': 1000})),
+        (Day(2026, 8, 30), const OfferingDay(amounts: {'thanks': 2000})),
+        (Day(2026, 8, 29), const OfferingDay(amounts: {'tithe': 99999})),
         (Day(2026, 9, 6), const OfferingDay.none()),
       ], today);
       expect(
         [for (final w in stats.buckets) w.start.key],
         [
-          '2026-08-24',
-          '2026-08-31',
-          '2026-09-07',
-          '2026-09-14',
-          '2026-09-21',
-          '2026-09-28',
+          '2026-08-30',
+          '2026-09-06',
+          '2026-09-13',
+          '2026-09-20',
+          '2026-09-27',
+          '2026-10-04',
         ],
       );
-      expect([for (final w in stats.buckets) w.total], [2000, 0, 0, 0, 0, 151000]);
+      expect([for (final w in stats.buckets) w.total], [2000, 0, 0, 0, 1000, 150000]);
       expect(stats.total, 153000);
     });
 
@@ -158,7 +159,7 @@ void main() {
           (Day(2025, 10, 31), some),
         ],
         today,
-        OfferingPeriod.months,
+        StatsPeriod.months,
       );
       expect(stats.buckets.length, 12);
       expect(stats.buckets.first.start.key, '2025-11-01');
@@ -176,7 +177,7 @@ void main() {
           (Day(2024, 6, 2), some),
         ],
         today,
-        OfferingPeriod.years,
+        StatsPeriod.years,
       );
       expect(
         [for (final b in stats.buckets) b.start.key],
@@ -188,9 +189,9 @@ void main() {
 
     test('weeks are still the default', () {
       expect(offeringStats(const [], today).buckets.length, 6);
-      expect(offeringStatsFrom(today).key, '2026-08-24');
-      expect(offeringStatsFrom(today, OfferingPeriod.months).key, '2025-11-01');
-      expect(offeringStatsFrom(today, OfferingPeriod.years).key, '2022-01-01');
+      expect(statsFrom(today, StatsPeriod.weeks).key, '2026-08-30');
+      expect(statsFrom(today, StatsPeriod.months).key, '2025-11-01');
+      expect(statsFrom(today, StatsPeriod.years).key, '2022-01-01');
     });
   });
 
@@ -243,65 +244,157 @@ void main() {
     final since = Day(2026, 1, 1);
     OfferingFilled by(Day day, String uid) => OfferingFilled(day: day, by: uid);
     Meets weekly(Day _) => const Meets(weekdays: [3, 6, 7]);
+    Meets sundays(Day _) => const Meets(weekday: 7);
 
-    test('看得到金額的人：往回 4 週的聚會日，別人填過的也列', () {
-      final asked = offeringAsked(
-        meetsOn: (_) => const Meets(weekday: 7),
-        since: since,
-        today: today,
-        sees: true,
-        me: 'me',
-        filled: null,
+    List<Day> asked(
+      Meets Function(Day) meetsOn, {
+      bool oversees = false,
+      Day? from,
+      Map<Day, OfferingFilled> filled = const {},
+    }) => offeringAsked(
+      meetsOn: meetsOn,
+      since: from ?? since,
+      today: today,
+      oversees: oversees,
+      me: 'me',
+      filled: filled,
+    );
+
+    test('看得到金額的人和行政：往回 12 週的聚會日，別人填過的也列，不在聚會日填的也列', () {
+      final days = asked(
+        sundays,
+        oversees: true,
+        filled: {Day(2026, 9, 27): by(Day(2026, 9, 27), 'other'), Day(2026, 9, 25): by(Day(2026, 9, 25), 'other')},
       );
-      expect(asked, [Day(2026, 10, 4), Day(2026, 9, 27), Day(2026, 9, 20), Day(2026, 9, 13)]);
+      expect(days.take(4), [Day(2026, 10, 4), Day(2026, 9, 27), Day(2026, 9, 25), Day(2026, 9, 20)]);
+      expect(days.last, Day(2026, 7, 19));
+      expect(days, hasLength(13), reason: '12 Sundays and the Friday');
     });
 
     test('只負責填的人：7 天內沒人填或自己填的才列，別人填的不列', () {
       final filled = {Day(2026, 10, 4): by(Day(2026, 10, 4), 'other'), Day(2026, 10, 7): by(Day(2026, 10, 7), 'me')};
-      final asked = offeringAsked(
-        meetsOn: weekly,
-        since: since,
-        today: today,
-        sees: false,
-        me: 'me',
-        filled: filled,
-      );
-      expect(asked, [Day(2026, 10, 7), Day(2026, 10, 3)]);
+      final days = asked(weekly, filled: filled);
+      expect(days, [Day(2026, 10, 7), Day(2026, 10, 3)]);
       expect(
-        offeringDueDays(asked, today: today, filled: filled),
+        offeringDueDays(days, today: today, filled: filled),
         [Day(2026, 10, 3)],
         reason: 'the one she filled is done, the other one is not hers',
       );
     });
 
-    test('還沒讀到填過什麼：頁面照列', () {
-      final asked = offeringAsked(meetsOn: weekly, since: since, today: today, sees: false, me: 'me', filled: null);
-      expect(asked, [Day(2026, 10, 7), Day(2026, 10, 4), Day(2026, 10, 3)]);
-    });
-
-    test('看得到金額又負責填的人：頁面列 4 週，首頁只問 7 天內沒填的', () {
-      final asked = offeringAsked(
-        meetsOn: (_) => const Meets(weekday: 7),
-        since: since,
-        today: today,
-        sees: true,
-        me: 'me',
-        filled: {},
-      );
-      expect(asked.length, 4);
-      expect(offeringDueDays(asked, today: today, filled: {}), [Day(2026, 10, 4)]);
+    test('看得到金額又負責填的人：頁面列 12 週，首頁只問 7 天內沒填的', () {
+      final days = asked(sundays, oversees: true);
+      expect(days, hasLength(12));
+      expect(offeringDueDays(days, today: today, filled: {}), [Day(2026, 10, 4)]);
     });
 
     test('奉獻統計開始前的日子、沒有聚會的日子不列', () {
-      final asked = offeringAsked(
-        meetsOn: (d) => d == Day(2026, 10, 4) ? const Meets(weekday: 7, movedOut: true) : weekly(d),
-        since: Day(2026, 10, 7),
-        today: today,
-        sees: false,
-        me: 'me',
-        filled: {},
+      expect(
+        asked(
+          (d) => d == Day(2026, 10, 4) ? const Meets(weekday: 7, movedOut: true) : weekly(d),
+          from: Day(2026, 10, 7),
+        ),
+        [Day(2026, 10, 7)],
+        reason: 'since is the first day; 10-04 moved away',
       );
-      expect(asked, [Day(2026, 10, 7)], reason: 'since is the first day; 10-04 moved away');
+    });
+  });
+
+  group('奉獻的一週', () {
+    // 2026-12-20 is a Sunday, the first day of its week.
+    final sunday = Day(2026, 12, 20);
+    const main = Service(id: 'main', name: '主日崇拜', weekdays: [7]);
+    const youth = Service(id: 'youth', name: '青年崇拜', weekdays: [6]);
+    OfferingOf of(Service s, List<Day> days, [Map<Day, bool> filled = const {}]) => (
+      service: s,
+      days: days,
+      filled: {
+        for (final MapEntry(:key, :value) in filled.entries) key: OfferingFilled(day: key, none: value, by: 'x'),
+      },
+      oversees: true,
+    );
+    List<(String, int)> rows(OfferingWeek w) => [for (final r in w.rows) (r.service.id, r.day.day)];
+
+    test('one week, Sunday to Saturday: 未填 first, the oldest first, then by day and by the church order', () {
+      final records = [
+        of(main, [Day(2026, 12, 20), Day(2026, 12, 13), Day(2026, 12, 6)], {Day(2026, 12, 13): false}),
+        of(youth, [Day(2026, 12, 19), Day(2026, 12, 16), Day(2026, 12, 13)], {Day(2026, 12, 13): true}),
+      ];
+      final week = offeringWeek(records, sunday: Day(2026, 12, 13), today: sunday);
+      expect(rows(week), [('youth', 16), ('youth', 19), ('main', 13), ('youth', 13)]);
+      expect(week.missing, 2);
+      expect([for (final r in week.rows) r.filled?.none], [null, null, false, true]);
+    });
+
+    test("today's is waiting, not yet 未填", () {
+      final week = offeringWeek(
+        [
+          of(main, [sunday]),
+        ],
+        sunday: sunday,
+        today: sunday,
+      );
+      expect((week.missing, week.waiting, week.reported), (0, true, false));
+    });
+
+    test('it opens on the latest week with something told or 未填, on this one while only today waits', () {
+      ({Day first, Day last, Day opens}) weeks(List<OfferingOf> r, {Day? today, Day? since}) =>
+          offeringWeeks(r, since: since ?? Day(2026, 1, 1), today: today ?? sunday);
+      final done = of(main, [sunday, Day(2026, 12, 13)], {Day(2026, 12, 13): false});
+      expect(weeks([done]), (first: Day(2026, 10, 4), last: sunday, opens: sunday));
+      final behind = of(main, [sunday, Day(2026, 12, 13)]);
+      expect(weeks([behind]).opens, Day(2026, 12, 13), reason: 'the week before is still 未填');
+      expect(
+        weeks([
+          of(youth, [Day(2026, 12, 19)]),
+        ], today: Day(2026, 12, 21)).opens,
+        Day(2026, 12, 13),
+        reason: 'nothing yet on a Monday',
+      );
+      expect(weeks([done], since: Day(2026, 12, 9)).first, Day(2026, 12, 6));
+    });
+
+    test('who only fills in turns between the weeks that ask her', () {
+      OfferingOf mine(List<Day> days) => (service: main, days: days, filled: const {}, oversees: false);
+      final weeks = offeringWeeks(
+        [
+          mine([Day(2026, 12, 20)]),
+        ],
+        since: Day(2026, 1, 1),
+        today: sunday,
+      );
+      expect((weeks.first, weeks.last), (sunday, sunday));
+      final two = offeringWeeks(
+        [
+          mine([Day(2026, 12, 20), Day(2026, 12, 16)]),
+        ],
+        since: Day(2026, 1, 1),
+        today: sunday,
+      );
+      expect((two.first, two.last, two.opens), (Day(2026, 12, 13), sunday, Day(2026, 12, 13)));
+    });
+  });
+
+  group('打金額時', () {
+    String typed(OfferingCurrency c, String text) => c.typed(text) ?? 'refused';
+
+    test('只留數字和一個小數點，邊打邊加千分位', () {
+      expect(typed(OfferingCurrency.twd, '1234567'), '1,234,567');
+      expect(typed(OfferingCurrency.twd, '1,2345'), '12,345');
+      expect(typed(OfferingCurrency.twd, 'a12b'), '12');
+      expect(typed(OfferingCurrency.twd, '1234.5'), '1,234.5');
+      expect(typed(OfferingCurrency.twd, '12.'), '12.');
+      expect(typed(OfferingCurrency.twd, '.5'), '0.5');
+      expect(typed(OfferingCurrency.twd, '007'), '7');
+      expect(typed(OfferingCurrency.twd, '0'), '0');
+      expect(typed(OfferingCurrency.twd, ''), '');
+    });
+
+    test('多一個小數點、多一位小數、超過上限：不收', () {
+      expect(typed(OfferingCurrency.twd, '1.2.'), 'refused');
+      expect(typed(OfferingCurrency.twd, '1.234'), 'refused');
+      expect(typed(OfferingCurrency.jpy, '12.'), 'refused');
+      expect(typed(OfferingCurrency.twd, '99999999999999'), 'refused');
     });
   });
 }

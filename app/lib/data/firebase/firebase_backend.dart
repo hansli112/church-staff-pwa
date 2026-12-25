@@ -1869,6 +1869,12 @@ class _FirestoreOffering implements OfferingData {
       .translated();
 
   @override
+  Future<OfferingDay?> day(String key, Day day) => _guard(() async {
+    final data = (await _state(key).collection('days').doc(day.key).get()).data();
+    return data == null ? null : offeringDayFromJson(data);
+  });
+
+  @override
   Future<Map<Day, OfferingDay>> week(String key) async {
     final answer = await _c._call('readOffering', {'key': key});
     return {

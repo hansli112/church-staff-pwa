@@ -98,6 +98,13 @@ class _MemoryOffering implements OfferingData {
   }, equals: mapEquals);
 
   @override
+  Future<OfferingDay?> day(String key, Day day) async {
+    _requireService(key);
+    if (!_c._b.requireMember(_c.churchId).seesOffering(_access, _serviceOf(key))) throw _denied;
+    return _days(key)[day]?.$1;
+  }
+
+  @override
   Future<Map<Day, OfferingDay>> week(String key) async {
     _requireService(key);
     final me = _c._b.requireMember(_c.churchId);

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'day.dart';
 import 'models.dart';
 
+export 'day.dart' show weekOf;
+
 /// 回報人數's weeks (#85, #93, #95): which meetings of a group ask for their
 /// 人數 and when, its 回報人數 turned on and off, and one week of 人數總覽.
 /// Pure: the state layer reads the groups, their records and rosters, and
@@ -171,10 +173,6 @@ List<Day> attendanceMissing(
   ))
     if (!d.isBefore(today.addDays(1 - attendanceDueDays)) && !record.days.containsKey(d)) d,
 ];
-
-/// The Sunday of [day]'s week: 人數總覽 shows a week, Sunday to Saturday,
-/// as a bulletin on Sunday reports the week just gone (#95).
-Day weekOf(Day day) => day.addDays(-(day.weekday % 7));
 
 /// A row of 人數總覽 (#93): a group's meeting on [day], and what it has
 /// (null: 未填), with the 服事項目 it names nobody is on then ([nobodyOn]:

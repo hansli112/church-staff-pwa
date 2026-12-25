@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
@@ -26,6 +25,7 @@ import '../common/saving_indicator.dart';
 import 'attendance.dart';
 import 'groups_screen.dart' show attendancePage;
 import 'unread_page.dart';
+import 'week_bar.dart';
 
 /// 回報人數, for admins and 行政, and a service's 負責人 and 牧者, theirs
 /// (#95). Once on, a week of 人數總覽 (#93), Sunday to Saturday, to copy
@@ -48,9 +48,6 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   Day? _sunday;
 
   bool _exporting = false;
-
-  /// While 提醒 asks: once is enough.
-  bool _reminding = false;
 
   /// 匯出: every meeting it lists, from 回報人數 came on, as 聚會人數.csv,
   /// to keep or send on (the share sheet, or a download on the web).
@@ -106,7 +103,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
               padding: const EdgeInsets.only(bottom: Space.xl),
               children: [
                 if (on && range != null && week != null) ...[
-                  _WeekBar(
+                  WeekBar(
                     sunday: week.sunday,
                     today: today,
                     onShift: (by) => setState(() => _sunday = week.sunday.addDays(7 * by)),
@@ -163,32 +160,15 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     String Function(String key) nameOf,
   ) {
     final l10n = L10n.of(context);
-    final summary = _summary(l10n, week);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (summary != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Space.s,
-              children: [
-                Text(
-                  summary,
-                  textAlign: TextAlign.center,
-                  style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
-                ),
-                if (week.missing > 0)
-                  _reminding
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                        )
-                      : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context, week)),
-              ],
-            ),
+        if (week.met)
+          WeekMissing(
+            missing: week.missing,
+            waiting: week.waiting,
+            remind: () => ref.read(attendanceActionsProvider).remind(week),
+            setupPage: attendancePage,
           ),
         if (week.rows.isEmpty) ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
         for (final section in _sections(week.sections(groups), gatherings: oversees))
@@ -299,7 +279,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
       // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
       // 提醒's 設定 goes. The rest of the row fills in.
       trailing: r.day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
-          ? _InfoButton(
+          ? RowInfoButton(
               label: l10n.attendanceInfoLabel(r.group.name),
               onPressed: () => context.push(attendancePage(r.group.group)),
             )
@@ -316,74 +296,6 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         },
         null => () => context.push(attendancePage(r.group.group)),
       },
-    );
-  }
-
-  /// 「還有 2 個未填」, or 都填好了; today's not counted, as on 首頁.
-  /// Nothing for a week with no meeting in it yet, nor with only today's
-  /// still to fill in.
-  String? _summary(L10n l10n, AttendanceWeek week) {
-    if (!week.met) return null;
-    if (week.missing > 0) return l10n.attendanceOverviewMissing(week.missing);
-    return week.waiting ? null : l10n.attendanceOverviewDone;
-  }
-
-  /// 提醒 ([AttendanceActions.remind]), then what came of it, the groups
-  /// with nobody to ask by name.
-  Future<void> _remind(BuildContext context, AttendanceWeek week) async {
-    final l10n = L10n.of(context);
-    final actions = ref.read(attendanceActionsProvider);
-    setState(() => _reminding = true);
-    final RemindOutcome outcome;
-    try {
-      outcome = await actions.remind(week);
-    } finally {
-      if (mounted) setState(() => _reminding = false);
-    }
-    if (!context.mounted) return;
-    final RemindOutcome(:nobody, :failed, :sent, :setup) = outcome;
-    final nobodyNames = nobody.map((n) => n.name).join(l10n.listSeparator);
-    final message = switch (sent) {
-      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(nobodyNames),
-      true => l10n.attendanceRemindSent,
-      false when failed.isNotEmpty => saveErrorText(l10n, failed.first),
-      // None asked: the unfilled are not theirs to ask for.
-      false when nobody.isEmpty => l10n.attendanceRemindNoOne,
-      false => l10n.attendanceRemindNobody(nobodyNames),
-    };
-    // [RemindOutcome.setup]'s 設定 goes to its 人數 page. The toast outlives
-    // this page, which may be left by then.
-    final router = GoRouter.of(context);
-    showToast(
-      context,
-      message,
-      action: setup == null
-          ? null
-          : (label: l10n.attendanceRemindSetup, onPressed: () => router.push(attendancePage(setup.group))),
-    );
-  }
-}
-
-/// The ⓘ at the end of a 人數總覽 row, to the group's 人數 page: a tap
-/// target of its own, [label] for screen readers.
-class _InfoButton extends StatelessWidget {
-  const _InfoButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final platform = Theme.of(context).platform;
-    return IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      icon: Icon(Symbols.info_rounded, size: 22, color: AppColors.of(context).secondaryLabel),
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        minimumSize: Size.square(Space.minTap(platform)),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
     );
   }
 }
@@ -455,58 +367,6 @@ Future<void> addGathering(BuildContext context, WidgetRef ref) async {
     if (context.mounted) unawaited(context.push(attendancePage(GatheringGroup(id))));
   } catch (e) {
     if (context.mounted) showToast(context, saveErrorText(l10n, e));
-  }
-}
-
-/// 「‹ 11月2日 – 11月8日 ›」: the week shown, and the ones beside it.
-class _WeekBar extends StatelessWidget {
-  const _WeekBar({
-    required this.sunday,
-    required this.today,
-    required this.onShift,
-    required this.earlier,
-    required this.later,
-  });
-
-  final Day sunday;
-  final Day today;
-  final void Function(int by) onShift;
-  final bool earlier;
-  final bool later;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final saturday = sunday.addDays(6);
-    final f = saturday.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.attendancePrevWeek,
-            icon: const Icon(Symbols.chevron_left_rounded),
-            onPressed: earlier ? () => onShift(-1) : null,
-          ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              liveRegion: true,
-              child: Text(
-                '${f.format(sunday.midnight)} – ${f.format(saturday.midnight)}',
-                textAlign: TextAlign.center,
-                style: AppText.headline,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.attendanceNextWeek,
-            icon: const Icon(Symbols.chevron_right_rounded),
-            onPressed: later ? () => onShift(1) : null,
-          ),
-        ],
-      ),
-    );
   }
 }
 

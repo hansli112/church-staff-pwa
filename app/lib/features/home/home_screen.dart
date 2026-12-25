@@ -19,7 +19,7 @@ import '../church/church_logo.dart';
 import '../church/claims.dart';
 import '../calendar/event_sheet.dart';
 import '../me/attendance.dart';
-import '../me/offering.dart' show OfferingDueCard;
+import '../me/offering_fill.dart' show OfferingDueCard;
 import '../me/no_account_picker.dart';
 import '../calendar/calendar_prompt.dart';
 import '../common/errors.dart';
@@ -258,7 +258,7 @@ Widget _homeRow(
     ),
     AttendanceDueRow() => AttendanceDueCard(row.due),
     OfferingDueRow() => OfferingDueCard(row.due),
-    AttendanceWeekRow() => AttendanceMissingRow(row.week),
+    WeeksMissingRow() => WeeksMissingCard(attendance: row.attendance, offering: row.offering),
     GettingStartedRow() => GettingStartedSection(row.start),
     WaitingForZoneRow() => ListSection(
       children: [

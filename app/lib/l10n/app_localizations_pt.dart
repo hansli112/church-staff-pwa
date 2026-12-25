@@ -3845,10 +3845,13 @@ class L10nPt extends L10n {
 
   @override
   String attendanceCount(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pessoas',
+      other: '$countString pessoas',
       one: '1 pessoa',
     );
     return '$_temp0';
@@ -5305,9 +5308,6 @@ class L10nPt extends L10n {
   String get offeringFinance => 'Finanças';
 
   @override
-  String get offeringFillers => 'Quem registra';
-
-  @override
   String get offeringNobody => 'Ninguém';
 
   @override
@@ -5355,11 +5355,21 @@ class L10nPt extends L10n {
   String get notifOffering => 'Lembretes de oferta';
 
   @override
-  String get notifOfferingSub =>
-      'Às 21h00 do dia da reunião, se a oferta não estiver registrada, e mais uma vez no dia seguinte';
+  String get notifOfferingSub => 'Às 21h00 do dia da reunião e no dia seguinte, se ninguém a tiver registrado';
 
   @override
   String get offeringStats => 'Estatísticas';
+
+  @override
+  String offeringOf(String name) {
+    return 'Ofertas de $name';
+  }
+
+  @override
+  String get statsAverage => 'Média por reunião';
+
+  @override
+  String get statsNoData => 'Sem dados';
 
   @override
   String get offeringFill => 'Registrar oferta';

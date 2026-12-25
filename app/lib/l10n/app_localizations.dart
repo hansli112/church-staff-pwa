@@ -2274,7 +2274,7 @@ abstract class L10n {
   /// **'7 天內改過服事表的教會'**
   String get statsChurchesEditing;
 
-  /// No description provided for @statsNone.
+  /// 人數統計's chart: in place of how many came, for a week, month or year with none filled in
   ///
   /// In zh, this message translates to:
   /// **'還沒有統計資料'**
@@ -8406,12 +8406,6 @@ abstract class L10n {
   /// **'財務'**
   String get offeringFinance;
 
-  /// Offering statistics (#135): offeringFillers
-  ///
-  /// In zh, this message translates to:
-  /// **'誰來填'**
-  String get offeringFillers;
-
   /// Offering statistics (#135): offeringNobody
   ///
   /// In zh, this message translates to:
@@ -8475,7 +8469,7 @@ abstract class L10n {
   /// Under the 奉獻提醒 switch
   ///
   /// In zh, this message translates to:
-  /// **'聚會當天 21:00，還沒填奉獻時；隔天再提醒一次'**
+  /// **'聚會當天和隔天 21:00 還沒人填時'**
   String get notifOfferingSub;
 
   /// Row on 奉獻統計: the last weeks as bars, and each type's share
@@ -8484,13 +8478,31 @@ abstract class L10n {
   /// **'統計'**
   String get offeringStats;
 
+  /// Title of one service's 奉獻 page: its last 12 weeks
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}的奉獻'**
+  String offeringOf(String name);
+
+  /// 人數統計's chart: a row under it, and after a month or a year over it (2026年11月 · 平均每次): how many came to a meeting on average
+  ///
+  /// In zh, this message translates to:
+  /// **'平均每次'**
+  String get statsAverage;
+
+  /// No description provided for @statsNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有資料'**
+  String get statsNoData;
+
   /// Header on 首頁: meetings of the last week whose 奉獻 is not filled in
   ///
   /// In zh, this message translates to:
   /// **'填寫奉獻'**
   String get offeringFill;
 
-  /// Text button at the top right of 統計: shares 奉獻.csv
+  /// Text button at the top right of 奉獻統計: shares 奉獻.csv
   ///
   /// In zh, this message translates to:
   /// **'匯出'**

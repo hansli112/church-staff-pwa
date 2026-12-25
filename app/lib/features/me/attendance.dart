@@ -16,8 +16,8 @@ import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/move_meeting.dart';
+import '../../domain/offering.dart' show OfferingWeek;
 import '../../l10n/app_localizations.dart';
-import '../../domain/text.dart' show matchesSearch;
 import '../../state/attendance.dart';
 import '../../state/attendance_actions.dart';
 import '../../state/meeting_times.dart';
@@ -26,8 +26,10 @@ import '../common/errors.dart';
 import '../common/labels.dart';
 import '../rosters/format.dart';
 import '../rosters/future_changes.dart' show runWithUndo, saveWithUndo;
-import 'groups_screen.dart' show attendancePage;
 import '../common/saving_indicator.dart';
+import 'fill_sheet.dart';
+import 'fillers_sheet.dart';
+import 'groups_screen.dart' show attendancePage;
 import 'unread_page.dart';
 
 /// 人數 on a group's page (回報人數, #85), one row since #95: its latest
@@ -284,11 +286,12 @@ class GroupAttendanceScreen extends ConsumerWidget {
       ServiceGroup(:final id) => ref.read(servicesProvider).value?.byId(id)?.duties ?? const <String>[],
       _ => const <String>[],
     };
-    final picked = await showAppSheet<_Fillers>(
+    final picked = await showAppSheet<Fillers>(
       context,
       expand: true,
-      builder: (_) => _FillersSheet(
-        group: group,
+      builder: (_) => FillersSheet(
+        group: group.group,
+        name: group.name,
         leads: leads,
         picked: record.fillers,
         leadsOff: record.leadsOff,
@@ -511,11 +514,10 @@ Future<void> fillAttendance(
   final l10n = L10n.of(context);
   final others = await ref.read(attendanceActionsProvider).togetherOptions(group, day, was: was);
   if (!context.mounted) return;
-  final title = [group.name, dayLabel(l10n, day, ref.read(todayProvider))].join(l10n.dotSeparator);
   final value = await showAppSheet<AttendanceDay>(
     context,
     builder: (_) => _FillSheet(
-      title: title,
+      subtitle: [group.name, dayLabel(l10n, day, ref.read(todayProvider))].join(l10n.dotSeparator),
       was: was,
       others: others,
     ),
@@ -533,12 +535,12 @@ Future<void> fillAttendance(
 
 class _FillSheet extends StatefulWidget {
   const _FillSheet({
-    required this.title,
+    required this.subtitle,
     required this.was,
     required this.others,
   });
 
-  final String title;
+  final String subtitle;
   final AttendanceDay? was;
 
   /// The 小組 it may have met with, by key.
@@ -613,159 +615,128 @@ class _FillSheetState extends State<_FillSheet> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final count = _value;
-    return UnsavedChanges(
+    return FillSheet(
+      title: l10n.attendanceFill,
+      subtitle: widget.subtitle,
       changed: () =>
           _count.text.trim() != (widget.was?.count?.toString() ?? '') ||
           _note.text.trim() != (widget.was?.note ?? '') ||
           _extra(_newcomers) != widget.was?.newcomers ||
           _extra(_decisions) != widget.was?.decisions ||
           !setEquals(_together, {...?widget.was?.together}),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetBar(
-              title: l10n.attendanceFill,
-              actions: [
-                SecondaryButton(
-                  label: l10n.save,
-                  onPressed: count == null || _over(_newcomers) || _over(_decisions)
-                      ? null
-                      : () => Navigator.pop(
-                          context,
-                          AttendanceDay.count(
-                            count,
-                            note: _note.text.trim(),
-                            together: [..._together],
-                            newcomers: _extra(_newcomers),
-                            decisions: _extra(_decisions),
-                          ),
-                        ),
-                ),
-              ],
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom + Space.l),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // 這次沒聚會 by the date: below, the keyboard the
-                          // count opens with covers it (2026-11-23).
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  widget.title,
-                                  style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
-                                ),
-                              ),
-                              // Met with nobody, then: those it named are cleared.
-                              SecondaryButton(
-                                label: l10n.attendanceNoMeeting,
-                                onPressed: () => Navigator.pop(context, const AttendanceDay.none()),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: Space.s),
-                          TextField(
-                            controller: _count,
-                            autofocus: true,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(6),
-                            ],
-                            decoration: InputDecoration(labelText: l10n.attendanceCountField),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: Space.s),
-                          // 新朋友 and 決志: optional, of the count; side by side
-                          // while they fit, one above the other at the largest
-                          // type.
-                          _extraFields(
-                            context,
-                            [
-                              (_newcomers, l10n.attendanceNewcomersField),
-                              (_decisions, l10n.attendanceDecisionsField),
-                            ],
-                            l10n,
-                          ),
-                        ],
-                      ),
-                    ),
-                    // 聯合小組 (#93): the count is theirs too.
-                    if (widget.others.isNotEmpty)
-                      ListSection(
-                        header: l10n.attendanceTogether,
-                        children: [
-                          for (final g in widget.others)
-                            ListRow(
-                              title: g.name,
-                              selected: _together.contains(g.key),
-                              onTap: () => setState(
-                                () => _together.contains(g.key) ? _together.remove(g.key) : _together.add(g.key),
-                              ),
-                            ),
-                        ],
-                      )
-                    else
-                      const SizedBox(height: Space.s),
-                    // The note last: what it says is for anyone to add. Lines
-                    // of it, as a 小組's 代禱事項 are (2026-11-27); past 8 it
-                    // scrolls in its box.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                      child: TextField(
-                        controller: _note,
-                        minLines: 4,
-                        maxLines: 8,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        maxLength: TextLimits.attendanceNote,
-                        buildCounter: nearLimitCounter,
-                        decoration: InputDecoration(labelText: l10n.attendanceNote),
-                      ),
-                    ),
-                  ],
-                ),
+      onSave: count == null || _over(_newcomers) || _over(_decisions)
+          ? null
+          : () => Navigator.pop(
+              context,
+              AttendanceDay.count(
+                count,
+                note: _note.text.trim(),
+                together: [..._together],
+                newcomers: _extra(_newcomers),
+                decisions: _extra(_decisions),
               ),
             ),
-          ],
+      noneLabel: l10n.attendanceNoMeeting,
+      // Met with nobody, then: those it named are cleared.
+      onNone: () => Navigator.pop(context, const AttendanceDay.none()),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _count,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                decoration: InputDecoration(labelText: l10n.attendanceCountField),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: Space.s),
+              // 新朋友 and 決志: optional, of the count; side by side while
+              // they fit, one above the other at the largest type.
+              _extraFields(
+                context,
+                [
+                  (_newcomers, l10n.attendanceNewcomersField),
+                  (_decisions, l10n.attendanceDecisionsField),
+                ],
+                l10n,
+              ),
+            ],
+          ),
         ),
-      ),
+        // 聯合小組 (#93): the count is theirs too.
+        if (widget.others.isNotEmpty)
+          ListSection(
+            header: l10n.attendanceTogether,
+            children: [
+              for (final g in widget.others)
+                ListRow(
+                  title: g.name,
+                  selected: _together.contains(g.key),
+                  onTap: () => setState(
+                    () => _together.contains(g.key) ? _together.remove(g.key) : _together.add(g.key),
+                  ),
+                ),
+            ],
+          )
+        else
+          const SizedBox(height: Space.s),
+        // The note last: what it says is for anyone to add. Lines of it, as a
+        // 小組's 代禱事項 are (2026-11-27); past 8 it scrolls in its box.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m),
+          child: TextField(
+            controller: _note,
+            minLines: 4,
+            maxLines: 8,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            maxLength: TextLimits.attendanceNote,
+            buildCounter: nearLimitCounter,
+            decoration: InputDecoration(labelText: l10n.attendanceNote),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// 回報人數 on 首頁, for admins and 行政: how many meetings of the week it
-/// opens on are still 未填, or that today's is still to fill in, opening
-/// it, named as the page it opens.
-class AttendanceMissingRow extends StatelessWidget {
-  const AttendanceMissingRow(this.week, {super.key});
+/// 回報人數 and 奉獻統計 on 首頁, for admins and 行政, one card: how many
+/// meetings of the week each opens on are still 未填, or that today's is
+/// still to fill in, opening it, named as the page it opens. Null for one
+/// with nothing to say.
+class WeeksMissingCard extends StatelessWidget {
+  const WeeksMissingCard({super.key, this.attendance, this.offering});
 
-  /// The week it says of, with something still to fill in.
-  final AttendanceWeek week;
+  final AttendanceWeek? attendance;
+  final OfferingWeek? offering;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    String left(int missing) => missing > 0 ? l10n.attendanceOverviewMissing(missing) : l10n.attendanceTodayWaiting;
     return ListSection(
       children: [
-        ListRow(
-          leading: const Icon(Symbols.groups_rounded),
-          title: l10n.attendance,
-          value: week.missing > 0 ? l10n.attendanceOverviewMissing(week.missing) : l10n.attendanceTodayWaiting,
-          onTap: () => context.push('/me/attendance'),
-        ),
+        if (attendance case final week?)
+          ListRow(
+            leading: const Icon(Symbols.groups_rounded),
+            title: l10n.attendance,
+            value: left(week.missing),
+            onTap: () => context.push('/me/attendance'),
+          ),
+        if (offering case final week?)
+          ListRow(
+            leading: const Icon(Symbols.volunteer_activism_rounded),
+            title: l10n.offering,
+            value: left(week.missing),
+            onTap: () => context.push('/me/offering'),
+          ),
       ],
     );
   }
@@ -811,178 +782,6 @@ List<Member> attendanceLeads(WidgetRef ref, ChurchGroup group) => [
 List<Member> attendanceFillerMembers(WidgetRef ref, List<String> uids) {
   final byUid = {for (final m in ref.watch(staffProvider).value?.all ?? const <Member>[]) m.uid: m};
   return [for (final u in uids) ?byUid[u]];
-}
-
-/// What 負責回報 holds: [people] by uid, a service's 服事項目 [duties], and
-/// the 負責人 taken off it ([leadsOff]).
-typedef _Fillers = ({List<String> people, List<String> duties, List<String> leadsOff});
-
-/// 負責回報: anyone in the church ticked, those without an account too,
-/// besides [leads], who are ticked at first and can be taken off
-/// ([leadsOff]): still seen and filled in by them, but not reminded.
-/// A service's 服事項目 ([roles]) can be ticked too: whoever is on one that
-/// day fills in that day's.
-/// Who is asked comes first, the leads fixed in; then the group's 同工,
-/// whom it asks most; anyone else by searching. With no 同工 to the group
-/// (a 其他聚會), or too few people to search, everyone else is listed after.
-class _FillersSheet extends ConsumerStatefulWidget {
-  const _FillersSheet({
-    required this.group,
-    required this.leads,
-    required this.picked,
-    required this.leadsOff,
-    required this.roles,
-    required this.pickedRoles,
-  });
-
-  final AttendanceGroup group;
-  final List<Member> leads;
-  final List<String> picked;
-  final List<String> leadsOff;
-  final List<String> roles;
-  final List<String> pickedRoles;
-
-  @override
-  ConsumerState<_FillersSheet> createState() => _FillersSheetState();
-}
-
-class _FillersSheetState extends ConsumerState<_FillersSheet> {
-  late final _picked = [...widget.picked];
-  late final _pickedRoles = [...widget.pickedRoles];
-  late final _leadsOff = [...widget.leadsOff];
-  var _query = '';
-
-  /// More than this many to pick from, and there is a search field.
-  static const _searchFrom = 8;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final leads = {for (final m in widget.leads) m.uid};
-    // Those without an account too (#112): asked once they join.
-    final everyone = [
-      for (final m in ref.watch(staffProvider).value?.all ?? const <Member>[])
-        if (!leads.contains(m.uid)) m,
-    ]..sort((a, b) => compareNames(a.name, b.name));
-    final searches = everyone.length > _searchFrom;
-    final staff = [
-      for (final m in everyone)
-        if (!widget.picked.contains(m.uid) && m.isIn(widget.group.group)) m,
-    ];
-    // Everyone else is listed too with too few to search, or no 同工 to list.
-    final others = searches && staff.isNotEmpty
-        ? const <Member>[]
-        : [
-            for (final m in everyone)
-              if (!widget.picked.contains(m.uid) && !staff.contains(m)) m,
-          ];
-    // Asked when it opened, or ticked from a search: they stay, ticked or not.
-    final asked = [
-      for (final m in everyone)
-        if (widget.picked.contains(m.uid) || _picked.contains(m.uid) && !staff.contains(m) && !others.contains(m)) m,
-    ];
-    final found = [
-      for (final m in everyone)
-        if (matchesSearch(m.name, _query)) m,
-    ];
-    final full = _picked.length >= Limits.attendanceFillers;
-    final rolesFull = _pickedRoles.length >= Limits.attendanceFillerDuties;
-    Widget row(Member m) => ListRow(
-      title: m.name,
-      selected: _picked.contains(m.uid),
-      onTap: !_picked.contains(m.uid) && full
-          ? null
-          : () => setState(() => _picked.contains(m.uid) ? _picked.remove(m.uid) : _picked.add(m.uid)),
-    );
-    return UnsavedChanges(
-      changed: () =>
-          !listEquals(_picked, widget.picked) ||
-          !listEquals(_pickedRoles, widget.pickedRoles) ||
-          !listEquals(_leadsOff, widget.leadsOff),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetBar(
-              title: l10n.attendanceFillers,
-              actions: [
-                SecondaryButton(
-                  label: l10n.done,
-                  onPressed: () => Navigator.pop<_Fillers>(context, (
-                    people: _picked,
-                    duties: _pickedRoles,
-                    // Only of those who lead it now; with none listed (the member
-                    // list not loaded yet) none can be told apart from gone: kept.
-                    leadsOff: [
-                      for (final u in _leadsOff)
-                        if (leads.isEmpty || leads.contains(u)) u,
-                    ],
-                  )),
-                ),
-              ],
-            ),
-            if (searches)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                child: SearchField(hint: l10n.searchMembers, onChanged: (q) => setState(() => _query = q.trim())),
-              ),
-            Expanded(
-              child: ListView(
-                children: [
-                  if (_query.isNotEmpty)
-                    ListSection(children: [for (final m in found) row(m)])
-                  else ...[
-                    if (widget.leads.isNotEmpty || asked.isNotEmpty)
-                      ListSection(
-                        children: [
-                          for (final m in widget.leads)
-                            ListRow(
-                              title: m.name,
-                              value: _leadOf(l10n, m),
-                              selected: !_leadsOff.contains(m.uid),
-                              onTap: () => setState(
-                                () => _leadsOff.contains(m.uid) ? _leadsOff.remove(m.uid) : _leadsOff.add(m.uid),
-                              ),
-                            ),
-                          for (final m in asked) row(m),
-                        ],
-                      ),
-                    if (widget.roles.isNotEmpty)
-                      ListSection(
-                        header: l10n.templateDuties,
-                        children: [
-                          for (final role in widget.roles)
-                            ListRow(
-                              title: role,
-                              selected: _pickedRoles.contains(role),
-                              onTap: !_pickedRoles.contains(role) && rolesFull
-                                  ? null
-                                  : () => setState(
-                                      () => _pickedRoles.contains(role)
-                                          ? _pickedRoles.remove(role)
-                                          : _pickedRoles.add(role),
-                                    ),
-                            ),
-                        ],
-                      ),
-                    if (staff.isNotEmpty)
-                      ListSection(
-                        header: l10n.groupStaffTitle(widget.group.name),
-                        children: [for (final m in staff) row(m)],
-                      ),
-                    if (others.isNotEmpty) ListSection(children: [for (final m in others) row(m)]),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _leadOf(L10n l10n, Member m) =>
-      m.identities.any((i) => i is SmallGroupLead) ? l10n.identitySmallGroupLead : l10n.identityLead;
 }
 
 /// A 聚會時間 as a page says it: 每週五, 隔週五, 每月第 1、3 個週五, or

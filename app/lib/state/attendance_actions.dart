@@ -30,6 +30,31 @@ class RemindOutcome {
   RemindNobody? get setup => failed.isNotEmpty && !sent || nobody.length != 1 ? null : nobody.single;
 }
 
+/// Asks ([remind], how many it told) for the latest of [unfilled] of each
+/// group. Each on its own: one already reminded today does not stop the rest.
+Future<RemindOutcome> remindEach(
+  Iterable<({RemindNobody who, Day day})> unfilled,
+  Future<int> Function(String key, Day day) remind,
+) async {
+  final latest = <String, ({RemindNobody who, Day day})>{};
+  for (final u in unfilled) {
+    final was = latest[u.who.group.key];
+    if (was == null || was.day.isBefore(u.day)) latest[u.who.group.key] = u;
+  }
+  final results = await Future.wait([
+    for (final MapEntry(:key, :value) in latest.entries)
+      remind(key, value.day).then<({bool sent, RemindNobody? nobody, Object? error})>(
+        (told) => told > 0 ? (sent: true, nobody: null, error: null) : (sent: false, nobody: value.who, error: null),
+        onError: (Object e) => (sent: false, nobody: null, error: e),
+      ),
+  ]);
+  return RemindOutcome(
+    sent: results.any((r) => r.sent),
+    nobody: [for (final r in results) ?r.nobody],
+    failed: [for (final r in results) ?r.error],
+  );
+}
+
 /// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
 /// turning it on and off, its 負責回報, adding, ordering, renaming and
 /// deleting 其他聚會, 提醒 and 改到別天. Changing 聚會時間 is
@@ -131,34 +156,16 @@ class AttendanceActions {
 
   /// 提醒: whoever fills in each group 未填 in [week] (not today's) is
   /// asked for its latest, a group once a day. Only groups I fill in: a
-  /// whole church's 牧者 asks for no 其他聚會's. Each on its own: one
-  /// already reminded today does not stop the rest.
+  /// whole church's 牧者 asks for no 其他聚會's.
   Future<RemindOutcome> remind(AttendanceWeek week) async {
     final me = _ref.read(meProvider).value;
     if (me == null) return const RemindOutcome(sent: false, nobody: [], failed: []);
-    final latest = <String, ({RemindNobody who, Day day})>{};
-    for (final r in week.rows) {
-      if (!me.writesAttendance(r.group.group)) continue;
-      if (r.day case final day? when day != week.today && !r.off && r.value == null) {
-        if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
-        latest[r.group.group.key] = (who: (group: r.group.group, name: r.group.name), day: day);
-      }
-    }
-    final results = await Future.wait([
-      for (final MapEntry(:key, :value) in latest.entries)
-        _attendance
-            .remind(key, value.day)
-            .then<({bool sent, RemindNobody? nobody, Object? error})>(
-              (told) =>
-                  told > 0 ? (sent: true, nobody: null, error: null) : (sent: false, nobody: value.who, error: null),
-              onError: (Object e) => (sent: false, nobody: null, error: e),
-            ),
-    ]);
-    return RemindOutcome(
-      sent: results.any((r) => r.sent),
-      nobody: [for (final r in results) ?r.nobody],
-      failed: [for (final r in results) ?r.error],
-    );
+    return remindEach([
+      for (final r in week.rows)
+        if (r.day case final day?
+            when day != week.today && !r.off && r.value == null && me.writesAttendance(r.group.group))
+          (who: (group: r.group.group, name: r.group.name), day: day),
+    ], _attendance.remind);
   }
 
   /// Turns 回報人數 on for the whole church, from today, or off.

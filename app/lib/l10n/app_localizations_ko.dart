@@ -3614,7 +3614,10 @@ class L10nKo extends L10n {
 
   @override
   String attendanceCount(int count) {
-    return '$count명';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString명';
   }
 
   @override
@@ -4931,9 +4934,6 @@ class L10nKo extends L10n {
   String get offeringFinance => '재정';
 
   @override
-  String get offeringFillers => '입력할 사람';
-
-  @override
   String get offeringNobody => '없음';
 
   @override
@@ -4981,10 +4981,21 @@ class L10nKo extends L10n {
   String get notifOffering => '헌금 알림';
 
   @override
-  String get notifOfferingSub => '모임 당일 오후 9시에 헌금이 입력되지 않았을 때, 다음 날 한 번 더';
+  String get notifOfferingSub => '모임 당일과 다음 날 오후 9시까지 아무도 입력하지 않았을 때';
 
   @override
   String get offeringStats => '통계';
+
+  @override
+  String offeringOf(String name) {
+    return '$name 헌금';
+  }
+
+  @override
+  String get statsAverage => '회당 평균';
+
+  @override
+  String get statsNoData => '데이터 없음';
 
   @override
   String get offeringFill => '헌금 입력하기';

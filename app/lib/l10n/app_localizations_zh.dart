@@ -3609,7 +3609,10 @@ class L10nZh extends L10n {
 
   @override
   String attendanceCount(int count) {
-    return '$count 人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 人';
   }
 
   @override
@@ -4923,9 +4926,6 @@ class L10nZh extends L10n {
   String get offeringFinance => '財務';
 
   @override
-  String get offeringFillers => '誰來填';
-
-  @override
   String get offeringNobody => '沒有';
 
   @override
@@ -4973,10 +4973,21 @@ class L10nZh extends L10n {
   String get notifOffering => '奉獻提醒';
 
   @override
-  String get notifOfferingSub => '聚會當天 21:00，還沒填奉獻時；隔天再提醒一次';
+  String get notifOfferingSub => '聚會當天和隔天 21:00 還沒人填時';
 
   @override
   String get offeringStats => '統計';
+
+  @override
+  String offeringOf(String name) {
+    return '$name的奉獻';
+  }
+
+  @override
+  String get statsAverage => '平均每次';
+
+  @override
+  String get statsNoData => '沒有資料';
 
   @override
   String get offeringFill => '填寫奉獻';
@@ -8930,7 +8941,10 @@ class L10nZhHans extends L10nZh {
 
   @override
   String attendanceCount(int count) {
-    return '$count 人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 人';
   }
 
   @override
@@ -10244,9 +10258,6 @@ class L10nZhHans extends L10nZh {
   String get offeringFinance => '财务';
 
   @override
-  String get offeringFillers => '谁来填';
-
-  @override
   String get offeringNobody => '没有';
 
   @override
@@ -10294,10 +10305,21 @@ class L10nZhHans extends L10nZh {
   String get notifOffering => '奉献提醒';
 
   @override
-  String get notifOfferingSub => '聚会当天 21:00，还没填奉献时；隔天再提醒一次';
+  String get notifOfferingSub => '聚会当天和隔天 21:00 还没人填时';
 
   @override
   String get offeringStats => '统计';
+
+  @override
+  String offeringOf(String name) {
+    return '$name的奉献';
+  }
+
+  @override
+  String get statsAverage => '平均每次';
+
+  @override
+  String get statsNoData => '没有数据';
 
   @override
   String get offeringFill => '填写奉献';

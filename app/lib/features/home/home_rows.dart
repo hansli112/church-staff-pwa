@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/family.dart';
 import '../../domain/getting_started.dart';
 import '../../domain/models.dart';
+import '../../domain/offering.dart';
 import '../../domain/swap.dart';
 import '../../state/attendance.dart';
 import '../../state/offering.dart';
@@ -90,11 +91,13 @@ final class OfferingDueRow extends HomeRow {
   final List<OfferingDue> due;
 }
 
-/// 回報人數 of the week still to fill in, for admins and 行政.
-final class AttendanceWeekRow extends HomeRow {
-  const AttendanceWeekRow(this.week);
+/// 回報人數 and 奉獻統計 of the week still to fill in, for admins and 行政;
+/// one of them null with nothing to.
+final class WeeksMissingRow extends HomeRow {
+  const WeeksMissingRow({this.attendance, this.offering});
 
-  final AttendanceWeek week;
+  final AttendanceWeek? attendance;
+  final OfferingWeek? offering;
 }
 
 final class GettingStartedRow extends HomeRow {
@@ -141,8 +144,19 @@ final homeRowsProvider = Provider.autoDispose<List<HomeRow>?>((ref) {
   final today = ref.watch(todayProvider);
   final attendanceDue = ref.watch(attendanceDueProvider);
   final offeringDue = ref.watch(offeringDueProvider);
-  final week = ref.watch(attendanceHomeWeekProvider);
-  if (pending || attendanceDue == null || offeringDue == null || !week.hasValue) return null;
+  final attendance = ref.watch(attendanceHomeWeekProvider);
+  final offering = ref.watch(offeringHomeWeekProvider);
+  if (pending || attendanceDue == null || offeringDue == null || !attendance.hasValue || !offering.hasValue) {
+    return null;
+  }
+  final attendanceWeek = switch (attendance.value) {
+    final w? when w.missing > 0 || w.waiting => w,
+    _ => null,
+  };
+  final offeringWeek = switch (offering.value) {
+    final w? when w.missing > 0 || w.waiting => w,
+    _ => null,
+  };
 
   final serviceList = services?.services ?? const <Service>[];
   final gettingStarted = ref.watch(gettingStartedProvider);
@@ -177,7 +191,8 @@ final homeRowsProvider = Provider.autoDispose<List<HomeRow>?>((ref) {
     if (asked != null && asked.waitingOn(today)) UnavailableAskedRow(asked),
     if (attendanceDue.isNotEmpty) AttendanceDueRow(attendanceDue),
     if (offeringDue.isNotEmpty) OfferingDueRow(offeringDue),
-    if (week.value case final w? when w.missing > 0 || w.waiting) AttendanceWeekRow(w),
+    if (attendanceWeek != null || offeringWeek != null)
+      WeeksMissingRow(attendance: attendanceWeek, offering: offeringWeek),
     for (final start in gettingStarted) GettingStartedRow(start),
     if (waiting > 0) WaitingForZoneRow(waiting),
   ];

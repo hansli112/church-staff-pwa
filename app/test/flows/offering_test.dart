@@ -84,45 +84,22 @@ void main() {
     expect(b.churches['grace']!.offeringSince, isNull);
   });
 
-  testWidgets('誰來填: two people ticked quickly are both saved', (tester) async {
+  testWidgets('負責回報 that cannot be saved goes back, and says so once', (tester) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
-    await go(tester, '/me/offering');
-    await tester.tap(find.text('誰來填').first);
-    await settle(tester);
+    await go(tester, '/me/offering/service/sunday');
+    await tapText(tester, '負責回報');
+    await tapText(tester, '陳志豪');
     b.writeHeld = Completer();
-    await tester.tap(find.text('陳志豪').last);
-    await tester.pump();
-    await tester.tap(find.text('林同工').last);
+    await tapText(tester, '完成');
+    expect(inRow('負責回報', '李美玉、陳志豪'), findsOneWidget, reason: 'at once');
+    b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
     await settle(tester);
-    b.writeHeld!.complete();
-    await settle(tester);
-    expect(
-      b.offeringFillers['grace']!['service:sunday'],
-      unorderedEquals(['mei', 'hao', 'editor']),
-    );
-  });
-
-  testWidgets('誰來填: a tick that cannot be saved is undone, and said once', (
-    tester,
-  ) async {
-    final b = withOffering(seededChurch(clock: sundayEvening()));
-    await pumpApp(tester, b);
-    await go(tester, '/me/offering');
-    await tester.tap(find.text('誰來填').first);
-    await settle(tester);
-    final before = find.text('陳志豪').evaluate().length;
-    b.writeHeld = Completer();
-    await tester.tap(find.text('陳志豪').last);
-    await settle(tester);
-    b.writeHeld!.completeError(
-      const CloudException(CloudErrorCode.unavailable),
-    );
-    await settle(tester);
-    expect(find.text('陳志豪').evaluate().length, before);
+    expect(inRow('負責回報', '李美玉'), findsOneWidget);
     expect(b.offeringFillers['grace']!['service:sunday'], ['mei']);
     expect(findShownContaining('連不上網路'), findsOneWidget);
   });
+
   testWidgets('an admin turns 奉獻統計 on, sets a type, and fills in Sunday', (tester) async {
     final b = seededChurch(clock: sundayEvening());
     await pumpApp(tester, b);
@@ -151,7 +128,7 @@ void main() {
     expect(types.map((c) => c.name), ['十一奉獻']);
 
     await go(tester, '/me/offering');
-    await tapText(tester, '10月4日 週日');
+    await tapText(tester, '主日崇拜');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '1,000');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -165,13 +142,13 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
     expect(find.text('奉獻設定'), findsNothing, reason: "setting it up is an admin's");
-    expect(inRow('10月4日 週日', '未填'), findsOneWidget);
-    await tapText(tester, '10月4日 週日');
+    expect(inRow('主日崇拜', '未填'), findsOneWidget);
+    await tapText(tester, '主日崇拜');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '200');
     await tester.pump();
     await tapText(tester, '儲存');
     expect(b.offeringDays['grace']!['service:sunday']![Day(2026, 10, 4)]!.$1.amounts, {'tithe': 20000});
-    expect(inRow('10月4日 週日', '已填'), findsOneWidget);
+    expect(inRow('主日崇拜', '已填'), findsOneWidget);
     expect(find.textContaining('200'), findsNothing);
   });
 
@@ -185,8 +162,10 @@ void main() {
     };
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
-    expect(find.text('9月27日 週日'), findsNothing, reason: 'a week ago is out of her days');
-    expect(find.text('10月4日 週日'), findsNothing, reason: "another's day is not hers: not listed");
+    expect(find.text('主日崇拜'), findsNothing, reason: "a week ago is out of her days, another's day is not hers");
+    await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.text('主日崇拜'), findsNothing);
     expect(find.textContaining('9,000'), findsNothing, reason: 'no amount for a filler');
   });
 
@@ -207,25 +186,19 @@ void main() {
     expect(find.text('奉獻類型最多 20 個'), findsNothing);
   });
 
-  testWidgets('a viewer is listed the four weeks, not only the last 7 days', (tester) async {
-    final b = withOffering(seededChurch(clock: sundayEvening()));
-    b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 8, 1));
-    for (final d in [Day(2026, 9, 6), Day(2026, 9, 13)]) {
-      b.rosters['grace']![Roster.idFor('sunday', d)] = Roster(type: 'sunday', day: d, duties: const []);
-    }
-    await pumpApp(tester, b);
-    await go(tester, '/me/offering');
-    expect(find.text('9月13日 週日'), findsOneWidget);
-    expect(find.text('9月6日 週日'), findsNothing, reason: 'four weeks, not five');
-  });
-
-  testWidgets('no day before 奉獻統計 came on is listed', (tester) async {
+  testWidgets('no day before 奉獻統計 came on is listed, nor a week to turn to', (tester) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 28));
     await pumpApp(tester, b);
+    await go(tester, '/me/offering/service/sunday');
+    expect(findShown('今天 · 10月4日 週日'), findsOneWidget);
+    expect(findShown('9月27日 週日'), findsNothing);
     await go(tester, '/me/offering');
-    expect(find.text('10月4日 週日'), findsOneWidget);
-    expect(find.text('9月27日 週日'), findsNothing);
+    await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
+    await settle(tester);
+    await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
+    await settle(tester);
+    expect(findShown('9月27日 – 10月3日'), findsOneWidget);
   });
 
   testWidgets('行政 with the switch off fills in like a filler: every service, no amount, no 統計', (tester) async {
@@ -234,8 +207,8 @@ void main() {
     await go(tester, '/me/offering');
     expect(find.text('統計'), findsNothing);
     expect(find.text('奉獻設定'), findsNothing);
-    expect(inRow('10月4日 週日', '未填'), findsOneWidget);
-    await tapText(tester, '10月4日 週日');
+    expect(inRow('主日崇拜', '未填'), findsOneWidget);
+    await tapText(tester, '主日崇拜');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '70');
     await tester.pump();
     await tapText(tester, '儲存');
@@ -249,7 +222,7 @@ void main() {
     await go(tester, '/me');
     expect(find.text('奉獻統計'), findsNothing);
     await go(tester, '/me/offering');
-    expect(find.text('10月4日 週日'), findsNothing, reason: 'no page for who has no part in it');
+    expect(find.text('主日崇拜'), findsNothing, reason: 'no page for who has no part in it');
   });
 
   testWidgets('行政 sees the amounts once the admin lets them', (tester) async {
@@ -266,7 +239,7 @@ void main() {
       },
     };
     await pumpApp(tester, b);
-    await go(tester, '/me/offering');
+    await go(tester, '/me/offering/service/sunday');
     expect(inRow('9月27日 週日', 'NT\$5,555'), findsOneWidget);
   });
 }
@@ -293,7 +266,7 @@ void moreTests() {
     };
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
-    await tapText(tester, '10月4日 週日');
+    await tapText(tester, '主日崇拜');
     expect(tester.widget<TextField>(find.widgetWithText(TextField, '十一奉獻')).controller!.text, '200');
     expect(find.text('王弟兄'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '300');
@@ -308,13 +281,13 @@ void moreTests() {
     b.offeringFillers['grace'] = {};
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
-    expect(find.text('10月4日 週日'), findsNothing);
+    expect(find.text('主日崇拜'), findsNothing);
     b.offeringFillers['grace'] = {
       'service:sunday': ['mei'],
     };
     b.notify();
     await settle(tester);
-    expect(find.text('10月4日 週日'), findsOneWidget);
+    expect(find.text('主日崇拜'), findsOneWidget);
   });
 
   testWidgets('首頁 asks a filler for the meetings of the week not filled in, and takes the row away once filled', (
@@ -382,7 +355,7 @@ void moreTests() {
     expect(find.text('感恩'), findsNothing, reason: 'out of the types it lists');
 
     await go(tester, '/me/offering');
-    await tapText(tester, '10月4日 週日');
+    await tapText(tester, '主日崇拜');
     expect(find.widgetWithText(TextField, '什一'), findsOneWidget);
     expect(find.widgetWithText(TextField, '感恩'), findsNothing);
   });
@@ -425,8 +398,8 @@ void moreTests() {
         await go(tester, '/me/offering');
         await tapText(tester, '統計');
         expect(find.text('近 6 週'), findsOneWidget);
-        for (final start in ['08-24', '08-31', '09-07', '09-14', '09-21', '09-28']) {
-          expect(find.byKey(ValueKey('offering-bar-2026-$start')), findsOneWidget);
+        for (final start in ['08-30', '09-06', '09-13', '09-20', '09-27', '10-04']) {
+          expect(find.byKey(ValueKey('stats-bar-2026-$start')), findsOneWidget);
         }
         expect(inRow('合計', 'NT\$1,750.50'), findsOneWidget);
         expect(find.text('NT\$1,250.50 · 71%'), findsOneWidget);
@@ -438,7 +411,7 @@ void moreTests() {
       final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
       final saver = _Saver();
       await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
-      await go(tester, '/me/offering/stats');
+      await go(tester, '/me/offering');
       await tapText(tester, '匯出');
       final (name, bytes, mime) = saver.files.single;
       expect(name, '奉獻.csv');
@@ -458,20 +431,20 @@ void moreTests() {
       final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
       await pumpApp(tester, b);
       await go(tester, '/me/offering/stats');
-      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await tester.tap(find.byKey(const ValueKey('stats-period')));
       await settle(tester);
       await tester.tap(find.text('依月').last);
       await settle(tester);
-      expect(find.byKey(const ValueKey('offering-bar-2025-11-01')), findsOneWidget);
-      expect(find.byKey(const ValueKey('offering-bar-2026-10-01')), findsOneWidget);
-      expect(find.byKey(const ValueKey('offering-bar-2025-10-01')), findsNothing);
+      expect(find.byKey(const ValueKey('stats-bar-2025-11-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stats-bar-2026-10-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stats-bar-2025-10-01')), findsNothing);
       expect(inRow('合計', 'NT\$1,750.50'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await tester.tap(find.byKey(const ValueKey('stats-period')));
       await settle(tester);
       await tester.tap(find.text('依年').last);
       await settle(tester);
-      expect(find.byKey(const ValueKey('offering-bar-2022-01-01')), findsOneWidget);
-      expect(find.byKey(const ValueKey('offering-bar-2026-01-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stats-bar-2022-01-01')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stats-bar-2026-01-01')), findsOneWidget);
     });
 
     testWidgets('a deleted service stays counted, in 統計 and in the CSV, as 已刪除的聚會', (tester) async {
@@ -485,6 +458,7 @@ void moreTests() {
       await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
       await go(tester, '/me/offering/stats');
       expect(inRow('合計', 'NT\$2,050.50'), findsOneWidget, reason: '1,750.50 and the 300 of the deleted one');
+      await go(tester, '/me/offering');
       await tapText(tester, '匯出');
       final csv = utf8.decode(saver.files.single.$2);
       expect(csv, contains('2026-10-04,已刪除的聚會,十一奉獻,300,李美玉\r\n'));
@@ -528,7 +502,7 @@ void layoutTests() {
       };
       await pumpApp(tester, b);
       await go(tester, '/me/offering');
-      await tapText(tester, '10月4日 週日');
+      await tapText(tester, '主日崇拜');
       return b;
     }
 
@@ -544,7 +518,7 @@ void layoutTests() {
         await settle(tester);
       },
       'a swipe down': (tester) async {
-        await tester.fling(find.text('主日崇拜').last, const Offset(0, 500), 2000);
+        await tester.fling(find.text('填寫奉獻'), const Offset(0, 500), 2000);
         await settle(tester);
       },
     };
@@ -556,7 +530,7 @@ void layoutTests() {
         await close(tester);
         expect(find.text('放棄變更？'), findsOneWidget);
         await tapText(tester, '繼續編輯');
-        expect(tester.widget<TextField>(amount).controller!.text, '2000');
+        expect(tester.widget<TextField>(amount).controller!.text, '2,000');
         await close(tester);
         await tapText(tester, '放棄變更');
         expect(amount, findsNothing);
@@ -571,7 +545,7 @@ void layoutTests() {
       });
     }
 
-    testWidgets('這次沒收奉獻, 確認的人 and what is no amount are changes; the same amount typed otherwise is not', (
+    testWidgets('確認的人 and an amount taken out are changes; the same amount typed otherwise is not', (
       tester,
     ) async {
       await openFilled(tester);
@@ -581,15 +555,10 @@ void layoutTests() {
         await tapText(tester, '繼續編輯');
       }
 
-      await tester.tap(find.byType(Switch).last);
-      await settle(tester);
-      await asks();
-      await tester.tap(find.byType(Switch).last);
-      await settle(tester);
       await tester.enterText(find.widgetWithText(TextField, '確認的人'), '李姊妹');
       await asks();
       await tester.enterText(find.widgetWithText(TextField, '確認的人'), '王弟兄');
-      await tester.enterText(amount, 'abc');
+      await tester.enterText(amount, '');
       await asks();
       await tester.enterText(amount, '1000');
       await tapText(tester, '取消');
@@ -607,7 +576,7 @@ void layoutTests() {
         narrowPhone(tester);
         await settle(tester);
         await go(tester, '/me/offering');
-        await tester.tap(findShown('10月4日 週日'));
+        await tester.tap(find.text('主日崇拜'));
         await settle(tester);
         const aboveKeyboard = 844.0 - 336;
         final list = find.ancestor(of: find.byType(TextField).first, matching: find.byType(Scrollable)).first;
@@ -655,27 +624,10 @@ void layoutTests() {
     });
   });
 
-  testWidgets('who cannot name the fillers sees no line above the first meeting', (tester) async {
-    for (final me in [office, staffMei]) {
-      final b = withOffering(seededChurch(as: me, clock: sundayEvening(), extra: const [office]));
-      await pumpApp(tester, b);
-      await go(tester, '/me/offering');
-      final card = find.ancestor(of: find.text('10月4日 週日'), matching: find.byType(ListSection));
-      final rows = tester.widgetList(find.descendant(of: card, matching: find.byType(ListRow))).length;
-      expect(rows, greaterThan(0));
-      expect(
-        find.descendant(of: card, matching: find.byType(Divider)),
-        findsNWidgets(rows - 1),
-        reason: '${me.uid}: between the rows only',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-    }
-  });
-
   testWidgets('one sentence of explaining has no full stop, two have one each, in every language', (tester) async {
     for (final locale in L10n.supportedLocales) {
       final l10n = lookupL10n(locale);
-      for (final text in [l10n.offeringSub, l10n.offeringWhoSub]) {
+      for (final text in [l10n.offeringSub, l10n.offeringWhoSub, l10n.notifOfferingSub]) {
         final stops = RegExp(r'[。.](?=\s|$|[^\s\d])').allMatches(text).length;
         final ends = RegExp(r'[。.]$').hasMatch(text);
         expect(ends, stops > 1, reason: '$locale: $text');
@@ -740,8 +692,8 @@ void layoutTests() {
       return b;
     }
 
-    final chart = find.byKey(const ValueKey('offering-chart'));
-    Finder bar(String start) => find.byKey(ValueKey('offering-bar-$start'));
+    final chart = find.byKey(const ValueKey('stats-chart'));
+    Finder bar(String start) => find.byKey(ValueKey('stats-bar-$start'));
 
     Future<void> open(WidgetTester tester, MemoryBackend b, {double scale = 1, String? period}) async {
       await pumpApp(tester, b, textScale: scale);
@@ -749,7 +701,7 @@ void layoutTests() {
       await settle(tester);
       await go(tester, '/me/offering/stats');
       if (period == null) return;
-      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await tester.tap(find.byKey(const ValueKey('stats-period')));
       await settle(tester);
       await tapText(tester, period);
     }
@@ -779,7 +731,7 @@ void layoutTests() {
           }
           final bars = find.descendant(
             of: chart,
-            matching: find.byWidgetPredicate((w) => '${w.key}'.contains('offering-bar-')),
+            matching: find.byWidgetPredicate((w) => '${w.key}'.contains('stats-bar-')),
           );
           final bottoms = {for (final e in bars.evaluate()) tester.getRect(find.byWidget(e.widget)).bottom.round()};
           expect(bottoms, hasLength(1), reason: 'bars stand on one line');
@@ -787,20 +739,20 @@ void layoutTests() {
       }
     }
 
-    testWidgets('amounts that fit are written over each bar', (tester) async {
+    testWidgets('the latest with anything given is said over the bars, not the last one empty', (tester) async {
       final b = withOffering(seededChurch(clock: sundayEvening()));
       b.offeringDays['grace'] = {
         'service:sunday': {
           Day(2026, 9, 20): (const OfferingDay(amounts: {'tithe': 20000}), 'mei'),
-          Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 30000}), 'mei'),
+          Day(2026, 9, 27): (const OfferingDay(amounts: {'tithe': 30000}), 'mei'),
         },
       };
       await open(tester, b);
-      expect(find.descendant(of: chart, matching: find.text('200')), findsOneWidget);
-      expect(find.descendant(of: chart, matching: find.text('300')), findsOneWidget);
+      expect(find.descendant(of: chart, matching: find.text('NT\$200')), findsNothing);
+      expect(find.descendant(of: chart, matching: find.text('NT\$300')), findsOneWidget);
     });
 
-    testWidgets('amounts that do not: the latest is written whole over the bars, and any other tapped', (tester) async {
+    testWidgets('the latest is said over the bars, and any other tapped or drawn across', (tester) async {
       await open(tester, yearOfMillions(), period: '依月');
       Finder said(String text) => find.descendant(of: chart, matching: find.text(text));
       expect(said('2026年10月'), findsOneWidget);
@@ -827,14 +779,14 @@ void layoutTests() {
         tester.getSemantics(bar('2026-03-01')),
         isSemantics(label: '2026年3月', value: 'NT\$1,304,567', hasTapAction: true),
       );
-      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await tester.tap(find.byKey(const ValueKey('stats-period')));
       await settle(tester);
       await tapText(tester, '近 6 週');
       expect(
-        tester.getSemantics(bar('2026-09-28')),
-        isSemantics(label: '9月28日–10月4日', value: 'NT\$1,234,567'),
+        tester.getSemantics(bar('2026-10-04')),
+        isSemantics(label: '10月4日 – 10月10日', value: 'NT\$1,234,567'),
       );
-      expect(tester.getSemantics(bar('2026-09-14')), isSemantics(label: '9月14日–9月20日', value: 'NT\$0'));
+      expect(tester.getSemantics(bar('2026-09-13')), isSemantics(label: '9月13日 – 9月19日', value: 'NT\$0'));
       handle.dispose();
     });
 
@@ -851,6 +803,6 @@ void layoutTests() {
 
 /// [text] in the row titled [title].
 Finder inRow(String title, String text) => find.descendant(
-  of: find.ancestor(of: find.text(title), matching: find.byType(ListRow)),
-  matching: find.text(text),
+  of: find.ancestor(of: findShown(title), matching: find.byType(ListRow)),
+  matching: findShown(text),
 );

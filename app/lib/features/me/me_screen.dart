@@ -128,7 +128,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             )
           // 行政 arrange every roster and keep the 同工 (2026-12-13): the same
-          // pages, but no invites, and 回報人數 only once an admin turned it on.
+          // pages, but no invites, and 回報人數 and 奉獻統計 only once an admin
+          // turned them on.
           else if (me != null && me.inGroup(Group.rosterEditors))
             ListSection(
               header: l10n.manageChurch,
@@ -145,12 +146,18 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.push('/me/groups'),
                 ),
                 if (church?.attendanceSince != null) const _AttendanceRow(on: true),
+                if (church?.offeringSince != null) const _OfferingRow(on: true),
               ],
             ),
           // A lead's groups, one tap away (#82); admins have them all above.
           if (me != null && !me.isAdmin && me.leads(ref.watch(currentServiceIdsProvider))) _LedGroups(me: me),
-          // Who sees the amounts, or fills them in, has 奉獻統計 here; an admin has it above.
-          if (me != null && !me.isAdmin && church?.offeringSince != null && ref.watch(_takesPartInOffering))
+          // Who sees the amounts, or fills them in, has 奉獻統計 here; an
+          // admin and 行政 have it above.
+          if (me != null &&
+              !me.isAdmin &&
+              !me.inGroup(Group.rosterEditors) &&
+              church?.offeringSince != null &&
+              ref.watch(_takesPartInOffering))
             const ListSection(children: [_OfferingRow(on: true)]),
           ListSection(
             children: [
