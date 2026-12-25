@@ -4,19 +4,25 @@ import { Worker } from 'node:worker_threads';
  * Opens an uploaded PDF to see whether Gemini may be sent it. The file is not
  * to be trusted: a few hundred KB can keep a parser busy for minutes, or unpack
  * to more than the instance has. So it is opened in a worker thread, which is
- * stopped after PDF_CHECK_MS, PDF_CHECK_BYTES or PDF_CHECK_TOTAL_BYTES. The memory is the whole
- * process's, so the instance must be answering this call only (index.ts).
+ * stopped after PDF_CHECK_MS, PDF_CHECK_BYTES or PDF_CHECK_TOTAL_BYTES. The
+ * memory is the whole process's, so the instance must be answering this call
+ * only (index.ts).
  */
 export type PdfRefusal = 'passwordProtected' | 'unopenable' | 'tooManyPages';
 
 const PDF_CHECK_MS = 5000;
 /**
- * How much the process may grow. A function has 512 MiB. The worker's
+ * How much the process may grow. A 20 MB scan takes 85 MB. The worker's
  * resourceLimits cover its JavaScript heap only, not the unpacked bytes.
  */
-const PDF_CHECK_BYTES = 150 * 1024 * 1024;
-/** And how large it may be at all, however large it was before. */
-const PDF_CHECK_TOTAL_BYTES = 400 * 1024 * 1024;
+const PDF_CHECK_BYTES = 200 * 1024 * 1024;
+/**
+ * And how large it may be at all, however large it was before. The function
+ * has 1 GiB. After a hundred files, 20 MB ones and bombs in turn, it is at 625
+ * MB with an ordinary one open (Linux, Node 22, 2026-12-25); a bomb can add
+ * some 60 MB before it is seen.
+ */
+const PDF_CHECK_TOTAL_BYTES = 750 * 1024 * 1024;
 
 /**
  * The worker, as text so that it runs the same from lib/ and from the sources
