@@ -42,7 +42,7 @@ export function fillMergedCells(bytes: Buffer): Buffer | 'tooLarge' {
 const MAX_DEPTH = 64;
 
 /** The tags that say where cells are (ECMA-376 part 1, 17.4). [^<>] keeps the search from starting over. */
-const TAG = /<(\/?)w:(tbl|tr|tc|tcPr|vMerge|gridSpan|gridBefore|tcPrChange|trPrChange|trPr|del)(?=[\s/>])([^<>]*)>/g;
+const TAG = /<(\/?)w:(tbl|tr|tc|tcPr|vMerge|gridSpan|gridBefore|tcPrChange|trPrChange|trPr|del|cellDel)(?=[\s/>])([^<>]*)>/g;
 const valueIn = (attributes: string) => /\bw:val\s*=\s*["']([^"']*)/.exec(attributes)?.[1];
 
 /** The cells of one row that are merged down, by their first column. */
@@ -64,7 +64,7 @@ interface Cell {
 }
 const newCell = (head: string): Cell => ({ head, merge: '', mergeAt: 0, properties: 'none', span: 1, text: '', table: null });
 
-/** [xml] filled, or null: nothing in it is merged down, its tables are not in order, or a row is marked deleted. */
+/** [xml] filled, or null: nothing in it is merged down, its tables are not in order, or a row or cell is marked deleted. */
 function fill(xml: string): string | 'tooLarge' | null {
   // Word writes no DOCTYPE, comment or CDATA. No entity is ever expanded here.
   if (xml.includes('<!')) return null;
@@ -86,6 +86,8 @@ function fill(xml: string): string | 'tooLarge' | null {
     if (name === 'tcPrChange' || name === 'trPrChange') inReplaced = !slash && !empty;
     if (inReplaced || name === 'tcPrChange' || name === 'trPrChange') {
       cell[part] += tag;
+    } else if (name === 'cellDel') {
+      return null; // The same for one cell.
     } else if (name === 'trPr' || name === 'del') {
       // A row that a tracked change deletes: what it says must not be put in the rows after it.
       if (name === 'del' && inRowProperties) return null;

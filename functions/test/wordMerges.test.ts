@@ -149,6 +149,12 @@ test('one with a row that a tracked change deletes is left as it is: the name in
   }
 });
 
+test('one with a cell that a tracked change deletes is left as it is', () => {
+  const gone = '<w:tc><w:tcPr><w:cellDel w:id="1" w:author="a"/><w:vMerge w:val="restart"/></w:tcPr><w:p><w:r><w:t>甲</w:t></w:r></w:p></w:tc>';
+  const file = word(table(tr(top('乙')), tr(gone), tr(under())));
+  assert.equal(fillMergedCells(file), file);
+});
+
 test('words deleted inside a cell, or a row deletion only in what a change replaced, do not stop it', () => {
   const words = '<w:p><w:pPr><w:rPr><w:del w:id="3"/></w:rPr></w:pPr><w:del w:id="4"><w:r><w:delText>甲</w:delText></w:r></w:del></w:p>';
   const was = '<w:trPr><w:trPrChange w:id="5"><w:trPr><w:del w:id="6"/></w:trPr></w:trPrChange></w:trPr>';
