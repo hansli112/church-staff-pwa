@@ -3,13 +3,14 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Images shared from another app, put here by the share extension and kept
+/// Images, or one PDF, Word or Excel file, shared from another app, put here by the share extension and kept
 /// until the app's import page has them (lib/state/shared_import.dart). One
 /// share at a time: a new one takes the place of the last. In the App Group,
 /// the one place both can reach.
 ///
 /// Kept as a folder named by when they were shared, how many more there were
-/// than are taken, and how many could not be read. Not on the main thread.
+/// than are taken, and how many could not be read. A file is in it as `file`,
+/// its name in `name`. Not on the main thread.
 enum SharedImages {
   // As the backend takes them (functions/src/photo.ts).
   static let most = 3
@@ -29,6 +30,8 @@ enum SharedImages {
   private static let deepPixels = 8_000_000.0
 
   private static let making = "making"
+  private static let fileName = "file"
+  private static let nameName = "name"
   /// Being made for longer than this, the extension was killed half way.
   private static let abandoned: TimeInterval = 5 * 60
 
@@ -40,6 +43,24 @@ enum SharedImages {
 
   /// Keeps `images`, JPEGs from `jpeg(from:)`, in place of any before.
   static func put(_ images: [Data], extra: Int, unreadable: Int) throws {
+    try put(extra: extra, unreadable: unreadable) { folder in
+      for (i, image) in images.enumerated() {
+        try image.write(to: folder.appendingPathComponent("\(i).jpg"), options: .completeFileProtection)
+      }
+    }
+  }
+
+  /// Keeps a copy of `file`, never read whole, in place of any before.
+  static func put(_ file: URL, name: String, extra: Int) throws {
+    try put(extra: extra, unreadable: 0) { folder in
+      let copy = folder.appendingPathComponent(fileName)
+      try FileManager.default.copyItem(at: file, to: copy)
+      try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: copy.path)
+      try Data(name.utf8).write(to: folder.appendingPathComponent(nameName), options: .completeFileProtection)
+    }
+  }
+
+  private static func put(extra: Int, unreadable: Int, fill: (URL) throws -> Void) throws {
     guard var root = root else { throw CocoaError(.fileNoSuchFile) }
     let files = FileManager.default
     try files.createDirectory(at: root, withIntermediateDirectories: true)
@@ -51,9 +72,7 @@ enum SharedImages {
     // Nothing half made is left behind; moved into place, it is not there.
     defer { try? files.removeItem(at: folder) }
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
-    for (i, image) in images.enumerated() {
-      try image.write(to: folder.appendingPathComponent("\(i).jpg"), options: .completeFileProtection)
-    }
+    try fill(folder)
     for old in try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
     where old.lastPathComponent != making {
       try? files.removeItem(at: old)
@@ -65,7 +84,7 @@ enum SharedImages {
   /// Those kept: when they were shared, what was left out, and the files.
   /// Deletes what an extension killed half way left. One still being made is
   /// another process's, and stays.
-  static func waiting() -> (at: Int, extra: Int, unreadable: Int, images: [Data])? {
+  static func waiting() -> (at: Int, extra: Int, unreadable: Int, images: [Data], file: (path: String, name: String)?)? {
     for folder in folders() where folder.lastPathComponent == making {
       let changed = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
       if let changed = changed, abs(changed.timeIntervalSinceNow) > abandoned {
@@ -74,11 +93,14 @@ enum SharedImages {
     }
     guard let folder = folders().first(where: { $0.lastPathComponent != making }) else { return nil }
     let parts = folder.lastPathComponent.split(separator: "-").map { Int($0) ?? 0 } + [0, 0, 0]
+    if let name = try? String(contentsOf: folder.appendingPathComponent(nameName), encoding: .utf8) {
+      return (parts[0], parts[1], parts[2], [], (folder.appendingPathComponent(fileName).path, name))
+    }
     let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     let images = files
       .sorted { $0.lastPathComponent < $1.lastPathComponent }
       .compactMap { try? Data(contentsOf: $0) }
-    return (parts[0], parts[1], parts[2], images)
+    return (parts[0], parts[1], parts[2], images, nil)
   }
 
   /// Deletes those shared at `at`, or any.

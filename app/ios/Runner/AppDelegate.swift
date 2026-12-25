@@ -4,6 +4,8 @@ import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private let original = OriginalFile()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -53,10 +55,13 @@ import UserNotifications
         case "waiting":
           files.async {
             let found = SharedImages.waiting().map {
-              [
+              var found: [String: Any] = [
                 "at": $0.at, "extra": $0.extra, "unreadable": $0.unreadable,
                 "images": $0.images.map { FlutterStandardTypedData(bytes: $0) },
-              ] as [String: Any]
+              ]
+              // Where it is, not what is in it: up to 20 MB.
+              if let file = $0.file { found["file"] = ["path": file.path, "name": file.name] }
+              return found
             }
             DispatchQueue.main.async { result(found) }
           }
@@ -66,6 +71,24 @@ import UserNotifications
             SharedImages.clear(at)
             DispatchQueue.main.async { result(nil) }
           }
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MarthaOriginalFile") {
+      let channel = FlutterMethodChannel(name: "martha/original_file", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { [original] call, result in
+        switch call.method {
+        case "folder":
+          result(OriginalFile.folder)
+        case "open":
+          let asked = call.arguments as? [String: Any]
+          guard let path = asked?["path"] as? String, let title = asked?["title"] as? String else {
+            result(FlutterError(code: "original_file", message: nil, details: nil))
+            return
+          }
+          result(original.open(path: path, title: title))
         default:
           result(FlutterMethodNotImplemented)
         }

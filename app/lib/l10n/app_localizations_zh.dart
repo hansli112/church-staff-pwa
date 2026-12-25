@@ -5194,13 +5194,16 @@ class L10nZh extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return '一次最多 $max 張，多的沒有放進來';
+    return '一次最多 $max 張，多的沒有傳過來';
   }
 
   @override
   String sharedImagesUnreadable(int count) {
-    return '有 $count 張圖片打不開，沒有放進來';
+    return '有 $count 張圖片打不開，沒有傳過來';
   }
+
+  @override
+  String get sharedFileExtra => '一次只能匯入一個檔案，其他的沒有傳過來';
 
   @override
   String get sharedImportFor => '哪個聚會的服事表';
@@ -5212,10 +5215,16 @@ class L10nZh extends L10n {
   String get sharedImportSignIn => '登入後就能匯入剛才的圖片';
 
   @override
+  String get sharedImportSignInFile => '登入後就能匯入剛才的檔案';
+
+  @override
   String get sharedImportCannot => '能安排服事的人才能匯入服事表，請找教會的管理員';
 
   @override
   String get sharedImportNoChurch => '要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。';
+
+  @override
+  String get sharedImportNoChurchFile => '要先加入教會，才能匯入服事表。加入後再把檔案分享過來就好。';
 
   @override
   String get sharedImportJoin => '加入教會';
@@ -5265,6 +5274,12 @@ class L10nZh extends L10n {
 
   @override
   String get importPhoto => '照片';
+
+  @override
+  String get originalFile => '原檔';
+
+  @override
+  String get originalFileNoApp => '找不到可以開這個檔案的 App';
 
   @override
   String get importUnfinished => '匯入還沒完成';
@@ -10515,13 +10530,16 @@ class L10nZhHans extends L10nZh {
 
   @override
   String sharedImagesExtra(int max) {
-    return '一次最多 $max 张，多的没有放进来';
+    return '一次最多 $max 张，多的没有传过来';
   }
 
   @override
   String sharedImagesUnreadable(int count) {
-    return '有 $count 张图片打不开，没有放进来';
+    return '有 $count 张图片打不开，没有传过来';
   }
+
+  @override
+  String get sharedFileExtra => '一次只能导入一个文件，其他的没有传过来';
 
   @override
   String get sharedImportFor => '哪个聚会的服事表';
@@ -10533,10 +10551,16 @@ class L10nZhHans extends L10nZh {
   String get sharedImportSignIn => '登录后就能导入刚才的图片';
 
   @override
+  String get sharedImportSignInFile => '登录后就能导入刚才的文件';
+
+  @override
   String get sharedImportCannot => '能安排服事的人才能导入服事表，请找教会的管理员';
 
   @override
   String get sharedImportNoChurch => '要先加入教会，才能导入服事表。加入后再把图片分享过来就好。';
+
+  @override
+  String get sharedImportNoChurchFile => '要先加入教会，才能导入服事表。加入后再把文件分享过来就好。';
 
   @override
   String get sharedImportJoin => '加入教会';
@@ -10586,6 +10610,12 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get importPhoto => '照片';
+
+  @override
+  String get originalFile => '原文件';
+
+  @override
+  String get originalFileNoApp => '找不到可以打开这个文件的 App';
 
   @override
   String get importUnfinished => '导入还没完成';

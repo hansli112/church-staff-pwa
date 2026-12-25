@@ -9,9 +9,11 @@ import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/models.dart';
 import '../domain/photo_events.dart';
+import '../domain/roster_file.dart';
 import '../domain/roster_import.dart';
 import 'calendar.dart';
 import 'church_writes.dart';
+import 'original_file.dart';
 import 'providers.dart';
 import 'roster_actions.dart';
 import 'session.dart';
@@ -50,6 +52,7 @@ class ImportDraft {
     this.applyOff = const {},
     this.answers = const {},
     this.photos = const [],
+    this.original,
     this.added = const {},
     this.load = 0,
     this.write,
@@ -133,6 +136,10 @@ class ImportDraft {
   /// The photos the rows were read from, to look at again. In memory only.
   final List<Uint8List> photos;
 
+  /// The file the rows were read from, to look at again. In memory only;
+  /// null: photos, or pasted.
+  final OriginalFile? original;
+
   /// Which load of rows this is: a page tells one it came back to from one
   /// read since.
   final int load;
@@ -176,6 +183,7 @@ class ImportDraft {
     Set<Day>? applyOff,
     Map<String, String>? answers,
     List<Uint8List>? photos,
+    OriginalFile? Function()? original,
     Set<String>? added,
     int? load,
     ImportWrite? write,
@@ -199,6 +207,7 @@ class ImportDraft {
     applyOff: applyOff ?? this.applyOff,
     answers: answers ?? this.answers,
     photos: photos ?? this.photos,
+    original: original == null ? this.original : original(),
     added: added ?? this.added,
     load: load ?? this.load,
     write: clearWrite ? null : write ?? this.write,
@@ -305,6 +314,8 @@ class ImportSession extends Notifier<ImportDraft> {
   @override
   ImportDraft build() {
     ref.onCancel(_onLeft);
+    // Signed out, or in another church: not the next person's to find.
+    ref.onDispose(_closeOriginal);
     // Told here: onCancel may not read the state.
     listenSelf((_, next) {
       _holds = next.hasDraft;
@@ -355,6 +366,7 @@ class ImportSession extends Notifier<ImportDraft> {
   /// Imported: nothing to keep once the page is left.
   void finish() {
     _finished = true;
+    _closeOriginal();
     // Other photos being read need it still.
     if (_reading > 0) return;
     _kept?.close();
@@ -386,11 +398,8 @@ class ImportSession extends Notifier<ImportDraft> {
     _reading++;
     final photos = [
       for (final image in file == null ? images : const <PhotoInput>[])
-        switch (image.bytes) {
-          // The same bytes, not a copy: the picture would be read again.
-          final Uint8List bytes => bytes,
-          final bytes => Uint8List.fromList(bytes),
-        },
+        // The same bytes, not a copy: the picture would be read again.
+        _bytesOf(image),
     ];
     state = state.copyWith(
       busy: true,
@@ -401,7 +410,15 @@ class ImportSession extends Notifier<ImportDraft> {
     );
     try {
       final read = await ref.churchData.photos.recognize(serviceType, images);
-      if (_isCurrent(draft)) load(read.rows, fromPhotos: true, calendarEvents: read.calendarEvents, photos: photos);
+      if (_isCurrent(draft)) {
+        load(
+          read.rows,
+          fromPhotos: true,
+          calendarEvents: read.calendarEvents,
+          photos: photos,
+          original: file == null ? null : (name: file, bytes: _bytesOf(images.single)),
+        );
+      }
     } catch (e) {
       if (_isCurrent(draft)) fail(e, file: file);
     } finally {
@@ -410,6 +427,11 @@ class ImportSession extends Notifier<ImportDraft> {
     }
   }
 
+  static Uint8List _bytesOf(PhotoInput image) => switch (image.bytes) {
+    final Uint8List bytes => bytes,
+    final bytes => Uint8List.fromList(bytes),
+  };
+
   /// Photos being read, and what keeps this alive for them.
   int _reading = 0;
   KeepAliveLink? _kept;
@@ -417,9 +439,27 @@ class ImportSession extends Notifier<ImportDraft> {
   /// The page left: let go, unless photos are being read or there is a
   /// draft; kept, the page opened again goes on with it.
   void _onLeft() {
+    _closeOriginal();
     if (_reading > 0 || (!_finished && _holds)) return;
     _kept?.close();
     _kept = null;
+  }
+
+  /// Opens the file the rows were read from (原檔). False: no app opens it.
+  Future<bool> openOriginal(String title) async {
+    final original = state.original;
+    if (original == null) return false;
+    final files = ref.read(originalFilesProvider);
+    _opened = files;
+    return files.open(original.name, original.bytes, title: title);
+  }
+
+  /// What has a copy of the file on the phone, once it was opened.
+  OriginalFiles? _opened;
+
+  void _closeOriginal() {
+    unawaited(_opened?.clear());
+    _opened = null;
   }
 
   /// No rows came, because of [error]; [file]: the name of the file it is
@@ -450,6 +490,7 @@ class ImportSession extends Notifier<ImportDraft> {
     bool fromPhotos = false,
     List<dynamic> calendarEvents = const [],
     List<Uint8List> photos = const [],
+    OriginalFile? original,
   }) {
     final group = _defaultGroup;
     _finished = false;
@@ -470,6 +511,7 @@ class ImportSession extends Notifier<ImportDraft> {
       applyOff: const {},
       answers: const {},
       photos: photos,
+      original: () => original,
       added: const {},
       load: state.load + 1,
       clearWrite: true,

@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		270100000000000000000002 /* SharedFileKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270100000000000000000001 /* SharedFileKind.swift */; };
+		270100000000000000000003 /* SharedFileKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270100000000000000000001 /* SharedFileKind.swift */; };
+		270100000000000000000005 /* OriginalFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270100000000000000000004 /* OriginalFile.swift */; };
 		0708A40A96D6BC75F4DC5969 /* SharedImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422A378BE75D53B64BFBBC41 /* SharedImages.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		300894ACC6C301D4B1AFF800 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5D264A734D03C0A63A6CCAF4 /* Localizable.strings */; };
@@ -69,6 +72,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		270100000000000000000001 /* SharedFileKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFileKind.swift; sourceTree = "<group>"; };
+		270100000000000000000004 /* OriginalFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalFile.swift; sourceTree = "<group>"; };
 		07A08E9E7DC132424A186BC3 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -229,6 +234,7 @@
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
+				270100000000000000000004 /* OriginalFile.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -255,6 +261,7 @@
 		C8A7533EA1DCD27A9FCA7B05 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				270100000000000000000001 /* SharedFileKind.swift */,
 				422A378BE75D53B64BFBBC41 /* SharedImages.swift */,
 			);
 			name = Shared;
@@ -539,6 +546,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				946A0E9B7EF4B7D1532E068C /* ShareViewController.swift in Sources */,
+				270100000000000000000003 /* SharedFileKind.swift in Sources */,
 				FADCB5580F608A495AA7B2E3 /* SharedImages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -550,6 +558,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				270100000000000000000002 /* SharedFileKind.swift in Sources */,
+				270100000000000000000005 /* OriginalFile.swift in Sources */,
 				0708A40A96D6BC75F4DC5969 /* SharedImages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

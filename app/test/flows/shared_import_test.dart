@@ -7,13 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/deep_link.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/roster_file.dart';
+import 'package:martha/state/original_file.dart';
 import 'package:martha/state/providers.dart';
 import 'package:martha/state/shared_import.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
+import '../support/original_files.dart';
 import '../support/seed.dart';
 import '../support/shared_images.dart';
 import 'import_test.dart' show back, tapImport, tapText;
@@ -164,8 +169,118 @@ void main() {
 
   testWidgets('what was left out is said', (tester) async {
     await open(tester, agreed(editor), sharedBatch(count: 3, extra: 4, unreadable: 1));
-    expect(findShown('一次最多 3 張，多的沒有放進來'), findsOneWidget);
-    expect(findShown('有 1 張圖片打不開，沒有放進來'), findsOneWidget);
+    expect(findShown('一次最多 3 張，多的沒有傳過來'), findsOneWidget);
+    expect(findShown('有 1 張圖片打不開，沒有傳過來'), findsOneWidget);
+  });
+
+  group('a file', () {
+    const name = '主日崇拜服事表 2026年12月–2027年1月（第三版，含音控投影）.xlsx';
+
+    testWidgets('its icon and name, which service, and nothing is read until 辨識', (tester) async {
+      final b = agreed(pastor);
+      final phone = await open(tester, b, sharedFile(name));
+      expect(findShown('匯入服事表'), findsOneWidget);
+      expect(find.text(name), findsOneWidget);
+      expect(find.byIcon(Symbols.description_rounded), findsOneWidget);
+      expect(find.textContaining('張圖片'), findsNothing);
+      expect(find.textContaining('一次只能'), findsNothing);
+      expect(enabled(tester, '辨識'), isFalse);
+      expect(b.photosSent, isEmpty);
+
+      await tapText(tester, '主日崇拜');
+      await tapText(tester, '辨識');
+      final sent = b.photosSent.single.single;
+      expect(sent.mimeType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(sent.bytes, pdfBytes);
+      expect(preview, findsOneWidget);
+      expect(phone.batch, isNull, reason: 'read, the phone keeps no copy');
+
+      await tapImport(tester);
+      expect(at(tester), '/rosters');
+      expect(peopleOn(b, 18, '司會'), ['林同工']);
+    });
+
+    testWidgets('its preview opens the file too', (tester) async {
+      final originals = FakeOriginalFiles();
+      final phone = FakeSharedImages(sharedFile(name));
+      await pumpApp(
+        tester,
+        agreed(editor),
+        overrides: [
+          sharedImagesProvider.overrideWithValue(phone),
+          originalFilesProvider.overrideWithValue(originals),
+        ],
+      );
+      await tapText(tester, '辨識');
+      await tapText(tester, '原檔');
+      expect(originals.opened, [name]);
+      await back(tester);
+      expect(originals.kept, isNull);
+    });
+
+    testWidgets('more shared with it: only the first came, and it says so', (tester) async {
+      await open(tester, agreed(editor), sharedFile(name, extra: 2));
+      expect(findShown('一次只能匯入一個檔案，其他的沒有傳過來'), findsOneWidget);
+    });
+
+    testWidgets('refused by the backend: why, and the file stays to try again', (tester) async {
+      final b = agreed(editor)
+        ..recognizeFailure = const CloudException(CloudErrorCode.unknown, reason: CloudReason.passwordProtected);
+      final phone = await open(tester, b, sharedFile('服事表.pdf'));
+      await tapText(tester, '辨識');
+      expect(findShown('檔案有密碼，請移除密碼或改用截圖'), findsOneWidget);
+      expect(find.text('服事表.pdf'), findsOneWidget);
+      expect(phone.batch, isNotNull);
+      b.recognizeFailure = null;
+      await tapText(tester, '辨識');
+      expect(preview, findsOneWidget);
+    });
+
+    testWidgets('another shared while it is read, and it fails: tried again, then the other comes up', (tester) async {
+      final gate = Completer<void>();
+      final b = agreed(editor)
+        ..recognizing = gate.future
+        ..recognizeFailure = const CloudException(CloudErrorCode.unavailable);
+      final phone = await open(tester, b);
+      await shareTo(tester, phone, sharedFile('十二月.pdf', on: phone));
+      await tapText(tester, '辨識');
+      // The phone keeps one share: the first file is gone from it.
+      await shareTo(tester, phone, sharedFile('一月.pdf', at: testNow.add(const Duration(seconds: 9)), on: phone));
+      gate.complete();
+      await settle(tester);
+      expect(findShown('AI 辨識暫時不能用，請稍後再試'), findsOneWidget);
+      expect(find.text('十二月.pdf'), findsOneWidget);
+
+      b.recognizeFailure = null;
+      await tapText(tester, '辨識');
+      expect(preview, findsOneWidget);
+      expect(b.photosSent.last.single.bytes, pdfBytes);
+      await tapImport(tester);
+      expect(find.text('一月.pdf'), findsOneWidget);
+      await tapText(tester, '辨識');
+      expect(preview, findsOneWidget);
+    });
+
+    testWidgets('gone from the phone by then: said, nothing sent', (tester) async {
+      final b = agreed(editor);
+      await open(tester, b, sharedFile('服事表.pdf', gone: true));
+      await tapText(tester, '辨識');
+      expect(findShown('檔案打不開，請換一個或改用截圖'), findsOneWidget);
+      expect(b.photosSent, isEmpty);
+    });
+
+    testWidgets('not signed in: a file is what is waiting', (tester) async {
+      final b = agreed(editor);
+      await b.auth.signOut();
+      await open(tester, b, sharedFile(name));
+      expect(findShown('登入後就能匯入剛才的檔案'), findsOneWidget);
+    });
+
+    testWidgets('in no church yet: to join one, then share the file again', (tester) async {
+      final b = MemoryBackend(clock: testClock)..auth.signInAs('new@example.com', uid: 'new', name: '新人');
+      await open(tester, b, sharedFile(name));
+      expect(findShown('要先加入教會，才能匯入服事表。加入後再把檔案分享過來就好。'), findsOneWidget);
+    });
   });
 
   testWidgets('the month used up: 辨識 is off, 進階 still works', (tester) async {
@@ -692,5 +807,33 @@ void main() {
     expect(File('ios/Runner/Info.plist').readAsStringSync(), contains('<string>$scheme</string>'));
     expect(File('ios/ShareExtension/ShareViewController.swift').readAsStringSync(), contains('"$jump"'));
     expect(scheme, shareExtensionScheme);
+  });
+
+  group('the share sheet offers the app for images and roster files, and nothing else:', () {
+    test('iPhone', () {
+      final rule = File('ios/ShareExtension/Info.plist').readAsStringSync();
+      final types = [for (final m in RegExp('UTI-CONFORMS-TO "([^"]+)"').allMatches(rule)) m[1]];
+      expect(types, [
+        'public.image',
+        'com.adobe.pdf',
+        'org.openxmlformats.wordprocessingml.document',
+        'com.microsoft.word.doc',
+        'org.openxmlformats.spreadsheetml.sheet',
+        'com.microsoft.excel.xls',
+      ]);
+      expect(rule, isNot(contains('TRUEPREDICATE')));
+    });
+
+    test('Android', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      final activity = manifest.substring(manifest.indexOf('android:name=".ShareActivity"'));
+      final types = [
+        for (final m in RegExp(
+          'android:mimeType="([^"]+)"',
+        ).allMatches(activity.substring(0, activity.indexOf('</activity>'))))
+          m[1],
+      ];
+      expect(types, ['image/*', for (final kind in RosterFileKind.values) kind.mimeType, 'application/octet-stream']);
+    });
   });
 }

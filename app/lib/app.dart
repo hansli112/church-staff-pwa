@@ -21,6 +21,7 @@ import 'state/providers.dart';
 import 'state/push.dart';
 import 'state/saved_read.dart';
 import 'state/session.dart';
+import 'state/original_file.dart';
 import 'state/shared_import.dart';
 import 'state/web_page.dart';
 
@@ -82,6 +83,8 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Left there if the app was killed with one open.
+    unawaited(ref.read(originalFilesProvider).clear());
   }
 
   @override

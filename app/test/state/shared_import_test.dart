@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,6 +79,41 @@ void main() {
       final batch = (await const PhoneSharedImages().waiting())!;
       expect(batch.images, hasLength(3));
       expect(batch.extra, 1);
+    });
+
+    test('a file: its name, and its size and content read from where the phone keeps it', () async {
+      final folder = Directory.systemTemp.createTempSync();
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final kept = File('${folder.path}/file.xlsx')..writeAsBytesSync([1, 2, 3, 4]);
+      phone(
+        (_) => {
+          'at': 1000,
+          'extra': 2,
+          'images': <Uint8List>[],
+          'file': {'path': kept.path, 'name': '主日 服事表.xlsx'},
+        },
+      );
+      final batch = (await const PhoneSharedImages().waiting())!;
+      expect(batch.images, isEmpty);
+      expect(batch.extra, 2);
+      expect(batch.file!.name, '主日 服事表.xlsx');
+      expect(await batch.file!.length(), 4);
+      expect(await batch.file!.read(), [1, 2, 3, 4]);
+    });
+
+    test('a file that is not one a roster is read from is deleted', () async {
+      final calls = <String>[];
+      phone((call) {
+        calls.add(call.method);
+        return call.method == 'clear'
+            ? null
+            : {
+                'at': 1000,
+                'file': {'path': '/nowhere/file', 'name': '流程.pptx'},
+              };
+      });
+      expect(await const PhoneSharedImages().waiting(), isNull);
+      expect(calls, ['waiting', 'clear']);
     });
 
     test('clearing names the images it means, so newer ones stay', () async {

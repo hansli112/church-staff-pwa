@@ -10,4 +10,10 @@
     <!-- Images shared to the app, none of which could be read
          (ShareActivity.kt). -->
     <string name="share_unreadable">The image can’t be opened. Try another one.</string>
+    <!-- The same of a PDF, Word or Excel file, as the app itself says it. -->
+    <string name="share_file_unreadable">Can’t open this file. Try another or use screenshots.</string>
+    <string name="share_pdf_too_large">PDF is over 20 MB. Use screenshots instead.</string>
+    <string name="share_office_too_large">Word or Excel file is over 10 MB. Save it as a PDF.</string>
+    <!-- Neither an image nor such a file. -->
+    <string name="share_unsupported">Only images, PDF, Word, and Excel files can be imported</string>
 </resources>

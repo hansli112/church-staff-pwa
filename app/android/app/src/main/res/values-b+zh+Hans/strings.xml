@@ -4,4 +4,8 @@
     <string name="notification_channel">服事通知</string>
     <string name="notification_channel_description">排进或移出服事、服事表变动、服事提醒</string>
     <string name="share_unreadable">图片打不开，请换一张再试</string>
+    <string name="share_file_unreadable">文件打不开，请换一个或改用截图</string>
+    <string name="share_pdf_too_large">PDF 超过 20 MB，请改用截图</string>
+    <string name="share_office_too_large">Word、Excel 超过 10 MB，请另存为 PDF</string>
+    <string name="share_unsupported">只能导入图片、PDF、Word、Excel</string>
 </resources>

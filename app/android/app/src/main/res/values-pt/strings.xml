@@ -4,4 +4,8 @@
     <string name="notification_channel">Escalas</string>
     <string name="notification_channel_description">Entradas e saídas da escala, alterações à escala e lembretes</string>
     <string name="share_unreadable">A imagem não abre. Experimente outra.</string>
+    <string name="share_file_unreadable">Não é possível abrir o ficheiro. Experimente outro ou use capturas de ecrã.</string>
+    <string name="share_pdf_too_large">O PDF tem mais de 20 MB. Use capturas de ecrã.</string>
+    <string name="share_office_too_large">O ficheiro Word ou Excel tem mais de 10 MB. Guarde-o como PDF.</string>
+    <string name="share_unsupported">Só é possível importar imagens, PDF, Word e Excel</string>
 </resources>

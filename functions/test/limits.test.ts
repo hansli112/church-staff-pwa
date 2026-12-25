@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 import { LIMITS, personName, RULES_SIZE_FACTOR, SUPPORT_AMOUNT, TEXT_LIMITS } from '../src/limits.js';
-import { MAX_IMAGE_BYTES, MAX_IMAGES } from '../src/photo.js';
+import { MAX_IMAGE_BYTES, MAX_IMAGES, MAX_OFFICE_BYTES, MAX_PDF_BYTES } from '../src/photo.js';
 
 // The same limits live in three places: src/limits.ts (here),
 // app/lib/domain/limits.dart and firestore.rules. This reads the other two
@@ -170,6 +170,22 @@ describe('images shared to the app: as many and as large as a recognition takes'
     test(name, () => {
       assert.equal(number(read(path), most), MAX_IMAGES);
       assert.equal(number(read(path), bytes), MAX_IMAGE_BYTES);
+    });
+  }
+
+  // A PDF, Word or Excel file (#270) is not made smaller, but refused.
+  for (const [name, path, pdf, office] of [
+    ['iPhone', '../../app/ios/Shared/SharedFileKind.swift', /static let pdfBytes = ([\d_]+)/, /static let officeBytes = ([\d_]+)/],
+    [
+      'Android',
+      '../../app/android/app/src/main/kotlin/app/marthasit/SharedFileKind.kt',
+      /const val PDF_BYTES = ([\d_]+)/,
+      /const val OFFICE_BYTES = ([\d_]+)/,
+    ],
+  ] as [string, string, RegExp, RegExp][]) {
+    test(`${name}, a file`, () => {
+      assert.equal(number(read(path), pdf), MAX_PDF_BYTES);
+      assert.equal(number(read(path), office), MAX_OFFICE_BYTES);
     });
   }
 
