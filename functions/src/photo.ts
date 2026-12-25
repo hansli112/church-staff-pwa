@@ -457,9 +457,10 @@ const RETRY_DELAYS_MS = [3000, 10000];
 /**
  * How long the models may take, all together. The app waits 190 s, and from
  * #270c on the time a file takes to send at 1 Mbps besides; up to 20 go to
- * starting the function, reading the church and opening a PDF. The function itself has 420 s, so that a file
- * slow to arrive does not have it stopped half way (index.ts). Ten pages take
- * Gemini 4 60 to 70 s, and gemini-3.8-flash 35.
+ * starting the function, reading the church and opening a PDF. The function
+ * itself has 420 s, so that a file slow to arrive does not have it stopped
+ * half way (index.ts). Ten pages take Gemini 4 60 to 70 s, and
+ * gemini-3.8-flash 35.
  */
 const ALL_CALLS_MS = 160_000;
 /** One that hangs is given up on after this, which leaves LAST_CALL_MS for the last. */
