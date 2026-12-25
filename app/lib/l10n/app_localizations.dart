@@ -2781,7 +2781,7 @@ abstract class L10n {
   /// No description provided for @photoPlatformOff.
   ///
   /// In zh, this message translates to:
-  /// **'照片辨識這個月暫停，下個月恢復'**
+  /// **'AI 辨識這個月暫停，下個月恢復'**
   String get photoPlatformOff;
 
   /// No description provided for @photoTooLarge.
@@ -2799,7 +2799,7 @@ abstract class L10n {
   /// No description provided for @photoUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'照片辨識暫時不能用，請稍後再試'**
+  /// **'AI 辨識暫時不能用，請稍後再試'**
   String get photoUnavailable;
 
   /// No description provided for @importPreview.
@@ -2895,7 +2895,7 @@ abstract class L10n {
   /// No description provided for @importNothing.
   ///
   /// In zh, this message translates to:
-  /// **'照片裡沒有讀到之後的日期'**
+  /// **'服事表裡沒有讀到之後的日期'**
   String get importNothing;
 
   /// No description provided for @importNotInList.
@@ -5025,7 +5025,7 @@ abstract class L10n {
   /// No description provided for @importPromptCopied.
   ///
   /// In zh, this message translates to:
-  /// **'已複製，連同照片傳給 AI，再把它回的 JSON 貼上來'**
+  /// **'已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來'**
   String get importPromptCopied;
 
   /// Photo recognizer returned an invalid canonical JSON response
@@ -5193,7 +5193,7 @@ abstract class L10n {
   /// Grey line under a matched member: the name as the photo has it
   ///
   /// In zh, this message translates to:
-  /// **'照片上寫「{name}」'**
+  /// **'服事表上寫「{name}」'**
   String importFromPhoto(String name);
 
   /// No description provided for @importAddStaffTitle.
@@ -5259,7 +5259,7 @@ abstract class L10n {
   /// Preview section: duties the photo leaves blank on some days
   ///
   /// In zh, this message translates to:
-  /// **'照片上空白的服事項目'**
+  /// **'服事表上空白的服事項目'**
   String get importBlankHeader;
 
   /// Under such a duty's name, no day ticked

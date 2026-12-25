@@ -158,7 +158,7 @@ void main() {
       await tapText(tester, '進階');
       await tester.ensureVisible(find.text('複製 AI 指令'));
       await tapText(tester, '複製 AI 指令');
-      expect(findShown('已複製，連同照片傳給 AI，再把它回的 JSON 貼上來').hitTestable(), findsOneWidget);
+      expect(findShown('已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來').hitTestable(), findsOneWidget);
     });
   }
 

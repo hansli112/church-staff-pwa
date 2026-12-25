@@ -1552,7 +1552,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get photoPlatformOff => '이번 달은 사진 인식이 중단됐어요. 다음 달에 다시 쓸 수 있어요.';
+  String get photoPlatformOff => '이번 달은 AI 인식이 중단됐어요. 다음 달에 다시 쓸 수 있어요.';
 
   @override
   String get photoTooLarge => '사진이 너무 커요. 표 부분만 잘라서 다시 시도해 주세요.';
@@ -1561,7 +1561,7 @@ class L10nKo extends L10n {
   String get photoFailed => '인식하지 못했어요. 더 선명한 사진으로 다시 시도해 주세요.';
 
   @override
-  String get photoUnavailable => '지금은 사진 인식을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.';
+  String get photoUnavailable => '지금은 AI 인식을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.';
 
   @override
   String get importPreview => '미리보기';
@@ -1627,7 +1627,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importNothing => '사진에서 앞으로의 날짜를 찾지 못했어요';
+  String get importNothing => '봉사표에서 앞으로의 날짜를 찾지 못했어요';
 
   @override
   String get importNotInList => '명단에 없는 이름이에요(입력된 그대로 저장되고 계정에 연결되지 않아요)';
@@ -2824,7 +2824,7 @@ class L10nKo extends L10n {
   String get importCopyPrompt => 'AI 프롬프트 복사';
 
   @override
-  String get importPromptCopied => '복사했어요. 사진과 함께 AI에 보내고, 받은 JSON을 붙여 넣어 주세요';
+  String get importPromptCopied => '복사했어요. 봉사표와 함께 AI에 보내고, 받은 JSON을 붙여 넣어 주세요';
 
   @override
   String get importPhotoFormatError => '인식 결과 형식이 맞지 않아요. 다시 인식하거나 고급 JSON을 사용해 주세요.';
@@ -2919,7 +2919,7 @@ class L10nKo extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '사진에는 ‘$name’';
+    return '봉사표에는 ‘$name’';
   }
 
   @override
@@ -2967,7 +2967,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get importBlankHeader => '사진에서 빈칸인 담당';
+  String get importBlankHeader => '봉사표에서 빈칸인 담당';
 
   @override
   String importBlankNone(int count) {

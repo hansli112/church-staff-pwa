@@ -1551,7 +1551,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get photoPlatformOff => '照片辨識這個月暫停，下個月恢復';
+  String get photoPlatformOff => 'AI 辨識這個月暫停，下個月恢復';
 
   @override
   String get photoTooLarge => '照片太大，請裁到只剩表格再試';
@@ -1560,7 +1560,7 @@ class L10nZh extends L10n {
   String get photoFailed => '辨識失敗，請換一張清楚一點的照片再試';
 
   @override
-  String get photoUnavailable => '照片辨識暫時不能用，請稍後再試';
+  String get photoUnavailable => 'AI 辨識暫時不能用，請稍後再試';
 
   @override
   String get importPreview => '預覽';
@@ -1626,7 +1626,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importNothing => '照片裡沒有讀到之後的日期';
+  String get importNothing => '服事表裡沒有讀到之後的日期';
 
   @override
   String get importNotInList => '名單裡沒有這些人（照原文寫入，沒有連到帳號）';
@@ -2819,7 +2819,7 @@ class L10nZh extends L10n {
   String get importCopyPrompt => '複製 AI 指令';
 
   @override
-  String get importPromptCopied => '已複製，連同照片傳給 AI，再把它回的 JSON 貼上來';
+  String get importPromptCopied => '已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來';
 
   @override
   String get importPhotoFormatError => '辨識結果的格式不對，請重新辨識或用進階 JSON';
@@ -2914,7 +2914,7 @@ class L10nZh extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '照片上寫「$name」';
+    return '服事表上寫「$name」';
   }
 
   @override
@@ -2962,7 +2962,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importBlankHeader => '照片上空白的服事項目';
+  String get importBlankHeader => '服事表上空白的服事項目';
 
   @override
   String importBlankNone(int count) {
@@ -6872,7 +6872,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get photoPlatformOff => '照片识别这个月暂停，下个月恢复';
+  String get photoPlatformOff => 'AI 识别这个月暂停，下个月恢复';
 
   @override
   String get photoTooLarge => '照片太大，请裁剪到只剩表格再试';
@@ -6881,7 +6881,7 @@ class L10nZhHans extends L10nZh {
   String get photoFailed => '识别失败，请换一张清楚一点的照片再试';
 
   @override
-  String get photoUnavailable => '照片识别暂时不能用，请稍后再试';
+  String get photoUnavailable => 'AI 识别暂时不能用，请稍后再试';
 
   @override
   String get importPreview => '预览';
@@ -6947,7 +6947,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importNothing => '照片里没有读到之后的日期';
+  String get importNothing => '服事表里没有读到之后的日期';
 
   @override
   String get importNotInList => '名单里没有这些人（按原文写入，没有关联账号）';
@@ -8140,7 +8140,7 @@ class L10nZhHans extends L10nZh {
   String get importCopyPrompt => '复制 AI 指令';
 
   @override
-  String get importPromptCopied => '已复制，连同照片发给 AI，再把它回复的 JSON 粘贴进来';
+  String get importPromptCopied => '已复制，连同服事表发给 AI，再把它回复的 JSON 粘贴进来';
 
   @override
   String get importPhotoFormatError => '识别结果的格式不对，请重新识别或用高级 JSON';
@@ -8235,7 +8235,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importFromPhoto(String name) {
-    return '照片上写“$name”';
+    return '服事表上写“$name”';
   }
 
   @override
@@ -8283,7 +8283,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importBlankHeader => '照片上空白的服事项目';
+  String get importBlankHeader => '服事表上空白的服事项目';
 
   @override
   String importBlankNone(int count) {

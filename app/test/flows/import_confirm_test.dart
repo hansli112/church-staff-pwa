@@ -120,7 +120,7 @@ void main() {
       await tester.tap(_sheet('招待'));
       await settle(tester);
       await tapText(tester, '已對到');
-      await tapText(tester, '照片上寫「招待組」');
+      await tapText(tester, '服事表上寫「招待組」');
       await tester.tap(_sheet('司琴'));
       await settle(tester);
       expect(find.widgetWithText(FilledButton, '匯入 2 天'), findsOneWidget);
@@ -178,7 +178,7 @@ void main() {
       await tester.tap(_sheet('完成'));
       await settle(tester);
       await tapText(tester, '已對到');
-      await tapText(tester, '照片上寫「招待組」');
+      await tapText(tester, '服事表上寫「招待組」');
       await tester.tap(_sheet('司琴'));
       await settle(tester);
       await tapImport(tester);

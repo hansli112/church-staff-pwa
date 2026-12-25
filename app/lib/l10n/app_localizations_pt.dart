@@ -1638,7 +1638,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get photoPlatformOff => 'A importação de fotos está em pausa este mês e retoma no mês seguinte';
+  String get photoPlatformOff => 'A leitura com IA está em pausa este mês e retoma no mês seguinte';
 
   @override
   String get photoTooLarge => 'A foto é demasiado grande. Recorte-a só à tabela e tente novamente.';
@@ -1647,7 +1647,7 @@ class L10nPt extends L10n {
   String get photoFailed => 'Não foi possível ler esta foto. Experimente uma mais nítida.';
 
   @override
-  String get photoUnavailable => 'A importação de fotos não está disponível neste momento. Tente mais tarde.';
+  String get photoUnavailable => 'A leitura com IA não está disponível neste momento. Tente mais tarde.';
 
   @override
   String get importPreview => 'Pré-visualização';
@@ -1761,7 +1761,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get importNothing => 'Não foram encontradas datas futuras na foto';
+  String get importNothing => 'Não foram encontradas datas futuras na escala';
 
   @override
   String get importNotInList =>
@@ -3005,7 +3005,7 @@ class L10nPt extends L10n {
   String get importCopyPrompt => 'Copiar o prompt para a IA';
 
   @override
-  String get importPromptCopied => 'Copiado. Envie-o a uma IA com a foto e cole depois o JSON que ela responder';
+  String get importPromptCopied => 'Copiado. Envie-o a uma IA com a escala e cole depois o JSON que ela responder';
 
   @override
   String get importPhotoFormatError =>
@@ -3101,7 +3101,7 @@ class L10nPt extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Na foto: «$name»';
+    return 'Na escala: «$name»';
   }
 
   @override
@@ -3167,7 +3167,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Funções em branco na foto';
+  String get importBlankHeader => 'Funções em branco na escala';
 
   @override
   String importBlankNone(int count) {

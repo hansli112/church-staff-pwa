@@ -1570,8 +1570,8 @@ class L10nDe extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Noch $count Foto-Importe in diesem Monat',
-      one: 'Noch 1 Foto-Import in diesem Monat',
+      other: 'Noch $count Importe in diesem Monat',
+      one: 'Noch 1 Import in diesem Monat',
     );
     return '$_temp0 · wird am 1. zurückgesetzt';
   }
@@ -1631,14 +1631,14 @@ class L10nDe extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'Die $limit Foto-Importe dieses Monats sind aufgebraucht',
-      one: 'Der Foto-Import dieses Monats ist aufgebraucht',
+      other: 'Die $limit Importe dieses Monats sind aufgebraucht',
+      one: 'Der Import dieses Monats ist aufgebraucht',
     );
     return '$_temp0. Am 1. des nächsten Monats gibt es neue.';
   }
 
   @override
-  String get photoPlatformOff => 'Der Foto-Import pausiert in diesem Monat und startet im nächsten wieder';
+  String get photoPlatformOff => 'Die KI-Erkennung pausiert in diesem Monat und startet im nächsten wieder';
 
   @override
   String get photoTooLarge => 'Das Foto ist zu groß. Schneide es auf die Tabelle zu und versuche es erneut.';
@@ -1647,7 +1647,7 @@ class L10nDe extends L10n {
   String get photoFailed => 'Dieses Foto ließ sich nicht lesen. Versuche es mit einem schärferen.';
 
   @override
-  String get photoUnavailable => 'Der Foto-Import ist gerade nicht verfügbar. Versuche es später erneut.';
+  String get photoUnavailable => 'Die KI-Erkennung ist gerade nicht verfügbar. Versuche es später erneut.';
 
   @override
   String get importPreview => 'Vorschau';
@@ -1761,7 +1761,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get importNothing => 'Im Foto wurden keine kommenden Termine gefunden';
+  String get importNothing => 'Im Dienstplan wurden keine kommenden Termine gefunden';
 
   @override
   String get importNotInList =>
@@ -3013,7 +3013,7 @@ class L10nDe extends L10n {
 
   @override
   String get importPromptCopied =>
-      'Kopiert. Schicke ihn zusammen mit dem Foto an eine KI und füge dann das JSON ein, das sie antwortet';
+      'Kopiert. Schicke ihn zusammen mit dem Dienstplan an eine KI und füge dann das JSON ein, das sie antwortet';
 
   @override
   String get importPhotoFormatError =>
@@ -3110,7 +3110,7 @@ class L10nDe extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Auf dem Foto steht „$name“';
+    return 'Im Dienstplan steht „$name“';
   }
 
   @override
@@ -3176,7 +3176,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Im Foto leere Dienste';
+  String get importBlankHeader => 'Im Dienstplan leere Dienste';
 
   @override
   String importBlankNone(int count) {

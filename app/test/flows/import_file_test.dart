@@ -135,8 +135,8 @@ void main() {
     ('a.doc', const CloudException(unknown, reason: CloudReason.unopenable), '檔案打不開，請換一個或改用截圖'),
     ('a.xlsx', down, '現在讀不了 Word、Excel，請另存成 PDF 再試'),
     ('a.xlsx', busy, '現在讀不了 Word、Excel，請另存成 PDF 再試'),
-    ('a.pdf', down, '照片辨識暫時不能用，請稍後再試'),
-    ('a.pdf', busy, '照片辨識暫時不能用，請稍後再試'),
+    ('a.pdf', down, 'AI 辨識暫時不能用，請稍後再試'),
+    ('a.pdf', busy, 'AI 辨識暫時不能用，請稍後再試'),
     ('a.pdf', const CloudException(unknown), '辨識失敗，請改用清楚的截圖再試'),
     (
       'a.xlsx',

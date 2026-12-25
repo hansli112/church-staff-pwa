@@ -1566,8 +1566,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photo imports left this month',
-      one: '1 photo import left this month',
+      other: '$count imports left this month',
+      one: '1 import left this month',
     );
     return '$_temp0 · resets on the 1st';
   }
@@ -1626,14 +1626,14 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'This month’s $limit photo imports are used up',
-      one: 'This month’s 1 photo import is used up',
+      other: 'This month’s $limit imports are used up',
+      one: 'This month’s 1 import is used up',
     );
     return '$_temp0. More on the 1st of next month.';
   }
 
   @override
-  String get photoPlatformOff => 'Photo import is paused this month and resumes next month';
+  String get photoPlatformOff => 'AI reading is paused this month and resumes next month';
 
   @override
   String get photoTooLarge => 'Photo is too large. Crop it to just the table and try again.';
@@ -1642,7 +1642,7 @@ class L10nEn extends L10n {
   String get photoFailed => 'Couldn’t read this photo. Try a clearer one.';
 
   @override
-  String get photoUnavailable => 'Photo import isn’t available right now. Try again later.';
+  String get photoUnavailable => 'AI reading isn’t available right now. Try again later.';
 
   @override
   String get importPreview => 'Preview';
@@ -1756,7 +1756,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importNothing => 'No upcoming dates found in the photo';
+  String get importNothing => 'No upcoming dates found in the schedule';
 
   @override
   String get importNotInList => 'Not on the team member list (added as written, not linked to an account)';
@@ -2995,7 +2995,7 @@ class L10nEn extends L10n {
   String get importCopyPrompt => 'Copy AI prompt';
 
   @override
-  String get importPromptCopied => 'Copied. Send it to an AI with the photo, then paste the JSON it replies with';
+  String get importPromptCopied => 'Copied. Send it to an AI with the schedule, then paste the JSON it replies with';
 
   @override
   String get importPhotoFormatError =>
@@ -3091,7 +3091,7 @@ class L10nEn extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Photo says “$name”';
+    return 'Schedule says “$name”';
   }
 
   @override
@@ -3157,7 +3157,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Roles left blank in the photo';
+  String get importBlankHeader => 'Roles left blank in the schedule';
 
   @override
   String importBlankNone(int count) {

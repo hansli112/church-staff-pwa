@@ -1551,7 +1551,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get photoPlatformOff => '写真の読み取りは今月停止しています。来月に再開します。';
+  String get photoPlatformOff => 'AI の読み取りは今月停止しています。来月に再開します。';
 
   @override
   String get photoTooLarge => '写真が大きすぎます。表の部分だけに切り抜いて、もう一度お試しください。';
@@ -1560,7 +1560,7 @@ class L10nJa extends L10n {
   String get photoFailed => '読み取れませんでした。もっと鮮明な写真でお試しください。';
 
   @override
-  String get photoUnavailable => '写真の読み取りは現在利用できません。しばらくしてからお試しください。';
+  String get photoUnavailable => 'AI の読み取りは現在利用できません。しばらくしてからお試しください。';
 
   @override
   String get importPreview => 'プレビュー';
@@ -1626,7 +1626,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importNothing => '写真から今後の日付が読み取れませんでした';
+  String get importNothing => '奉仕表から今後の日付が読み取れませんでした';
 
   @override
   String get importNotInList => '名簿にない人です（書かれたとおりに記入し、アカウントにはつながっていません）';
@@ -2825,7 +2825,7 @@ class L10nJa extends L10n {
   String get importCopyPrompt => 'AI への指示をコピー';
 
   @override
-  String get importPromptCopied => 'コピーしました。写真と一緒に AI に送り、返ってきた JSON を貼り付けてください';
+  String get importPromptCopied => 'コピーしました。奉仕表と一緒に AI に送り、返ってきた JSON を貼り付けてください';
 
   @override
   String get importPhotoFormatError => '読み取り結果の形式が正しくありません。もう一度読み取るか、詳細設定の JSON を使ってください。';
@@ -2920,7 +2920,7 @@ class L10nJa extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '写真には「$name」';
+    return '奉仕表には「$name」';
   }
 
   @override
@@ -2968,7 +2968,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importBlankHeader => '写真で空欄の担当';
+  String get importBlankHeader => '奉仕表で空欄の担当';
 
   @override
   String importBlankNone(int count) {
