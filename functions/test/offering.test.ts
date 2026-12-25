@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
-import { fillOffering, readOffering, sendOfferingReminders } from '../src/offering.js';
+import { fillOffering, readOffering, remindOffering, sendOfferingReminders } from '../src/offering.js';
 import { caller, clearFirestore, db, deps, fakePush, rejectsWith, seedChurch, setNow } from './support.js';
 
 // Sunday 2026-10-18, evening.
@@ -233,6 +233,71 @@ describe('奉獻提醒', () => {
     await db.doc('churches/C1/members/filler').update({ 'notificationPrefs.muted': ['offering'] });
     const { sent, messaging } = fakePush();
     await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl });
+    assert.equal(sent.length, 0);
+  });
+
+  // Tuesday: 主日崇拜 of 10/18 is not filled in yet.
+  const tuesday = '2026-10-20T09:00:00+08:00';
+  const remind = (messaging: never, who: string, { iso = tuesday, ...data }: Record<string, unknown> = {}) =>
+    remindOffering({ ...deps, now: () => new Date(iso as string), messaging, appUrl }, caller(who), {
+      churchId: 'C1', key, day: today, ...data,
+    });
+
+  test('提醒: who fills it in is told once a day, whoever presses it', async () => {
+    await remindable();
+    await db.doc('churches/C1/members/office').update({ groups: ['roster-editors'] });
+    const { sent, messaging } = fakePush();
+    assert.deepEqual(await remind(messaging as never, 'pastor'), { people: 1 });
+    assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
+      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻還沒填', '/c/C1?to=%2Fme%2Foffering'],
+    ]);
+    const again = await rejectsWith(remind(messaging as never, 'office', { iso: '2026-10-20T18:00:00+08:00' }), 'unknown');
+    assert.equal((again as { details: { detail: string } }).details.detail, 'remindedToday');
+    assert.equal(sent.length, 1);
+    assert.deepEqual(await remind(messaging as never, 'office', { iso: '2026-10-21T09:00:00+08:00' }), { people: 1 });
+    assert.equal((await db.doc(`churches/C1/offeringAsks/${key}`).get()).get('by'), 'office');
+  });
+
+  test('提醒: admins, 行政 and who see the amounts press it; a filler and any other 同工 do not', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    await rejectsWith(remind(messaging as never, 'filler'), 'permissionDenied');
+    await rejectsWith(remind(messaging as never, 'plain'), 'permissionDenied');
+    await rejectsWith(remind(messaging as never, 'office'), 'permissionDenied');
+    assert.equal(sent.length, 0);
+    assert.deepEqual(await remind(messaging as never, 'money'), { people: 1 });
+  });
+
+  test('提醒 pressed twice at once goes out once', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    const got = await Promise.allSettled([remind(messaging as never, 'pastor'), remind(messaging as never, 'money')]);
+    assert.deepEqual(got.map((r) => r.status).sort(), ['fulfilled', 'rejected']);
+    assert.equal(sent.length, 1);
+  });
+
+  test("提醒: not who presses it; with nobody else to tell, the day's is not used up", async () => {
+    await remindable();
+    await db.doc(`churches/C1/offerings/${key}`).set({ fillers: ['money', 'gone'] });
+    const { sent, messaging } = fakePush();
+    assert.deepEqual(await remind(messaging as never, 'money'), { people: 0 });
+    assert.equal((await db.doc(`churches/C1/offeringAsks/${key}`).get()).exists, false);
+    assert.deepEqual(await remind(messaging as never, 'pastor'), { people: 1 });
+    assert.deepEqual(sent.map((s) => s.tokens), [['tok-money']]);
+  });
+
+  test('提醒: not once filled in, nor a day it did not meet or yet to come, nor with 奉獻統計 off', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    await rejectsWith(remind(messaging as never, 'pastor', { day: '2026-10-11' }), 'conflict');
+    await rejectsWith(remind(messaging as never, 'pastor', { day: '2026-10-25' }), 'unknown');
+    await rejectsWith(remind(messaging as never, 'pastor', { key: 'small:joy' }), 'unknown');
+    await rejectsWith(remind(messaging as never, 'pastor', { amounts: { a: 1 } }), 'unknown');
+    await fill('filler');
+    await rejectsWith(remind(messaging as never, 'pastor'), 'conflict');
+    await db.doc(`churches/C1/offerings/${key}/filled/${today}`).delete();
+    await db.doc('churches/C1').update({ offeringSince: FieldValue.delete() });
+    await rejectsWith(remind(messaging as never, 'pastor'), 'unknown');
     assert.equal(sent.length, 0);
   });
 });

@@ -863,6 +863,14 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
     await assertFails(setDoc(at, { updatedAt: 1 }));
   });
 
+  it('「提醒」按過的紀錄（offeringAsks）只給後端，管理員也讀寫不到', async () => {
+    await seed(`churches/${A}/offeringAsks/service:sunday`, { on: '2030-11-05', by: ADMIN_A });
+    const at = doc(as(ADMIN_A), `churches/${A}/offeringAsks/service:sunday`);
+    await assertFails(getDoc(at));
+    await assertFails(setDoc(at, { on: '2030-11-06' }));
+    await assertFails(deleteDoc(at));
+  });
+
   it('奉獻統計的開關在教會文件的 offeringSince，只有管理員改，格式是日期', async () => {
     await assertSucceeds(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { offeringSince: '2030-11-03' }));
     await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { offeringSince: 'today' }));

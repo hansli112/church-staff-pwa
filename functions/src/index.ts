@@ -312,6 +312,7 @@ export const fillAttendanceTogether = callable(attendance.fillAttendanceTogether
 export const fillAttendanceByDuty = callable(attendance.fillAttendanceByDuty);
 export const fillOffering = callable(offering.fillOffering);
 export const readOffering = callable(offering.readOffering);
+export const remindOffering = callable(offering.remindOffering, pushDeps);
 export const askCover = callable(swaps.askCover, pushDeps);
 export const coverCandidates = callable(swaps.coverCandidates);
 export const swapCandidates = callable(swaps.swapCandidates);
