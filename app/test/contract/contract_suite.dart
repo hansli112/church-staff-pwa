@@ -758,6 +758,65 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('提醒 asks who fills it in, once a day; not once filled in, and not by a filler', () async {
+      final (g, today) = await opened();
+      final sunday = today.addDays(-(today.weekday % 7));
+      await g.church.save(ChurchFields(offeringSince: (today.addDays(-20),)));
+      await g.church.putRosters([Roster(type: 'sunday', day: sunday, duties: const [])]);
+      expect(await g.church.offering.remind('service:sunday', sunday), 0, reason: 'nobody fills it in');
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.remind('service:sunday', sunday), denied());
+      await w.signIn(Grace.pastorEmail);
+      expect(await g.church.offering.remind('service:sunday', sunday), 1);
+      await expectLater(
+        g.church.offering.remind('service:sunday', sunday),
+        throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.remindedToday)),
+      );
+      await g.church.offering.save('service:sunday', sunday, const OfferingDay.none());
+      await expectLater(
+        g.church.offering.remind('service:sunday', sunday),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+      );
+    });
+
+    test('a type taken away or given back changes only that type, whatever else changed meanwhile', () async {
+      final (g, _) = await opened();
+      await g.church.offering.setTypeRemoved('thanks', removed: true);
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      expect((await g.church.offering.settings().first)!.categories, [tithe, gone]);
+      const now = OfferingSettings(
+        categories: [OfferingCategory(id: 'tithe', name: '什一'), gone],
+        currency: OfferingCurrency.jpy,
+        access: OfferingAccess(officeSees: true),
+      );
+      await g.church.offering.saveSettings(now);
+      await g.church.offering.setTypeRemoved('thanks', removed: false);
+      expect(
+        await g.church.offering.settings().first,
+        now.copyWith(categories: const [OfferingCategory(id: 'tithe', name: '什一'), thanks]),
+      );
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.setTypeRemoved('thanks', removed: true), denied());
+    });
+
+    test('a type is not given back once as many as may be are in use', () async {
+      final (g, _) = await opened();
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      final full = settings.copyWith(
+        categories: [
+          gone,
+          for (var i = 0; i < Limits.offeringCategories; i++) OfferingCategory(id: 'c$i', name: '類$i', order: i),
+        ],
+      );
+      await g.church.offering.saveSettings(full);
+      await expectLater(
+        g.church.offering.setTypeRemoved('thanks', removed: false),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+      );
+      expect(await g.church.offering.settings().first, full);
+    });
+
     test('an amount of a type the church has not, a negative or a too large one is refused', () async {
       final (g, today) = await opened();
       for (final bad in [

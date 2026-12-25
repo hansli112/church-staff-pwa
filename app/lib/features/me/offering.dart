@@ -436,8 +436,7 @@ class OfferingSettingsScreen extends ConsumerWidget {
         onPressed: () => saveWithUndo(
           context,
           l10n.deletedName(t.name),
-          (read) =>
-              read(churchWritesProvider).removeOfferingType(read(offeringSettingsProvider).value ?? settings, t.id),
+          (read) => read(churchWritesProvider).removeOfferingType(t.id),
           undoError: (e) => e is CloudException && e.code == CloudErrorCode.conflict
               ? l10n.offeringTypesFull(Limits.offeringCategories)
               : null,

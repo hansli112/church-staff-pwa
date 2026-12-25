@@ -161,6 +161,13 @@ class OfferingSettings {
       if (!c.removed) c,
   ];
 
+  /// Whether more types are in use than may be ([Limits.offeringCategories]).
+  bool get overfull => active.length > Limits.offeringCategories;
+
+  /// These with type [id] taken away, or given back.
+  OfferingSettings withRemoved(String id, {required bool removed}) =>
+      copyWith(categories: [for (final c in categories) c.id == id ? c.copyWith(removed: removed) : c]);
+
   OfferingSettings copyWith({List<OfferingCategory>? categories, OfferingCurrency? currency, OfferingAccess? access}) =>
       OfferingSettings(
         categories: categories ?? this.categories,

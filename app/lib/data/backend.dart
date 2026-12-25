@@ -678,6 +678,12 @@ abstract interface class OfferingData {
   /// Sets the types, the currency and who sees (admins).
   Future<void> saveSettings(OfferingSettings settings);
 
+  /// Takes type [id] away, or gives it back, in the settings as they are
+  /// kept then, leaving all else as it is (admins). Giving it back is
+  /// refused ([CloudErrorCode.conflict]) once Limits.offeringCategories
+  /// others are in use.
+  Future<void> setTypeRemoved(String id, {required bool removed});
+
   /// Who fills in service [key]'s (`service:<id>`), by uid, read by who see
   /// the amounts and by those fillers.
   Stream<List<String>> fillers(String key);
@@ -703,6 +709,13 @@ abstract interface class OfferingData {
   /// the amounts, or a filler within a week of it. Through the backend,
   /// which writes the amounts and what a filler learns.
   Future<void> save(String key, Day day, OfferingDay? value);
+
+  /// 提醒: asks who fills in service [key]'s for [day]'s, still without it,
+  /// and answers how many it told, not who pressed it. By admins, 行政 and
+  /// who see the amounts, once a day each service
+  /// (CloudReason.remindedToday); [CloudErrorCode.conflict] when it is
+  /// filled in by now, or did not meet that day.
+  Future<int> remind(String key, Day day);
 }
 
 /// 回報人數 (#85): each meeting's 人數, by group key (`service:<id>`,
@@ -1451,6 +1464,9 @@ enum WarmUp {
 
   /// 回報人數 (#93): 提醒.
   attendanceRemind,
+
+  /// 奉獻統計 (#273): 提醒.
+  offeringRemind,
 
   /// 填寫人數 for a 小組 that may have met with others (聯合小組, #93).
   attendanceTogether,
