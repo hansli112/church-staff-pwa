@@ -17,6 +17,12 @@
 - build、emulator、上架這類超過一分鐘的指令，用 background 跑。不要寫 `until … sleep` 迴圈守著。
 - push 後不要在 session 裡等 CI。回報已 push 就結束這一輪。發版這類要靠 CI 結果才能往下走的，用 background 跑 `gh run watch`。
 
+## Git 收尾
+
+合併後先刪自己開的 worktree 和分支（連自動附的 `worktree-agent-*`），推完 main 再跑 `scripts/tidy-git.sh --apply`。
+暫存檔放 scratchpad，不寫在 repo 裡。
+iOS build 後 `app/ios` 若又變髒，多半是 Flutter 或套件升版，看過 diff 再和升版一起 commit；為舊版（例如 1.0.13+40）建修補時的改動不要 commit。
+
 ## Agent skills
 
 ### Issue tracker
