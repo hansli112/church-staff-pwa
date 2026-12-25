@@ -44,6 +44,14 @@ abstract interface class ContractWorld {
   /// church (#267), which it does some time after the request is closed.
   Future<void> openCoversGone(String churchId);
 
+  /// Waits for the backend to have taken the notifications of church
+  /// [churchId] out of [uid]'s 通知列表, as it does once they left it.
+  Future<void> notificationsGone(String uid, String churchId);
+
+  /// Waits for the backend to have taken away whoever waits for 通知同工
+  /// in the church, as it does once a change is undone.
+  Future<void> plannedGone(String churchId);
+
   /// Moves the church's deletion [ago] into the past.
   Future<void> backdateDeletion(String churchId, Duration ago);
 

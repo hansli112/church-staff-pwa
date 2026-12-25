@@ -378,10 +378,8 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.addNotification(g.mei, sent('there', other, DateTime.utc(2026, 10, 25)));
       await g.church.removeMember(g.mei);
       // Firebase: by the onMemberDeleted trigger, a moment later.
-      final left = await w.backend.profiles
-          .notifications(g.mei)
-          .firstWhere((l) => l.every((n) => n.churchId != g.cid))
-          .timeout(const Duration(seconds: 30));
+      await w.notificationsGone(g.mei, g.cid);
+      final left = await w.backend.profiles.notifications(g.mei).first;
       expect([for (final n in left) n.id], ['there']);
     });
 
@@ -1262,7 +1260,8 @@ void contractTests(Future<ContractWorld> Function() open) {
         RosterChange(before: {day.id: hosted}, after: {day.id: played}, via: RosterVia.plan),
         by: editor,
       );
-      expect(await g.church.plannedWaiting('sunday').firstWhere((v) => v.isEmpty).timeout(wait), isEmpty);
+      await w.plannedGone(g.cid);
+      expect(await g.church.plannedWaiting('sunday').first, isEmpty);
     });
 
     test('分享圖片 keeps the last picture of a month, for whoever arranges the service', () async {
@@ -2172,7 +2171,7 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.editorEmail);
       // Listening before the row is written, as 首頁 is; opening a listener
-      // while it is may miss it on the emulator (FirebaseWorld.openCoversGone).
+      // while it is may miss it on the emulator (FirebaseWorld._until).
       final covers = StreamIterator(g.church.swaps.openCovers());
       addTearDown(covers.cancel);
       expect(await covers.moveNext().timeout(wait), isTrue);
@@ -2196,6 +2195,34 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.openCoversGone(g.church.churchId);
       await w.signIn(Grace.editorEmail);
       expect(await g.church.swaps.openCovers().first.timeout(wait), isEmpty, reason: 'taken back');
+    });
+
+    test('還沒有人接手 (#267): a row leaves the list a lead has open, once the day has no 聚會', () async {
+      final (g, mine, _) = await pianists();
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.askCover(mine, '司琴'), 1);
+      final id = (await g.church.swaps.mineOpen().firstWhere((l) => l.isNotEmpty).timeout(wait)).single.id;
+
+      await w.signIn(Grace.editorEmail);
+      final covers = StreamIterator(g.church.swaps.openCovers());
+      addTearDown(covers.cancel);
+      expect(await covers.moveNext().timeout(wait), isTrue);
+      await g.church.answerSwap(id, yes: false);
+      while (covers.current.isEmpty) {
+        expect(await covers.moveNext().timeout(wait), isTrue);
+      }
+      expect(covers.current.single.requestId, id);
+
+      await g.church.putRosters(
+        [Roster(type: mine.type, day: mine.day, duties: mine.duties, noService: true)],
+        over: [mine],
+      );
+      // Asked of the backend as well: the list open here may show itself
+      // empty for a moment on the emulator with the row still there.
+      await w.openCoversGone(g.cid);
+      while (covers.current.isNotEmpty) {
+        expect(await covers.moveNext().timeout(wait), isTrue);
+      }
     });
 
     test('the one asked to swap accepts, and the two days trade', () async {

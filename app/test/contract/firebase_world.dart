@@ -137,39 +137,65 @@ class FirebaseWorld implements ContractWorld {
   /// Google of its own: one that disconnects before the move is noted looks
   /// for them in an empty one, and takes them for deleted there.
   Future<void> _movedIn(String churchId) async {
-    final events = await _read('churches/$churchId/calendarEvents');
-    if ((events['documents'] as List<dynamic>? ?? const []).isEmpty) return;
-    for (var i = 0; i < 100; i++) {
-      final moves = await _read('calendarMoves');
-      for (final d in moves['documents'] as List<dynamic>? ?? const []) {
-        final {'name': String name, 'fields': Map<String, dynamic> fields} = d as Map<String, dynamic>;
-        if (name.endsWith('/$churchId') && fields.containsKey('pulledAt')) return;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    throw StateError('the events of $churchId did not get into its calendar');
+    if ((await _documentsIn('churches/$churchId/calendarEvents')).isEmpty) return;
+    await _until(
+      'the events of $churchId are in its calendar',
+      () async => (await _documentsIn('calendarMoves')).any(
+        (d) => (d['name'] as String).endsWith('/$churchId') && (d['fields'] as Map).containsKey('pulledAt'),
+      ),
+    );
   }
 
-  /// Read over REST, not listened for: a listener the Firestore emulator
-  /// (v1.19.8) is still opening when a document it matches is written may
-  /// never hear of that write (#272). The emulator then sends the result
-  /// from before the write mixed with, or after, the one from after it, or
-  /// only the former, so the deleted document stays. Seen on its bare gRPC
-  /// Listen, with no SDK: 13 of 300 when the delete came within 12 ms of
-  /// opening, 0 of 100 when it came 300 ms later.
   @override
-  Future<void> openCoversGone(String churchId) async {
+  Future<void> openCoversGone(String churchId) => _until(
+    'the openCovers of $churchId are taken away',
+    () async => (await _documentsIn('churches/$churchId/openCovers')).isEmpty,
+  );
+
+  @override
+  Future<void> notificationsGone(String uid, String churchId) => _until(
+    'the notifications of $churchId are taken from $uid',
+    () async => !(await _documentsIn('users/$uid/notifications')).any((d) => _isOf(churchId, d)),
+  );
+
+  // What waits for who oversees the day (`role: overseer`) stays, and is not
+  // in the app's list either (plannedWaitFromJson).
+  @override
+  Future<void> plannedGone(String churchId) => _until(
+    'the plannedPushes of $churchId are taken away',
+    () async => !(await _documentsIn(
+      'plannedPushes',
+    )).any((d) => _isOf(churchId, d) && !(d['fields'] as Map).containsKey('role')),
+  );
+
+  /// Whether the `cid` of [document] is [churchId].
+  static bool _isOf(String churchId, Map<String, dynamic> document) => switch (document['fields']) {
+    {'cid': {'stringValue': final String cid}} => cid == churchId,
+    _ => false,
+  };
+
+  /// Waits, 10 seconds or so at most, until [done]: for what a trigger does.
+  ///
+  /// [done] reads over REST and does not listen: a listener the Firestore
+  /// emulator (v1.19.8) is still opening when a document it matches is
+  /// written may never hear of that write (#272). The emulator then sends
+  /// the result from before the write mixed with, or after, the one from
+  /// after it, or only the former, so a deleted document stays. Seen on its
+  /// bare gRPC Listen, with no SDK: 13 of 300 when the delete came within
+  /// 12 ms of opening, 0 of 100 when it came 300 ms later.
+  static Future<void> _until(String what, Future<bool> Function() done) async {
     for (var i = 0; i < 100; i++) {
-      final rows = await _read('churches/$churchId/openCovers');
-      if ((rows['documents'] as List<dynamic>? ?? const []).isEmpty) return;
+      if (await done()) return;
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    throw StateError('the openCovers of $churchId were not taken away');
+    throw StateError('waited in vain until $what');
   }
 
   /// The documents of collection [path], as REST gives them.
-  Future<Map<String, dynamic>> _read(String path) async =>
-      jsonDecode(await _send('GET', '$_documents/$path')) as Map<String, dynamic>;
+  static Future<List<Map<String, dynamic>>> _documentsIn(String path) async {
+    final read = jsonDecode(await _send('GET', '$_documents/$path')) as Map<String, dynamic>;
+    return (read['documents'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+  }
 
   @override
   Future<void> backdateDeletion(String churchId, Duration ago) =>
