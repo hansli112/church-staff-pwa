@@ -147,6 +147,7 @@ class FirebaseBackend implements Backend {
     WarmUp.joinAnswer => const ['answerJoinRequest'],
     WarmUp.mergePending => const ['mergePending'],
     WarmUp.attendanceRemind => const ['remindAttendance'],
+    WarmUp.offeringRemind => const ['remindOffering'],
     WarmUp.attendanceTogether => const ['fillAttendanceTogether'],
     WarmUp.joinChurch => const ['previewInvite', 'redeemInvite'],
     WarmUp.askToJoin => const ['requestToJoin'],
@@ -1816,6 +1817,18 @@ class _FirestoreOffering implements OfferingData {
   }
 
   @override
+  Future<void> setTypeRemoved(String id, {required bool removed}) {
+    final ref = _c._col('settings').doc('offering');
+    return _c._transaction((tx) async {
+      final now = offeringSettingsFromJson((await tx.get(ref)).data());
+      if (now == null) throw const CloudException(CloudErrorCode.conflict);
+      final next = now.withRemoved(id, removed: removed);
+      if (next.overfull) throw const CloudException(CloudErrorCode.conflict);
+      tx.set(ref, offeringSettingsToJson(next));
+    });
+  }
+
+  @override
   Stream<List<String>> fillers(String key) =>
       _state(key).live().map((s) => offeringFillersFromJson(s.data())).distinct(listEquals).translated();
 
@@ -1856,6 +1869,12 @@ class _FirestoreOffering implements OfferingData {
       .translated();
 
   @override
+  Future<OfferingDay?> day(String key, Day day) => _guard(() async {
+    final data = (await _state(key).collection('days').doc(day.key).get()).data();
+    return data == null ? null : offeringDayFromJson(data);
+  });
+
+  @override
   Future<Map<Day, OfferingDay>> week(String key) async {
     final answer = await _c._call('readOffering', {'key': key});
     return {
@@ -1871,6 +1890,12 @@ class _FirestoreOffering implements OfferingData {
     'day': day.key,
     if (value == null) 'clear': true else ...offeringDayToCall(value),
   });
+
+  @override
+  Future<Reminded> remind(String key, Day day) async {
+    final d = await _c._call('remindOffering', {'key': key, 'day': day.key});
+    return (people: (d['people'] as num?)?.toInt() ?? 0, late: d['late'] == true);
+  }
 }
 
 /// [AttendanceData] of a [FirestoreChurchData].

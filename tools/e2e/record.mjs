@@ -261,7 +261,7 @@ const CLIPS = {
       await s.wait(1800);
     },
   },
-  // 小組長: when the 小組 meets, so 回報人數 knows which days to ask about.
+  // 小組長: when the 小組 meets, so 人數統計 knows which days to ask about.
   meets: {
     stills: true,
     route: '/me/groups/small/sg2',
@@ -420,7 +420,7 @@ const CLIPS = {
     route: '/home',
     async play(s) {
       await s.wait(1500);
-      // The buttons: the bell, 回報人數's reminder, then my days, nearest
+      // The buttons: the bell, 人數統計's reminder, then my days, nearest
       // first; not today's, which may be over.
       const today = await s.nodes('').nth(2).filter({ hasText: s.t('today') }).count();
       await s.tap(s.nodes('').nth(today ? 3 : 2));

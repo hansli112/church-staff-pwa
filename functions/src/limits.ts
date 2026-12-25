@@ -19,7 +19,7 @@ export const TEXT_LIMITS = {
   profileName: 40,
   /** An event's title as its roster keeps it, cut from the calendar's. */
   eventTitle: 200,
-  /** The note with a meeting's 人數 (回報人數, #85). */
+  /** The note with a meeting's 人數 (人數統計, #85). */
   attendanceNote: 500,
   /** What someone asking to join tells the admin (申請加入, #88). */
   joinNote: 100,
@@ -53,9 +53,9 @@ export const LIMITS = {
   photosPerMonth: 30,
   /** The most a photo read into a roster can be, in bytes (2 MB). */
   photoBytes: 2097152,
-  /** The most a meeting's 人數 can be (回報人數, #85). */
+  /** The most a meeting's 人數 can be (人數統計, #85). */
   attendanceCount: 100000,
-  /** A group's pauses, kept once over (回報人數, #85). */
+  /** A group's pauses, kept once over (人數統計, #85). */
   attendancePauses: 50,
   /** A group's meetings moved to another day (改到別天, #93), the last weeks' only. */
   attendanceMoves: 50,

@@ -1352,7 +1352,7 @@
   "notifEventSub": "Quando un evento viene aggiunto o annullato",
   "notifNightHold": "Le notifiche dopo le 22 vengono inviate alle 7 del giorno dopo",
   "@notifNightHold": {
-    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"
+    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"
   },
   "swapMenu": "Trova un sostituto o uno scambio",
   "myDutyHere": "Sei di turno",
@@ -1465,7 +1465,6 @@
   "offeringWhoSub": "Amministratori e pastori vedono gli importi; segreteria e finanze si assegnano a parte",
   "offeringOfficeSees": "Anche la segreteria vede gli importi",
   "offeringFinance": "Finanze",
-  "offeringFillers": "Chi inserisce",
   "offeringNobody": "Nessuno",
   "offeringFilled": "Inserita",
   "offeringUnfilled": "Non inserita",
@@ -1476,8 +1475,12 @@
   "offeringNoTypes": "Prima imposta i tipi di offerta",
   "offeringCurrencyName": "{code, select, TWD{Nuovo dollaro taiwanese} CNY{Yuan cinese} USD{Dollaro statunitense} JPY{Yen giapponese} KRW{Won sudcoreano} EUR{Euro (€)} BRL{Real brasiliano} HKD{Dollaro di Hong Kong} MYR{Ringgit malese} other{{code}}}",
   "notifOffering": "Promemoria delle offerte",
-  "notifOfferingSub": "Alle 21 del giorno dell’incontro, se l’offerta non è inserita, e ancora una volta il giorno dopo",
+  "notifOfferingSub": "Alle 21 del giorno dell’incontro e il giorno dopo, se nessuno l’ha inserita",
   "offeringStats": "Statistiche",
+  "offeringOf": "Offerte di {name}",
+  "statsAverage": "Media per incontro",
+  "statsNoData": "Nessun dato",
+  "offeringRemindLate": "Nessun promemoria per {names}: chi segnala può inserire solo gli ultimi {days} giorni",
   "offeringFill": "Inserisci l’offerta",
   "offeringExport": "Esporta",
   "offeringStatsWeeks": "Ultime {count} settimane",

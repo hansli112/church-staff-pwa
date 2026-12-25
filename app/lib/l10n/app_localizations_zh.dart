@@ -3599,7 +3599,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get attendance => '回報人數';
+  String get attendance => '人數統計';
 
   @override
   String get attendanceSub => '聚會當天 21:00 提醒填人數的人';
@@ -3609,7 +3609,10 @@ class L10nZh extends L10n {
 
   @override
   String attendanceCount(int count) {
-    return '$count 人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 人';
   }
 
   @override
@@ -3818,7 +3821,7 @@ class L10nZh extends L10n {
   String get errTogetherFilled => '選的小組那天已經填了人數';
 
   @override
-  String get notifAttendance => '回報人數提醒';
+  String get notifAttendance => '人數統計提醒';
 
   @override
   String get notifAttendanceSub => '聚會當天和隔天 21:00 還沒人填時';
@@ -4923,9 +4926,6 @@ class L10nZh extends L10n {
   String get offeringFinance => '財務';
 
   @override
-  String get offeringFillers => '誰來填';
-
-  @override
   String get offeringNobody => '沒有';
 
   @override
@@ -4973,10 +4973,26 @@ class L10nZh extends L10n {
   String get notifOffering => '奉獻提醒';
 
   @override
-  String get notifOfferingSub => '聚會當天 21:00，還沒填奉獻時；隔天再提醒一次';
+  String get notifOfferingSub => '聚會當天和隔天 21:00 還沒人填時';
 
   @override
   String get offeringStats => '統計';
+
+  @override
+  String offeringOf(String name) {
+    return '$name的奉獻';
+  }
+
+  @override
+  String get statsAverage => '平均每次';
+
+  @override
+  String get statsNoData => '沒有資料';
+
+  @override
+  String offeringRemindLate(String names, int days) {
+    return '$names沒有提醒，負責回報的人只能填最近 $days 天';
+  }
 
   @override
   String get offeringFill => '填寫奉獻';
@@ -8935,7 +8951,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get attendance => '回报人数';
+  String get attendance => '人数统计';
 
   @override
   String get attendanceSub => '聚会当天 21:00 提醒填人数的人';
@@ -8945,7 +8961,10 @@ class L10nZhHans extends L10nZh {
 
   @override
   String attendanceCount(int count) {
-    return '$count 人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 人';
   }
 
   @override
@@ -9154,7 +9173,7 @@ class L10nZhHans extends L10nZh {
   String get errTogetherFilled => '选的小组那天已经填了人数';
 
   @override
-  String get notifAttendance => '回报人数提醒';
+  String get notifAttendance => '人数统计提醒';
 
   @override
   String get notifAttendanceSub => '聚会当天和隔天 21:00 还没人填时';
@@ -10259,9 +10278,6 @@ class L10nZhHans extends L10nZh {
   String get offeringFinance => '财务';
 
   @override
-  String get offeringFillers => '谁来填';
-
-  @override
   String get offeringNobody => '没有';
 
   @override
@@ -10309,10 +10325,26 @@ class L10nZhHans extends L10nZh {
   String get notifOffering => '奉献提醒';
 
   @override
-  String get notifOfferingSub => '聚会当天 21:00，还没填奉献时；隔天再提醒一次';
+  String get notifOfferingSub => '聚会当天和隔天 21:00 还没人填时';
 
   @override
   String get offeringStats => '统计';
+
+  @override
+  String offeringOf(String name) {
+    return '$name的奉献';
+  }
+
+  @override
+  String get statsAverage => '平均每次';
+
+  @override
+  String get statsNoData => '没有数据';
+
+  @override
+  String offeringRemindLate(String names, int days) {
+    return '$names没有提醒，负责回报的人只能填最近 $days 天';
+  }
 
   @override
   String get offeringFill => '填写奉献';

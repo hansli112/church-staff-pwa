@@ -120,7 +120,7 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.groupsSub,
                   onTap: () => context.push('/me/groups'),
                 ),
-                // 回報人數 (#85): turned on or off on its page, which then
+                // 人數統計 (#85): turned on or off on its page, which then
                 // lists every group's 人數 (#93).
                 if (church != null) _AttendanceRow(on: church.attendanceSince != null),
                 // 奉獻統計 (#135), beside it: turned on or off on its page.
@@ -128,7 +128,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             )
           // 行政 arrange every roster and keep the 同工 (2026-12-13): the same
-          // pages, but no invites, and 回報人數 only once an admin turned it on.
+          // pages, but no invites, and 人數統計 and 奉獻統計 only once an admin
+          // turned them on.
           else if (me != null && me.inGroup(Group.rosterEditors))
             ListSection(
               header: l10n.manageChurch,
@@ -145,12 +146,18 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.push('/me/groups'),
                 ),
                 if (church?.attendanceSince != null) const _AttendanceRow(on: true),
+                if (church?.offeringSince != null) const _OfferingRow(on: true),
               ],
             ),
           // A lead's groups, one tap away (#82); admins have them all above.
           if (me != null && !me.isAdmin && me.leads(ref.watch(currentServiceIdsProvider))) _LedGroups(me: me),
-          // Who sees the amounts, or fills them in, has 奉獻統計 here; an admin has it above.
-          if (me != null && !me.isAdmin && church?.offeringSince != null && ref.watch(_takesPartInOffering))
+          // Who sees the amounts, or fills them in, has 奉獻統計 here; an
+          // admin and 行政 have it above.
+          if (me != null &&
+              !me.isAdmin &&
+              !me.inGroup(Group.rosterEditors) &&
+              church?.offeringSince != null &&
+              ref.watch(_takesPartInOffering))
             const ListSection(children: [_OfferingRow(on: true)]),
           ListSection(
             children: [
@@ -336,7 +343,7 @@ class _LedGroups extends ConsumerWidget {
   }
 }
 
-/// 回報人數, for admins and 行政, and a service's 負責人 and 牧者: [on] or
+/// 人數統計, for admins and 行政, and a service's 負責人 and 牧者: [on] or
 /// 未開啟, opening its page.
 /// Whether I see 奉獻統計's amounts or fill some in.
 final _takesPartInOffering = Provider.autoDispose<bool>(

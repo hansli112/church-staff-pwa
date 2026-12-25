@@ -56,7 +56,7 @@ describe('night hold (晚上 10 點到早上 7 點)', () => {
     assert.equal(await notifyMembers(d, 'C1', ['alice'], 'identity', hello), 1);
   });
 
-  test('服事提醒 and 回報人數 keep their own times: never held', async () => {
+  test('服事提醒 and 人數統計 keep their own times: never held', async () => {
     const { deps: d, sent } = pushDeps();
     setNow(new Date('2026-12-05T22:00:00+08:00'));
     await notifyMembers(d, 'C1', ['alice'], 'reminder', hello);

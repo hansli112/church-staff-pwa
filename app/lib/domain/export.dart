@@ -44,7 +44,7 @@ class ChurchSnapshot {
   final ChurchLink? link;
   final WebhookSettings? webhook;
 
-  /// 聚會人數.csv's meetings; null with 回報人數 off.
+  /// 聚會人數.csv's meetings; null with 人數統計 off.
   final List<AttendanceLine>? attendance;
 }
 
@@ -315,7 +315,7 @@ String offeringCsv(List<OfferingLine> lines, OfferingCsvWords w) => _csv([
 ]);
 
 /// The zip an admin downloads: [exportJsonName] and the CSV, in [csv]'s
-/// words; with 回報人數 on, 聚會人數.csv too, in [attendance]'s.
+/// words; with 人數統計 on, 聚會人數.csv too, in [attendance]'s.
 Uint8List exportZip(ChurchSnapshot s, DateTime exportedAt, CsvWords csv, {required AttendanceCsvWords attendance}) {
   final json = utf8.encode(const JsonEncoder.withIndent('  ').convert(exportJson(s, exportedAt)));
   final archive = Archive()

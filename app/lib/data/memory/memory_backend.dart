@@ -148,12 +148,15 @@ class MemoryBackend implements Backend {
   final offeringFillers = <String, Map<String, List<String>>>{};
   final offeringDays = <String, Map<String, Map<Day, (OfferingDay, String)>>>{};
 
-  /// 回報人數 per church and group key (#85).
+  /// 人數統計 per church and group key (#85).
   final attendance = <String, Map<String, AttendanceRecord>>{};
 
   /// 提醒 on 人數總覽 (#93) per church and group key: the day it was last
   /// reminded, the meeting it was about, and whom it told.
   final attendanceReminders = <String, Map<String, ({Day on, Day day, List<String> told})>>{};
+
+  /// 提醒 on 奉獻統計 (#273), as [attendanceReminders].
+  final offeringReminders = <String, Map<String, ({Day on, Day day, List<String> told})>>{};
   var _smallGroupIds = 0;
 
   /// churches/{cid}/gatherings per church: the 其他聚會, by id.

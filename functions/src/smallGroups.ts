@@ -11,7 +11,7 @@ import { renameGroupOnRosters } from './renames.js';
 
 /**
  * 小組 (#85): churches/{cid}/smallGroups/{id}, each in one service
- * (`service`), with `name` and, for 回報人數, when it meets (`weekday`,
+ * (`service`), with `name` and, for 人數統計, when it meets (`weekday`,
  * `every` 1 or 2 weeks, `startsOn` a day it met). settings/smallGroups
  * keeps every ID ever used (`ids`), which the rules check members' fields
  * against. An admin or the service's 負責人 or 牧者 opens, changes and

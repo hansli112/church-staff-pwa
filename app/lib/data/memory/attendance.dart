@@ -232,18 +232,7 @@ class _MemoryAttendance implements AttendanceData {
     final since = church.attendanceSince;
     final record = _all[key] ?? const AttendanceRecord();
     final meets = switch (_c._group(key)) {
-      ServiceGroup(:final id) => switch (b.services[cid]!.byId(id)) {
-        final s? => serviceMeets(
-          s.weekdays,
-          roster: b.rosters[cid]![Roster.idFor(id, day)] != null,
-          noService: b.rosters[cid]![Roster.idFor(id, day)]?.noService ?? false,
-          movedIn: b.rosters[cid]![Roster.idFor(id, day)]?.movedFrom != null,
-          movedOut: b.rosters[cid]![Roster.idFor(id, day)]?.movedTo != null,
-          time: record.time,
-          weeks: s.weeks,
-        ),
-        null => null,
-      },
+      ServiceGroup(:final id) => _c._serviceMeetsOn(id, day),
       SmallGroup(:final id) => b.smallGroups[cid]?[id]?.meets,
       GatheringGroup(:final id) => _gatherings[id]?.time.meets(),
       MinistryGroup() => (record.time ?? const MeetingTime()).meets(),

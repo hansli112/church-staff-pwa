@@ -11,7 +11,7 @@ import { holdersOf, keptServices } from './rosters.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
 
 /**
- * 回報人數 (#85): a church that turned it on (`attendanceSince` on the
+ * 人數統計 (#85): a church that turned it on (`attendanceSince` on the
  * church doc, the day it did) asks the leads of each group how many came
  * to its meetings. A group is a service (`service:<id>`), a 小組
  * (`small:<id>`), a 其他聚會 (`gathering:<id>`, churches/{cid}/gatherings,
@@ -76,7 +76,7 @@ export interface Pause {
   until: string;
 }
 
-/** The church's 回報人數: on since [since]; the group's [pauses]. */
+/** The church's 人數統計: on since [since]; the group's [pauses]. */
 export interface AttendanceState {
   since: string;
   pauses: Pause[];
@@ -127,11 +127,11 @@ export interface Due {
 export const fillLink = (key: string, day: string) => `/home?fill=${key}&day=${day}`;
 
 /**
- * Run every hour on the hour: in the churches with 回報人數 on whose clock
+ * Run every hour on the hour: in the churches with 人數統計 on whose clock
  * says [ATTENDANCE_HOUR], one push to the leads of each group that met
  * today and has no 人數 yet (powers.ts remindedOfAttendance: a service's 負責人,
  * not its 牧者; a 小組's 小組長), and one more for yesterday's still
- * without (#93), unless they muted 回報人數提醒. Someone having filled it
+ * without (#93), unless they muted 人數統計提醒. Someone having filled it
  * in, marked 這次沒聚會, or met it with another 小組, asks no one; nobody
  * is asked a third time.
  */

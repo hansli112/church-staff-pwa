@@ -8,7 +8,7 @@ import { loggable } from './redact.js';
 
 /**
  * Pushes the church's quiet hours held (2026-12-06: 22:00 to 7:00 on its
- * clock, for every kind but 服事提醒 and 回報人數, which keep their own
+ * clock, for every kind but 服事提醒 and 人數統計, which keep their own
  * times; notifyMembers in push.ts holds them). A held push is
  * heldNotifications/{id}, which only the backend reads and writes: `cid`,
  * `uids`, `kind`, `texts` (title, body and link in each language, written

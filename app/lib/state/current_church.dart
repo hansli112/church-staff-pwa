@@ -122,6 +122,7 @@ final churchDataProvider = Provider<EchoingChurchData?>((ref) {
   final data = EchoingChurchData(
     ref.watch(backendProvider).church(cid),
     beginWrite: ref.watch(updateEditLockProvider).begin,
+    me: () => ref.read(uidProvider),
   );
   ref.onDispose(data.close);
   return data;

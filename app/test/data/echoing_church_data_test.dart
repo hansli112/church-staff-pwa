@@ -45,7 +45,7 @@ void main() {
   setUp(() {
     b = seededChurch()..writeDelay = const Duration(milliseconds: 200);
     now = DateTime(2026, 10, 1, 9);
-    data = EchoingChurchData(b.church('grace'), clock: () => now);
+    data = EchoingChurchData(b.church('grace'), clock: () => now, me: () => 'pastor');
     addTearDown(data.close);
   });
 
@@ -401,7 +401,7 @@ void main() {
     await Future.wait([listDone, serviceDone, orderDone]);
   });
 
-  test("the church's 時區, 申請加入 and 回報人數 show at once, and go back if refused", () async {
+  test("the church's 時區, 申請加入 and 人數統計 show at once, and go back if refused", () async {
     final church = Seen(data.church());
     await pumpEventQueue();
     final zone = ChurchTimeZone.values.firstWhere((z) => z != church.last!.timeZone);
@@ -424,6 +424,52 @@ void main() {
     await expectLater(off, throwsA(isA<CloudException>()));
     await pumpEventQueue();
     expect(church.last!.attendanceSince, Day(2026, 10, 1), reason: 'refused, back');
+  });
+
+  test('奉獻 filled in shows at once, its amount and its mark, and goes again if it cannot be saved', () async {
+    b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 1));
+    b.offeringSettings['grace'] = const OfferingSettings(
+      categories: [OfferingCategory(id: 'tithe', name: '十一奉獻')],
+      currency: OfferingCurrency.twd,
+    );
+    final day = Day(2026, 9, 27);
+    final days = Seen(data.offering.days('service:sunday', from: Day(2026, 9, 1)));
+    final filled = Seen(data.offering.filled('service:sunday', from: Day(2026, 9, 1)));
+    await pumpEventQueue();
+    const given = OfferingDay(amounts: {'tithe': 1000});
+    final done = data.offering.save('service:sunday', day, given);
+    await pumpEventQueue();
+    expect(days.last, {day: given});
+    expect(filled.last.keys, [day]);
+    expect(data.saving, isTrue);
+    await done;
+    await pumpEventQueue();
+    expect(days.last, {day: given});
+    expect(filled.last[day]!.by, 'pastor');
+
+    // Refused: a type the church has not.
+    final bad = data.offering.save('service:sunday', Day(2026, 9, 20), const OfferingDay(amounts: {'zzz': 1}));
+    await expectLater(bad, throwsA(isA<CloudException>()));
+    await pumpEventQueue();
+    expect(days.last.keys, [day]);
+    expect(filled.last.keys, [day]);
+  });
+
+  test('an 奉獻 type taken away goes at once, over what others change meanwhile', () async {
+    const tithe = OfferingCategory(id: 'tithe', name: '十一奉獻');
+    const thanks = OfferingCategory(id: 'thanks', name: '感恩', order: 1);
+    b.offeringSettings['grace'] = const OfferingSettings(categories: [tithe, thanks], currency: OfferingCurrency.twd);
+    final seen = Seen(data.offering.settings());
+    await pumpEventQueue();
+    final done = data.offering.setTypeRemoved('thanks', removed: true);
+    await pumpEventQueue();
+    expect(seen.last!.active, [tithe]);
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(access: const OfferingAccess(officeSees: true));
+    b.notify();
+    await done;
+    await pumpEventQueue();
+    expect(seen.last!.active, [tithe]);
+    expect(b.offeringSettings['grace']!.access.officeSees, isTrue);
   });
 
   test('奉獻統計 settings show at once, and are back if refused', () async {
@@ -604,7 +650,7 @@ void main() {
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
       '送出': (d) => d.sendUnavailable(),
       '重設手機日曆連結': (d) => d.phoneCalendar.reset(),
-      '提醒回報人數': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
+      '提醒人數統計': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
       '選日曆': (d) => d.calendarWrites.select('cal', '行事曆'),
       '中斷日曆': (d) => d.calendarWrites.disconnect(),
       '新邀請': (d) => d.joiningWrites.createInvite(validFor: const Duration(days: 7)),

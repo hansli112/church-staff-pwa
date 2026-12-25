@@ -4,6 +4,7 @@ import { attendanceDue, dueOn } from './attendance.js';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
+import { powersOf } from './powers.js';
 import { notifyMembers, type PushDeps } from './push.js';
 import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
 
@@ -47,7 +48,7 @@ async function offeringAccess(deps: Deps, caller: Caller | null, data: unknown, 
   const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
   const service = key.slice('service:'.length);
   if (!access.powers.writesOffering(config, service, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
-  return { ...access, settings, sees: access.powers.seesOffering(config, service), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
+  return { ...access, settings, config, fillers: stringsOf(state.get('fillers')), sees: access.powers.seesOffering(config, service), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
 }
 
 export async function fillOffering(deps: Deps, caller: Caller | null, data: unknown) {
@@ -125,12 +126,66 @@ export async function readOffering(deps: Deps, caller: Caller | null, data: unkn
   };
 }
 
+/**
+ * 提醒 on 奉獻統計 (#273), as 人數統計's (attendance.ts remindAttendance): by
+ * admins, 行政 and who see the amounts, one push to those named to fill in
+ * service `data.key`'s 奉獻 of `data.day`, still without it; at most once a
+ * day each service (remindedToday). Says nothing of any amount. Returns
+ * how many people; none and `late` when those named may no longer fill in a
+ * day so far back ([mayChangeOffering]).
+ */
+export async function remindOffering(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
+  const input = record(data);
+  const { key, day } = input;
+  if (typeof key !== 'string' || !SERVICE.test(key) || !isDateKey(day)
+      || Object.keys(input).some((k) => !['churchId', 'key', 'day'].includes(k))) fail('invalid-argument', 'unknown');
+  const { cid, church, powers, member, config, sees, today, fillers } = await offeringAccess(deps, caller, data, key);
+  if (!sees && !powers.overseesAttendance) fail('permission-denied', 'permissionDenied');
+  if (day > today) fail('failed-precondition', 'unknown');
+  const since = church.get('offeringSince') as string;
+  const g = (await dueOn(deps, cid, day)).find((d) => d.key === key);
+  const filled = await deps.db.doc(`churches/${cid}/offerings/${key}/filled/${day}`).get();
+  // Filled in, or not meeting that day: the page someone looks at is behind.
+  if (!g || filled.exists || !attendanceDue(g.meets, { since, pauses: [] }, day)) fail('failed-precondition', 'conflict');
+  // Not who pressed it. With nobody else to remind, the day's 提醒 is not used up.
+  const others = (await membersOf(deps, cid, fillers)).filter((m) => m.id !== member.id);
+  if (others.length === 0) return { people: 0 };
+  // Only who may still fill [day] in: a week on, those who see the amounts.
+  const service = key.slice('service:'.length);
+  const told = others
+    .filter((m) => mayChangeOffering(powersOf({ ...m.data(), uid: m.id }, []).seesOffering(config, service), today, day, null, m.id))
+    .map((m) => m.id);
+  if (told.length === 0) return { people: 0, late: true };
+  const asked = deps.db.doc(`churches/${cid}/offeringAsks/${key}`);
+  await deps.db.runTransaction(async (tx) => {
+    if ((await tx.get(asked)).get('on') === today) fail('failed-precondition', 'unknown', 'remindedToday');
+    tx.set(asked, { on: today, day, by: member.id, at: FieldValue.serverTimestamp() });
+  });
+  await askToFill(deps, cid, told, g.name, day, true);
+  return { people: told.length };
+}
+
+/** Those of [uids] still 同工 of the church. */
+async function membersOf(deps: { db: Deps['db'] }, cid: string, uids: string[]) {
+  if (uids.length === 0) return [];
+  const members = await deps.db.getAll(...uids.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`)));
+  return members.filter((m) => m.exists);
+}
+
+/** One push asking [uids] for [name]'s 奉獻 of [day], or [again]. */
+const askToFill = (deps: PushDeps, cid: string, uids: string[], name: string, day: string, again: boolean) =>
+  notifyMembers(deps, cid, uids, 'offering', (w) => ({
+    title: w.offeringTitle,
+    body: (again ? w.offeringAgainBody : w.offeringBody)(name, w.dateWithWeekday(day)),
+    link: OFFERING_LINK,
+  }));
+
 /** Where a reminder takes who fills in a service's 奉獻. */
 export const OFFERING_LINK = '/me/offering';
 
 /**
  * Run every hour on the hour: in the churches with 奉獻統計 on whose clock
- * says 21:00 (as 回報人數), one push to those named to fill in each service
+ * says 21:00 (as 人數統計), one push to those named to fill in each service
  * that met today and has no 奉獻 yet, and one more for yesterday's still
  * without, unless they muted 奉獻提醒.
  */
@@ -154,15 +209,9 @@ export async function sendOfferingReminders(deps: PushDeps & { now: () => Date }
           deps.db.doc(`churches/${cid}/offerings/${g.key}/filled/${day}`),
         );
         if (filled.exists) continue;
-        const named = stringsOf(state.get('fillers'));
-        const members = named.length ? await deps.db.getAll(...named.map((uid) => deps.db.doc(`churches/${cid}/members/${uid}`))) : [];
-        const uids = members.filter((m) => m.exists).map((m) => m.id);
+        const uids = (await membersOf(deps, cid, stringsOf(state.get('fillers')))).map((m) => m.id);
         if (uids.length === 0) continue;
-        sent += await notifyMembers(deps, cid, uids, 'offering', (w) => ({
-          title: w.offeringTitle,
-          body: (again ? w.offeringAgainBody : w.offeringBody)(g.name, w.dateWithWeekday(day)),
-          link: OFFERING_LINK,
-        }));
+        sent += await askToFill(deps, cid, uids, g.name, day, again);
       }
     }
   }

@@ -30,7 +30,10 @@ import 'features/me/about_screen.dart';
 import 'features/me/account_screen.dart';
 import 'features/me/attendance.dart' show GroupAttendanceScreen;
 import 'features/me/attendance_overview.dart';
+import 'features/me/attendance_stats.dart';
 import 'features/me/offering.dart';
+import 'features/me/offering_settings.dart';
+import 'features/me/offering_stats.dart';
 import 'features/me/church_link_screen.dart';
 import 'features/me/groups_screen.dart';
 import 'features/me/invites_screen.dart';
@@ -43,6 +46,7 @@ import 'features/me/phone_calendar_screen.dart';
 import 'features/me/unavailable_screen.dart';
 import 'features/rosters/swap_asking.dart';
 import 'features/me/profile_screen.dart';
+import 'features/me/service_offering.dart';
 import 'features/me/service_settings.dart';
 import 'features/me/sign_in_methods_screen.dart';
 import 'features/me/support_screen.dart';
@@ -222,7 +226,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               page(
                 '/home',
-                // A 回報人數 reminder opens its meeting's 填寫人數 (#93).
+                // A 人數統計 reminder opens its meeting's 填寫人數 (#93).
                 (s) => FillFromLink(
                   fill: s.uri.queryParameters['fill'],
                   day: s.uri.queryParameters['day'],
@@ -350,10 +354,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   page(
                     'offering',
-                    (_) => const OfferingScreen(),
+                    (_) => const WarmUpOnOpen(WarmUp.offeringRemind, child: OfferingScreen()),
                     routes: [
                       page('settings', (_) => const OfferingSettingsScreen()),
                       page('stats', (_) => const OfferingStatsScreen()),
+                      page('service/:id', (s) => ServiceOfferingScreen(serviceId: s.pathParameters['id']!)),
                     ],
                   ),
                   page('notifications', (_) => const NotificationsScreen()),
@@ -368,6 +373,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     'attendance',
                     (_) => const WarmUpOnOpen(WarmUp.attendanceRemind, child: AttendanceOverviewScreen()),
                     routes: [
+                      page('stats', (_) => const AttendanceStatsScreen()),
                       page('gatherings', (_) => const GatheringsScreen()),
                       page(
                         'gathering/:id',

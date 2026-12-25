@@ -1,6 +1,6 @@
 # 匯出資料的格式
 
-管理員在「教會資訊 → 匯出資料」下載一個 zip，裡面有兩個檔案；開著回報人數時有三個。產生的程式在 `app/lib/domain/export.dart`，測試在 `app/test/domain/export_test.dart`。
+管理員在「教會資訊 → 匯出資料」下載一個 zip，裡面有兩個檔案；開著人數統計時有三個。產生的程式在 `app/lib/domain/export.dart`，測試在 `app/test/domain/export_test.dart`。
 
 這份文件給想把資料搬到自己部署的人參考。目前沒有把匯出檔再匯入回來的工具。
 
@@ -23,7 +23,7 @@
 
 ## `聚會人數.csv`
 
-開著回報人數才有。「回報人數」右上角的「匯出」也是這個檔案，那裡只有自己看得到的聚會。檔名和欄位名照 App 語言（英文是 `Attendance.csv`，欄位 `Date`、`Meeting`、`Attendance`、`Note`），編碼、換行、引號和 `服事表.csv` 一樣。
+開著人數統計才有。「人數統計」右上角的「匯出」也是這個檔案，那裡只有自己看得到的聚會。檔名和欄位名照 App 語言（英文是 `Attendance.csv`，欄位 `Date`、`Meeting`、`Attendance`、`Note`），編碼、換行、引號和 `服事表.csv` 一樣。
 
 每一列是一次聚會：
 
@@ -38,7 +38,7 @@
 
 ## `奉獻.csv`
 
-開著奉獻統計才有，只有看得到金額的人（管理員、牧者（只有自己負責的聚會）、財務，行政在設定裡打開後）能下載：「奉獻統計 → 統計」右上角的「匯出」。不在 zip 裡。檔名和欄位名照 App 語言（英文是 `Offerings.csv`，欄位 `Date`、`Meeting`、`Type`、`Amount`、`Filled in by`），編碼、換行、引號和 `服事表.csv` 一樣。
+開著奉獻統計才有，只有看得到金額的人（管理員、牧者（只有自己負責的聚會）、財務，行政在設定裡打開後）能下載：「奉獻統計」右上角的「匯出」。不在 zip 裡。檔名和欄位名照 App 語言（英文是 `Offerings.csv`，欄位 `Date`、`Meeting`、`Type`、`Amount`、`Filled in by`），編碼、換行、引號和 `服事表.csv` 一樣。
 
 每一列是一次聚會的一個奉獻類型：
 

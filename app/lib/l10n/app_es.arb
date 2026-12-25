@@ -1352,7 +1352,7 @@
   "notifEventSub": "Cuando se añade o se cancela un evento",
   "notifNightHold": "Las notificaciones después de las 22:00 se envían a las 7:00 del día siguiente",
   "@notifNightHold": {
-    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"
+    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"
   },
   "swapMenu": "Buscar sustituto o cambio",
   "myDutyHere": "Sirves en",
@@ -1465,7 +1465,6 @@
   "offeringWhoSub": "Administradores y pastores ven los importes; administración y finanzas se asignan aparte",
   "offeringOfficeSees": "Administración también ve los importes",
   "offeringFinance": "Finanzas",
-  "offeringFillers": "Quién la registra",
   "offeringNobody": "Nadie",
   "offeringFilled": "Registrada",
   "offeringUnfilled": "Sin registrar",
@@ -1476,8 +1475,12 @@
   "offeringNoTypes": "Primero configura los tipos de ofrenda",
   "offeringCurrencyName": "{code, select, TWD{Nuevo dólar taiwanés} CNY{Yuan chino} USD{Dólar estadounidense} JPY{Yen japonés} KRW{Won surcoreano} EUR{Euro (€)} BRL{Real brasileño} HKD{Dólar de Hong Kong} MYR{Ringgit malayo} other{{code}}}",
   "notifOffering": "Recordatorios de ofrenda",
-  "notifOfferingSub": "A las 21:00 del día de la reunión si no se ha registrado la ofrenda, y una vez más al día siguiente",
+  "notifOfferingSub": "A las 21:00 del día de la reunión y al día siguiente, si nadie la ha registrado",
   "offeringStats": "Estadísticas",
+  "offeringOf": "Ofrendas de {name}",
+  "statsAverage": "Media por reunión",
+  "statsNoData": "Sin datos",
+  "offeringRemindLate": "Sin recordatorio para {names}: quien informa solo puede registrar los últimos {days} días",
   "offeringFill": "Registrar ofrenda",
   "offeringExport": "Exportar",
   "offeringStatsWeeks": "Últimas {count} semanas",

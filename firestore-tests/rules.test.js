@@ -756,7 +756,7 @@ describe('家人 (households)', () => {
   });
 });
 
-// 回報人數 (#85)：和 App、functions 共用 testdata/church_rules.json 的 attendanceAccess。
+// 人數統計 (#85)：和 App、functions 共用 testdata/church_rules.json 的 attendanceAccess。
 describe('attendanceAccess (testdata/church_rules.json)', () => {
   const rows = JSON.parse(readFileSync(new URL('../testdata/church_rules.json', import.meta.url), 'utf8')).attendanceAccess;
   rows.forEach((r, i) => {
@@ -861,6 +861,14 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
     await assertSucceeds(setDoc(at, { fillers: Array.from({ length: 20 }, (_, i) => `u${i}`) }));
     await assertFails(setDoc(at, { fillers: Array.from({ length: 21 }, (_, i) => `u${i}`) }));
     await assertFails(setDoc(at, { updatedAt: 1 }));
+  });
+
+  it('「提醒」按過的紀錄（offeringAsks）只給後端，管理員也讀寫不到', async () => {
+    await seed(`churches/${A}/offeringAsks/service:sunday`, { on: '2030-11-05', by: ADMIN_A });
+    const at = doc(as(ADMIN_A), `churches/${A}/offeringAsks/service:sunday`);
+    await assertFails(getDoc(at));
+    await assertFails(setDoc(at, { on: '2030-11-06' }));
+    await assertFails(deleteDoc(at));
   });
 
   it('奉獻統計的開關在教會文件的 offeringSince，只有管理員改，格式是日期', async () => {
@@ -976,7 +984,7 @@ describe('attendance days (testdata/attendance_day.json)', () => {
   });
 });
 
-describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
+describe('人數統計 (attendance) 與小組 (smallGroups)', () => {
   const day = (uid, key, d) => doc(as(uid), `churches/${A}/attendance/${key}/days/${d}`);
 
   it('人數、這次沒聚會：寫的人記自己，日子是日期，沒有別的欄位；能刪（能存哪些值見上面的 testdata）', async () => {
@@ -1155,14 +1163,14 @@ describe('回報人數 (attendance) 與小組 (smallGroups)', () => {
     await assertFails(setDoc(doc(as('sg-lead'), `churches/${A}/rosters/ev_sg2`), { ...ev, eventId: 'sg2', group: 'small:g2' }));
   });
 
-  it('管理員開關回報人數：開的那天，或拿掉；不能是別的', async () => {
+  it('管理員開關人數統計：開的那天，或拿掉；不能是別的', async () => {
     await assertSucceeds(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { attendanceSince: '2030-10-01' }));
     await assertSucceeds(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { attendanceSince: deleteField() }));
     await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { attendanceSince: true }));
     await assertFails(updateDoc(doc(as(EDITOR_A), `churches/${A}`), { attendanceSince: '2030-10-01' }));
   });
 
-  it('同工可以關掉回報人數提醒', async () => {
+  it('同工可以關掉人數統計提醒', async () => {
     await assertSucceeds(updateDoc(doc(as(EDITOR_A), `churches/${A}/members/${EDITOR_A}`), { notificationPrefs: { muted: ['attendance'] } }));
   });
 });
@@ -2083,7 +2091,7 @@ describe('牧者負責的聚會（pastorOff，testdata/pastor_services.json）',
     await seed(`churches/${C}/attendance/small:hope`, {});
   });
 
-  it('牧者設負責的聚會和小組的回報人數，移出的不行', async () => {
+  it('牧者設負責的聚會和小組的人數統計，移出的不行', async () => {
     await put('sets', past(['youth']));
     const set = (key, more = {}) => setDoc(doc(as('sets'), `churches/${C}/attendance/${key}`), {
       pauses: [], fillers: ['sets'], leadsOff: [], updatedAt: serverTimestamp(), ...more,

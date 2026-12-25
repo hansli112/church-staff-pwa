@@ -14,9 +14,9 @@ import 'package:martha/state/providers.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
-// What the groups 回報人數 and 奉獻 are made of, and whether they are read:
+// What the groups 人數統計 and 奉獻 are made of, and whether they are read:
 // each provider says it itself (null), and none keeps a second list of what
-// the groups are made of. It is Sunday 10/4, 21:30, 回報人數 on since 10/1.
+// the groups are made of. It is Sunday 10/4, 21:30, 人數統計 on since 10/1.
 
 DateTime _evening() => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 4, 21, 30));
 
@@ -172,6 +172,46 @@ void main() {
       final c = await _open(_offeringOn(), overrides: [_held['small groups']!(gate)]);
       expect(await _watched(c, offeringMeetingsProvider('sunday')), isNull);
       expect(await _watched(c, offeringDueProvider), isNull);
+    });
+
+    group('the week for 首頁', () {
+      MemoryBackend overseen() {
+        final b = _offeringOn(as: pastor);
+        b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 1));
+        b.rosters['grace']![Roster.idFor('sunday', Day(2026, 9, 27))] = Roster(
+          type: 'sunday',
+          day: Day(2026, 9, 27),
+          duties: const [],
+        );
+        return b;
+      }
+
+      test('an admin: the last week with something 未填; loading till the groups are read', () async {
+        final gate = Completer<void>();
+        final c = await _open(overseen(), overrides: [_held['small groups']!(gate)]);
+        expect((await _watched(c, offeringHomeWeekProvider)).isLoading, isTrue);
+        gate.complete();
+        await pumpEventQueue();
+        final week = c.read(offeringHomeWeekProvider).value!;
+        expect((week.sunday, week.missing), (Day(2026, 9, 27), 1));
+      });
+
+      test('who only fills in has none, nor a church with it off', () async {
+        final filler = await _watched(await _open(_offeringOn()), offeringHomeWeekProvider);
+        expect((filler.hasValue, filler.value), (true, null));
+        final off = await _watched(await _open(_church(as: pastor)), offeringHomeWeekProvider);
+        expect((off.hasValue, off.value), (true, null));
+      });
+
+      test('what is filled in cannot be read: 首頁 is not held up, and nothing is said to be 未填', () async {
+        final c = await _open(
+          overseen(),
+          overrides: [offeringFilledProvider.overrideWith((ref, _) => Stream.error(StateError('refused')))],
+        );
+        final week = await _watched(c, offeringHomeWeekProvider);
+        expect(week.hasValue, isTrue);
+        expect(week.value?.rows ?? const [], isEmpty);
+      });
     });
 
     test('off: no meetings, and that is read', () async {

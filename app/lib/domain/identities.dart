@@ -367,7 +367,7 @@ final class SmallGroup extends ChurchGroup {
 }
 
 /// A 小組 (churches/{cid}/smallGroups/{id}): in one [service], and, for
-/// 回報人數, when it meets ([time]): on [weekday] (1 = Monday … 7 = Sunday)
+/// 人數統計, when it meets ([time]): on [weekday] (1 = Monday … 7 = Sunday)
 /// every [every] weeks (1 or 2) from [startsOn], a day it met, or those
 /// [monthWeeks] of each month.
 @immutable
@@ -457,7 +457,7 @@ extension SmallGroupsById on List<SmallGroupDetails> {
   /// them, then each service's in the order dragged (byOrder).
   List<SmallGroupDetails> inChurchOrder(List<String> services) => _byService(services, (a, b) => 0);
 
-  /// As 回報人數 lists them: by service, then each service's by the
+  /// As 人數統計 lists them: by service, then each service's by the
   /// weekday they meet on, Sunday first as 人數總覽's week, those with no
   /// 聚會時間 last; on the same day, in the order dragged.
   List<SmallGroupDetails> inMeetingOrder(List<String> services) =>

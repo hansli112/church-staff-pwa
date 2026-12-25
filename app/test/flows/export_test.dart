@@ -65,7 +65,7 @@ void main() {
     expect(find.text('已匯出'), findsOneWidget);
   });
 
-  testWidgets('with 回報人數 on, the zip holds 聚會人數.csv too, every group from the day it came on', (tester) async {
+  testWidgets('with 人數統計 on, the zip holds 聚會人數.csv too, every group from the day it came on', (tester) async {
     final saver = _Saver();
     final b = seededChurch();
     b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 9, 20));

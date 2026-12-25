@@ -31,7 +31,7 @@ export interface PushDeps {
 
 /**
  * What goes out at its own time whatever the hour: 服事提醒 at the hour its
- * reader picked, 回報人數 at its fixed times.
+ * reader picked, 人數統計 at its fixed times.
  */
 export const NEVER_HELD: readonly NotificationKind[] = ['reminder', 'attendance', 'offering'];
 

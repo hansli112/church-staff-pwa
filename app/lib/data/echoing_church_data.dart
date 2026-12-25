@@ -24,7 +24,8 @@ import 'backend.dart';
 /// change goes off the screen again at once; a written one stays until the
 /// backend's copy shows it, or for [linger] at most.
 class EchoingChurchData implements ChurchData {
-  EchoingChurchData(this._inner, {DateTime Function()? clock, this._beginWrite}) : _clock = clock ?? DateTime.now;
+  EchoingChurchData(this._inner, {DateTime Function()? clock, this._beginWrite, this._me})
+    : _clock = clock ?? DateTime.now;
 
   /// How long a written change keeps showing over a backend copy that does
   /// not show it: two changes landing together, or someone else's right
@@ -37,6 +38,9 @@ class EchoingChurchData implements ChurchData {
   /// A lease from the moment a change is made until it is written or
   /// refused, so the app does not update over it.
   final void Function() Function()? _beginWrite;
+
+  /// Who is signed in, by uid: whose a change shown early is.
+  final String? Function()? _me;
 
   /// Changes being written or just written, oldest first.
   final _echoes = <_Echo>[];
@@ -614,7 +618,8 @@ class _Echo {
 
   /// The rest it changes, by where it shows: [_churchAt], [_ministriesAt] (a 事工's color), [_smallGroupsAt]
   /// (their order), [_gatheringsAt], [_notesAt], [_webhookAt], [_linkAt], [_offeringAt]
-  /// (the 奉獻統計 settings), a meeting's 誰來填 at `('offeringFillers', key)`, or a
+  /// (the 奉獻統計 settings), a service's 奉獻 at `('offeringFillers', key)`,
+  /// `('offeringDays', key)` and `('offeringFilled', key)`, or a
   /// group's 人數 at `('attendance', key)`.
   final Map<Object, _Change<Object?>> at;
 
@@ -892,12 +897,14 @@ class _EchoingWebhook implements WebhookData {
   Future<WebhookDelivery> sendWeekly() => _inner.sendWeekly();
 }
 
-/// 奉獻統計's settings (the types, the currency, who sees) and who fills in
-/// each meeting, shown at once; the amounts are as the backend has them.
+/// 奉獻統計's settings (the types, the currency, who sees), who fills in
+/// each meeting and what is filled in, shown at once.
 class _EchoingOffering implements OfferingData {
   _EchoingOffering(this._d);
 
   static (String, String) _fillersAt(String key) => ('offeringFillers', key);
+  static (String, String) _daysAt(String key) => ('offeringDays', key);
+  static (String, String) _filledAt(String key) => ('offeringFilled', key);
 
   final EchoingChurchData _d;
   OfferingData get _inner => _d._inner.offering;
@@ -912,6 +919,19 @@ class _EchoingOffering implements OfferingData {
   );
 
   @override
+  Future<void> setTypeRemoved(String id, {required bool removed}) => _d._send(
+    _Echo(
+      at: {
+        _offeringAt: _Change<OfferingSettings?>(
+          (s) => s?.withRemoved(id, removed: removed),
+          (s) => s?.categories.every((c) => c.id != id || c.removed == removed) ?? false,
+        ),
+      },
+    ),
+    () => _inner.setTypeRemoved(id, removed: removed),
+  );
+
+  @override
   Stream<List<String>> fillers(String key) => _d._echoedAt(_inner.fillers(key), _fillersAt(key));
 
   @override
@@ -921,16 +941,42 @@ class _EchoingOffering implements OfferingData {
   );
 
   @override
-  Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) => _inner.filled(key, from: from);
+  Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) =>
+      _d._echoedAt(_inner.filled(key, from: from), _filledAt(key));
 
   @override
-  Stream<Map<Day, OfferingDay>> days(String key, {Day? from}) => _inner.days(key, from: from);
+  Stream<Map<Day, OfferingDay>> days(String key, {Day? from}) =>
+      _d._echoedAt(_inner.days(key, from: from), _daysAt(key));
+
+  @override
+  Future<OfferingDay?> day(String key, Day day) => _inner.day(key, day);
 
   @override
   Future<Map<Day, OfferingDay>> week(String key) => _inner.week(key);
 
+  /// [now] with [value] on [day], or without that day.
+  static Map<Day, V> _with<V extends Object>(Map<Day, V> now, Day day, V? value) =>
+      {...now, day: ?value}..removeWhere((d, _) => d == day && value == null);
+
   @override
-  Future<void> save(String key, Day day, OfferingDay? value) => _inner.save(key, day, value);
+  Future<void> save(String key, Day day, OfferingDay? value) {
+    final mark = value == null ? null : OfferingFilled(day: day, none: value.none, by: _d._me?.call() ?? '');
+    return _d._send(
+      _Echo(
+        at: {
+          _daysAt(key): _Change<Map<Day, OfferingDay>>((days) => _with(days, day, value), (days) => days[day] == value),
+          _filledAt(key): _Change<Map<Day, OfferingFilled>>(
+            (days) => _with(days, day, mark),
+            (days) => days[day]?.none == value?.none,
+          ),
+        },
+      ),
+      () => _inner.save(key, day, value),
+    );
+  }
+
+  @override
+  Future<Reminded> remind(String key, Day day) => _d._counted(() => _inner.remind(key, day));
 }
 
 /// Invites, counted as [EchoingChurchData.saving].

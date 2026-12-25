@@ -4,6 +4,7 @@ import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/move_meeting.dart';
 import '../domain/models.dart';
+import '../domain/offering.dart' show Reminded;
 import 'attendance.dart';
 import 'church_writes.dart';
 import 'meeting_times.dart';
@@ -17,12 +18,14 @@ typedef TogetherOption = ({String key, String name});
 typedef RemindNobody = ({ChurchGroup group, String name});
 
 /// What came of 提醒 ([AttendanceActions.remind]): whether anyone was
-/// asked, the groups with nobody to ask by name, and what failed.
+/// asked, the groups with nobody to ask by name, those asked too late, when
+/// whoever is named may no longer fill it in (奉獻統計), and what failed.
 class RemindOutcome {
-  const RemindOutcome({required this.sent, required this.nobody, required this.failed});
+  const RemindOutcome({required this.sent, required this.nobody, this.late = const [], required this.failed});
 
   final bool sent;
   final List<RemindNobody> nobody;
+  final List<RemindNobody> late;
   final List<Object> failed;
 
   /// The group whose 負責回報 to set, nobody being asked in it: only when
@@ -30,7 +33,39 @@ class RemindOutcome {
   RemindNobody? get setup => failed.isNotEmpty && !sent || nobody.length != 1 ? null : nobody.single;
 }
 
-/// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
+/// Asks ([remind], whom it told) for the latest of [unfilled] of each
+/// group. Each on its own: one already reminded today does not stop the rest.
+Future<RemindOutcome> remindEach(
+  Iterable<({RemindNobody who, Day day})> unfilled,
+  Future<Reminded> Function(String key, Day day) remind,
+) async {
+  final latest = <String, ({RemindNobody who, Day day})>{};
+  for (final u in unfilled) {
+    final was = latest[u.who.group.key];
+    if (was == null || was.day.isBefore(u.day)) latest[u.who.group.key] = u;
+  }
+  final results = await Future.wait([
+    for (final MapEntry(:key, :value) in latest.entries)
+      remind(key, value.day).then<({RemindNobody who, Reminded? told, Object? error})>(
+        (told) => (who: value.who, told: told, error: null),
+        onError: (Object e) => (who: value.who, told: null, error: e),
+      ),
+  ]);
+  return RemindOutcome(
+    sent: results.any((r) => (r.told?.people ?? 0) > 0),
+    nobody: [
+      for (final r in results)
+        if (r.told case (people: 0, late: false)) r.who,
+    ],
+    late: [
+      for (final r in results)
+        if (r.told case (people: 0, late: true)) r.who,
+    ],
+    failed: [for (final r in results) ?r.error],
+  );
+}
+
+/// Writes for 人數統計 (#85): filling in a meeting's 人數 (聯合小組, #93),
 /// turning it on and off, its 負責回報, adding, ordering, renaming and
 /// deleting 其他聚會, 提醒 and 改到別天. Changing 聚會時間 is
 /// [meetingTimesProvider]'s. Writes that can be taken back return a [ChurchWrite]; the rest
@@ -45,7 +80,7 @@ class AttendanceActions {
 
   /// The 小組 of [group]'s service that meet on [day] too, to fill in
   /// together with it (聯合小組, #93); none for any but a 小組 of a service,
-  /// or before 回報人數 came on.
+  /// or before 人數統計 came on.
   ///
   /// Another 小組's meeting moved off or onto [day] is read where I may,
   /// from its record, which is read as nothing when not read in 3 seconds
@@ -95,12 +130,12 @@ class AttendanceActions {
     telemetry.logEvent('attendance_report');
   }
 
-  /// Whether turning [group]'s 回報人數 [on] first needs a 聚會時間: a 事工
+  /// Whether turning [group]'s 人數統計 [on] first needs a 聚會時間: a 事工
   /// with none, which stays off until one is picked.
   bool turnNeedsTime(ChurchGroup group, AttendanceRecord record, {required bool on}) =>
       on && group is MinistryGroup && record.time?.weekday == null;
 
-  /// Turns [group]'s 回報人數 [on] or off. A 事工 with no 聚會時間 needs
+  /// Turns [group]'s 人數統計 [on] or off. A 事工 with no 聚會時間 needs
   /// [picked] (see [turnNeedsTime]) and stays off without one: on without
   /// one asks for nothing. Its 聚會時間 stays through an off and on.
   Future<void> turn(
@@ -131,37 +166,19 @@ class AttendanceActions {
 
   /// 提醒: whoever fills in each group 未填 in [week] (not today's) is
   /// asked for its latest, a group once a day. Only groups I fill in: a
-  /// whole church's 牧者 asks for no 其他聚會's. Each on its own: one
-  /// already reminded today does not stop the rest.
+  /// whole church's 牧者 asks for no 其他聚會's.
   Future<RemindOutcome> remind(AttendanceWeek week) async {
     final me = _ref.read(meProvider).value;
     if (me == null) return const RemindOutcome(sent: false, nobody: [], failed: []);
-    final latest = <String, ({RemindNobody who, Day day})>{};
-    for (final r in week.rows) {
-      if (!me.writesAttendance(r.group.group)) continue;
-      if (r.day case final day? when day != week.today && !r.off && r.value == null) {
-        if (latest[r.group.group.key] case final was? when was.day.isAfter(day)) continue;
-        latest[r.group.group.key] = (who: (group: r.group.group, name: r.group.name), day: day);
-      }
-    }
-    final results = await Future.wait([
-      for (final MapEntry(:key, :value) in latest.entries)
-        _attendance
-            .remind(key, value.day)
-            .then<({bool sent, RemindNobody? nobody, Object? error})>(
-              (told) =>
-                  told > 0 ? (sent: true, nobody: null, error: null) : (sent: false, nobody: value.who, error: null),
-              onError: (Object e) => (sent: false, nobody: null, error: e),
-            ),
-    ]);
-    return RemindOutcome(
-      sent: results.any((r) => r.sent),
-      nobody: [for (final r in results) ?r.nobody],
-      failed: [for (final r in results) ?r.error],
-    );
+    return remindEach([
+      for (final r in week.rows)
+        if (r.day case final day?
+            when day != week.today && !r.off && r.value == null && me.writesAttendance(r.group.group))
+          (who: (group: r.group.group, name: r.group.name), day: day),
+    ], (key, day) async => (people: await _attendance.remind(key, day), late: false));
   }
 
-  /// Turns 回報人數 on for the whole church, from today, or off.
+  /// Turns 人數統計 on for the whole church, from today, or off.
   Future<void> turnChurch({required bool on}) =>
       _ref.churchData.save(ChurchFields(attendanceSince: (on ? _ref.read(todayProvider) : null,)));
 
@@ -219,7 +236,7 @@ class AttendanceActions {
     );
   }
 
-  Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('回報人數 not on'));
+  Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('人數統計 not on'));
 }
 
 final attendanceActionsProvider = Provider<AttendanceActions>(AttendanceActions.new);

@@ -10,7 +10,7 @@ import 'providers.dart';
 /// it ([time]); a service's, every time it meets (serviceMeets), on its
 /// weekdays ([serviceWeekdays]), and on its weeks when not every one
 /// ([serviceWeeks]: every other, or some of each month). A 事工's on its
-/// 回報人數 (AttendanceRecord.time, #74), for who reads it.
+/// 人數統計 (AttendanceRecord.time, #74), for who reads it.
 typedef GroupMeetingTime = ({MeetingTime? time, List<int>? serviceWeekdays, MeetingWeeks? serviceWeeks});
 
 /// [GroupMeetingTime] of a group.

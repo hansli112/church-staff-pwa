@@ -1,11 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backend.dart';
-import '../domain/limits.dart';
 import '../domain/models.dart';
-import '../domain/offering.dart';
 import '../domain/roster_news.dart';
-import 'offering.dart';
 import 'plan_draft.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -199,21 +196,13 @@ class ChurchWrites {
     (data) => data.compareAndSetServiceList(before: after, after: before),
   );
 
-  /// Takes 奉獻 type [id] away in [settings]. Undo gives it back in the
-  /// settings as they are then, whatever else changed since; refused
+  /// Takes 奉獻 type [id] away. Undo gives it back in the settings as they
+  /// are kept then, whatever else changed since; refused
   /// ([CloudErrorCode.conflict]) once as many others are in use as may be.
-  ChurchWrite removeOfferingType(OfferingSettings settings, String id) {
-    OfferingSettings having(OfferingSettings s, {required bool removed}) =>
-        s.copyWith(categories: [for (final c in s.categories) c.id == id ? c.copyWith(removed: removed) : c]);
-    return _reversible((data) => data.offering.saveSettings(having(settings, removed: true)), (data) async {
-      // As the pages show it: a stream opened now would for a few seconds
-      // take this write for one still on its way, and hide what came after.
-      final now = _ref.read(offeringSettingsProvider).value ?? await data.offering.settings().first ?? settings;
-      final back = having(now, removed: false);
-      if (back.active.length > Limits.offeringCategories) throw const CloudException(CloudErrorCode.conflict);
-      await data.offering.saveSettings(back);
-    });
-  }
+  ChurchWrite removeOfferingType(String id) => _reversible(
+    (data) => data.offering.setTypeRemoved(id, removed: true),
+    (data) => data.offering.setTypeRemoved(id, removed: false),
+  );
 }
 
 final churchWritesProvider = Provider<ChurchWrites>(ChurchWrites.new);

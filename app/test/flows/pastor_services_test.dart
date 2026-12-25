@@ -187,7 +187,7 @@ void main() {
     expect(findShownContaining('30,'), findsNothing);
   });
 
-  testWidgets('回報人數 of a 牧者 taken off a service lists theirs alone', (tester) async {
+  testWidgets('人數統計 of a 牧者 taken off a service lists theirs alone', (tester) async {
     final off = hao.copyWith(pastorOff: ['youth']);
     final b = seededChurch(extra: [off], as: off);
     b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 9, 1));

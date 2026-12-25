@@ -3861,10 +3861,13 @@ class L10nDe extends L10n {
 
   @override
   String attendanceCount(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Personen',
+      other: '$countString Personen',
       one: '1 Person',
     );
     return '$_temp0';
@@ -5323,9 +5326,6 @@ class L10nDe extends L10n {
   String get offeringFinance => 'Finanzen';
 
   @override
-  String get offeringFillers => 'Wer trägt ein';
-
-  @override
   String get offeringNobody => 'Niemand';
 
   @override
@@ -5373,11 +5373,26 @@ class L10nDe extends L10n {
   String get notifOffering => 'Kollekten-Erinnerungen';
 
   @override
-  String get notifOfferingSub =>
-      'Am Tag des Treffens um 21 Uhr, wenn die Kollekte nicht eingetragen ist, und am Tag danach noch einmal';
+  String get notifOfferingSub => 'Am Tag des Treffens um 21 Uhr und am Tag danach, wenn sie niemand eingetragen hat';
 
   @override
   String get offeringStats => 'Statistik';
+
+  @override
+  String offeringOf(String name) {
+    return 'Kollekten von $name';
+  }
+
+  @override
+  String get statsAverage => 'Durchschnitt pro Treffen';
+
+  @override
+  String get statsNoData => 'Keine Daten';
+
+  @override
+  String offeringRemindLate(String names, int days) {
+    return 'Keine Erinnerung für $names: Wer meldet, kann nur die letzten $days Tage eintragen';
+  }
 
   @override
   String get offeringFill => 'Kollekte eintragen';

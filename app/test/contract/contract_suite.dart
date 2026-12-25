@@ -670,6 +670,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       final filled = await g.church.offering.filled('service:sunday').firstWhere((f) => f.isNotEmpty);
       expect(filled.keys, [today]);
       await expectLater(g.church.offering.days('service:sunday').first, denied());
+      await expectLater(g.church.offering.day('service:sunday', today), denied(), reason: 'hers too: through week()');
       await expectLater(
         g.church.offering.save('service:sunday', Day(2026, 1, 4), given),
         denied(),
@@ -680,6 +681,8 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.pastorEmail);
       expect((await g.church.offering.days('service:sunday').firstWhere((d) => d.isNotEmpty))[today], given);
       await g.church.offering.save('service:sunday', Day(2026, 1, 4), const OfferingDay.none());
+      expect(await g.church.offering.day('service:sunday', Day(2026, 1, 4)), const OfferingDay.none());
+      expect(await g.church.offering.day('service:sunday', Day(2026, 1, 5)), isNull, reason: 'none told that day');
       await g.church.offering.save('service:sunday', today, null);
       expect((await g.church.offering.filled('service:sunday').firstWhere((f) => f.length == 1)).keys, [
         Day(2026, 1, 4),
@@ -755,6 +758,83 @@ void contractTests(Future<ContractWorld> Function() open) {
         g.church.offering.save('service:sunday', today.addDays(-1), const OfferingDay(amounts: {'thanks': 1})),
         throwsA(isA<CloudException>()),
       );
+    });
+
+    test('提醒 asks who fills it in, once a day; not once filled in, and not by a filler', () async {
+      final (g, today) = await opened();
+      final sunday = today.addDays(-(today.weekday % 7));
+      await g.church.save(ChurchFields(offeringSince: (today.addDays(-20),)));
+      await g.church.putRosters([Roster(type: 'sunday', day: sunday, duties: const [])]);
+      expect(await g.church.offering.remind('service:sunday', sunday), (
+        people: 0,
+        late: false,
+      ), reason: 'nobody fills it in');
+      final before = sunday.addDays(-7);
+      await g.church.putRosters([Roster(type: 'sunday', day: before, duties: const [])]);
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.remind('service:sunday', sunday), denied());
+      await w.signIn(Grace.pastorEmail);
+      expect(
+        await g.church.offering.remind('service:sunday', before),
+        (people: 0, late: true),
+        reason: 'she may fill in only the last 7 days',
+      );
+      expect(await g.church.offering.remind('service:sunday', sunday), (people: 1, late: false));
+      await expectLater(
+        g.church.offering.remind('service:sunday', sunday),
+        throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.remindedToday)),
+      );
+      await g.church.offering.save('service:sunday', sunday, const OfferingDay.none());
+      await expectLater(
+        g.church.offering.remind('service:sunday', sunday),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+      );
+    });
+
+    test('a type taken away or given back changes only that type, whatever else changed meanwhile', () async {
+      final (g, _) = await opened();
+      await g.church.offering.setTypeRemoved('thanks', removed: true);
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      expect((await g.church.offering.settings().first)!.categories, [tithe, gone]);
+      const now = OfferingSettings(
+        categories: [
+          OfferingCategory(id: 'tithe', name: '什一'),
+          gone,
+        ],
+        currency: OfferingCurrency.jpy,
+        access: OfferingAccess(officeSees: true),
+      );
+      await g.church.offering.saveSettings(now);
+      await g.church.offering.setTypeRemoved('thanks', removed: false);
+      expect(
+        await g.church.offering.settings().first,
+        now.copyWith(
+          categories: const [
+            OfferingCategory(id: 'tithe', name: '什一'),
+            thanks,
+          ],
+        ),
+      );
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.offering.setTypeRemoved('thanks', removed: true), denied());
+    });
+
+    test('a type is not given back once as many as may be are in use', () async {
+      final (g, _) = await opened();
+      const gone = OfferingCategory(id: 'thanks', name: '感恩', order: 1, removed: true);
+      final full = settings.copyWith(
+        categories: [
+          gone,
+          for (var i = 0; i < Limits.offeringCategories; i++) OfferingCategory(id: 'c$i', name: '類$i', order: i),
+        ],
+      );
+      await g.church.offering.saveSettings(full);
+      await expectLater(
+        g.church.offering.setTypeRemoved('thanks', removed: false),
+        throwsA(isA<CloudException>().having((e) => e.code, 'code', CloudErrorCode.conflict)),
+      );
+      expect(await g.church.offering.settings().first, full);
     });
 
     test('an amount of a type the church has not, a negative or a too large one is refused', () async {
@@ -1052,7 +1132,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await attendance.watch(key).firstWhere((r) => r.moves.isEmpty)).moves, isEmpty);
     });
 
-    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 回報人數 (#74)", () async {
+    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 人數統計 (#74)", () async {
       final g = await withWorship();
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       const key = 'ministry:worship';
@@ -1326,7 +1406,7 @@ void contractTests(Future<ContractWorld> Function() open) {
     });
   });
 
-  group('小組 and 回報人數 (#85)', () {
+  group('小組 and 人數統計 (#85)', () {
     test("a service's 負責人 opens a 小組 and names its 小組長; its 小組長 sets when it meets, nothing else", () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.editorEmail);

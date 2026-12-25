@@ -49,7 +49,7 @@ final class ChurchFields extends ChurchSetting {
   /// goes back to the church name.
   final (String?,)? homeName;
 
-  /// 回報人數 (#85, AttendanceData) on from this day, or with null off.
+  /// 人數統計 (#85, AttendanceData) on from this day, or with null off.
   final (Day?,)? attendanceSince;
 
   /// 奉獻統計 (#135, OfferingData) on from this day, or with null off.

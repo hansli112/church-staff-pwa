@@ -185,10 +185,10 @@ export interface Words {
   calendarReleased: { title: string; body: string };
   calendarWithdrawn: { title: string; body: string };
 
-  /** 回報人數 (attendance.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's). */
+  /** 人數統計 (attendance.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's). */
   attendanceTitle: string;
   attendanceBody(group: string, day: string): string;
-  /** 回報人數: asked again, the next day or by 提醒 (#93). */
+  /** 人數統計: asked again, the next day or by 提醒 (#93). */
   attendanceAgainBody(group: string, day: string): string;
   /** 奉獻統計 (offering.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's), then asked again. */
   offeringTitle: string;
@@ -637,10 +637,10 @@ const ja: Words = {
   calendarLinkBroken: { title: 'Googleカレンダーの連携が切れました', body: 'タップして再連携' },
   calendarReleased: { title: 'Googleカレンダーの接続が解除されました', body: '接続した人が教会を退出しました。タップして再接続' },
   calendarWithdrawn: { title: 'Googleカレンダーの接続が解除されました', body: '接続した人が接続を解除しました。タップして再接続' },
-  attendanceTitle: '人数の記録',
+  attendanceTitle: '人数を記録',
   attendanceBody: (group, day) => `${day}の「${group}」には何人集まりましたか？`,
   attendanceAgainBody: (group, day) => `${day}の「${group}」の人数がまだ記録されていません`,
-  offeringTitle: '献金の記録',
+  offeringTitle: '献金を入力',
   offeringBody: (group, day) => `${day}の「${group}」の献金額を記録してください`,
   offeringAgainBody: (group, day) => `${day}の「${group}」の献金がまだ記録されていません`,
   askUnavailable: (from, to) => `${months(from, to, (m) => `${m}月`, '〜')}で奉仕できない日を入力してください`,
@@ -737,10 +737,10 @@ const ko: Words = {
   calendarLinkBroken: { title: 'Google 캘린더 연결이 끊어졌어요', body: '탭해서 다시 연결' },
   calendarReleased: { title: 'Google 캘린더 연결이 해제됐어요', body: '연결한 사람이 교회를 나갔어요. 탭해서 다시 연결' },
   calendarWithdrawn: { title: 'Google 캘린더 연결이 해제됐어요', body: '연결한 사람이 연결을 해제했어요. 탭해서 다시 연결' },
-  attendanceTitle: '인원 기록',
+  attendanceTitle: '인원 기록하기',
   attendanceBody: (group, day) => `${day} ${group}에 몇 명이 모였나요?`,
   attendanceAgainBody: (group, day) => `${day} ${group}의 인원이 아직 기록되지 않았어요`,
-  offeringTitle: '헌금 기록',
+  offeringTitle: '헌금 입력하기',
   offeringBody: (group, day) => `${day} ${group}의 헌금은 얼마였나요?`,
   offeringAgainBody: (group, day) => `${day} ${group}의 헌금이 아직 기록되지 않았어요`,
   askUnavailable: (from, to) => `${months(from, to, (m) => `${m}월`, '~')} 중 봉사할 수 없는 날을 입력해 주세요`,

@@ -3605,7 +3605,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get attendance => '人数の記録';
+  String get attendance => '人数の集計';
 
   @override
   String get attendanceSub => '集まりの日の21時に、人数を記録する人にお知らせします';
@@ -3615,7 +3615,10 @@ class L10nJa extends L10n {
 
   @override
   String attendanceCount(int count) {
-    return '$count人';
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString人';
   }
 
   @override
@@ -3824,7 +3827,7 @@ class L10nJa extends L10n {
   String get errTogetherFilled => '選んだ小グループはその日の人数が記録済みです';
 
   @override
-  String get notifAttendance => '人数の記録のお知らせ';
+  String get notifAttendance => '人数の集計のお知らせ';
 
   @override
   String get notifAttendanceSub => '集まりの日と翌日の21時に、まだ誰も記録していないとき';
@@ -4932,9 +4935,6 @@ class L10nJa extends L10n {
   String get offeringFinance => '会計';
 
   @override
-  String get offeringFillers => '入力する人';
-
-  @override
   String get offeringNobody => 'なし';
 
   @override
@@ -4982,10 +4982,26 @@ class L10nJa extends L10n {
   String get notifOffering => '献金のお知らせ';
 
   @override
-  String get notifOfferingSub => '集まりの日の21時に献金が未入力のとき、翌日にもう一度';
+  String get notifOfferingSub => '集まりの日と翌日の21時に、まだ誰も入力していないとき';
 
   @override
   String get offeringStats => '統計';
+
+  @override
+  String offeringOf(String name) {
+    return '$nameの献金';
+  }
+
+  @override
+  String get statsAverage => '1回の平均';
+
+  @override
+  String get statsNoData => 'データなし';
+
+  @override
+  String offeringRemindLate(String names, int days) {
+    return '$namesは知らせていません。報告する人が入力できるのは直近$days日分だけです';
+  }
 
   @override
   String get offeringFill => '献金を入力';

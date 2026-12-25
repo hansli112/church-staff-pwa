@@ -790,7 +790,7 @@ void main() {
     }
   });
 
-  testWidgets('聚會與事工 lists 聚會, then 其他聚會 (with 回報人數 on), then 事工 (2026-12-13)', (tester) async {
+  testWidgets('聚會與事工 lists 聚會, then 其他聚會 (with 人數統計 on), then 事工 (2026-12-13)', (tester) async {
     final b = seededChurch();
     b.churches['grace'] = b.churches['grace']!.copyWith(attendanceSince: () => Day(2026, 10, 1));
     b.gatherings['grace'] = {
@@ -811,7 +811,7 @@ void main() {
     expect(find.text('新增其他聚會'), findsOneWidget);
   });
 
-  testWidgets('聚會與事工 has no 其他聚會 while 回報人數 is off', (tester) async {
+  testWidgets('聚會與事工 has no 其他聚會 while 人數統計 is off', (tester) async {
     final b = seededChurch();
     await pumpApp(tester, b);
     await go(tester, '/me/groups');

@@ -51,9 +51,19 @@ class _MemoryOffering implements OfferingData {
   }
 
   @override
+  Future<void> setTypeRemoved(String id, {required bool removed}) async {
+    _c._requireAdmin();
+    await _c._b.write(() {
+      final next = _c._b.offeringSettings[_c.churchId]?.withRemoved(id, removed: removed);
+      if (next == null || next.overfull) throw const CloudException(CloudErrorCode.conflict);
+      _c._b.offeringSettings[_c.churchId] = next;
+    });
+  }
+
+  @override
   Stream<List<String>> fillers(String key) => _c._b.watch(() {
     _requireService(key);
-    _requireKnows(key);
+    _c._b.requireMember(_c.churchId);
     return List<String>.of(_fillers[key] ?? const []);
   }, equals: listEquals);
 
@@ -86,6 +96,13 @@ class _MemoryOffering implements OfferingData {
         if (from == null || !day.isBefore(from)) day: d,
     };
   }, equals: mapEquals);
+
+  @override
+  Future<OfferingDay?> day(String key, Day day) async {
+    _requireService(key);
+    if (!_c._b.requireMember(_c.churchId).seesOffering(_access, _serviceOf(key))) throw _denied;
+    return _days(key)[day]?.$1;
+  }
 
   @override
   Future<Map<Day, OfferingDay>> week(String key) async {
@@ -134,5 +151,57 @@ class _MemoryOffering implements OfferingData {
         _days(key)[day] = (value, me.uid);
       }
     });
+  }
+
+  @override
+  Future<Reminded> remind(String key, Day day) async {
+    _requireService(key);
+    final b = _c._b;
+    final cid = _c.churchId;
+    final me = b.requireMember(cid);
+    if (!me.seesOffering(_access, _serviceOf(key)) && !me.overseesAttendance) throw _denied;
+    final church = b.churches[cid]!;
+    final today = church.timeZone.today(b.clock());
+    final since = church.offeringSince;
+    if (since == null || day.isAfter(today)) throw const CloudException(CloudErrorCode.unknown);
+    final meets = _c._serviceMeetsOn(_serviceOf(key), day);
+    if (meets == null || _days(key).containsKey(day) || !attendanceDue(meets, since: since, day: day)) {
+      throw const CloudException(CloudErrorCode.conflict);
+    }
+    final others = [
+      for (final uid in _fillers[key] ?? const <String>[])
+        if (uid != me.uid) ?b.members[cid]![uid],
+    ];
+    if (others.isEmpty) return (people: 0, late: false);
+    final told = [
+      for (final m in others)
+        if (mayChangeOffering(sees: m.seesOffering(_access, _serviceOf(key)), today: today, day: day, uid: m.uid))
+          m.uid,
+    ];
+    if (told.isEmpty) return (people: 0, late: true);
+    if (b.offeringReminders[cid]?[key]?.on == today) {
+      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.remindedToday);
+    }
+    await b.write(() => (b.offeringReminders[cid] ??= {})[key] = (on: today, day: day, told: told));
+    return (people: told.length, late: false);
+  }
+}
+
+extension on MemoryChurchData {
+  /// When service [id] meets, asked of [day]: by its roster that day, or its
+  /// own 聚會時間; null for one deleted.
+  Meets? _serviceMeetsOn(String id, Day day) {
+    final service = _b.services[churchId]!.byId(id);
+    if (service == null) return null;
+    final roster = _b.rosters[churchId]![Roster.idFor(id, day)];
+    return serviceMeets(
+      service.weekdays,
+      roster: roster != null,
+      noService: roster?.noService ?? false,
+      movedIn: roster?.movedFrom != null,
+      movedOut: roster?.movedTo != null,
+      time: _b.attendance[churchId]?[ServiceGroup(id).key]?.time,
+      weeks: service.weeks,
+    );
   }
 }

@@ -333,7 +333,7 @@ service cloud.firestore {
         || (id == '' || id == null ? isPastor(m) && removedServices(m).size() == 0 : pastorOf(m, id));
     }
 
-    // 回報人數 (#85) of group [key], `service:<id>`, `small:<id>`,
+    // 人數統計 (#85) of group [key], `service:<id>`, `small:<id>`,
     // `gathering:<id>` (其他聚會) or `ministry:<id>` (事工, #74)
     // (testdata/church_rules.json, attendanceAccess, as
     // functions/src/powers.ts writesAttendance): admins and 行政 any (人數總覽,
@@ -567,7 +567,7 @@ service cloud.firestore {
       allow read: if hasMembership(cid);
 
       // An admin sets the home-screen name (removing the field falls back to
-      // the church name) and turns 回報人數 on (attendanceSince, the day it
+      // the church name) and turns 人數統計 on (attendanceSince, the day it
       // was; #85) or off (removed), and stops or again takes requests to
       // join (joinRequestsClosed, #88). Everything else on the church doc is
       // the backend's, the time zone too (setChurchTimeZone: it also clears
@@ -711,7 +711,7 @@ service cloud.firestore {
         allow read: if isMember(cid);
       }
 
-      // 回報人數 (#85) of group {key}: its pauses on the group's doc
+      // 人數統計 (#85) of group {key}: its pauses on the group's doc
       // (`pauses`, each {from, until}, kept once over), whether a service
       // fills in every week, roster or not (`everyWeek`, #93), and each
       // meeting's 人數 under days/{dateKey}: a count (0–100000) with an

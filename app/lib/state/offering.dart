@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/day.dart';
 import '../domain/export.dart';
 import '../domain/models.dart';
 import '../domain/offering.dart';
+import '../domain/stats_period.dart';
 import 'attendance.dart';
 import 'providers.dart';
 import 'read.dart';
@@ -32,14 +31,10 @@ final seesOfferingOfProvider = Provider.autoDispose.family<bool, String>((ref, s
   return me != null && me.seesOffering(access, serviceId);
 });
 
-/// Who fills in service [key]'s. Refused to one who neither sees the
-/// amounts nor fills in: empty for them, so read all the same.
+/// Who fills in service [key]'s. One that cannot be read is an error, never
+/// nobody: 負責回報 saved over it would take them all off.
 final offeringFillersProvider = StreamProvider.autoDispose.family<List<String>, String>(
-  (ref, key) => openChurch(ref).offering
-      .fillers(key)
-      .transform(
-        StreamTransformer<List<String>, List<String>>.fromHandlers(handleError: (_, _, sink) => sink.add(const [])),
-      ),
+  (ref, key) => openChurch(ref).offering.fillers(key),
 );
 
 /// The days of service [key] filled in, from [from] on, with no amount.
@@ -69,36 +64,142 @@ final offeringServicesProvider = Provider.autoDispose<List<Service>>((ref) {
   ];
 });
 
-/// The days service [serviceId] met, from today back as far as I may change
-/// or see them, latest first, and so asked for its 奉獻 ([offeringAsked]).
-/// None while 奉獻統計 is off. Null until what it is made of is read: the
-/// groups and the time it meets, who sees the amounts (how far back it
-/// lists) and, for who do not, what is filled in.
+/// Whether I oversee service [serviceId]'s 奉獻: see its amounts, or am an
+/// admin or 行政, who may see whether it is filled in as far back as anyone
+/// and ask its 負責回報 for it.
+final offeringOverseesProvider = Provider.autoDispose.family<bool, String>(
+  (ref, serviceId) =>
+      ref.watch(meProvider.select((m) => m.value?.overseesAttendance ?? false)) ||
+      ref.watch(seesOfferingOfProvider(serviceId)),
+);
+
+/// The first day 奉獻統計 reads of service [serviceId] for me: as far back as
+/// a page lists for who oversee it ([attendanceFrom], one query for all of
+/// them); for who merely fill in, the days they may.
+final offeringFromProvider = Provider.autoDispose.family<Day, String>((ref, serviceId) {
+  final today = ref.watch(todayProvider);
+  return ref.watch(offeringOverseesProvider(serviceId)) ? attendanceFrom(today) : today.addDays(1 - offeringFillerDays);
+});
+
+/// Which of service [serviceId]'s days are filled in, as far back as I am
+/// listed them.
+final offeringFilledDaysProvider = Provider.autoDispose.family<AsyncValue<Map<Day, OfferingFilled>>, String>(
+  (ref, serviceId) =>
+      ref.watch(offeringFilledProvider((ServiceGroup(serviceId).key, ref.watch(offeringFromProvider(serviceId))))),
+);
+
+/// The amounts of service [serviceId], as far back as I am listed them.
+final offeringAmountsProvider = Provider.autoDispose.family<AsyncValue<Map<Day, OfferingDay>>, String>(
+  (ref, serviceId) =>
+      ref.watch(offeringDaysProvider((ServiceGroup(serviceId).key, ref.watch(offeringFromProvider(serviceId))))),
+);
+
+/// The days service [serviceId] met, from today back as far as I may see
+/// them, latest first, and so asked for its 奉獻 ([offeringAsked]). None
+/// while 奉獻統計 is off. Null until what it is made of is read: the groups
+/// and the time it meets, who sees the amounts, and what is filled in; null
+/// too when that cannot be read, not to take what is filled in for 未填.
 final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>((ref, serviceId) {
   final church = ref.watch(churchProvider);
   final since = church.value?.offeringSince;
   if (since == null) return isRead(church) ? const [] : null;
-  final today = ref.watch(todayProvider);
-  final key = ServiceGroup(serviceId).key;
   final meState = ref.watch(meProvider);
   final settings = ref.watch(offeringSettingsProvider);
-  final sees = ref.watch(seesOfferingOfProvider(serviceId));
   final groups = ref.watch(attendanceGroupsProvider);
-  final time = ref.watch(attendanceProvider(key));
-  // Who sees the amounts is not asked what is filled.
-  final filled = sees ? null : ref.watch(offeringFilledProvider((key, today.addDays(1 - offeringFillerDays))));
+  final time = ref.watch(attendanceProvider(ServiceGroup(serviceId).key));
+  final filled = ref.watch(offeringFilledDaysProvider(serviceId));
   if (!isRead(meState) || !isRead(settings) || groups == null) return null;
   final group = groups.where((g) => g.group == ServiceGroup(serviceId)).firstOrNull;
   if (group == null) return const [];
-  if (!isRead(time) || (filled != null && !isRead(filled))) return null;
+  if (!isRead(time) || !filled.hasValue || filled.isReloading) return null;
   return offeringAsked(
     meetsOn: (day) => group.meetsOn(day, time: time.value?.time),
     since: since,
-    today: today,
-    sees: sees,
+    today: ref.watch(todayProvider),
+    oversees: ref.watch(offeringOverseesProvider(serviceId)),
     me: ref.watch(uidProvider) ?? '',
-    filled: filled?.value,
+    filled: filled.value!,
   );
+});
+
+/// The services 奉獻統計 lists for me ([offeringServicesProvider]) with
+/// their days. Null until all are read; one that cannot be read is left
+/// out, and does not hold it up.
+final _offeringRecordsProvider = Provider.autoDispose<List<OfferingOf>?>((ref) {
+  final servicesState = ref.watch(servicesProvider);
+  var pending = !isRead(servicesState);
+  final out = <OfferingOf>[];
+  for (final s in ref.watch(offeringServicesProvider)) {
+    final days = ref.watch(offeringMeetingsProvider(s.id));
+    final filled = ref.watch(offeringFilledDaysProvider(s.id));
+    if (days != null) {
+      out.add((
+        service: s,
+        days: days,
+        filled: filled.value ?? const {},
+        oversees: ref.watch(offeringOverseesProvider(s.id)),
+      ));
+    } else if (!filled.hasError || filled.hasValue) {
+      pending = true;
+    }
+  }
+  return pending ? null : out;
+});
+
+/// The weeks 奉獻統計 turns through ([offeringWeeks]); null until read.
+final offeringWeeksProvider = Provider.autoDispose<({Day first, Day last, Day opens})?>((ref) {
+  final since = ref.watch(churchProvider.select((c) => c.value?.offeringSince));
+  final records = ref.watch(_offeringRecordsProvider);
+  if (since == null || records == null) return null;
+  return offeringWeeks(records, since: since, today: ref.watch(todayProvider));
+});
+
+/// The week of 奉獻統計 from [sunday]; null until read.
+final offeringWeekProvider = Provider.autoDispose.family<OfferingWeek?, Day>((ref, sunday) {
+  final records = ref.watch(_offeringRecordsProvider);
+  return records == null ? null : offeringWeek(records, sunday: sunday, today: ref.watch(todayProvider));
+});
+
+/// Whether 提醒 has anyone to tell for the week of 奉獻統計 from [sunday]
+/// ([mayRemindOffering]): not once every meeting 未填 is so far back that
+/// nobody named may fill it in. Not before that is read; one who may not
+/// read the 同工 to tell (財務) may ask, and the backend answers.
+final offeringRemindsProvider = Provider.autoDispose.family<bool, Day>((ref, sunday) {
+  final week = ref.watch(offeringWeekProvider(sunday));
+  if (week == null) return false;
+  final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
+  final members = ref.watch(membersProvider);
+  final unknown = !ref.watch(readsMembersProvider) || members.hasError;
+  bool sees(String uid, String serviceId) =>
+      unknown || (members.value?.any((m) => m.uid == uid && m.seesOffering(access, serviceId)) ?? false);
+  return week.rows.any(
+    (r) =>
+        r.oversees &&
+        r.filled == null &&
+        r.day != week.today &&
+        mayRemindOffering(
+          today: week.today,
+          day: r.day,
+          me: ref.watch(uidProvider) ?? '',
+          fillers: ref.watch(offeringFillersProvider(ServiceGroup(r.service.id).key)).value ?? const [],
+          sees: (uid) => sees(uid, r.service.id),
+        ),
+  );
+});
+
+/// For admins and 行政 on 首頁: the week 奉獻統計 opens on, as
+/// [attendanceHomeWeekProvider] is of 人數統計. Data null for whoever else,
+/// and with it off; loading until read.
+final offeringHomeWeekProvider = Provider.autoDispose<AsyncValue<OfferingWeek?>>((ref) {
+  final meState = ref.watch(meProvider);
+  final church = ref.watch(churchProvider);
+  final me = meState.value;
+  if (me == null || church.value?.offeringSince == null) {
+    return isRead(meState) && isRead(church) ? const AsyncData(null) : const AsyncLoading();
+  }
+  if (!me.overseesAttendance) return const AsyncData(null);
+  final weeks = ref.watch(offeringWeeksProvider);
+  return weeks == null ? const AsyncLoading() : AsyncData(ref.watch(offeringWeekProvider(weeks.opens)));
 });
 
 /// Whether a service names me to fill in its 奉獻.
@@ -133,10 +234,10 @@ final offeringDueProvider = Provider.autoDispose<List<OfferingDue>?>((ref) {
       continue;
     }
     if (!(fillers.value?.contains(me) ?? false)) continue;
-    final filled = ref.watch(offeringFilledProvider((key, today.addDays(1 - offeringFillerDays))));
-    if (!isRead(filled)) pending = true;
+    final filled = ref.watch(offeringFilledDaysProvider(s.id));
     final listed = ref.watch(offeringMeetingsProvider(s.id));
-    if (listed == null) pending = true;
+    // One that cannot be read does not hold it up.
+    if (!isRead(filled) || listed == null && filled.hasValue) pending = true;
     // Not until what is filled is known: no flash of what is done.
     if (filled.value case final done? when listed != null) {
       for (final day in offeringDueDays(listed, today: today, filled: done)) {
@@ -161,25 +262,29 @@ final deletedOfferingServicesProvider = Provider.autoDispose<List<String>?>((ref
 });
 
 /// 統計 (#135): the last weeks, months or years of every service, a deleted
-/// one's too, for who see the amounts; null while they are read.
-final offeringStatsProvider = Provider.autoDispose.family<OfferingStats?, OfferingPeriod>((ref, period) {
-  if (!ref.watch(seesOfferingProvider)) return null;
+/// one's too, for who see the amounts; loading for whoever else.
+final offeringStatsProvider = Provider.autoDispose.family<AsyncValue<OfferingStats>, StatsPeriod>((ref, period) {
+  if (!ref.watch(seesOfferingProvider)) return const AsyncLoading();
   final today = ref.watch(todayProvider);
-  final from = offeringStatsFrom(today, period);
-  final services = ref.watch(servicesProvider).value?.services;
+  final services = ref.watch(servicesProvider);
   final deleted = ref.watch(deletedOfferingServicesProvider);
-  if (services == null || deleted == null) return null;
+  if (services.error case final e? when !services.hasValue) return AsyncError(e, services.stackTrace!);
+  if (services.value == null || deleted == null) return const AsyncLoading();
   final days = <(Day, OfferingDay)>[];
+  var pending = false;
   // Not those I was taken off, deleted ones too: refused, never read.
-  for (final id in [for (final s in services) s.id, ...deleted]) {
+  for (final id in [for (final s in services.value!.services) s.id, ...deleted]) {
     if (!ref.watch(seesOfferingOfProvider(id))) continue;
-    final read = ref.watch(offeringDaysProvider((ServiceGroup(id).key, from))).value;
-    if (read == null) return null;
-    for (final MapEntry(:key, :value) in read.entries) {
+    final read = period == StatsPeriod.weeks
+        ? ref.watch(offeringAmountsProvider(id))
+        : ref.watch(offeringDaysProvider((ServiceGroup(id).key, statsFrom(today, period))));
+    if (read.error case final e? when !read.hasValue) return AsyncError(e, read.stackTrace!);
+    if (!read.hasValue) pending = true;
+    for (final MapEntry(:key, :value) in (read.value ?? const <Day, OfferingDay>{}).entries) {
       days.add((key, value));
     }
   }
-  return offeringStats(days, today, period);
+  return pending ? const AsyncLoading() : AsyncData(offeringStats(days, today, period));
 });
 
 /// Reads, once, every meeting 奉獻統計 has, as [OfferingLine]s, oldest first,

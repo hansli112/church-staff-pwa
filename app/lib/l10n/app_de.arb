@@ -1352,7 +1352,7 @@
   "notifEventSub": "Wenn ein Termin hinzugefügt oder abgesagt wird",
   "notifNightHold": "Benachrichtigungen nach 22 Uhr werden am nächsten Tag um 7 Uhr gesendet",
   "@notifNightHold": {
-    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"
+    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"
   },
   "swapMenu": "Vertretung oder Tausch finden",
   "myDutyHere": "Du bist eingeteilt",
@@ -1465,7 +1465,6 @@
   "offeringWhoSub": "Admins und Pastoren sehen Beträge; Verwaltung und Finanzen legst du extra fest",
   "offeringOfficeSees": "Verwaltung sieht Beträge",
   "offeringFinance": "Finanzen",
-  "offeringFillers": "Wer trägt ein",
   "offeringNobody": "Niemand",
   "offeringFilled": "Eingetragen",
   "offeringUnfilled": "Offen",
@@ -1476,8 +1475,12 @@
   "offeringNoTypes": "Lege zuerst Kollektenarten fest",
   "offeringCurrencyName": "{code, select, TWD{Neuer Taiwan-Dollar} CNY{Chinesischer Yuan} USD{US-Dollar} JPY{Japanischer Yen} KRW{Südkoreanischer Won} EUR{Euro (€)} BRL{Brasilianischer Real} HKD{Hongkong-Dollar} MYR{Malaysischer Ringgit} other{{code}}}",
   "notifOffering": "Kollekten-Erinnerungen",
-  "notifOfferingSub": "Am Tag des Treffens um 21 Uhr, wenn die Kollekte nicht eingetragen ist, und am Tag danach noch einmal",
+  "notifOfferingSub": "Am Tag des Treffens um 21 Uhr und am Tag danach, wenn sie niemand eingetragen hat",
   "offeringStats": "Statistik",
+  "offeringOf": "Kollekten von {name}",
+  "statsAverage": "Durchschnitt pro Treffen",
+  "statsNoData": "Keine Daten",
+  "offeringRemindLate": "Keine Erinnerung für {names}: Wer meldet, kann nur die letzten {days} Tage eintragen",
   "offeringFill": "Kollekte eintragen",
   "offeringExport": "Exportieren",
   "offeringStatsWeeks": "Letzte {count} Wochen",

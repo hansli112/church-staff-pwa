@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/languages.dart';
-import 'attendance.dart';
+import 'attendance_week.dart';
 import 'day.dart';
 import 'limits.dart';
+import 'models.dart';
+import 'stats_period.dart';
 import 'text.dart';
 
 /// 奉獻統計 (#135): what each meeting's 奉獻 came to, one total a type, no
@@ -74,6 +76,19 @@ class OfferingCurrency {
     if (whole == null || whole > Limits.offeringAmount) return null;
     final minor = whole * _scale + (fraction.isEmpty ? 0 : int.parse(fraction.padRight(decimals, '0')));
     return minor > Limits.offeringAmount ? null : minor;
+  }
+
+  /// [text] as it is typed: digits, thousands apart as they come, and one
+  /// point with no more places than the currency has, anything else left
+  /// out. Null for what cannot go on to be an amount, so is not typed.
+  String? typed(String text) {
+    final parts = text.replaceAll(RegExp('[^0-9.]'), '').split('.');
+    if (parts.length > 2 || parts.length == 2 && (decimals == 0 || parts[1].length > decimals)) return null;
+    final whole = parts.first.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    if (whole.isEmpty && parts.length == 1) return '';
+    final minor = whole.length > 15 ? null : int.parse(whole.isEmpty ? '0' : whole) * _scale;
+    if (minor == null || minor > Limits.offeringAmount) return null;
+    return [format(minor), ...parts.skip(1)].join('.');
   }
 
   /// [minor] for a person: thousands apart, and the places only when it has some.
@@ -161,6 +176,13 @@ class OfferingSettings {
       if (!c.removed) c,
   ];
 
+  /// Whether more types are in use than may be ([Limits.offeringCategories]).
+  bool get overfull => active.length > Limits.offeringCategories;
+
+  /// These with type [id] taken away, or given back.
+  OfferingSettings withRemoved(String id, {required bool removed}) =>
+      copyWith(categories: [for (final c in categories) c.id == id ? c.copyWith(removed: removed) : c]);
+
   OfferingSettings copyWith({List<OfferingCategory>? categories, OfferingCurrency? currency, OfferingAccess? access}) =>
       OfferingSettings(
         categories: categories ?? this.categories,
@@ -239,31 +261,6 @@ class OfferingFilled {
   int get hashCode => Object.hash(day, none, by);
 }
 
-/// What 統計 turns over: the last weeks, months or years.
-enum OfferingPeriod {
-  weeks(6),
-  months(12),
-  years(5);
-
-  const OfferingPeriod(this.count);
-
-  /// How many of them a bar each.
-  final int count;
-}
-
-/// Where the first bucket of [period] starts, [today]'s own being the last:
-/// a Monday, a first of the month or a January 1st.
-Day offeringStatsFrom(Day today, [OfferingPeriod period = OfferingPeriod.weeks]) => switch (period) {
-  OfferingPeriod.weeks => today.addDays(1 - today.weekday - 7 * (period.count - 1)),
-  OfferingPeriod.months => _monthsBefore(today, period.count - 1),
-  OfferingPeriod.years => Day(today.year - (period.count - 1), 1, 1),
-};
-
-Day _monthsBefore(Day day, int months) {
-  final index = day.year * 12 + (day.month - 1) - months;
-  return Day(index ~/ 12, index % 12 + 1, 1);
-}
-
 /// One bucket of 統計, from its first day, and what its meetings came to.
 @immutable
 class OfferingBucket {
@@ -292,32 +289,17 @@ class OfferingStats {
 OfferingStats offeringStats(
   Iterable<(Day, OfferingDay)> days,
   Day today, [
-  OfferingPeriod period = OfferingPeriod.weeks,
+  StatsPeriod period = StatsPeriod.weeks,
 ]) {
-  final from = offeringStatsFrom(today, period);
-  final starts = [
-    for (var i = 0; i < period.count; i++)
-      switch (period) {
-        OfferingPeriod.weeks => from.addDays(7 * i),
-        OfferingPeriod.months => _monthsBefore(from, -i),
-        OfferingPeriod.years => Day(from.year + i, 1, 1),
-      },
-  ];
-  final totals = List<int>.filled(period.count, 0);
+  final buckets = statsBuckets(days, today, period);
   final byType = <String, int>{};
-  for (final (day, value) in days) {
-    if (day.isBefore(from) || day.isAfter(today)) continue;
-    var at = starts.length - 1;
-    while (starts[at].isAfter(day)) {
-      at--;
-    }
-    totals[at] += value.total;
-    for (final MapEntry(:key, value: amount) in value.amounts.entries) {
-      byType[key] = (byType[key] ?? 0) + amount;
+  for (final day in buckets.expand((b) => b.values)) {
+    for (final MapEntry(:key, :value) in day.amounts.entries) {
+      byType[key] = (byType[key] ?? 0) + value;
     }
   }
   return OfferingStats(
-    buckets: [for (var i = 0; i < period.count; i++) OfferingBucket(starts[i], totals[i])],
+    buckets: [for (final b in buckets) OfferingBucket(b.start, b.values.fold(0, (a, d) => a + d.total))],
     byType: byType,
   );
 }
@@ -342,9 +324,20 @@ bool mayChangeOffering({
   return back >= 0 && back < offeringFillerDays && (wasBy == null || wasBy == uid);
 }
 
-/// How far back a page lists the meetings of a service for who see the
-/// amounts; a filler is listed only [offeringFillerDays] days.
-const offeringWeeks = 4;
+/// What 提醒 for one meeting came to: how many [people] it told; with none,
+/// [late] when some are named to fill it in but may no longer.
+typedef Reminded = ({int people, bool late});
+
+/// Whether 提醒 for [day] may find someone to tell: within the last
+/// [offeringFillerDays] always (with nobody named, it says so), further back
+/// only one of [fillers], not [me], who [sees] the amounts.
+bool mayRemindOffering({
+  required Day today,
+  required Day day,
+  required String me,
+  required Iterable<String> fillers,
+  required bool Function(String uid) sees,
+}) => day.daysUntil(today) < offeringFillerDays || fillers.any((uid) => uid != me && sees(uid));
 
 /// The days of [listed] (latest first, [today] the church's) within the last
 /// [offeringFillerDays] nobody filled in ([filled]): what 首頁 asks.
@@ -355,29 +348,96 @@ List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Da
 
 /// The days a service that meets as [meetsOn] says is asked for its 奉獻,
 /// latest first, [today] the church's: those it met on, as the reminder
-/// asks (attendanceDue, since 奉獻統計 came on, no pauses), of the last
-/// [offeringWeeks] weeks for one who [sees] the amounts, of the last
-/// [offeringFillerDays] days for one who merely fills in, and of those only
-/// the ones [me] may change ([mayChangeOffering], [filled] saying who
-/// filled in what; null while it is not read, or not needed).
+/// asks (attendanceDue, since 奉獻統計 came on, no pauses). For one who
+/// [oversees] it (sees the amounts, or 行政), of the last [attendanceWeeks]
+/// weeks, with those [filled] in on another day; for one who merely fills
+/// in, of the last [offeringFillerDays] days, only those [me] may change
+/// ([mayChangeOffering]).
 List<Day> offeringAsked({
   required Meets Function(Day day) meetsOn,
   required Day since,
   required Day today,
-  required bool sees,
+  required bool oversees,
   required String me,
-  required Map<Day, OfferingFilled>? filled,
-}) {
-  return [
-    for (var i = 0; i < (sees ? offeringWeeks * 7 : offeringFillerDays); i++)
-      if (attendanceDue(meetsOn(today.addDays(-i)), since: since, day: today.addDays(-i)) &&
-          mayChangeOffering(
-            sees: sees,
-            today: today,
-            day: today.addDays(-i),
-            wasBy: filled?[today.addDays(-i)]?.by,
-            uid: me,
-          ))
-        today.addDays(-i),
+  required Map<Day, OfferingFilled> filled,
+}) => [
+  for (var i = 0; i < (oversees ? attendanceWeeks * 7 : offeringFillerDays); i++)
+    if (today.addDays(-i) case final day
+        when (attendanceDue(meetsOn(day), since: since, day: day) || oversees && filled.containsKey(day)) &&
+            mayChangeOffering(sees: oversees, today: today, day: day, wasBy: filled[day]?.by, uid: me))
+      day,
+];
+
+/// A service, the days of it I am listed ([offeringAsked]), which of them are
+/// filled in, and whether I oversee it: may ask its 負責回報 for it (提醒).
+typedef OfferingOf = ({Service service, List<Day> days, Map<Day, OfferingFilled> filled, bool oversees});
+
+/// A row of 奉獻統計: a service's meeting on [day], and whether it was filled
+/// in (null: 未填).
+typedef OfferingRow = ({Service service, Day day, OfferingFilled? filled, bool oversees});
+
+/// One week of 奉獻統計, from [sunday], as [AttendanceWeek] is of 人數統計.
+@immutable
+class OfferingWeek {
+  const OfferingWeek(this.sunday, this.rows, {required this.today});
+
+  final Day sunday;
+
+  /// 未填 first, the oldest first; the rest by day, a day's in the church's
+  /// order.
+  final List<OfferingRow> rows;
+
+  /// Its meetings today are not yet 未填.
+  final Day today;
+
+  /// How many of its meetings are 未填: not today's, still to fill in.
+  int get missing => rows.where((r) => r.day != today && r.filled == null).length;
+
+  /// Whether a meeting today is still to fill in.
+  bool get waiting => rows.any((r) => r.day == today && r.filled == null);
+
+  /// Whether a meeting of it was filled in or is 未填: not only 沒收奉獻,
+  /// nor only today's still to fill in.
+  bool get reported => rows.any((r) => r.filled == null ? r.day != today : !r.filled!.none);
+}
+
+/// The week of [records] (in the church's order) from [sunday].
+OfferingWeek offeringWeek(List<OfferingOf> records, {required Day sunday, required Day today}) {
+  final rows = <(int, OfferingRow)>[
+    for (final (i, r) in records.indexed)
+      for (final day in r.days)
+        if (weekOf(day) == sunday) (i, (service: r.service, day: day, filled: r.filled[day], oversees: r.oversees)),
   ];
+  int rank(OfferingRow r) => r.filled == null ? 0 : 1;
+  rows.sort((a, b) {
+    for (final c in [rank(a.$2).compareTo(rank(b.$2)), a.$2.day.compareTo(b.$2.day)]) {
+      if (c != 0) return c;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return OfferingWeek(sunday, [for (final (_, r) in rows) r], today: today);
+}
+
+/// The weeks 奉獻統計 turns through, by their Sundays, and the one it opens
+/// on, as 人數統計's (attendanceOverviewWeeks): for who oversees none of
+/// [records], only those with a day she is asked.
+({Day first, Day last, Day opens}) offeringWeeks(
+  List<OfferingOf> records, {
+  required Day since,
+  required Day today,
+}) {
+  final last = weekOf(today);
+  final back = last.addDays(-7 * (attendanceWeeks - 1));
+  Day later(Day a, Day b) => a.isBefore(b) ? b : a;
+  final first = records.any((r) => r.oversees)
+      ? later(weekOf(since), back)
+      : records.expand((r) => r.days).map(weekOf).fold(last, (a, w) => w.isBefore(a) ? w : a);
+  OfferingWeek at(Day sunday) => offeringWeek(records, sunday: sunday, today: today);
+  for (var w = last; !w.isBefore(first); w = w.addDays(-7)) {
+    final week = at(w);
+    if (week.reported || w == last && week.waiting && at(w.addDays(-7)).missing == 0) {
+      return (first: first, last: last, opens: w);
+    }
+  }
+  return (first: first, last: last, opens: last);
 }

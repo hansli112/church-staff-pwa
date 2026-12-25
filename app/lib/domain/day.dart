@@ -102,3 +102,7 @@ bool onMeetingWeeks(MeetingWeeks weeks, Day day) {
   if (weeks.every == 2 && start != null) return (start.daysUntil(day) ~/ 7).isEven;
   return true;
 }
+
+/// The Sunday of [day]'s week: 人數統計 and 奉獻統計 show a week, Sunday to
+/// Saturday, as a bulletin on Sunday reports the week just gone (#95).
+Day weekOf(Day day) => day.addDays(-(day.weekday % 7));

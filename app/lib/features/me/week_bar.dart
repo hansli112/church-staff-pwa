@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../core/design/components.dart';
+import '../../core/design/tokens.dart';
+import '../../domain/day.dart';
+import '../../domain/models.dart';
+import '../../domain/offering.dart' show offeringFillerDays;
+import '../../l10n/app_localizations.dart';
+import '../../state/attendance_actions.dart';
+import '../common/errors.dart';
+
+/// 12月13日 – 12月19日: the week from [sunday], its year too once it is not
+/// [today]'s.
+String weekLabel(Day sunday, Day today) {
+  final saturday = sunday.addDays(6);
+  final f = saturday.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd();
+  return '${f.format(sunday.midnight)} – ${f.format(saturday.midnight)}';
+}
+
+/// 「‹ 12月13日 – 12月19日 ›」 on 人數統計 and 奉獻統計: the week shown, and
+/// the ones beside it.
+class WeekBar extends StatelessWidget {
+  const WeekBar({
+    super.key,
+    required this.sunday,
+    required this.today,
+    required this.onShift,
+    required this.earlier,
+    required this.later,
+  });
+
+  final Day sunday;
+  final Day today;
+  final void Function(int by) onShift;
+  final bool earlier;
+  final bool later;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: l10n.attendancePrevWeek,
+            icon: const Icon(Symbols.chevron_left_rounded),
+            onPressed: earlier ? () => onShift(-1) : null,
+          ),
+          Expanded(
+            child: Semantics(
+              header: true,
+              liveRegion: true,
+              child: Text(weekLabel(sunday, today), textAlign: TextAlign.center, style: AppText.headline),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.attendanceNextWeek,
+            icon: const Icon(Symbols.chevron_right_rounded),
+            onPressed: later ? () => onShift(1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Under [WeekBar]: 「還有 2 個未填」 with 提醒 beside it, or 都填好了 once
+/// the week has [reported] nothing more to fill in; nothing with only
+/// today's [waiting], which is not 未填 yet.
+class WeekMissing extends StatefulWidget {
+  const WeekMissing({
+    super.key,
+    required this.missing,
+    required this.waiting,
+    required this.remind,
+    required this.setupPage,
+  });
+
+  final int missing;
+  final bool waiting;
+
+  /// Asks for them all; null when nobody could be, and there is no 提醒.
+  final Future<RemindOutcome> Function()? remind;
+
+  /// Where a group's 負責回報 is set, for the toast's 設定 when nobody can be
+  /// asked in it; null for who may not.
+  final String? Function(ChurchGroup group) setupPage;
+
+  @override
+  State<WeekMissing> createState() => _WeekMissingState();
+}
+
+class _WeekMissingState extends State<WeekMissing> {
+  /// While 提醒 asks: once is enough.
+  bool _reminding = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    if (widget.missing == 0 && widget.waiting) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.s,
+        children: [
+          Text(
+            widget.missing > 0 ? l10n.attendanceOverviewMissing(widget.missing) : l10n.attendanceOverviewDone,
+            textAlign: TextAlign.center,
+            style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
+          ),
+          if ((widget.missing, widget.remind) case (> 0, final remind?))
+            _reminding
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                  )
+                : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context, remind)),
+        ],
+      ),
+    );
+  }
+
+  /// Asks, then says what came of it, the groups with nobody to ask and those
+  /// asked too late by name.
+  Future<void> _remind(BuildContext context, Future<RemindOutcome> Function() remind) async {
+    final l10n = L10n.of(context);
+    setState(() => _reminding = true);
+    final RemindOutcome outcome;
+    try {
+      outcome = await remind();
+    } finally {
+      if (mounted) setState(() => _reminding = false);
+    }
+    if (!context.mounted) return;
+    final RemindOutcome(:nobody, :late, :failed, :sent, :setup) = outcome;
+    String names(List<RemindNobody> of) => of.map((n) => n.name).join(l10n.listSeparator);
+    final message = !sent && failed.isNotEmpty
+        ? saveErrorText(l10n, failed.first)
+        // None asked: the unfilled are not theirs to ask for.
+        : !sent && nobody.isEmpty && late.isEmpty
+        ? l10n.attendanceRemindNoOne
+        : [
+            if (sent && nobody.isEmpty) l10n.attendanceRemindSent,
+            if (nobody.isNotEmpty)
+              (sent ? l10n.attendanceRemindSomeNobody : l10n.attendanceRemindNobody)(names(nobody)),
+            if (late.isNotEmpty) l10n.offeringRemindLate(names(late), offeringFillerDays),
+          ].join('\n');
+    final page = setup == null ? null : widget.setupPage(setup.group);
+    // The toast outlives this page, which may be left by then.
+    final router = GoRouter.of(context);
+    showToast(
+      context,
+      message,
+      action: page == null ? null : (label: l10n.attendanceRemindSetup, onPressed: () => router.push(page)),
+    );
+  }
+}
+
+/// The ⓘ at the end of a meeting's row, to its group's own page: a tap
+/// target of its own, [label] for screen readers.
+class RowInfoButton extends StatelessWidget {
+  const RowInfoButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    return IconButton(
+      tooltip: label,
+      onPressed: onPressed,
+      icon: Icon(Symbols.info_rounded, size: 22, color: AppColors.of(context).secondaryLabel),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        minimumSize: Size.square(Space.minTap(platform)),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
+  }
+}
