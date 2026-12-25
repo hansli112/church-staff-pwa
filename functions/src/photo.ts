@@ -98,8 +98,12 @@ interface Tokens {
  */
 class Unread extends HttpsError {
   constructor(readonly tokens: Tokens, unparseable: boolean) {
-    if (unparseable) super('internal', 'unknown', { reason: 'unknown', detail: 'unparseable' });
-    else super('unavailable', 'unavailable', { reason: 'unavailable', detail: null });
+    // One super(): of two in an if, tsc sets [tokens] before either, which throws (tsx does not).
+    super(
+      unparseable ? 'internal' : 'unavailable',
+      unparseable ? 'unknown' : 'unavailable',
+      unparseable ? { reason: 'unknown', detail: 'unparseable' } : { reason: 'unavailable', detail: null },
+    );
   }
 }
 
