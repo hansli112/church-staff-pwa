@@ -68,6 +68,10 @@ class MemoryWorld implements ContractWorld {
   @override
   Future<void> addNotification(String uid, NotificationItem n) async => backend.addNotification(uid, n);
 
+  // MemoryBackend works the rows out as they are read.
+  @override
+  Future<void> openCoversGone(String churchId) async {}
+
   // A memory profile is always whole, so there is nothing to leave out.
   @override
   Future<void> leaveOnlyPushStatus(String uid) async {}

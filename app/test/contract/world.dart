@@ -40,6 +40,10 @@ abstract interface class ContractWorld {
   /// whoever connected it, with an account that can edit it.
   Future<void> takeOverCalendar(String churchId);
 
+  /// Waits for the backend to have taken away every 還沒有人接手 row of the
+  /// church (#267), which it does some time after the request is closed.
+  Future<void> openCoversGone(String churchId);
+
   /// Moves the church's deletion [ago] into the past.
   Future<void> backdateDeletion(String churchId, Duration ago);
 

@@ -13,6 +13,7 @@
 /// security rules refused a direct read or write or a function refused.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -2170,9 +2171,18 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.swaps.openCovers().first, isEmpty, reason: 'who asked');
 
       await w.signIn(Grace.editorEmail);
-      expect(await g.church.swaps.openCovers().first, isEmpty, reason: 'asked: under 等你回覆');
+      // Listening before the row is written, as 首頁 is; opening a listener
+      // while it is may miss it on the emulator (FirebaseWorld.openCoversGone).
+      final covers = StreamIterator(g.church.swaps.openCovers());
+      addTearDown(covers.cancel);
+      expect(await covers.moveNext().timeout(wait), isTrue);
+      expect(covers.current, isEmpty, reason: 'asked: under 等你回覆');
       await g.church.answerSwap(id, yes: false);
-      final open = (await g.church.swaps.openCovers().firstWhere((l) => l.isNotEmpty).timeout(wait)).single;
+      while (covers.current.isEmpty) {
+        expect(await covers.moveNext().timeout(wait), isTrue);
+      }
+      final open = covers.current.single;
+      await covers.cancel();
       expect(
         (open.requestId, open.serviceId, open.day, open.duty, open.from, open.fromName),
         (id, 'sunday', mine.day, '司琴', g.mei, '李美玉'),
@@ -2183,8 +2193,9 @@ void contractTests(Future<ContractWorld> Function() open) {
 
       await w.signIn(Grace.meiEmail);
       await g.church.withdrawSwap(id);
+      await w.openCoversGone(g.church.churchId);
       await w.signIn(Grace.editorEmail);
-      await g.church.swaps.openCovers().firstWhere((l) => l.isEmpty).timeout(wait);
+      expect(await g.church.swaps.openCovers().first.timeout(wait), isEmpty, reason: 'taken back');
     });
 
     test('the one asked to swap accepts, and the two days trade', () async {

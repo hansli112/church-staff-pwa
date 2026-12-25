@@ -150,6 +150,23 @@ class FirebaseWorld implements ContractWorld {
     throw StateError('the events of $churchId did not get into its calendar');
   }
 
+  /// Read over REST, not listened for: a listener the Firestore emulator
+  /// (v1.19.8) is still opening when a document it matches is written may
+  /// never hear of that write (#272). The emulator then sends the result
+  /// from before the write mixed with, or after, the one from after it, or
+  /// only the former, so the deleted document stays. Seen on its bare gRPC
+  /// Listen, with no SDK: 13 of 300 when the delete came within 12 ms of
+  /// opening, 0 of 100 when it came 300 ms later.
+  @override
+  Future<void> openCoversGone(String churchId) async {
+    for (var i = 0; i < 100; i++) {
+      final rows = await _read('churches/$churchId/openCovers');
+      if ((rows['documents'] as List<dynamic>? ?? const []).isEmpty) return;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    throw StateError('the openCovers of $churchId were not taken away');
+  }
+
   /// The documents of collection [path], as REST gives them.
   Future<Map<String, dynamic>> _read(String path) async =>
       jsonDecode(await _send('GET', '$_documents/$path')) as Map<String, dynamic>;
