@@ -177,7 +177,7 @@ export const OFFERING_LINK = '/me/offering';
 
 /**
  * Run every hour on the hour: in the churches with 奉獻統計 on whose clock
- * says 21:00 (as 回報人數), one push to those named to fill in each service
+ * says 21:00 (as 人數統計), one push to those named to fill in each service
  * that met today and has no 奉獻 yet, and one more for yesterday's still
  * without, unless they muted 奉獻提醒.
  */

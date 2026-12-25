@@ -1310,7 +1310,7 @@
   "notifEvent": "Events",
   "notifEventSub": "When an event is added or canceled",
   "notifNightHold": "Notifications after 10 p.m. are sent at 7 a.m. the next day",
-  "@notifNightHold": {"description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"},
+  "@notifNightHold": {"description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"},
   "swapMenu": "Find a cover or swap",
   "myDutyHere": "You're on",
   "swapAskCover": "I can't make it",

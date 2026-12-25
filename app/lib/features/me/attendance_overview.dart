@@ -27,7 +27,7 @@ import 'groups_screen.dart' show attendancePage;
 import 'unread_page.dart';
 import 'week_bar.dart';
 
-/// 回報人數, for admins and 行政, and a service's 負責人 and 牧者, theirs
+/// 人數統計, for admins and 行政, and a service's 負責人 and 牧者, theirs
 /// (#95). Once on, a week of 人數總覽 (#93), Sunday to Saturday, to copy
 /// into the bulletin by eye: how many are still 未填, with one 提醒 for
 /// them all, not added up, as people come to more than one; each service,
@@ -49,7 +49,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
 
   bool _exporting = false;
 
-  /// 匯出: every meeting it lists, from 回報人數 came on, as 聚會人數.csv,
+  /// 匯出: every meeting it lists, from 人數統計 came on, as 聚會人數.csv,
   /// to keep or send on (the share sheet, or a download on the web).
   Future<void> _export() async {
     final l10n = L10n.of(context);
@@ -303,7 +303,7 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   }
 }
 
-/// 其他聚會, from 回報人數's 編輯, for admins and 行政: each opens its 人數 page
+/// 其他聚會, from 人數統計's 編輯, for admins and 行政: each opens its 人數 page
 /// to set when it meets and who fills it in; dragged in order, and added.
 /// One may not meet this week, so not only on the week's list.
 class GatheringsScreen extends ConsumerWidget {
@@ -313,7 +313,7 @@ class GatheringsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final gatherings = ref.watch(gatheringsProvider).value ?? const <Gathering>[];
-    // Kept up to date here, the 回報人數 below being out of sight: a new
+    // Kept up to date here, the 人數統計 below being out of sight: a new
     // one's page, opened from here, reads them, and would otherwise bring
     // them up to date while it builds, which riverpod refuses.
     ref.watch(attendanceGroupsProvider);

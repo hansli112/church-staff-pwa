@@ -192,7 +192,7 @@ final smallGroupsProvider = StreamProvider<List<SmallGroupDetails>>((ref) {
   );
 });
 
-/// The church's 其他聚會 (回報人數), in the order dragged (byOrder).
+/// The church's 其他聚會 (人數統計), in the order dragged (byOrder).
 final gatheringsProvider = StreamProvider<List<Gathering>>((ref) => openChurch(ref).attendance.gatherings());
 
 /// The church's groups by name (ChurchGroups); null until they are loaded.

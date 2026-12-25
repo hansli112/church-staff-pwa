@@ -60,7 +60,7 @@ export function groupOf(key: unknown, smallGroupService: string | null = null): 
 }
 
 /**
- * A group whose 人數 are asked for (回報人數, #85): a service, a 小組, a
+ * A group whose 人數 are asked for (人數統計, #85): a service, a 小組, a
  * 事工 (#74), or a 其他聚會 (`gathering:<id>`), which is nothing but that.
  */
 export type AttendanceGroup = ChurchGroup | { kind: 'gathering'; id: string };

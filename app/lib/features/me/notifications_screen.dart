@@ -95,7 +95,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         (NotificationKind.rosterOversight, l10n.notifRosterOversight, null)
       else if (me.isPastor && me.leadsAnyService(ref.watch(currentServiceIdsProvider)))
         (NotificationKind.rosterOversight, l10n.notifRosterOversightLed, null),
-      // 回報人數 (#85): for whoever is asked, while the church has it on.
+      // 人數統計 (#85): for whoever is asked, while the church has it on.
       if (ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)) && me.remindedAttendance.isNotEmpty)
         (
           NotificationKind.attendance,
@@ -258,7 +258,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ],
           ),
           ListSection(
-            // Said once for every push but 服事提醒 and 回報人數, under the last list.
+            // Said once for every push but 服事提醒 and 人數統計, under the last list.
             footer: adminKinds.isEmpty ? l10n.notifNightHold : null,
             children: [for (final k in kinds) row(k)],
           ),

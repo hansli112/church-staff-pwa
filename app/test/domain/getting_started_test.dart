@@ -330,7 +330,7 @@ void main() {
     expect(of(staff.withIdentities(const [MinistryLead('worship')])), isEmpty);
   });
 
-  test('a 小組長 adds its 同工, and says when it meets while 回報人數 is on', () {
+  test('a 小組長 adds its 同工, and says when it meets while 人數統計 is on', () {
     final leader = staff.withIdentities(const [SmallGroupLead('joy')]);
     expect(left(of(leader)), [(step: StartStep.addStaff, group: const SmallGroup('joy'))]);
     expect(left(of(leader, attendanceOn: true)).map((s) => s.step), [StartStep.addStaff, StartStep.meets]);

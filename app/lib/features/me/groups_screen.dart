@@ -94,7 +94,7 @@ String groupStaffPage(ChurchGroup group) => switch (group) {
 };
 
 /// 聚會與事工 (#82, #94), for admins and 行政: every service, put in order
-/// and added here by admins, then the 其他聚會 with 回報人數 on, then every
+/// and added here by admins, then the 其他聚會 with 人數統計 on, then every
 /// 事工, with who leads it; each opens its page. 行政 only open them
 /// (2026-12-13).
 class GroupsScreen extends ConsumerWidget {
@@ -108,7 +108,7 @@ class GroupsScreen extends ConsumerWidget {
     final ministryList = ministries?.ministries ?? const <Ministry>[];
     final members = ref.watch(membersProvider).value ?? const <Member>[];
     final admin = ref.watch(meProvider.select((m) => m.value?.isAdmin ?? false));
-    // 其他聚會 have only their 人數 page: with 回報人數 off there is nothing to show.
+    // 其他聚會 have only their 人數 page: with 人數統計 off there is nothing to show.
     final gatherings =
         ref.watch(churchProvider.select((c) => c.value?.attendanceSince != null)) &&
             ref.watch(meProvider.select((m) => m.value?.overseesAttendance ?? false))
@@ -585,7 +585,7 @@ class GroupScreen extends ConsumerWidget {
                     chevron: editsSmall,
                     onTap: editsSmall ? () => _renameSmall(context, ref, small) : null,
                   ),
-                  // When it meets matters only to 回報人數; its 小組長 set it too.
+                  // When it meets matters only to 人數統計; its 小組長 set it too.
                   if (attendanceOn)
                     ListRow(
                       title: l10n.smallGroupMeets,
@@ -690,7 +690,7 @@ class GroupScreen extends ConsumerWidget {
             if (small != null || ministry != null)
               box(_groupStaff(context, ref, me, everyone!, members, group, name, staff)),
             if (attendance != null) ?_attendanceSection(context, ref, attendance),
-            // A 事工's, with 回報人數 on: who fills in its 人數 (#74).
+            // A 事工's, with 人數統計 on: who fills in its 人數 (#74).
             if (ministryFillers != null) box(ListSection(children: [ministryFillers])),
           ],
           if (admin && service != null)

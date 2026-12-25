@@ -1352,7 +1352,7 @@
   "notifEventSub": "Wenn ein Termin hinzugefügt oder abgesagt wird",
   "notifNightHold": "Benachrichtigungen nach 22 Uhr werden am nächsten Tag um 7 Uhr gesendet",
   "@notifNightHold": {
-    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"
+    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"
   },
   "swapMenu": "Vertretung oder Tausch finden",
   "myDutyHere": "Du bist eingeteilt",

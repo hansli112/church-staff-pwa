@@ -22,7 +22,7 @@ void main() {
     );
   });
 
-  test('回報人數 lists them by service, then by weekday, Sunday first; no 聚會時間 last; one day as dragged', () {
+  test('人數統計 lists them by service, then by weekday, Sunday first; no 聚會時間 last; one day as dragged', () {
     SmallGroupDetails on(String id, String service, int? weekday, {int? order}) =>
         SmallGroupDetails(id: id, name: id, service: service, weekday: weekday, order: order);
     final list = [

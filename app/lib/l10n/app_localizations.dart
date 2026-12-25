@@ -2274,7 +2274,7 @@ abstract class L10n {
   /// **'7 天內改過服事表的教會'**
   String get statsChurchesEditing;
 
-  /// 人數統計's chart: in place of how many came, for a week, month or year with none filled in
+  /// No description provided for @statsNone.
   ///
   /// In zh, this message translates to:
   /// **'還沒有統計資料'**
@@ -6216,7 +6216,7 @@ abstract class L10n {
   /// **'{service}的小組'**
   String smallGroupOfService(String service);
 
-  /// Row and sheet title on a 小組's page: when it meets, for 回報人數
+  /// Row and sheet title on a 小組's page: when it meets, for 人數統計
   ///
   /// In zh, this message translates to:
   /// **'聚會時間'**
@@ -6330,13 +6330,13 @@ abstract class L10n {
   /// **'已刪除「{name}」'**
   String smallGroupDeleted(String name);
 
-  /// Row in 設定 for admins and 行政, its page, and the switch on it turning 回報人數 on for the church (#85, #93)
+  /// Row in 設定 for admins and 行政, its page, and the switch on it turning 人數統計 on for the church (#85, #93)
   ///
   /// In zh, this message translates to:
-  /// **'回報人數'**
+  /// **'人數統計'**
   String get attendance;
 
-  /// Under the 回報人數 switch: what it does
+  /// Under the 人數統計 switch: what it does
   ///
   /// In zh, this message translates to:
   /// **'聚會當天 21:00 提醒填人數的人'**
@@ -6414,7 +6414,7 @@ abstract class L10n {
   /// **'不能多於人數'**
   String get attendanceExtrasOver;
 
-  /// A meeting not filled in whose 回報人數 asks the 服事項目 and nobody is on them that day (replaces 未填); duties is their names, joined
+  /// A meeting not filled in whose 人數統計 asks the 服事項目 and nobody is on them that day (replaces 未填); duties is their names, joined
   ///
   /// In zh, this message translates to:
   /// **'這天沒排{duties}'**
@@ -6444,7 +6444,7 @@ abstract class L10n {
   /// **'新增一次聚會'**
   String get attendanceOtherDay;
 
-  /// Value of the 回報人數 row in 設定 while it is off
+  /// Value of the 人數統計 row in 設定 while it is off
   ///
   /// In zh, this message translates to:
   /// **'未開啟'**
@@ -6462,7 +6462,7 @@ abstract class L10n {
   /// **'都填好了'**
   String get attendanceOverviewDone;
 
-  /// Value of the 回報人數 row on 首頁 for admins and 行政 when nothing is 未填 but a meeting today still is to fill in
+  /// Value of the 人數統計 row on 首頁 for admins and 行政 when nothing is 未填 but a meeting today still is to fill in
   ///
   /// In zh, this message translates to:
   /// **'今天的還沒填'**
@@ -6474,7 +6474,7 @@ abstract class L10n {
   /// **'提醒'**
   String get attendanceRemind;
 
-  /// Text button at the top right of 回報人數: shares every meeting it lists as a CSV Excel opens
+  /// Text button at the top right of 人數統計: shares every meeting it lists as a CSV Excel opens
   ///
   /// In zh, this message translates to:
   /// **'匯出'**
@@ -6624,7 +6624,7 @@ abstract class L10n {
   /// **'負責回報'**
   String get attendanceFillers;
 
-  /// A 事工's page, with 回報人數 on: who fills in its 人數 (its 負責人 and 負責回報), opening its 人數 page (#74)
+  /// A 事工's page, with 人數統計 on: who fills in its 人數 (its 負責人 and 負責回報), opening its 人數 page (#74)
   ///
   /// In zh, this message translates to:
   /// **'誰回報人數'**
@@ -6693,10 +6693,10 @@ abstract class L10n {
   /// Notification switch (#85)
   ///
   /// In zh, this message translates to:
-  /// **'回報人數提醒'**
+  /// **'人數統計提醒'**
   String get notifAttendance;
 
-  /// Under the 回報人數提醒 switch
+  /// Under the 人數統計提醒 switch
   ///
   /// In zh, this message translates to:
   /// **'聚會當天和隔天 21:00 還沒人填時'**
@@ -7080,7 +7080,7 @@ abstract class L10n {
   /// **'排{service}的服事'**
   String gettingStartedPlan(String service);
 
-  /// 開始使用 step for a 小組長 while 回報人數 is on: opens the 小組 to set when it meets
+  /// 開始使用 step for a 小組長 while 人數統計 is on: opens the 小組 to set when it meets
   ///
   /// In zh, this message translates to:
   /// **'設定{group}的聚會時間'**
@@ -7734,7 +7734,7 @@ abstract class L10n {
   /// **'新增或取消活動時'**
   String get notifEventSub;
 
-  /// Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)
+  /// Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)
   ///
   /// In zh, this message translates to:
   /// **'晚上 10 點後的通知，會在隔天早上 7 點送出'**
@@ -8268,7 +8268,7 @@ abstract class L10n {
   /// **'{day}已經有聚會'**
   String moveDayTaken(String day);
 
-  /// Refused: the day picked is inside a pause of 回報人數, where it would never be asked
+  /// Refused: the day picked is inside a pause of 人數統計, where it would never be asked
   ///
   /// In zh, this message translates to:
   /// **'{day}暫停回報人數'**
@@ -8490,7 +8490,7 @@ abstract class L10n {
   /// **'平均每次'**
   String get statsAverage;
 
-  /// No description provided for @statsNoData.
+  /// 人數統計's chart: in place of how many came, for a week, month or year with none filled in
   ///
   /// In zh, this message translates to:
   /// **'沒有資料'**

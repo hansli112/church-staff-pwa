@@ -401,7 +401,7 @@ void main() {
     await Future.wait([listDone, serviceDone, orderDone]);
   });
 
-  test("the church's 時區, 申請加入 and 回報人數 show at once, and go back if refused", () async {
+  test("the church's 時區, 申請加入 and 人數統計 show at once, and go back if refused", () async {
     final church = Seen(data.church());
     await pumpEventQueue();
     final zone = ChurchTimeZone.values.firstWhere((z) => z != church.last!.timeZone);
@@ -650,7 +650,7 @@ void main() {
       '申請加入': (d) => d.run(const AnswerJoinRequest('mei', allow: true)),
       '送出': (d) => d.sendUnavailable(),
       '重設手機日曆連結': (d) => d.phoneCalendar.reset(),
-      '提醒回報人數': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
+      '提醒人數統計': (d) => d.attendance.remind('k', Day(2026, 10, 11)),
       '選日曆': (d) => d.calendarWrites.select('cal', '行事曆'),
       '中斷日曆': (d) => d.calendarWrites.disconnect(),
       '新邀請': (d) => d.joiningWrites.createInvite(validFor: const Duration(days: 7)),

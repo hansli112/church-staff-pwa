@@ -14,9 +14,9 @@ import 'package:martha/state/providers.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
-// What the groups 回報人數 and 奉獻 are made of, and whether they are read:
+// What the groups 人數統計 and 奉獻 are made of, and whether they are read:
 // each provider says it itself (null), and none keeps a second list of what
-// the groups are made of. It is Sunday 10/4, 21:30, 回報人數 on since 10/1.
+// the groups are made of. It is Sunday 10/4, 21:30, 人數統計 on since 10/1.
 
 DateTime _evening() => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 4, 21, 30));
 

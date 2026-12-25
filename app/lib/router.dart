@@ -226,7 +226,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               page(
                 '/home',
-                // A 回報人數 reminder opens its meeting's 填寫人數 (#93).
+                // A 人數統計 reminder opens its meeting's 填寫人數 (#93).
                 (s) => FillFromLink(
                   fill: s.uri.queryParameters['fill'],
                   day: s.uri.queryParameters['day'],

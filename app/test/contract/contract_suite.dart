@@ -1123,7 +1123,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect((await attendance.watch(key).firstWhere((r) => r.moves.isEmpty)).moves, isEmpty);
     });
 
-    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 回報人數 (#74)", () async {
+    test("a 事工's 聚會時間 and 人數 are its 負責人's, kept on its 人數統計 (#74)", () async {
       final g = await withWorship();
       await g.church.save(ChurchFields(attendanceSince: (Day(2026, 10, 1),)));
       const key = 'ministry:worship';
@@ -1396,7 +1396,7 @@ void contractTests(Future<ContractWorld> Function() open) {
     });
   });
 
-  group('小組 and 回報人數 (#85)', () {
+  group('小組 and 人數統計 (#85)', () {
     test("a service's 負責人 opens a 小組 and names its 小組長; its 小組長 sets when it meets, nothing else", () async {
       final g = await Grace.open(w);
       await w.signIn(Grace.editorEmail);

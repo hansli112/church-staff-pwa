@@ -185,10 +185,10 @@ export interface Words {
   calendarReleased: { title: string; body: string };
   calendarWithdrawn: { title: string; body: string };
 
-  /** 回報人數 (attendance.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's). */
+  /** 人數統計 (attendance.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's). */
   attendanceTitle: string;
   attendanceBody(group: string, day: string): string;
-  /** 回報人數: asked again, the next day or by 提醒 (#93). */
+  /** 人數統計: asked again, the next day or by 提醒 (#93). */
   attendanceAgainBody(group: string, day: string): string;
   /** 奉獻統計 (offering.ts): the title, and the body for [group]'s meeting on [day] (dateWithWeekday's), then asked again. */
   offeringTitle: string;

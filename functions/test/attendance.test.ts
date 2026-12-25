@@ -248,7 +248,7 @@ describe('加入小組的紀錄', () => {
   });
 });
 
-describe('回報人數 reminders (#85)', () => {
+describe('人數統計 reminders (#85)', () => {
   test("at 21:00 the 負責人 of a service that met today are asked, once", async () => {
     await church();
     await roster('2026-10-18');
@@ -316,7 +316,7 @@ describe('回報人數 reminders (#85)', () => {
     assert.equal(sent.length, 0);
   });
 
-  test('not with 回報人數 off, without a roster that day, nor to someone who muted it', async () => {
+  test('not with 人數統計 off, without a roster that day, nor to someone who muted it', async () => {
     await church({});
     await roster('2026-10-18');
     const { sent, messaging } = fakePush();

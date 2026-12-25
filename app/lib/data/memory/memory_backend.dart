@@ -148,7 +148,7 @@ class MemoryBackend implements Backend {
   final offeringFillers = <String, Map<String, List<String>>>{};
   final offeringDays = <String, Map<String, Map<Day, (OfferingDay, String)>>>{};
 
-  /// 回報人數 per church and group key (#85).
+  /// 人數統計 per church and group key (#85).
   final attendance = <String, Map<String, AttendanceRecord>>{};
 
   /// 提醒 on 人數總覽 (#93) per church and group key: the day it was last

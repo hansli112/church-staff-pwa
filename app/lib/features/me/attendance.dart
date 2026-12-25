@@ -32,9 +32,9 @@ import 'fillers_sheet.dart';
 import 'groups_screen.dart' show attendancePage;
 import 'unread_page.dart';
 
-/// 人數 on a group's page (回報人數, #85), one row since #95: its latest
+/// 人數 on a group's page (人數統計, #85), one row since #95: its latest
 /// meeting's, or when it next meets, opening its 人數 page. None with
-/// 回報人數 off, or for who may not see them.
+/// 人數統計 off, or for who may not see them.
 ListRow? groupAttendanceRow(BuildContext context, WidgetRef ref, AttendanceGroup group) {
   final l10n = L10n.of(context);
   final since = ref.watch(churchProvider.select((c) => c.value?.attendanceSince));
@@ -59,8 +59,8 @@ ListRow? groupAttendanceRow(BuildContext context, WidgetRef ref, AttendanceGroup
 
 /// 誰回報人數 on a 事工's page (#74): its 負責人 and who else it asked,
 /// opening its 人數 page, where its 聚會時間 is set; with the 事工's own
-/// 回報人數 off (the default), 回報人數 未開啟 there instead, where it is
-/// turned on. None with the church's 回報人數 off, or for who may not see them: whoever sees its 人數, and who it
+/// 人數統計 off (the default), 人數統計 未開啟 there instead, where it is
+/// turned on. None with the church's 人數統計 off, or for who may not see them: whoever sees its 人數, and who it
 /// asked to fill them in, known from [AttendanceData.mine] before its doc,
 /// which others may not read, is watched.
 ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup group) {
@@ -94,7 +94,7 @@ ListRow? ministryAttendanceRow(BuildContext context, WidgetRef ref, ChurchGroup 
 }
 
 /// A group's 人數 page (#95), from its page, 人數總覽 or 填寫人數: its
-/// 回報人數 switch (off for a break), 聚會時間 and 負責回報, which who sets
+/// 人數統計 switch (off for a break), 聚會時間 and 負責回報, which who sets
 /// them changes here; its meetings from [attendanceWeeks] back, newest
 /// first, each with what was filled in or 未填 (never 0). Who fills them
 /// in taps one to fill it in or change it (補填), and fills in a day it
@@ -205,7 +205,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
                     note: attendanceNoteText(record.days[day]),
                     onTap: fillsOn(day) ? () => fillAttendance(context, ref, group, day, record.days[day]) : null,
                   ),
-                // A day it met though not on its 聚會時間, or before 回報人數 was on.
+                // A day it met though not on its 聚會時間, or before 人數統計 was on.
                 if (fillsAll && shown)
                   ListRow(
                     title: l10n.attendanceOtherDay,
@@ -253,7 +253,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
     );
   }
 
-  /// Turns [group]'s 回報人數 [on] or off. A 事工 with no 聚會時間 asks for
+  /// Turns [group]'s 人數統計 [on] or off. A 事工 with no 聚會時間 asks for
   /// it first, and stays off if none is picked: on without one asks for
   /// nothing. Its 聚會時間 stays through an off and on.
   Future<void> _turn(
@@ -707,7 +707,7 @@ class _FillSheetState extends State<_FillSheet> {
   }
 }
 
-/// 回報人數 and 奉獻統計 on 首頁, for admins and 行政, one card: how many
+/// 人數統計 and 奉獻統計 on 首頁, for admins and 行政, one card: how many
 /// meetings of the week each opens on are still 未填, or that today's is
 /// still to fill in, opening it, named as the page it opens. Null for one
 /// with nothing to say.

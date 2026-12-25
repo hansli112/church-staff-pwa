@@ -5,15 +5,15 @@ import 'models.dart';
 
 export 'day.dart' show weekOf;
 
-/// 回報人數's weeks (#85, #93, #95): which meetings of a group ask for their
-/// 人數 and when, its 回報人數 turned on and off, and one week of 人數總覽.
+/// 人數統計's weeks (#85, #93, #95): which meetings of a group ask for their
+/// 人數 and when, its 人數統計 turned on and off, and one week of 人數總覽.
 /// Pure: the state layer reads the groups, their records and rosters, and
 /// asks these.
 
 /// How far back a group's page lists its meetings.
 const attendanceWeeks = 12;
 
-/// A group 回報人數 is about: a service, a 小組 (with its service), a
+/// A group 人數統計 is about: a service, a 小組 (with its service), a
 /// 其他聚會 or a 事工 (#74), its name, and when it meets.
 /// A service's [Meets] depend on whether the day has a roster and on its
 /// 聚會時間 of its own ([AttendanceRecord.time], [serviceMeets]); a 事工's
@@ -33,7 +33,7 @@ AttendanceGroup ministryAttendance(Ministry m) => (
 const ministriesSection = 'ministry:';
 
 /// The meetings of [group] from [attendanceWeeks] back to today that ask
-/// for their 人數, newest first: none with 回報人數 off. Days [record] has
+/// for their 人數, newest first: none with 人數統計 off. Days [record] has
 /// 人數 for are listed too, though the group no longer meets on them. A
 /// service with a 聚會時間 of its own ([AttendanceRecord.time]) meets by
 /// it, roster or not.
@@ -68,8 +68,8 @@ bool attendanceAskedOn(
 /// Whether 人數總覽 lists [group]'s [day] as 沒有聚會: a day it would meet
 /// on its weekday but is not asked, for a service marked 沒有聚會, a pause
 /// that ended or covers it, or a week it does not meet (隔週, 第幾個週五).
-/// Not one filled in (listed anyway), nor before 回報人數 came on, nor
-/// with 回報人數 off for good (a pause with no end), nor a day before it
+/// Not one filled in (listed anyway), nor before 人數統計 came on, nor
+/// with 人數統計 off for good (a pause with no end), nor a day before it
 /// began (a service by its rosters, a 小組 before its first meeting).
 bool attendanceOffOn(
   AttendanceGroup group, {
@@ -105,7 +105,7 @@ Day? nextAttendanceDay(
   return null;
 }
 
-/// [record]'s pauses with its 回報人數 turned on ([on]) or off from
+/// [record]'s pauses with its 人數統計 turned on ([on]) or off from
 /// [today]: off, a pause from today on; on, the one covering today ends
 /// today, or goes, begun today. The weeks it was off stay asked for
 /// nothing; those ended before any page looks ([attendanceWeeks]) go,
@@ -123,7 +123,7 @@ List<AttendancePause> pausesTurned(AttendanceRecord record, {required bool on, r
       : [...kept, AttendancePause.off(today)];
 }
 
-/// Whether [group]'s 回報人數 is on today (the switch on its 人數 page): not
+/// Whether [group]'s 人數統計 is on today (the switch on its 人數 page): not
 /// paused, and a 事工, which meets none by default (2026-12-08), only once
 /// its 聚會時間 is set; one with no weekday asks for nothing, so it shows
 /// off, as does one that only named who fills it in.
@@ -301,7 +301,7 @@ AttendanceWeek attendanceWeek(
 }
 
 /// The weeks 人數總覽 turns through (#95), by their Sundays: from the one
-/// 回報人數 came on in ([since]), at most [attendanceWeeks] back, whose
+/// 人數統計 came on in ([since]), at most [attendanceWeeks] back, whose
 /// rosters are read, to this one; it opens on the latest with anything
 /// filled in or 未填, so not on a Monday's week of nothing yet; or on this
 /// one with a meeting today still to fill in, unless the week before still

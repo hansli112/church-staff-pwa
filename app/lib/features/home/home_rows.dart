@@ -91,7 +91,7 @@ final class OfferingDueRow extends HomeRow {
   final List<OfferingDue> due;
 }
 
-/// 回報人數 and 奉獻統計 of the week still to fill in, for admins and 行政;
+/// 人數統計 and 奉獻統計 of the week still to fill in, for admins and 行政;
 /// one of them null with nothing to.
 final class WeeksMissingRow extends HomeRow {
   const WeeksMissingRow({this.attendance, this.offering});

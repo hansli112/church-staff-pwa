@@ -10,7 +10,7 @@ import '../support/seed.dart';
 
 // The sections of a 聚會, 事工 and 小組 page come in one order (#142):
 // 基本資料（含顏色）, 負責人, the page's own list (服事項目 / 活動), 同工,
-// 回報人數, 刪除.
+// 人數統計, 刪除.
 
 Future<void> open(WidgetTester tester, MemoryBackend b, String path) async {
   await pumpApp(tester, b);

@@ -31,7 +31,7 @@ bool _cut(WidgetTester tester, Finder text) {
 
 void main() {
   for (final language in _latin) {
-    testWidgets('the 回報人數 sheet keeps its title and the whole of its "no meeting" button in ${language.label}', (
+    testWidgets('the 人數統計 sheet keeps its title and the whole of its "no meeting" button in ${language.label}', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390 * 3, 852 * 3);

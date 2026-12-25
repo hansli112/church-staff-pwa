@@ -60,7 +60,7 @@ description: 教會招待的注意事項，照聚會前、聚會中、散會後�
 
 招待一次通常要排好幾個人，可以和司會、音控排在同一張[服事表](/blog/church-serving-schedule/)，才看得出誰同一天排了兩項。
 
-用我們做的 App 馬大別忙，招待是服事表上的一項服事，排好可以通知同工。招待數完的人數也能直接填：管理員打開「回報人數」後，在主日的「負責回報」勾招待，當天排到招待的同工就能填。填的是總人數，可以加一句備註，不記誰有來。<span data-from-app="hide">免費，可以從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載，或打開[網頁版](/home)。</span>
+用我們做的 App 馬大別忙，招待是服事表上的一項服事，排好可以通知同工。招待數完的人數也能直接填：管理員打開「人數統計」後，在主日的「負責回報」勾招待，當天排到招待的同工就能填。填的是總人數，可以加一句備註，不記誰有來。<span data-from-app="hide">免費，可以從 [App Store](https://apps.apple.com/app/id6823826952) 或 [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=zh-TW) 下載，或打開[網頁版](/home)。</span>
 
 各小組的人數怎麼收，見[教會小組點名表範本，出席人數怎麼統計](/blog/small-group-attendance/)。
 

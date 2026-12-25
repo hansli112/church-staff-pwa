@@ -29,7 +29,7 @@ enum StartStep {
   /// 安排服事 of the service, until a day of it has someone on a duty they arrange.
   planWeeks,
 
-  /// When the 小組 meets, for 回報人數.
+  /// When the 小組 meets, for 人數統計.
   meets;
 
   /// Left for the church to choose: never the next step, and no reason to

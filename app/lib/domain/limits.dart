@@ -31,7 +31,7 @@ abstract final class TextLimits {
   /// An event's title as its roster keeps it, cut from the calendar's.
   static const eventTitle = 200;
 
-  /// The note with a meeting's 人數 (回報人數, #85).
+  /// The note with a meeting's 人數 (人數統計, #85).
   static const attendanceNote = 500;
 
   /// What someone asking to join tells the admin (申請加入, #88).
@@ -83,10 +83,10 @@ abstract final class Limits {
   /// The most a photo read into a roster can be, in bytes (2 MB).
   static const photoBytes = 2097152;
 
-  /// The most a meeting's 人數 can be (回報人數, #85).
+  /// The most a meeting's 人數 can be (人數統計, #85).
   static const attendanceCount = 100000;
 
-  /// A group's pauses, kept once over (回報人數, #85).
+  /// A group's pauses, kept once over (人數統計, #85).
   static const attendancePauses = 50;
 
   /// A group's meetings moved to another day (改到別天, #93), the last

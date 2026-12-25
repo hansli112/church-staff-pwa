@@ -3604,7 +3604,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get attendance => '인원 기록';
+  String get attendance => '인원 집계';
 
   @override
   String get attendanceSub => '모임 당일 오후 9시에 인원 기록하는 사람에게 알려요';
@@ -3826,7 +3826,7 @@ class L10nKo extends L10n {
   String get errTogetherFilled => '선택한 소그룹은 그날 인원이 이미 기록됐어요';
 
   @override
-  String get notifAttendance => '인원 기록 알림';
+  String get notifAttendance => '인원 집계 알림';
 
   @override
   String get notifAttendanceSub => '모임 당일과 다음 날 오후 9시까지 아무도 기록하지 않았을 때';

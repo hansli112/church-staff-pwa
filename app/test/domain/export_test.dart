@@ -324,7 +324,7 @@ void main() {
       );
     });
 
-    test('in the zip with 回報人數 on, and not with it off', () {
+    test('in the zip with 人數統計 on, and not with it off', () {
       final on = ZipDecoder().decodeBytes(exportZip(snapshot(attendance: lines), at, zh, attendance: zhAttendance));
       expect(on.files.map((f) => f.name), ['martha-export.json', '服事表.csv', '聚會人數.csv']);
       expect(utf8.decode(on.findFile('聚會人數.csv')!.content), contains('2026-11-01,主日崇拜,118,'));

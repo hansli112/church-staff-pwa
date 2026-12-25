@@ -722,14 +722,14 @@ abstract interface class OfferingData {
   Future<int> remind(String key, Day day);
 }
 
-/// 回報人數 (#85): each meeting's 人數, by group key (`service:<id>`,
+/// 人數統計 (#85): each meeting's 人數, by group key (`service:<id>`,
 /// `small:<id>`, `gathering:<id>`), and the 其他聚會.
 abstract interface class AttendanceData {
-  /// Group [key]'s 回報人數 (#85): its pauses, who else fills them in, a
+  /// Group [key]'s 人數統計 (#85): its pauses, who else fills them in, a
   /// service's 聚會時間, and each meeting's 人數 filled in. For those who
   /// see them (Member.readsAttendance). With [from], only the 人數 of
   /// [from] on: what 首頁 and 人數總覽 look at, not every week since
-  /// 回報人數 came on, read again on each open.
+  /// 人數統計 came on, read again on each open.
   Stream<AttendanceRecord> watch(String key, {Day? from});
 
   /// The 服事項目 service [key] names (AttendanceRecord.fillerDuties), read
@@ -758,7 +758,7 @@ abstract interface class AttendanceData {
     List<String>? leadsOff,
   });
 
-  /// Sets 事工 [key]'s 聚會時間 (#74), kept on its 回報人數
+  /// Sets 事工 [key]'s 聚會時間 (#74), kept on its 人數統計
   /// (AttendanceRecord.time), by who sets its 人數 (Member.writesAttendance);
   /// without a weekday it never meets. No other group's is kept here.
   Future<void> saveMeetingTime(String key, MeetingTime time);
@@ -784,7 +784,7 @@ abstract interface class AttendanceData {
   /// cleared. Through the backend, which writes the others' too.
   Future<void> saveTogether(String key, Day day, AttendanceDay value);
 
-  /// Sets group [key]'s pauses: its 回報人數 turned off for a while is one
+  /// Sets group [key]'s pauses: its 人數統計 turned off for a while is one
   /// open to AttendancePause.forever (pausesTurned); older apps set some
   /// to a day.
   Future<void> savePauses(String key, List<AttendancePause> pauses);
@@ -1466,7 +1466,7 @@ enum WarmUp {
   /// 同工, or one of them, with 同工 without an account to merge: 合併.
   mergePending,
 
-  /// 回報人數 (#93): 提醒.
+  /// 人數統計 (#93): 提醒.
   attendanceRemind,
 
   /// 奉獻統計 (#273): 提醒.

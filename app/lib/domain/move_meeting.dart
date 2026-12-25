@@ -12,7 +12,7 @@ enum MoveRefused {
   /// was moved to or from.
   taken,
 
-  /// A day inside a pause of 回報人數, which asks nothing then.
+  /// A day inside a pause of 人數統計, which asks nothing then.
   paused,
 }
 

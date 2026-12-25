@@ -3605,7 +3605,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get attendance => '人数の記録';
+  String get attendance => '人数の集計';
 
   @override
   String get attendanceSub => '集まりの日の21時に、人数を記録する人にお知らせします';
@@ -3827,7 +3827,7 @@ class L10nJa extends L10n {
   String get errTogetherFilled => '選んだ小グループはその日の人数が記録済みです';
 
   @override
-  String get notifAttendance => '人数の記録のお知らせ';
+  String get notifAttendance => '人数の集計のお知らせ';
 
   @override
   String get notifAttendanceSub => '集まりの日と翌日の21時に、まだ誰も記録していないとき';

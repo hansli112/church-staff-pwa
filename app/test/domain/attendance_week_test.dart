@@ -3,7 +3,7 @@ import 'package:martha/domain/attendance_week.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
-/// 回報人數 came on 10/1; Sunday 10/11 is today, as in test/flows/attendance_test.dart.
+/// 人數統計 came on 10/1; Sunday 10/11 is today, as in test/flows/attendance_test.dart.
 final since = Day(2026, 10, 1);
 final today = Day(2026, 10, 11);
 
@@ -133,7 +133,7 @@ void main() {
   });
 
   group('pauses', () {
-    test("an older app's pause asks for nothing and leaves nothing 未填; 回報人數 is off", () {
+    test("an older app's pause asks for nothing and leaves nothing 未填; 人數統計 is off", () {
       final record = AttendanceRecord(
         pauses: [AttendancePause(from: Day(2026, 10, 1), until: Day(2026, 11, 1))],
       );
@@ -214,7 +214,7 @@ void main() {
       );
     });
 
-    test('a 事工 has 回報人數 off until its 聚會時間 is set; the others, until paused', () {
+    test('a 事工 has 人數統計 off until its 聚會時間 is set; the others, until paused', () {
       const saturday = MeetingTime(weekday: DateTime.saturday);
       expect(attendanceOn(kids.group, const AttendanceRecord(), today), isFalse, reason: 'none by default');
       expect(attendanceOn(kids.group, const AttendanceRecord(time: saturday), today), isTrue);
@@ -400,7 +400,7 @@ void main() {
       expect(attendanceMissing(small(peace), since: since, record: records.single.record, today: today), isEmpty);
     });
 
-    test('回報人數 off for good lists nothing', () {
+    test('人數統計 off for good lists nothing', () {
       final records = <AttendanceOf>[
         (group: small(peace), record: AttendanceRecord(pauses: [AttendancePause.off(Day(2026, 10, 1))])),
       ];

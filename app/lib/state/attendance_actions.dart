@@ -55,7 +55,7 @@ Future<RemindOutcome> remindEach(
   );
 }
 
-/// Writes for 回報人數 (#85): filling in a meeting's 人數 (聯合小組, #93),
+/// Writes for 人數統計 (#85): filling in a meeting's 人數 (聯合小組, #93),
 /// turning it on and off, its 負責回報, adding, ordering, renaming and
 /// deleting 其他聚會, 提醒 and 改到別天. Changing 聚會時間 is
 /// [meetingTimesProvider]'s. Writes that can be taken back return a [ChurchWrite]; the rest
@@ -70,7 +70,7 @@ class AttendanceActions {
 
   /// The 小組 of [group]'s service that meet on [day] too, to fill in
   /// together with it (聯合小組, #93); none for any but a 小組 of a service,
-  /// or before 回報人數 came on.
+  /// or before 人數統計 came on.
   ///
   /// Another 小組's meeting moved off or onto [day] is read where I may,
   /// from its record, which is read as nothing when not read in 3 seconds
@@ -120,12 +120,12 @@ class AttendanceActions {
     telemetry.logEvent('attendance_report');
   }
 
-  /// Whether turning [group]'s 回報人數 [on] first needs a 聚會時間: a 事工
+  /// Whether turning [group]'s 人數統計 [on] first needs a 聚會時間: a 事工
   /// with none, which stays off until one is picked.
   bool turnNeedsTime(ChurchGroup group, AttendanceRecord record, {required bool on}) =>
       on && group is MinistryGroup && record.time?.weekday == null;
 
-  /// Turns [group]'s 回報人數 [on] or off. A 事工 with no 聚會時間 needs
+  /// Turns [group]'s 人數統計 [on] or off. A 事工 with no 聚會時間 needs
   /// [picked] (see [turnNeedsTime]) and stays off without one: on without
   /// one asks for nothing. Its 聚會時間 stays through an off and on.
   Future<void> turn(
@@ -168,7 +168,7 @@ class AttendanceActions {
     ], _attendance.remind);
   }
 
-  /// Turns 回報人數 on for the whole church, from today, or off.
+  /// Turns 人數統計 on for the whole church, from today, or off.
   Future<void> turnChurch({required bool on}) =>
       _ref.churchData.save(ChurchFields(attendanceSince: (on ? _ref.read(todayProvider) : null,)));
 
@@ -226,7 +226,7 @@ class AttendanceActions {
     );
   }
 
-  Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('回報人數 not on'));
+  Day get _since => _ref.read(churchProvider).value?.attendanceSince ?? (throw StateError('人數統計 not on'));
 }
 
 final attendanceActionsProvider = Provider<AttendanceActions>(AttendanceActions.new);

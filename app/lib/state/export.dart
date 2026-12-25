@@ -39,7 +39,7 @@ final fileSaverProvider = Provider<FileSaver>((ref) => const PlatformFileSaver()
 const exportWait = Duration(seconds: 30);
 
 /// Reads everything an admin can see of the current church, once; the
-/// 人數 of its meetings too, with 回報人數 on. Not all read in
+/// 人數 of its meetings too, with 人數統計 on. Not all read in
 /// [exportWait], it throws a [CloudException] unavailable.
 Future<ChurchSnapshot> loadChurchSnapshot(WidgetRef ref) => _loadChurchSnapshot(
   ref,

@@ -306,7 +306,7 @@ export const onRosterNoteWritten = onDocumentWritten(
     );
   },
 );
-// 回報人數 (#93): 提醒 on 人數總覽, and 小組 that met together.
+// 人數統計 (#93): 提醒 on 人數總覽, and 小組 that met together.
 export const remindAttendance = callable(attendance.remindAttendance, pushDeps);
 export const fillAttendanceTogether = callable(attendance.fillAttendanceTogether);
 export const fillAttendanceByDuty = callable(attendance.fillAttendanceByDuty);
@@ -610,7 +610,7 @@ export const onRosterWritten = onDocumentWrittenWithAuthContext(
   },
 );
 
-// 回報人數 written in the app, for the week's record of who reported.
+// 人數統計 written in the app, for the week's record of who reported.
 export const onAttendanceDayWritten = onDocumentWrittenWithAuthContext(
   { region: REGION, document: 'churches/{cid}/attendance/{key}/days/{day}' },
   async (event) => {
@@ -686,7 +686,7 @@ export const sendHeldRosterPushes = scheduled(
 );
 
 // Every hour: duty reminders at the hour each picked, 安排服事's roster pushes
-// left for after quiet hours, and 回報人數 at 21:00 (#85).
+// left for after quiet hours, and 人數統計 at 21:00 (#85).
 export const sendReminders = scheduled(
   { region: REGION, schedule: '0 * * * *', timeZone: 'Asia/Taipei' },
   async () => {

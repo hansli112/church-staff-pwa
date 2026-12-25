@@ -64,7 +64,7 @@ class Church {
   /// go by it (#73).
   final ChurchTimeZone timeZone;
 
-  /// 回報人數 (#85): on since this day, which no meeting before is asked
+  /// 人數統計 (#85): on since this day, which no meeting before is asked
   /// for; null while off.
   final Day? attendanceSince;
 

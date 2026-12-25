@@ -17,9 +17,9 @@ import '../support/harness.dart';
 import '../support/seed.dart';
 import '../support/telemetry.dart';
 
-// 回報人數's writes (#104c): what the 人數 page and 人數總覽 ask, without a
+// 人數統計's writes (#104c): what the 人數 page and 人數總覽 ask, without a
 // screen. 喜樂小組 and 平安小組 of 主日崇拜 meet on Fridays; it is Sunday
-// 10/4 evening, 回報人數 on since 10/1.
+// 10/4 evening, 人數統計 on since 10/1.
 
 const _joy = SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday', weekday: DateTime.friday);
 const _peace = SmallGroupDetails(id: 'peace', name: '平安小組', service: 'sunday', weekday: DateTime.friday);
@@ -65,7 +65,7 @@ AttendanceGroup _group(ProviderContainer c, String key) =>
 AttendanceRecord _record(MemoryBackend b, String key) => b.attendance['grace']?[key] ?? const AttendanceRecord();
 
 void main() {
-  test("a 事工's first 聚會時間 kept as I go to another church: its 回報人數 comes on there, not here", () async {
+  test("a 事工's first 聚會時間 kept as I go to another church: its 人數統計 comes on there, not here", () async {
     const media = MinistrySettings(
       ministries: [Ministry(id: 'media', name: '多媒體')],
       ids: ['media'],

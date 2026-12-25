@@ -1352,7 +1352,7 @@
   "notifEventSub": "Cuando se añade o se cancela un evento",
   "notifNightHold": "Las notificaciones después de las 22:00 se envían a las 7:00 del día siguiente",
   "@notifNightHold": {
-    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 回報人數)"
+    "description": "Footer under the notification switches: pushes between 22:00 and 7:00 on the church's clock wait for 7:00 (not 服事提醒 or 人數統計)"
   },
   "swapMenu": "Buscar sustituto o cambio",
   "myDutyHere": "Sirves en",

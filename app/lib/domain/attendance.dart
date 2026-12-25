@@ -5,7 +5,7 @@ import 'limits.dart';
 import 'models.dart';
 import 'name_order.dart';
 
-/// 回報人數 (#85): with it on (Church.attendanceSince), the leads of each
+/// 人數統計 (#85): with it on (Church.attendanceSince), the leads of each
 /// group fill in how many came to its meetings, and whoever else it asks
 /// to. A group is a service, a 小組 or a 其他聚會, by its key
 /// (ChurchGroup.key); functions/src/attendance.ts reminds them, by the
@@ -62,7 +62,7 @@ class Meets {
   final MeetingWeeks? weeks;
 }
 
-/// 聚會時間 (回報人數): on [weekday] (1 = Monday … 7 = Sunday) every
+/// 聚會時間 (人數統計): on [weekday] (1 = Monday … 7 = Sunday) every
 /// [every] weeks (1 or 2) from [startsOn], a day it met; or, with
 /// [monthWeeks] (1–4), those weeks of each month (第 1、3 個週五) from
 /// [startsOn] on. A 小組's or a 其他聚會's; a service's when not by its
@@ -185,7 +185,7 @@ int byOrder(Place a, Place b) => switch ((a.order, b.order)) {
 
 /// One of a group's pauses: no meeting is asked for from [from] until,
 /// not including, [until]. Kept once over, so the weeks it covered never
-/// turn 未填. A group's 回報人數 turned off is one open to [forever];
+/// turn 未填. A group's 人數統計 turned off is one open to [forever];
 /// turned on again, it ends that day. Older apps set some to a day
 /// (暫停到某一天).
 @immutable
@@ -211,7 +211,7 @@ class AttendancePause {
 }
 
 /// Whether a group that [meets] so meets on [day] and is asked its 人數: not
-/// before [since] (回報人數 turned on), nor while one of [pauses] covers it
+/// before [since] (人數統計 turned on), nor while one of [pauses] covers it
 /// (testdata/church_rules.json, attendanceDue).
 bool attendanceDue(
   Meets meets, {
@@ -335,7 +335,7 @@ Set<String> dutyHolders(List<Duty> duties, List<String> roles) => {
         if (uid.isNotEmpty && d.people.contains(name)) uid,
 };
 
-/// A group's 回報人數: its pauses, the 人數 of each meeting filled in, who
+/// A group's 人數統計: its pauses, the 人數 of each meeting filled in, who
 /// else fills them in ([fillers], uids: 負責回報), and, a service, its
 /// 聚會時間 when not by its rosters ([time]; every week was 每週都填人數,
 /// #93). A service may name 服事項目 too ([fillerDuties], 2026-12-06):

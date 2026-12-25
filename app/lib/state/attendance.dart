@@ -11,7 +11,7 @@ import 'read.dart';
 
 export '../domain/attendance_week.dart';
 
-/// 回報人數 (#85): which meetings ask for their 人數, and what was filled in.
+/// 人數統計 (#85): which meetings ask for their 人數, and what was filled in.
 
 /// Group [key]'s pauses and 人數 filled in, from [attendanceFrom] on: as
 /// far back as 首頁, 人數總覽 and a group's page look.
@@ -266,7 +266,7 @@ final attendanceDueProvider = Provider.autoDispose<List<AttendanceDue>?>((ref) {
   return pending ? null : out;
 });
 
-/// For admins and 行政 on 首頁: the week 回報人數 opens on, so the page
+/// For admins and 行政 on 首頁: the week 人數統計 opens on, so the page
 /// says the same: how many are still 未填 in it, or that today's is still
 /// to fill in. Data null for whoever does not oversee it, with it off, or
 /// when it cannot be read; loading until read, side by side with the rest
@@ -365,7 +365,7 @@ final attendanceOverviewProvider = Provider.autoDispose.family<AttendanceWeek?, 
 });
 
 /// 聚會人數.csv's meetings (匯出): those of [records] from the day
-/// 回報人數 came on ([since]), or the first filled in, to [today], oldest
+/// 人數統計 came on ([since]), or the first filled in, to [today], oldest
 /// first, a day's in the order of [records]: each filled in, and, within
 /// [attendanceWeeks], each that asked for its 人數, 未填 till filled in,
 /// today's too. [nameOf] names
@@ -403,7 +403,7 @@ List<AttendanceLine> attendanceLines(
 
 /// Reads, once, the 人數 of every group 人數總覽 lists for me and makes
 /// [attendanceLines] of them, the days each service met by all its
-/// rosters since; null with 回報人數 off.
+/// rosters since; null with 人數統計 off.
 Future<List<AttendanceLine>?> loadAttendanceLines(WidgetRef ref) async {
   final since = ref.read(churchProvider).value?.attendanceSince;
   final me = ref.read(meProvider).value;

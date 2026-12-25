@@ -3599,7 +3599,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get attendance => '回報人數';
+  String get attendance => '人數統計';
 
   @override
   String get attendanceSub => '聚會當天 21:00 提醒填人數的人';
@@ -3821,7 +3821,7 @@ class L10nZh extends L10n {
   String get errTogetherFilled => '選的小組那天已經填了人數';
 
   @override
-  String get notifAttendance => '回報人數提醒';
+  String get notifAttendance => '人數統計提醒';
 
   @override
   String get notifAttendanceSub => '聚會當天和隔天 21:00 還沒人填時';
@@ -8931,7 +8931,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get attendance => '回报人数';
+  String get attendance => '人数统计';
 
   @override
   String get attendanceSub => '聚会当天 21:00 提醒填人数的人';
@@ -9153,7 +9153,7 @@ class L10nZhHans extends L10nZh {
   String get errTogetherFilled => '选的小组那天已经填了人数';
 
   @override
-  String get notifAttendance => '回报人数提醒';
+  String get notifAttendance => '人数统计提醒';
 
   @override
   String get notifAttendanceSub => '聚会当天和隔天 21:00 还没人填时';

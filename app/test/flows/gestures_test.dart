@@ -36,7 +36,7 @@ Future<void> back(WidgetTester tester) async {
 
 const calendarEditor = Member(uid: 'cal', name: '行事曆同工', groups: {Group.calendarEditors});
 
-/// 喜樂小組, led by 陳志豪, meeting on Fridays, with 回報人數 on.
+/// 喜樂小組, led by 陳志豪, meeting on Fridays, with 人數統計 on.
 MemoryBackend joyChurch() {
   final b = seededChurch(
     clock: () => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 9, 21, 30)),
