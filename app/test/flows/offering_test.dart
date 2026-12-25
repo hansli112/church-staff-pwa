@@ -13,6 +13,7 @@ import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/offering.dart';
+import 'package:martha/l10n/app_localizations.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -50,6 +51,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 void main() {
   moreTests();
+  layoutTests();
   testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (tester) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
@@ -496,6 +498,353 @@ void moreTests() {
       await go(tester, '/me/offering/stats');
       expect(find.text('近 6 週'), findsNothing);
       expect(find.text('匯出'), findsNothing);
+    });
+  });
+}
+
+/// Six types, the most a church is likely to count at once.
+const sixTypes = [
+  tithe,
+  thanks,
+  OfferingCategory(id: 'c3', name: '建堂', order: 2),
+  OfferingCategory(id: 'c4', name: '宣教', order: 3),
+  OfferingCategory(id: 'c5', name: '愛心', order: 4),
+  OfferingCategory(id: 'c6', name: '其他', order: 5),
+];
+
+/// A 390 wide phone, 844 high.
+void narrowPhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+}
+
+void layoutTests() {
+  group('填寫奉獻', () {
+    Future<MemoryBackend> openFilled(WidgetTester tester) async {
+      final b = withOffering(seededChurch(clock: sundayEvening()));
+      b.offeringDays['grace'] = {
+        'service:sunday': {
+          Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 100000}, confirmedBy: '王弟兄'), 'mei'),
+        },
+      };
+      await pumpApp(tester, b);
+      await go(tester, '/me/offering');
+      await tapText(tester, '10月4日 週日');
+      return b;
+    }
+
+    final amount = find.widgetWithText(TextField, '十一奉獻');
+    final closings = <String, Future<void> Function(WidgetTester)>{
+      '取消': (tester) => tapText(tester, '取消'),
+      'a back': (tester) async {
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+      },
+      'a tap outside': (tester) async {
+        await tester.tapAt(const Offset(200, 20));
+        await settle(tester);
+      },
+      'a swipe down': (tester) async {
+        await tester.fling(find.text('主日崇拜').last, const Offset(0, 500), 2000);
+        await settle(tester);
+      },
+    };
+    for (final MapEntry(key: way, value: close) in closings.entries) {
+      testWidgets('changed, $way asks 放棄變更？ first: 繼續編輯 keeps what was typed, 放棄變更 drops it', (tester) async {
+        final b = await openFilled(tester);
+        await tester.enterText(amount, '2000');
+        await tester.pump();
+        await close(tester);
+        expect(find.text('放棄變更？'), findsOneWidget);
+        await tapText(tester, '繼續編輯');
+        expect(tester.widget<TextField>(amount).controller!.text, '2000');
+        await close(tester);
+        await tapText(tester, '放棄變更');
+        expect(amount, findsNothing);
+        expect(b.offeringDays['grace']!['service:sunday']![Day(2026, 10, 4)]!.$1.amounts, {'tithe': 100000});
+      });
+
+      testWidgets('not changed, $way closes it at once', (tester) async {
+        await openFilled(tester);
+        await close(tester);
+        expect(find.text('放棄變更？'), findsNothing);
+        expect(amount, findsNothing);
+      });
+    }
+
+    testWidgets('這次沒收奉獻, 確認的人 and what is no amount are changes; the same amount typed otherwise is not', (
+      tester,
+    ) async {
+      await openFilled(tester);
+      Future<void> asks() async {
+        await tapText(tester, '取消');
+        expect(find.text('放棄變更？'), findsOneWidget);
+        await tapText(tester, '繼續編輯');
+      }
+
+      await tester.tap(find.byType(Switch).last);
+      await settle(tester);
+      await asks();
+      await tester.tap(find.byType(Switch).last);
+      await settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '確認的人'), '李姊妹');
+      await asks();
+      await tester.enterText(find.widgetWithText(TextField, '確認的人'), '王弟兄');
+      await tester.enterText(amount, 'abc');
+      await asks();
+      await tester.enterText(amount, '1000');
+      await tapText(tester, '取消');
+      expect(find.text('放棄變更？'), findsNothing, reason: '1000 is the 1,000 it had');
+      expect(amount, findsNothing);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('with the keyboard up and six types, everything scrolls into sight above it (text $scale)', (
+        tester,
+      ) async {
+        final b = withOffering(seededChurch(clock: sundayEvening()));
+        b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: sixTypes);
+        await pumpApp(tester, b, textScale: scale);
+        narrowPhone(tester);
+        await settle(tester);
+        await go(tester, '/me/offering');
+        await tester.tap(findShown('10月4日 週日'));
+        await settle(tester);
+        const aboveKeyboard = 844.0 - 336;
+        final list = find.ancestor(of: find.byType(TextField).first, matching: find.byType(Scrollable)).first;
+
+        // The keyboard comes up over the field tapped: it moves out from under.
+        await tester.tap(find.byType(TextField).at(3));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+        addTearDown(tester.view.resetViewInsets);
+        await settle(tester);
+        final focused = find.ancestor(
+          of: find.byWidgetPredicate((w) => w is EditableText && w.focusNode.hasFocus),
+          matching: find.byType(TextField),
+        );
+        expect(tester.getRect(focused).bottom, lessThanOrEqualTo(aboveKeyboard), reason: 'the focused field');
+
+        // From the top, down to the last.
+        tester.state<ScrollableState>(list).position.jumpTo(0);
+        await settle(tester);
+        for (final what in [
+          for (final t in sixTypes) find.widgetWithText(TextField, t.name),
+          findShown('合計').last,
+          find.widgetWithText(TextField, '確認的人'),
+        ]) {
+          await tester.scrollUntilVisible(what, 60, scrollable: list);
+          await settle(tester);
+          final box = tester.getRect(what);
+          final shown = tester.getRect(list);
+          expect(shown.bottom, lessThanOrEqualTo(aboveKeyboard), reason: 'the list ends at the keyboard');
+          if (box.bottom > shown.bottom) {
+            await tester.drag(list, Offset(0, shown.bottom - box.bottom - 24));
+            await settle(tester);
+          }
+          expect(tester.getRect(what).bottom, lessThanOrEqualTo(aboveKeyboard), reason: '$what');
+        }
+      });
+    }
+
+    testWidgets('確認的人 counts its letters only near the most it takes', (tester) async {
+      await openFilled(tester);
+      final by = find.widgetWithText(TextField, '確認的人');
+      expect(find.text('3/40'), findsNothing);
+      await tester.enterText(by, '王' * 32);
+      await tester.pump();
+      expect(find.text('32/40'), findsOneWidget);
+    });
+  });
+
+  testWidgets('who cannot name the fillers sees no line above the first meeting', (tester) async {
+    for (final me in [office, staffMei]) {
+      final b = withOffering(seededChurch(as: me, clock: sundayEvening(), extra: const [office]));
+      await pumpApp(tester, b);
+      await go(tester, '/me/offering');
+      final card = find.ancestor(of: find.text('10月4日 週日'), matching: find.byType(ListSection));
+      final rows = tester.widgetList(find.descendant(of: card, matching: find.byType(ListRow))).length;
+      expect(rows, greaterThan(0));
+      expect(
+        find.descendant(of: card, matching: find.byType(Divider)),
+        findsNWidgets(rows - 1),
+        reason: '${me.uid}: between the rows only',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('one sentence of explaining has no full stop, two have one each, in every language', (tester) async {
+    for (final locale in L10n.supportedLocales) {
+      final l10n = lookupL10n(locale);
+      for (final text in [l10n.offeringSub, l10n.offeringWhoSub]) {
+        final stops = RegExp(r'[。.](?=\s|$|[^\s\d])').allMatches(text).length;
+        final ends = RegExp(r'[。.]$').hasMatch(text);
+        expect(ends, stops > 1, reason: '$locale: $text');
+      }
+    }
+  });
+
+  testWidgets('a type taken away says so, and 復原 puts it back where it was', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: sixTypes);
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/settings');
+    await tester.tap(find.byTooltip('刪除').at(1));
+    await settle(tester);
+    expect(find.text('感恩'), findsNothing);
+    expect(findShown('已刪除「感恩」'), findsOneWidget);
+
+    // What another admin changed meanwhile stays.
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(access: const OfferingAccess(officeSees: true));
+    b.notify();
+    await settle(tester);
+    await tapText(tester, '復原');
+    expect(b.offeringSettings['grace']!.categories, sixTypes);
+    expect(b.offeringSettings['grace']!.access.officeSees, isTrue);
+    expect(find.text('感恩'), findsOneWidget);
+  });
+
+  testWidgets('復原 is refused when the types are full again by then', (tester) async {
+    final b = withOffering(seededChurch(clock: sundayEvening()));
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: const [tithe, thanks]);
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/settings');
+    await tester.tap(find.byTooltip('刪除').last);
+    await settle(tester);
+    final now = b.offeringSettings['grace']!;
+    b.offeringSettings['grace'] = now.copyWith(
+      categories: [
+        ...now.categories,
+        for (var i = 0; i < 19; i++) OfferingCategory(id: 'n$i', name: '新$i', order: i),
+      ],
+    );
+    b.notify();
+    await settle(tester);
+    await tapText(tester, '復原');
+    expect(findShown('奉獻類型最多 20 個'), findsOneWidget);
+    expect(b.offeringSettings['grace']!.active, hasLength(20));
+  });
+
+  group('統計\'s bars', () {
+    /// The 4th of each month for a year, seven digits each, the latest NT$1,234,567.
+    MemoryBackend yearOfMillions() {
+      final b = withOffering(seededChurch(clock: sundayEvening()));
+      b.offeringDays['grace'] = {
+        'service:sunday': {
+          for (var i = 0; i < 12; i++)
+            Day(2025 + (10 + i) ~/ 12, (10 + i) % 12 + 1, 4): (
+              OfferingDay(amounts: {'tithe': 123456700 + (11 - i) * 1000000}),
+              'mei',
+            ),
+        },
+      };
+      return b;
+    }
+
+    final chart = find.byKey(const ValueKey('offering-chart'));
+    Finder bar(String start) => find.byKey(ValueKey('offering-bar-$start'));
+
+    Future<void> open(WidgetTester tester, MemoryBackend b, {double scale = 1, String? period}) async {
+      await pumpApp(tester, b, textScale: scale);
+      narrowPhone(tester);
+      await settle(tester);
+      await go(tester, '/me/offering/stats');
+      if (period == null) return;
+      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await settle(tester);
+      await tapText(tester, period);
+    }
+
+    for (final scale in [1.0, 2.0, 3.0]) {
+      for (final period in [null, '依月', '依年']) {
+        testWidgets('${period ?? '近 6 週'}, text $scale: no words cut, shrunk small or run together; bars on one line', (
+          tester,
+        ) async {
+          await open(tester, yearOfMillions(), scale: scale, period: period);
+          final card = tester.getRect(find.ancestor(of: chart, matching: find.byType(ListSection)));
+          final texts = find.descendant(of: chart, matching: find.byType(Text));
+          expect(texts, findsWidgets);
+          final boxes = <Rect>[];
+          for (final e in texts.evaluate()) {
+            final box = tester.getRect(find.byWidget(e.widget));
+            final said = (e.widget as Text).data!;
+            if (said.isEmpty) continue;
+            expect(box.left, greaterThanOrEqualTo(card.left), reason: said);
+            expect(box.right, lessThanOrEqualTo(card.right), reason: said);
+            expect(box.height, greaterThanOrEqualTo(12 * scale * 0.8), reason: '$said is not shrunk to nothing');
+            expect(box.height, lessThan(17 * 1.3 * scale * 1.5), reason: '$said is on one line');
+            for (final other in boxes) {
+              expect(box.deflate(0.5).overlaps(other), isFalse, reason: '$said runs into another');
+            }
+            boxes.add(box);
+          }
+          final bars = find.descendant(
+            of: chart,
+            matching: find.byWidgetPredicate((w) => '${w.key}'.contains('offering-bar-')),
+          );
+          final bottoms = {for (final e in bars.evaluate()) tester.getRect(find.byWidget(e.widget)).bottom.round()};
+          expect(bottoms, hasLength(1), reason: 'bars stand on one line');
+        });
+      }
+    }
+
+    testWidgets('amounts that fit are written over each bar', (tester) async {
+      final b = withOffering(seededChurch(clock: sundayEvening()));
+      b.offeringDays['grace'] = {
+        'service:sunday': {
+          Day(2026, 9, 20): (const OfferingDay(amounts: {'tithe': 20000}), 'mei'),
+          Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 30000}), 'mei'),
+        },
+      };
+      await open(tester, b);
+      expect(find.descendant(of: chart, matching: find.text('200')), findsOneWidget);
+      expect(find.descendant(of: chart, matching: find.text('300')), findsOneWidget);
+    });
+
+    testWidgets('amounts that do not: the latest is written whole over the bars, and any other tapped', (tester) async {
+      await open(tester, yearOfMillions(), period: '依月');
+      Finder said(String text) => find.descendant(of: chart, matching: find.text(text));
+      expect(said('2026年10月'), findsOneWidget);
+      expect(said('NT\$1,234,567'), findsOneWidget);
+      await tester.tapAt(tester.getCenter(bar('2026-03-01')));
+      await settle(tester);
+      expect(said('2026年3月'), findsOneWidget);
+      expect(said('NT\$1,304,567'), findsOneWidget);
+      expect(said('NT\$1,234,567'), findsNothing);
+
+      // A finger drawn along them goes through them.
+      await tester.dragFrom(
+        tester.getCenter(bar('2026-03-01')),
+        tester.getCenter(bar('2026-06-01')) - tester.getCenter(bar('2026-03-01')),
+      );
+      await settle(tester);
+      expect(said('2026年6月'), findsOneWidget);
+    });
+
+    testWidgets('each bar is read out: when, and how much', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, yearOfMillions(), period: '依月');
+      expect(
+        tester.getSemantics(bar('2026-03-01')),
+        isSemantics(label: '2026年3月', value: 'NT\$1,304,567', hasTapAction: true),
+      );
+      await tester.tap(find.byKey(const ValueKey('offering-period')));
+      await settle(tester);
+      await tapText(tester, '近 6 週');
+      expect(
+        tester.getSemantics(bar('2026-09-28')),
+        isSemantics(label: '9月28日–10月4日', value: 'NT\$1,234,567'),
+      );
+      expect(tester.getSemantics(bar('2026-09-14')), isSemantics(label: '9月14日–9月20日', value: 'NT\$0'));
+      handle.dispose();
+    });
+
+    testWidgets('with no type to count, no heading stands over nothing', (tester) async {
+      final b = withOffering(seededChurch(clock: sundayEvening()));
+      b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: const []);
+      await open(tester, b);
+      expect(find.text('合計'), findsOneWidget);
+      expect(find.text('奉獻類型'), findsNothing);
+      expect(tester.getSize(chart).height, lessThan(100), reason: 'nor room kept for bars there are none of');
     });
   });
 }

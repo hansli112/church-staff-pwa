@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 
@@ -18,11 +19,13 @@ import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/offering.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/church_writes.dart';
 import '../../state/export.dart';
 import '../../state/offering.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
 import '../rosters/format.dart';
+import '../rosters/future_changes.dart';
 import 'service_staff.dart' show savedOrSaid;
 
 /// 奉獻統計 (#135), from 設定: what each service's meetings were given, the
@@ -73,7 +76,7 @@ class OfferingScreen extends ConsumerWidget {
               ListSection(
                 header: service.name,
                 children: [
-                  _Fillers(service: service, canSet: ref.watch(seesOfferingOfProvider(service.id))),
+                  if (ref.watch(seesOfferingOfProvider(service.id))) _Fillers(service: service),
                   for (final day in ref.watch(offeringMeetingsProvider(service.id)) ?? const <Day>[])
                     _DayRow(service: service, day: day, settings: settings),
                 ],
@@ -103,14 +106,12 @@ class OfferingScreen extends ConsumerWidget {
 
 /// Who fills in [service]'s, set by who see the amounts.
 class _Fillers extends ConsumerWidget {
-  const _Fillers({required this.service, required this.canSet});
+  const _Fillers({required this.service});
 
   final Service service;
-  final bool canSet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!canSet) return const SizedBox.shrink();
     final l10n = L10n.of(context);
     final key = ServiceGroup(service.id).key;
     final fillers = ref.watch(offeringFillersProvider(key)).value ?? const <String>[];
@@ -297,6 +298,20 @@ class _FillSheetState extends State<_FillSheet> {
     return out;
   }
 
+  /// Whether saving would keep something else than it had: an amount typed
+  /// another way (1000 for 1,000) is the same.
+  bool get _changed {
+    final was = widget.was;
+    return _none != (was?.none ?? false) ||
+        _confirmedBy.text.trim() != (was?.confirmedBy ?? '') ||
+        !_none &&
+            _fields.entries.any((e) {
+              final text = e.value.text.trim();
+              final had = was?.amounts[e.key];
+              return text.isEmpty ? had != null : widget.currency.parse(text) != had || had == null;
+            });
+  }
+
   OfferingDay? get _day {
     final confirmedBy = _confirmedBy.text.trim();
     if (_none) return OfferingDay(none: true, confirmedBy: confirmedBy);
@@ -310,62 +325,70 @@ class _FillSheetState extends State<_FillSheet> {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final total = _none ? null : _amounts?.values.fold<int>(0, (a, b) => a + b);
-    return SafeArea(
-      child: Column(
-        children: [
-          SheetBar(
-            title: widget.title,
-            subtitle: widget.subtitle,
-            actions: [
-              SecondaryButton(
-                label: l10n.save,
-                onPressed: _day == null ? null : () => Navigator.pop(context, _day),
+    return UnsavedChanges(
+      changed: () => _changed,
+      child: SafeArea(
+        // The list ends at the keyboard, so a field tapped scrolls out from under it.
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: Column(
+            children: [
+              SheetBar(
+                title: widget.title,
+                subtitle: widget.subtitle,
+                actions: [
+                  SecondaryButton(
+                    label: l10n.save,
+                    onPressed: _day == null ? null : () => Navigator.pop(context, _day),
+                  ),
+                ],
               ),
-            ],
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: Space.m),
-              children: [
-                SwitchRow(title: l10n.offeringThisNone, value: _none, onChanged: (v) => setState(() => _none = v)),
-                if (!_none)
-                  for (final t in widget.types)
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+                  children: [
+                    SwitchRow(title: l10n.offeringThisNone, value: _none, onChanged: (v) => setState(() => _none = v)),
+                    if (!_none)
+                      for (final t in widget.types)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Space.s),
+                          child: TextField(
+                            controller: _fields[t.id],
+                            keyboardType: TextInputType.numberWithOptions(decimal: widget.currency.decimals > 0),
+                            decoration: InputDecoration(labelText: t.name, prefixText: widget.currency.symbol),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                    if (total != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: Space.m),
+                        child: Row(
+                          children: [
+                            Text(l10n.offeringTotal, style: AppText.headline),
+                            const Spacer(),
+                            Text(
+                              widget.currency.format(total, symbol: true),
+                              style: AppText.headline.copyWith(color: c.label),
+                            ),
+                          ],
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.only(top: Space.s),
                       child: TextField(
-                        controller: _fields[t.id],
-                        keyboardType: TextInputType.numberWithOptions(decimal: widget.currency.decimals > 0),
-                        decoration: InputDecoration(labelText: t.name, prefixText: widget.currency.symbol),
+                        controller: _confirmedBy,
+                        maxLength: TextLimits.offeringConfirmedBy,
+                        buildCounter: nearLimitCounter,
+                        decoration: InputDecoration(labelText: l10n.offeringConfirmedBy),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
-                if (total != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.m),
-                    child: Row(
-                      children: [
-                        Text(l10n.offeringTotal, style: AppText.headline),
-                        const Spacer(),
-                        Text(
-                          widget.currency.format(total, symbol: true),
-                          style: AppText.headline.copyWith(color: c.label),
-                        ),
-                      ],
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.s),
-                  child: TextField(
-                    controller: _confirmedBy,
-                    maxLength: TextLimits.offeringConfirmedBy,
-                    decoration: InputDecoration(labelText: l10n.offeringConfirmedBy),
-                    onChanged: (_) => setState(() {}),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -410,10 +433,14 @@ class OfferingSettingsScreen extends ConsumerWidget {
         tooltip: l10n.delete,
         icon: const Icon(Symbols.delete_rounded),
         // Kept, as removed: what was counted under it still reads by its name.
-        onPressed: () => save(
-          settings.copyWith(
-            categories: [for (final c in settings.categories) c.id == t.id ? c.copyWith(removed: true) : c],
-          ),
+        onPressed: () => saveWithUndo(
+          context,
+          l10n.deletedName(t.name),
+          (read) =>
+              read(churchWritesProvider).removeOfferingType(read(offeringSettingsProvider).value ?? settings, t.id),
+          undoError: (e) => e is CloudException && e.code == CloudErrorCode.conflict
+              ? l10n.offeringTypesFull(Limits.offeringCategories)
+              : null,
         ),
       ),
     );
@@ -603,6 +630,11 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
     final settings = ref.watch(offeringSettingsProvider).value;
     final currency = settings?.currency ?? OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
     final shown = on && sees;
+    final types = [
+      for (final t in settings?.categories ?? const <OfferingCategory>[])
+        // A type taken away shows while it has something counted.
+        if (!t.removed || (stats?.byType[t.id] ?? 0) > 0) t,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.offeringStats),
@@ -624,27 +656,28 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
               children: [
                 _PeriodMenu(period: _period, onChanged: (p) => setState(() => _period = p)),
                 ListSection(
-                  children: [_Bars(period: _period, buckets: stats.buckets, currency: currency)],
+                  children: [
+                    _Bars(key: ValueKey(_period), period: _period, buckets: stats.buckets, currency: currency),
+                  ],
                 ),
                 ListSection(
                   children: [
                     ListRow(title: l10n.offeringTotal, value: currency.format(stats.total, symbol: true)),
                   ],
                 ),
-                ListSection(
-                  header: l10n.offeringTypes,
-                  children: [
-                    for (final t in settings?.categories ?? const <OfferingCategory>[])
-                      // A type taken away shows while it has something counted.
-                      if (!t.removed || (stats.byType[t.id] ?? 0) > 0)
+                if (types.isNotEmpty)
+                  ListSection(
+                    header: l10n.offeringTypes,
+                    children: [
+                      for (final t in types)
                         ListRow(
                           title: t.name,
                           value:
                               '${currency.format(stats.byType[t.id] ?? 0, symbol: true)} · '
                               '${NumberFormat.percentPattern(Localizations.localeOf(context).toString()).format(stats.share(t.id))}',
                         ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
     );
@@ -696,54 +729,181 @@ class _PeriodMenu extends StatelessWidget {
   }
 }
 
-/// A bar a week, month or year, from its first day, as tall as its total against the biggest.
-class _Bars extends StatelessWidget {
-  const _Bars({required this.period, required this.buckets, required this.currency});
+/// A bar a week, month or year, as tall as its total against the biggest,
+/// each with its amount over it. Where those do not all fit (twelve months,
+/// large text), one bar's is written whole above them instead: the latest's,
+/// or the one tapped or drawn across, as in 平台後台's daily bars.
+class _Bars extends StatefulWidget {
+  const _Bars({super.key, required this.period, required this.buckets, required this.currency});
 
   final OfferingPeriod period;
   final List<OfferingBucket> buckets;
   final OfferingCurrency currency;
 
+  @override
+  State<_Bars> createState() => _BarsState();
+}
+
+class _BarsState extends State<_Bars> {
   static const _tallest = 120.0;
+
+  /// Between two labels side by side.
+  static const _apart = 4.0;
+
+  int? _picked;
+
+  /// Under a bar: its first day, its month or its year.
+  String _tick(OfferingBucket b) => switch (widget.period) {
+    OfferingPeriod.weeks => DateFormat.Md().format(b.start.midnight),
+    OfferingPeriod.months => DateFormat.M().format(b.start.midnight),
+    OfferingPeriod.years => DateFormat.y().format(b.start.midnight),
+  };
+
+  /// All of when a bar is: 9月28日–10月4日, 2026年10月, 2026年.
+  String _when(OfferingBucket b) => switch (widget.period) {
+    OfferingPeriod.weeks =>
+      '${DateFormat.MMMd().format(b.start.midnight)}–${DateFormat.MMMd().format(b.start.addDays(6).midnight)}',
+    OfferingPeriod.months => DateFormat.yMMM().format(b.start.midnight),
+    OfferingPeriod.years => DateFormat.y().format(b.start.midnight),
+  };
+
+  static Size _size(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    try {
+      return painter.size;
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  /// Where the ticks go, by bar: under its middle, or as far in as the edge
+  /// has it; every one, or every second, third… back from the latest, as
+  /// many as stand apart.
+  static Map<int, double> _ticksAt(List<double> widths, double width) {
+    final slot = width / widths.length;
+    double left(int i) => math.max(0, math.min(slot * (i + 0.5) - widths[i] / 2, width - widths[i]));
+    for (var step = 1; ; step++) {
+      final at = {for (var i = widths.length - 1; i >= 0; i -= step) i: left(i)};
+      final shown = at.keys.toList();
+      final apart = [
+        for (var k = 1; k < shown.length; k++) at[shown[k - 1]]! - at[shown[k]]! - widths[shown[k]],
+      ].every((gap) => gap >= _apart);
+      if (apart) return at;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final buckets = widget.buckets;
+    final currency = widget.currency;
     final biggest = buckets.fold<int>(0, (a, w) => w.total > a ? w.total : a);
+    final tallest = biggest == 0 ? 2.0 : _tallest;
+    final tickStyle = AppText.caption.copyWith(color: c.secondaryLabel);
     return Padding(
+      key: const ValueKey('offering-chart'),
       padding: const EdgeInsets.all(Space.m),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final w in buckets)
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(w.total == 0 ? '' : currency.format(w.total), style: AppText.caption),
-                  ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final slot = box.maxWidth / buckets.length;
+          final over = [for (final b in buckets) b.total == 0 ? '' : currency.format(b.total)];
+          final each = over.every((text) => _size(context, text, AppText.caption).width + _apart <= slot);
+          final shown = _picked ?? buckets.length - 1;
+          final ticks = [for (final b in buckets) _tick(b)];
+          final sizes = [for (final t in ticks) _size(context, t, tickStyle)];
+          final ticksAt = _ticksAt([for (final s in sizes) s.width], box.maxWidth);
+          final line = sizes.fold<double>(0, (a, s) => math.max(a, s.height));
+
+          void pick(int i) => setState(() => _picked = i);
+          void pickAt(Offset at) => pick((at.dx / slot).floor().clamp(0, buckets.length - 1));
+
+          Widget bar(int i) => Semantics(
+            container: true,
+            label: _when(buckets[i]),
+            value: currency.format(buckets[i].total, symbol: true),
+            selected: each ? null : i == shown,
+            onTap: each ? null : () => pick(i),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (each) ...[
+                  ExcludeSemantics(child: Text(over[i], style: AppText.caption, maxLines: 1, softWrap: false)),
                   const SizedBox(height: Space.xs),
-                  Container(
-                    key: ValueKey('offering-bar-${w.start.key}'),
-                    height: biggest == 0 ? 2 : (_tallest * w.total / biggest).clamp(2, _tallest),
-                    margin: const EdgeInsets.symmetric(horizontal: Space.xs),
-                    decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(Radii.s)),
-                  ),
-                  const SizedBox(height: Space.xs),
-                  Text(
-                    switch (period) {
-                      OfferingPeriod.weeks => DateFormat.Md().format(w.start.midnight),
-                      OfferingPeriod.months => DateFormat.M().format(w.start.midnight),
-                      OfferingPeriod.years => DateFormat.y().format(w.start.midnight),
-                    },
-                    style: AppText.caption.copyWith(color: c.secondaryLabel),
-                  ),
                 ],
-              ),
+                Container(
+                  key: ValueKey('offering-bar-${buckets[i].start.key}'),
+                  height: biggest == 0 ? tallest : (tallest * buckets[i].total / biggest).clamp(2, tallest),
+                  margin: const EdgeInsets.symmetric(horizontal: Space.xs),
+                  decoration: BoxDecoration(
+                    color: each || i == shown ? c.accent : c.accent.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(Radii.s),
+                  ),
+                ),
+              ],
             ),
-        ],
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!each) ...[
+                // Each bar says the same of itself.
+                ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (text, style) in [
+                        (_when(buckets[shown]), AppText.footnote.copyWith(color: c.secondaryLabel)),
+                        (currency.format(buckets[shown].total, symbol: true), AppText.headline),
+                      ])
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(text, style: style, maxLines: 1),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.m),
+              ],
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTapDown: each ? null : (e) => pickAt(e.localPosition),
+                onHorizontalDragStart: each ? null : (e) => pickAt(e.localPosition),
+                onHorizontalDragUpdate: each ? null : (e) => pickAt(e.localPosition),
+                child: SizedBox(
+                  height: tallest + (each ? line + Space.xs : 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (var i = 0; i < buckets.length; i++) Expanded(child: bar(i))],
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.xs),
+              ExcludeSemantics(
+                child: SizedBox(
+                  height: line,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final MapEntry(key: i, value: left) in ticksAt.entries)
+                        Positioned(
+                          left: left,
+                          top: 0,
+                          child: Text(ticks[i], style: tickStyle, maxLines: 1, softWrap: false),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

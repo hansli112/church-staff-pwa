@@ -4893,7 +4893,7 @@ class L10nZh extends L10n {
   String get offering => '奉獻統計';
 
   @override
-  String get offeringSub => '記錄每場聚會的奉獻總額，不記個人。';
+  String get offeringSub => '記錄每場聚會的奉獻總額，不記個人';
 
   @override
   String get offeringSettings => '奉獻設定';
@@ -10229,7 +10229,7 @@ class L10nZhHans extends L10nZh {
   String get offering => '奉献统计';
 
   @override
-  String get offeringSub => '记录每场聚会的奉献总额，不记个人。';
+  String get offeringSub => '记录每场聚会的奉献总额，不记个人';
 
   @override
   String get offeringSettings => '奉献设定';

@@ -1,3 +1,5 @@
+import { partCount, zipParts } from './zip.js';
+
 /**
  * Looks at an uploaded Word or Excel file to see whether Gemini may be sent
  * it: that it is the kind it says, asks for no password, and does not unpack
@@ -6,9 +8,11 @@
  */
 export type OfficeRefusal = 'passwordProtected' | 'unopenable' | 'tooLarge';
 
+export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 /** By MIME type: the folder a zipped one keeps its parts in, or the streams an older one is in. */
 const KINDS: Record<string, { folder: string } | { streams: string[] }> = {
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { folder: 'word/' },
+  [DOCX_TYPE]: { folder: 'word/' },
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { folder: 'xl/' },
   'application/msword': { streams: ['WordDocument'] },
   'application/vnd.ms-excel': { streams: ['Workbook', 'Book'] },
@@ -20,9 +24,10 @@ export const isOffice = (mimeType: string) => Object.hasOwn(KINDS, mimeType);
  * The most a zipped file's parts may unpack to, pictures and fonts aside: six
  * years of a weekly sheet are 0.4 MB, 50,000 tokens. The sizes are what the
  * file says. One that lies gets past this, and then costs what Gemini reads of
- * it: 1M tokens at most (USD 1.50), which the month's budget counts.
+ * it: 1M tokens at most (USD 1.50), which the month's budget counts. Only a
+ * .docx's document is held to it as unpacked too (wordMerges.ts).
  */
-const MAX_UNPACKED_BYTES = 20 * 1024 * 1024;
+export const MAX_UNPACKED_BYTES = 20 * 1024 * 1024;
 const MAX_PARTS = 10_000;
 const NOT_TEXT = /^(word|xl)\/(media|fonts)\//;
 
@@ -39,25 +44,15 @@ export function officeRefusal(bytes: Buffer, mimeType: string): OfficeRefusal | 
   }
 }
 
-/** Reads the directory at a zip's end (APPNOTE.TXT, 4.3.12 and 4.3.16). */
 function zipRefusal(bytes: Buffer, folder: string): OfficeRefusal | null {
   if (bytes.readUInt32LE(0) !== 0x04034b50) return 'unopenable';
-  // Before a comment of at most 65,535 bytes.
-  const end = bytes.lastIndexOf('PK\x05\x06', bytes.length - 22, 'latin1');
-  if (end < 0 || end < bytes.length - 22 - 0xffff) return 'unopenable';
-  const parts = bytes.readUInt16LE(end + 10);
-  if (parts > MAX_PARTS) return 'tooLarge';
-  let at = end - bytes.readUInt32LE(end + 12);
+  if (partCount(bytes) > MAX_PARTS) return 'tooLarge';
   let unpacked = 0;
   let found = false;
-  for (let i = 0; i < parts; i++) {
-    if (bytes.readUInt32LE(at) !== 0x02014b50) return 'unopenable';
-    if (bytes.readUInt16LE(at + 8) & 1) return 'passwordProtected';
-    const nameEnd = at + 46 + bytes.readUInt16LE(at + 28);
-    const name = bytes.toString('utf8', at + 46, nameEnd);
-    if (name.startsWith(folder)) found = true;
-    if (!NOT_TEXT.test(name)) unpacked += Math.max(bytes.readUInt32LE(at + 20), bytes.readUInt32LE(at + 24));
-    at = nameEnd + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+  for (const part of zipParts(bytes)) {
+    if (part.flags & 1) return 'passwordProtected';
+    if (part.name.startsWith(folder)) found = true;
+    if (!NOT_TEXT.test(part.name)) unpacked += Math.max(part.packed, part.unpacked);
   }
   if (!found) return 'unopenable';
   return unpacked > MAX_UNPACKED_BYTES ? 'tooLarge' : null;

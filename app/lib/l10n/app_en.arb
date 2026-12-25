@@ -1412,7 +1412,7 @@
   "ministryOnceLeadsEvents": "Once assigned, its leads can add and change these events, and arrange their schedules",
   "addAnotherSmallGroupLead": "Add another leader",
   "offering": "Offerings",
-  "offeringSub": "Record each meeting's total offering, not by person.",
+  "offeringSub": "Record each meeting's total offering, not by person",
   "offeringSettings": "Offering settings",
   "offeringTypes": "Offering types",
   "offeringAddType": "Add type",

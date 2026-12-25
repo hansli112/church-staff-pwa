@@ -4923,7 +4923,7 @@ class L10nJa extends L10n {
   String get offeringWho => '閲覧できる人';
 
   @override
-  String get offeringWhoSub => '管理者と牧師は金額を見られます。事務と会計は別に指定します';
+  String get offeringWhoSub => '管理者と牧師は金額を見られます。事務と会計は別に指定します。';
 
   @override
   String get offeringOfficeSees => '事務も金額を見られる';

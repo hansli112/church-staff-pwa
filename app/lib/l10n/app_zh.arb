@@ -2993,7 +2993,7 @@
   "@addAnotherSmallGroupLead": {"description": "On a small group's page, under its leaders"},
   "offering": "奉獻統計",
   "@offering": {"description": "Offering statistics (#135): offering"},
-  "offeringSub": "記錄每場聚會的奉獻總額，不記個人。",
+  "offeringSub": "記錄每場聚會的奉獻總額，不記個人",
   "@offeringSub": {"description": "Offering statistics (#135): offeringSub"},
   "offeringSettings": "奉獻設定",
   "@offeringSettings": {"description": "Offering statistics (#135): offeringSettings"},

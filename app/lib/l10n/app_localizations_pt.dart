@@ -5274,7 +5274,7 @@ class L10nPt extends L10n {
   String get offering => 'Ofertas';
 
   @override
-  String get offeringSub => 'Registra o total da oferta de cada reunião, não por pessoa.';
+  String get offeringSub => 'Registra o total da oferta de cada reunião, não por pessoa';
 
   @override
   String get offeringSettings => 'Configurações de ofertas';
