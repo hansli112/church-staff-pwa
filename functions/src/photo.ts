@@ -25,11 +25,11 @@ export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = LIMITS.photoBytes;
 /**
  * A PDF roster comes alone. 5 MB is about 7 MB as base64, inside a callable's
- * request (32 MB) and Gemini's inline file (256 MB); a sheet is 1 to 5 pages,
- * and each page is read, and billed, as one picture.
+ * request (32 MB) and Gemini's inline file (256 MB). Each page is read, and
+ * billed, as one picture. The app's proposal (#270) says the same two numbers.
  */
 export const MAX_PDF_BYTES = 5 * 1024 * 1024;
-export const MAX_PDF_PAGES = 10;
+export const MAX_PDF_PAGES = 5;
 const PDF_TYPE = 'application/pdf';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 
@@ -257,8 +257,11 @@ function parseImages(raw: unknown): GeminiImage[] {
     const mimeType = image?.mimeType;
     const pdf = mimeType === PDF_TYPE && raw.length === 1;
     if (typeof mimeType !== 'string' || !(pdf || IMAGE_TYPES.has(mimeType))) fail('invalid-argument', 'unknown');
-    const most = pdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
-    if (typeof image.data !== 'string' || (image.data.length * 3) / 4 > most) {
+    // A PDF's bytes exactly: the app checks the file's own against MAX_PDF_BYTES.
+    if (
+      typeof image.data !== 'string' ||
+      (pdf ? Buffer.byteLength(image.data, 'base64') > MAX_PDF_BYTES : (image.data.length * 3) / 4 > MAX_IMAGE_BYTES)
+    ) {
       fail('invalid-argument', 'unknown', 'tooLarge');
     }
     return { mimeType, data: image.data };
@@ -266,8 +269,8 @@ function parseImages(raw: unknown): GeminiImage[] {
 }
 
 /**
- * Refuses a PDF that cannot be opened (not one, broken, or asking for a
- * password) or that has more than MAX_PDF_PAGES. One that only restricts
+ * Refuses a PDF that asks for a password, one that cannot be opened (not one,
+ * or broken) and one with more than MAX_PDF_PAGES. One that only restricts
  * printing or copying opens without a password, and is taken.
  */
 async function checkPdf(data: string) {
@@ -281,8 +284,8 @@ async function checkPdf(data: string) {
     const document = await getDocumentProxy(new Uint8Array(bytes), { verbosity: 0 });
     pages = document.numPages;
     await document.loadingTask.destroy();
-  } catch {
-    fail('invalid-argument', 'unknown', 'unopenable');
+  } catch (e) {
+    fail('invalid-argument', 'unknown', (e as Error)?.name === 'PasswordException' ? 'passwordProtected' : 'unopenable');
   }
   if (pages > MAX_PDF_PAGES) fail('invalid-argument', 'unknown', 'tooManyPages');
 }

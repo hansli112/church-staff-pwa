@@ -265,7 +265,7 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 照片辨識（`recognizeRoster`）回 `rows`、`calendarEvents`、`undecided`、`remaining`。`rows` 每項服事是 `{role, people}`，沒人是空陣列；照片寫「待定」（各語言的說法）的格子另外列在 `undecided: [{date, role}]`，和空白分開（#263）。不放進 `rows`：1.0.13 以前的 App 會把留在裡面的字當人名，多一個欄位則當成格式錯誤。App 把這些格子記成 `people: ["待定"]`，這也是貼上 JSON 的寫法；沒回 `undecided`（舊後端）時所有空格都當待定。`photoPrompt` 只有帶 `undecided: true`（讀得懂 `["待定"]` 的 App）才要求 AI 這樣寫。
 
-`recognizeRoster` 的 `images` 是 `[{mimeType, data}]`（`data` 是 base64），兩種送法擇一（#270b）：1 到 3 張圖片（`image/jpeg`、`png`、`webp`、`heic`，每張 2 MB 以內），或單獨一份 PDF（`application/pdf`，5 MB、10 頁以內，`MAX_PDF_BYTES`、`MAX_PDF_PAGES`）。兩種的回傳一樣，都是扣 1 次。拒收的檔案是 `unknown`，`detail` 是 `tooLarge`（圖片或 PDF 太大）、`tooManyPages`、`unopenable`（不是 PDF、壞掉、要密碼；只限制列印或複製、不用密碼就打得開的照收），在扣次數之前擋下。頁數用 `unpdf`（pdf.js）讀，只在收到 PDF 時載入。
+`recognizeRoster` 的 `images` 是 `[{mimeType, data}]`（`data` 是 base64），兩種送法擇一（#270b）：1 到 3 張圖片（`image/jpeg`、`png`、`webp`、`heic`，每張 2 MB 以內），或單獨一份 PDF（`application/pdf`，5 MB、5 頁以內，`MAX_PDF_BYTES`、`MAX_PDF_PAGES`）。兩種的回傳一樣，都是扣 1 次。拒收的檔案是 `unknown`，`detail` 是 `tooLarge`（圖片或 PDF 太大）、`tooManyPages`、`passwordProtected`（要密碼才打得開）、`unopenable`（不是 PDF、壞掉；只限制列印或複製、不用密碼就打得開的照收），在扣次數之前擋下。頁數用 `unpdf`（pdf.js）讀，只在收到 PDF 時載入。
 
 `previewInvite` 不用登入：邀請連結開的登入頁要能顯示是哪間教會邀請。沒登入時只回教會名稱；登入後才回教會 id 和到期日。邀請碼本身就是秘密，拿到碼就能註冊加入，所以這不多露出什麼。
 

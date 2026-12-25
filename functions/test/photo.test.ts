@@ -254,12 +254,19 @@ describe('a PDF roster', () => {
     assert.equal(await counted(), 2);
   });
 
-  test('one too large, locked, broken or not a PDF at all says which, and is neither sent nor counted', async () => {
+  test('one of exactly the most bytes is taken', async () => {
+    await church();
+    const one = pdf(1);
+    await recognize([file(Buffer.concat([one, Buffer.alloc(MAX_PDF_BYTES - one.length, '\n')]))]);
+    assert.equal(await counted(), 1);
+  });
+
+  test('one too large, asking for a password, broken or not a PDF at all says which, and is neither sent nor counted', async () => {
     await church();
     const never: Gemini = async () => assert.fail('sent to Gemini');
     const cases: [string, Buffer][] = [
-      ['tooLarge', Buffer.concat([pdf(1), Buffer.alloc(MAX_PDF_BYTES)])],
-      ['unopenable', lockedPdf()],
+      ['tooLarge', Buffer.concat([pdf(1), Buffer.alloc(MAX_PDF_BYTES + 1 - pdf(1).length, '\n')])],
+      ['passwordProtected', lockedPdf()],
       ['unopenable', Buffer.from('%PDF-1.7\nnothing else')],
       ['unopenable', Buffer.from('jpeg')],
       ['unopenable', Buffer.alloc(0)],
