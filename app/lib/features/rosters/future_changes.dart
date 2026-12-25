@@ -64,9 +64,14 @@ Future<bool> runWithUndo(
 /// [runWithUndo] of a [write] that reads what it writes with through the
 /// `read` it is given, which still reads once the page is gone; the page's
 /// `ref` does not, and 「重試」 with it never saves.
-Future<bool> saveWithUndo(BuildContext context, String message, ChurchWrite Function(ReadProvider read) write) {
+Future<bool> saveWithUndo(
+  BuildContext context,
+  String message,
+  ChurchWrite Function(ReadProvider read) write, {
+  String? Function(Object error)? undoError,
+}) {
   final read = ProviderScope.containerOf(context, listen: false).read;
-  return runWithUndo(context, message, () => write(read));
+  return runWithUndo(context, message, () => write(read), undoError: undoError);
 }
 
 /// A shared, cancellable preview for explicit future service operations.
