@@ -19,8 +19,16 @@ class _MemoryPhotos implements PhotoData {
   @override
   Future<PhotoRecognition> recognize(String serviceType, List<PhotoInput> images) async {
     _c._rosterEditorOf(serviceType);
-    if (images.any((i) => i.bytes.length > Limits.photoBytes)) {
-      throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.tooLarge);
+    _c._b.photosSent.add(images);
+    for (final image in images) {
+      final kind = RosterFileKind.ofMimeType(image.mimeType);
+      if (image.bytes.length > (kind?.maxBytes ?? Limits.photoBytes)) {
+        throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.tooLarge);
+      }
+      // As the function does: a PDF has its header in the first 1024 bytes.
+      if (kind == RosterFileKind.pdf && !latin1.decode(image.bytes.take(1024).toList()).contains('%PDF-')) {
+        throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable);
+      }
     }
     if (!_c._b.photoPlatformOpen) {
       throw const CloudException(CloudErrorCode.quotaExceeded, reason: CloudReason.platform);

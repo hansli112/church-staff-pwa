@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -19,6 +20,7 @@ import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/photo_events.dart';
 import '../../domain/pick_list.dart';
+import '../../domain/roster_file.dart';
 import '../../domain/roster_import.dart';
 import '../../domain/staff.dart';
 import '../../domain/text.dart' show isNobodyWord;
@@ -37,6 +39,21 @@ import 'format.dart';
 import 'people_picker.dart';
 import 'photo_zoom.dart';
 import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
+
+/// A file picked for 選檔案, not read yet.
+typedef PickedRosterFile = ({String name, Future<int?> Function() length, Future<Uint8List> Function() read});
+
+/// Picks a PDF, Word or Excel file of a roster; null when cancelled.
+/// Overridden in tests.
+final rosterFilePickerProvider = Provider<Future<PickedRosterFile?> Function()>(
+  (ref) => () async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: [for (final kind in RosterFileKind.values) kind.name],
+    );
+    return file == null ? null : (name: file.name, length: file.length, read: file.readAsBytes);
+  },
+);
 
 /// What [ImportScreen] needs to import images shared from another app.
 @immutable
@@ -239,18 +256,53 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   Future<void> _photos(ImageSource source) => _during(() => _readPhotos(source));
 
-  /// Choosing photos and reading them, before recognizing: 拍照 and 選照片
-  /// wait for it.
+  /// Choosing photos or a file and reading them, before recognizing: 拍照,
+  /// 選照片 and 選檔案 wait for it.
   bool _choosing = false;
 
-  Future<void> _readPhotos(ImageSource source) async {
+  Future<void> _readPhotos(ImageSource source) => _chooseOne(() => _choosePhotos(source));
+
+  Future<void> _file() => _during(() => _chooseOne(_chooseFile));
+
+  Future<void> _chooseOne(Future<void> Function() choose) async {
     if (_choosing) return;
     setState(() => _choosing = true);
     try {
-      await _choosePhotos(source);
+      await choose();
     } finally {
       if (mounted) setState(() => _choosing = false);
     }
+  }
+
+  Future<void> _chooseFile() async {
+    final key = _session.draftKey;
+    if (!await _agreedToPhotoAi() || !mounted) return;
+    String? name;
+    try {
+      final file = await ref.read(rosterFilePickerProvider)();
+      if (!(mounted && _sameDraft(key)) || file == null) return;
+      name = file.name;
+      final kind = RosterFileKind.of(file.name);
+      if (kind == null) {
+        throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable);
+      }
+      // Asked before the file is read, then of what was read.
+      if ((await file.length() ?? 0) > kind.maxBytes) throw const RosterFileTooBig();
+      final bytes = await file.read();
+      if (bytes.length > kind.maxBytes) throw const RosterFileTooBig();
+      if (!(mounted && _sameDraft(key))) return;
+      await _session.recognize([PhotoInput(mimeType: kind.mimeType, bytes: bytes)], file: file.name);
+    } catch (e) {
+      // Refused here, or the picker or the file failing: nothing was sent.
+      final refused = e is RosterFileTooBig || e is CloudException;
+      if (mounted && _sameDraft(key)) {
+        _session.fail(
+          refused ? e : const CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable),
+          file: name,
+        );
+      }
+    }
+    if (mounted) ref.invalidate(_quotaProvider);
   }
 
   Future<void> _choosePhotos(ImageSource source) async {
@@ -841,21 +893,36 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   }
 
-  /// What to say about why the last photos or pasted text gave no rows.
-  String? _errorText(ImportDraft draft, L10n l10n) => switch (draft.error) {
-    FormatException() => l10n.importJsonSyntaxError,
-    CloudException(:final code, :final reason) => switch ((code, reason)) {
-      (CloudErrorCode.quotaExceeded, CloudReason.platform) => l10n.photoPlatformOff,
-      (CloudErrorCode.quotaExceeded, _) => l10n.photoChurchLimit(ref.read(_quotaProvider).value?.limit ?? 30),
-      (_, CloudReason.tooLarge) => l10n.photoTooLarge,
-      (_, CloudReason.unparseable) => l10n.importPhotoFormatError,
-      (CloudErrorCode.unavailable, CloudReason.offlineReadOnly) => l10n.errOfflineReadOnly,
-      (CloudErrorCode.unavailable, _) => l10n.photoUnavailable,
-      _ => l10n.photoFailed,
-    },
-    null => draft.scopeChanged ? l10n.importScopeChanged : null,
-    _ => l10n.photoFailed,
-  };
+  /// What to say about why the last photos, file or pasted text gave no rows.
+  String? _errorText(ImportDraft draft, L10n l10n) {
+    final file = draft.file;
+    final office = file != null && (RosterFileKind.of(file)?.isOffice ?? false);
+    final failed = file == null ? l10n.photoFailed : l10n.fileFailed;
+    return switch (draft.error) {
+      FormatException() => l10n.importJsonSyntaxError,
+      RosterFileTooBig() => office ? l10n.fileOfficeTooLarge : l10n.filePdfTooLarge,
+      CloudException(:final code, :final reason) => switch ((code, reason)) {
+        (CloudErrorCode.quotaExceeded, CloudReason.platform) => l10n.photoPlatformOff,
+        (CloudErrorCode.quotaExceeded, CloudReason.church) => l10n.photoChurchLimit(
+          ref.read(_quotaProvider).value?.limit ?? 30,
+        ),
+        // The phone checked the size: an Office file refused so has too much in it.
+        (_, CloudReason.tooLarge) when office => l10n.fileTooMuch,
+        (_, CloudReason.tooLarge) => file == null ? l10n.photoTooLarge : l10n.filePdfTooLarge,
+        (_, CloudReason.tooManyPages) => l10n.fileTooManyPages,
+        (_, CloudReason.passwordProtected) => l10n.fileLocked,
+        (_, CloudReason.unopenable) => l10n.fileUnreadable,
+        (_, CloudReason.unparseable) => l10n.importPhotoFormatError,
+        (CloudErrorCode.unavailable, CloudReason.offlineReadOnly) => l10n.errOfflineReadOnly,
+        // quotaExceeded with no reason is a 429: busy, nothing used up.
+        (CloudErrorCode.unavailable || CloudErrorCode.quotaExceeded, _) =>
+          office ? l10n.fileOfficeUnavailable : l10n.photoUnavailable,
+        _ => failed,
+      },
+      null => draft.scopeChanged ? l10n.importScopeChanged : null,
+      _ => failed,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -999,7 +1066,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ),
         ),
         if (_busy && (shared == null || _begun))
-          _Recognizing(photo: draft.photo, since: draft.readingSince)
+          _Recognizing(photo: draft.photo, file: draft.file, since: draft.readingSince)
         else ...[
           if (shared != null)
             PrimaryButton(
@@ -1018,6 +1085,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               expand: true,
               onPressed: blocked ? null : () => _photos(ImageSource.gallery),
             ),
+            const SizedBox(height: Space.s),
+            SecondaryButton(label: l10n.photoPickFile, expand: true, onPressed: blocked ? null : _file),
           ],
           const SizedBox(height: Space.l),
           // 進階 and what it opens, one card: the row its header.
@@ -2609,9 +2678,12 @@ class _SharedStart extends StatelessWidget {
 /// it says it is still going. Seconds are counted here, from what the
 /// session says has gone already, so coming back to the page carries on.
 class _Recognizing extends StatefulWidget {
-  const _Recognizing({this.photo, this.since});
+  const _Recognizing({this.photo, this.file, this.since});
 
   final Uint8List? photo;
+
+  /// The name of the file being read, shown in place of a photo.
+  final String? file;
   final DateTime? since;
 
   @override
@@ -2673,7 +2745,25 @@ class _RecognizingState extends State<_Recognizing> with SingleTickerProviderSta
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (widget.photo case final bytes?)
+                  if (widget.file case final name?)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xl * 2),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            RosterFileKind.of(name) == RosterFileKind.pdf
+                                ? Symbols.picture_as_pdf_rounded
+                                : Symbols.description_rounded,
+                            size: 48,
+                            color: c.secondaryLabel,
+                          ),
+                          const SizedBox(height: Space.s),
+                          Text(name, textAlign: TextAlign.center, style: AppText.body),
+                        ],
+                      ),
+                    )
+                  else if (widget.photo case final bytes?)
                     Image.memory(
                       bytes,
                       width: double.infinity,

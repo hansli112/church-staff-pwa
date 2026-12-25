@@ -406,7 +406,7 @@ class L10nIt extends L10n {
   String get rostersStartArranging => 'Inizia a pianificare';
 
   @override
-  String get rostersImportPhoto => 'Importa da una foto';
+  String get rostersImportPhoto => 'Importa i turni';
 
   @override
   String get today => 'Oggi';
@@ -1555,13 +1555,13 @@ class L10nIt extends L10n {
       'Senza nessuna selezione, non vedranno alcun turno finché non li aggiungi a un culto.';
 
   @override
-  String get photoImport => 'Importa da una foto';
+  String get photoImport => 'Importa turni';
 
   @override
-  String get photoImportAction => 'Importa da foto';
+  String get photoImportAction => 'Importa turni';
 
   @override
-  String get photoIntro => 'Scatta o carica una foto dei tuoi turni e l’IA la legge';
+  String get photoIntro => 'L’IA legge foto, PDF, Word ed Excel';
 
   @override
   String photoRemaining(int count) {
@@ -1579,6 +1579,34 @@ class L10nIt extends L10n {
 
   @override
   String get photoPick => 'Scegli una foto';
+
+  @override
+  String get photoPickFile => 'Scegli un file';
+
+  @override
+  String get filePdfTooLarge => 'Il PDF supera i 20 MB. Usa degli screenshot.';
+
+  @override
+  String get fileOfficeTooLarge => 'Il file Word o Excel supera i 10 MB. Salvalo come PDF.';
+
+  @override
+  String get fileTooMuch => 'Il file contiene troppo. Lascia solo i turni e riprova.';
+
+  @override
+  String get fileTooManyPages => 'Il file supera le 10 pagine. Lascia solo quelle con i turni.';
+
+  @override
+  String get fileLocked => 'Il file è protetto da password. Rimuovila o usa degli screenshot.';
+
+  @override
+  String get fileUnreadable => 'Impossibile aprire il file. Provane un altro o usa degli screenshot.';
+
+  @override
+  String get fileFailed => 'Impossibile leggere il file. Prova con screenshot nitidi.';
+
+  @override
+  String get fileOfficeUnavailable =>
+      'Al momento non si possono leggere file Word o Excel. Salvalo come PDF e riprova.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1608,7 +1636,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get photoPlatformOff => 'L’importazione da foto è sospesa questo mese e riprende il mese prossimo';
+  String get photoPlatformOff => 'La lettura con l’IA è sospesa questo mese e riprende il mese prossimo';
 
   @override
   String get photoTooLarge => 'La foto è troppo grande. Ritagliala sulla sola tabella e riprova.';
@@ -1617,7 +1645,7 @@ class L10nIt extends L10n {
   String get photoFailed => 'Impossibile leggere questa foto. Prova con una più nitida.';
 
   @override
-  String get photoUnavailable => 'L’importazione da foto non è disponibile al momento. Riprova più tardi.';
+  String get photoUnavailable => 'La lettura con l’IA non è disponibile al momento. Riprova più tardi.';
 
   @override
   String get importPreview => 'Anteprima';
@@ -1731,7 +1759,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get importNothing => 'Nessuna data futura trovata nella foto';
+  String get importNothing => 'Nessuna data futura trovata nei turni';
 
   @override
   String get importNotInList => 'Non è nell’elenco del team (aggiunto come scritto, senza collegamento a un account)';
@@ -2975,7 +3003,7 @@ class L10nIt extends L10n {
   String get importCopyPrompt => 'Copia il prompt per l’IA';
 
   @override
-  String get importPromptCopied => 'Copiato. Invialo a un’IA insieme alla foto, poi incolla il JSON che ti risponde';
+  String get importPromptCopied => 'Copiato. Invialo a un’IA insieme ai turni, poi incolla il JSON che ti risponde';
 
   @override
   String get importPhotoFormatError =>
@@ -3071,7 +3099,7 @@ class L10nIt extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Nella foto: “$name”';
+    return 'Nei turni: “$name”';
   }
 
   @override
@@ -3137,7 +3165,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Ruoli vuoti nella foto';
+  String get importBlankHeader => 'Ruoli vuoti nei turni';
 
   @override
   String importBlankNone(int count) {
@@ -3700,11 +3728,11 @@ class L10nIt extends L10n {
       'Nessun pagamento di sostegno online ha questo numero d’ordine. Controllalo nel back office di ECPay.';
 
   @override
-  String get photoAiTitle => 'Leggi le foto con l’IA';
+  String get photoAiTitle => 'Leggi i turni con l’IA';
 
   @override
   String get photoAiBody =>
-      'Le foto e l’elenco del team della tua chiesa vengono inviati a Gemini di Google per essere letti e trasformati in turni. Google non li usa per addestrare l’IA.';
+      'I turni e l’elenco del team della tua chiesa vengono inviati a Gemini di Google per essere letti. Google non li usa per addestrare l’IA.';
 
   @override
   String get photoAiAgree => 'Accetta e continua';
@@ -5682,7 +5710,7 @@ class L10nIt extends L10n {
   String get importPhoto => 'Foto';
 
   @override
-  String get importUnfinished => 'Importazione da foto non completata';
+  String get importUnfinished => 'Importazione non completata';
 
   @override
   String get importContinue => 'Continua';

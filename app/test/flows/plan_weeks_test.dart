@@ -334,7 +334,7 @@ void main() {
     final expected = [
       (Symbols.event_busy_rounded, '不能服事的日子'),
       (Symbols.bar_chart_rounded, '排了幾次'),
-      (Symbols.photo_camera_rounded, '照片匯入'),
+      (Symbols.photo_camera_rounded, '匯入服事表'),
       (Symbols.ios_share_rounded, '分享圖片'),
       (Symbols.delete_rounded, '移除服事項目'),
     ];
@@ -348,9 +348,9 @@ void main() {
       expect(find.descendant(of: items.at(i), matching: find.text(text)), findsOneWidget);
     }
     final dividers = find.byType(PopupMenuDivider);
-    expect(dividers, findsNWidgets(2), reason: 'between 排了幾次 and 照片匯入, and before 移除服事項目');
+    expect(dividers, findsNWidgets(2), reason: 'between 排了幾次 and 匯入服事表, and before 移除服事項目');
     expect(tester.getTopLeft(dividers.first).dy, greaterThan(tester.getTopLeft(find.text('排了幾次')).dy));
-    expect(tester.getTopLeft(dividers.first).dy, lessThan(tester.getTopLeft(find.text('照片匯入')).dy));
+    expect(tester.getTopLeft(dividers.first).dy, lessThan(tester.getTopLeft(find.text('匯入服事表')).dy));
     expect(tester.getTopLeft(dividers.last).dy, greaterThan(tester.getTopLeft(find.text('分享圖片')).dy));
   });
 

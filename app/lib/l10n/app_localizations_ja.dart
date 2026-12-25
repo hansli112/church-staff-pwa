@@ -404,7 +404,7 @@ class L10nJa extends L10n {
   String get rostersStartArranging => '割り当てを始める';
 
   @override
-  String get rostersImportPhoto => '写真から読み込む';
+  String get rostersImportPhoto => '奉仕表を読み込む';
 
   @override
   String get today => '今日';
@@ -1483,13 +1483,13 @@ class L10nJa extends L10n {
   String get inviteZonesFooter => '選ばない場合、集会に加えるまで相手は奉仕表を見られません。';
 
   @override
-  String get photoImport => '写真から読み込み';
+  String get photoImport => '奉仕表の読み込み';
 
   @override
-  String get photoImportAction => '写真読み込み';
+  String get photoImportAction => '奉仕表の読み込み';
 
   @override
-  String get photoIntro => '奉仕表を撮るかアップロードすると AI が読み取ります';
+  String get photoIntro => '写真、PDF、Word、Excel を AI が読み取ります';
 
   @override
   String photoRemaining(int count) {
@@ -1501,6 +1501,33 @@ class L10nJa extends L10n {
 
   @override
   String get photoPick => '写真を選ぶ';
+
+  @override
+  String get photoPickFile => 'ファイルを選ぶ';
+
+  @override
+  String get filePdfTooLarge => 'PDF が 20 MB を超えています。スクリーンショットをお使いください。';
+
+  @override
+  String get fileOfficeTooLarge => 'Word、Excel が 10 MB を超えています。PDF で保存し直してください。';
+
+  @override
+  String get fileTooMuch => 'ファイルの内容が多すぎます。奉仕表だけを残して、もう一度お試しください。';
+
+  @override
+  String get fileTooManyPages => 'ファイルが 10 ページを超えています。奉仕表のページだけを残してください。';
+
+  @override
+  String get fileLocked => 'ファイルにパスワードがかかっています。解除するか、スクリーンショットをお使いください。';
+
+  @override
+  String get fileUnreadable => 'ファイルを開けません。別のファイルかスクリーンショットをお使いください。';
+
+  @override
+  String get fileFailed => '読み取れませんでした。鮮明なスクリーンショットでお試しください。';
+
+  @override
+  String get fileOfficeUnavailable => '現在 Word、Excel は読み取れません。PDF で保存してお試しください。';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1524,7 +1551,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get photoPlatformOff => '写真の読み取りは今月停止しています。来月に再開します。';
+  String get photoPlatformOff => 'AI の読み取りは今月停止しています。来月に再開します。';
 
   @override
   String get photoTooLarge => '写真が大きすぎます。表の部分だけに切り抜いて、もう一度お試しください。';
@@ -1533,7 +1560,7 @@ class L10nJa extends L10n {
   String get photoFailed => '読み取れませんでした。もっと鮮明な写真でお試しください。';
 
   @override
-  String get photoUnavailable => '写真の読み取りは現在利用できません。しばらくしてからお試しください。';
+  String get photoUnavailable => 'AI の読み取りは現在利用できません。しばらくしてからお試しください。';
 
   @override
   String get importPreview => 'プレビュー';
@@ -1599,7 +1626,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importNothing => '写真から今後の日付が読み取れませんでした';
+  String get importNothing => '奉仕表から今後の日付が読み取れませんでした';
 
   @override
   String get importNotInList => '名簿にない人です（書かれたとおりに記入し、アカウントにはつながっていません）';
@@ -2798,7 +2825,7 @@ class L10nJa extends L10n {
   String get importCopyPrompt => 'AI への指示をコピー';
 
   @override
-  String get importPromptCopied => 'コピーしました。写真と一緒に AI に送り、返ってきた JSON を貼り付けてください';
+  String get importPromptCopied => 'コピーしました。奉仕表と一緒に AI に送り、返ってきた JSON を貼り付けてください';
 
   @override
   String get importPhotoFormatError => '読み取り結果の形式が正しくありません。もう一度読み取るか、詳細設定の JSON を使ってください。';
@@ -2893,7 +2920,7 @@ class L10nJa extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '写真には「$name」';
+    return '奉仕表には「$name」';
   }
 
   @override
@@ -2941,7 +2968,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get importBlankHeader => '写真で空欄の担当';
+  String get importBlankHeader => '奉仕表で空欄の担当';
 
   @override
   String importBlankNone(int count) {
@@ -3468,10 +3495,10 @@ class L10nJa extends L10n {
   String get onlineRefundNotFound => 'その注文番号のオンライン応援は見つかりません。綠界の管理画面で番号を確かめてください。';
 
   @override
-  String get photoAiTitle => 'AIで写真を読み取る';
+  String get photoAiTitle => 'AI で奉仕表を読み取る';
 
   @override
-  String get photoAiBody => '写真と教会のメンバー名簿を Google の Gemini に送り、奉仕表に読み取ります。Google がこの内容を AI の学習に使うことはありません。';
+  String get photoAiBody => '奉仕表と教会のメンバー名簿を Google の Gemini に送って読み取ります。Google がこの内容を AI の学習に使うことはありません。';
 
   @override
   String get photoAiAgree => '同意して続ける';
@@ -5249,7 +5276,7 @@ class L10nJa extends L10n {
   String get importPhoto => '写真';
 
   @override
-  String get importUnfinished => '写真の取り込みが未完了です';
+  String get importUnfinished => '取り込みが未完了です';
 
   @override
   String get importContinue => '続ける';

@@ -59,7 +59,7 @@
 
     <h2 id="where">2. Where your data is stored</h2>
     <p>The Service uses Google Firebase. Apart from accounts, the main data (team member data, schedules, calendar events, church settings, and church logos) is stored in the Google Cloud <strong>asia-east1 (Taiwan)</strong> region.</p>
-    <p>The following Google services are processed on Google’s global infrastructure, so data may be stored or processed outside Taiwan (for example, in the United States): Firebase Authentication (sign-in), Google Analytics for Firebase (usage analytics), Firebase Crashlytics (crash reports), Firebase Cloud Messaging (push notifications), and Gemini on Google Cloud Vertex AI (photo recognition). All of these are covered by Google’s data processing terms and security measures. By using the Service, you understand that your data will be processed in these regions.</p>
+    <p>The following Google services are processed on Google’s global infrastructure, so data may be stored or processed outside Taiwan (for example, in the United States): Firebase Authentication (sign-in), Google Analytics for Firebase (usage analytics), Firebase Crashlytics (crash reports), Firebase Cloud Messaging (push notifications), and Gemini on Google Cloud Vertex AI (schedule recognition). All of these are covered by Google’s data processing terms and security measures. By using the Service, you understand that your data will be processed in these regions.</p>
 
     <h2 id="data">3. Data we collect and how we use it</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>Retention and deletion</dt><dd>Months that have been viewed are cached on our backend. When someone views one again more than 10 minutes later, it is read from Google again and replaced. A cached month stays until it is replaced or cleared, the calendar is disconnected, access expires, or the church is permanently deleted. The authorization is deleted when an admin disconnects the calendar; for a deleted church, when it is permanently deleted 30 days later. If the admin who connected the calendar stops being an admin but stays in the church, the connection continues, and they can disconnect it on the Account page in the app. If they leave the church or delete their account, the calendar is disconnected and the authorization is deleted. You can also revoke access at any time on the “Third-party apps &amp; services” page of your Google Account. After disconnecting, the copies and the schedules stay, other Google Calendar events are no longer shown, and nothing in Google Calendar is deleted. A copy is kept until the event is deleted in the app or in the currently connected Google Calendar, or the church is permanently deleted. A copy kept only because the event had a schedule is also deleted on disconnecting or switching calendars if the schedule is gone.</dd></div>
     </dl>
 
-    <h3>3.10 Photo recognition</h3>
+    <h3>3.10 Photo and file recognition</h3>
     <dl>
-      <div><dt>What</dt><dd>Photos of schedules uploaded when a team member who can plan schedules chooses “Import from photo.” The photos may show team members’ names.</dd></div>
-      <div><dt>Purpose</dt><dd>The photo is sent to Gemini on Google Cloud Vertex AI to read the text and turn it into a schedule. Under Google Cloud’s terms, Google doesn’t use this content to train its models. We also record how many photo imports each church uses per month, to manage limits.</dd></div>
-      <div><dt>Kept for</dt><dd>The photo is sent to Google only at the moment it’s read; the Service doesn’t keep it. Google may cache it in memory for up to 24 hours to respond faster, and if Google’s automated systems flag the content as possible abuse, it may be kept for up to 90 days for review, then deleted.</dd></div>
+      <div><dt>What</dt><dd>Photos or files (PDF, Word, Excel) of schedules uploaded when a team member who can plan schedules chooses “Import schedule.” They may contain team members’ names.</dd></div>
+      <div><dt>Purpose</dt><dd>The photo or file is sent to Gemini on Google Cloud Vertex AI to read the text and turn it into a schedule. Under Google Cloud’s terms, Google doesn’t use this content to train its models. We also record how many imports each church uses per month, to manage limits.</dd></div>
+      <div><dt>Kept for</dt><dd>Photos and files are sent to Google only at the moment they’re read; the Service doesn’t keep them. Google may cache it in memory for up to 24 hours to respond faster, and if Google’s automated systems flag the content as possible abuse, it may be kept for up to 90 days for review, then deleted.</dd></div>
     </dl>
 
     <h3>3.11 Support in the app</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. Sharing with third parties</h2>
     <p>We don’t sell your data. Data is handled only by the service providers needed to provide the Service:</p>
     <ul>
-      <li><strong>Google</strong>: Firebase (database, sign-in, file storage, push notifications, analytics, error logs), Google Cloud (backend, logging), Gemini on Vertex AI (photo recognition), and Google Calendar (only for churches that connect a calendar).</li>
+      <li><strong>Google</strong>: Firebase (database, sign-in, file storage, push notifications, analytics, error logs), Google Cloud (backend, logging), Gemini on Vertex AI (schedule recognition), and Google Calendar (only for churches that connect a calendar).</li>
       <li><strong>Apple and Google</strong>: Sign in with Apple, Google sign-in, and app store payments.</li>
       <li><strong>Shorebird</strong>: fixes for the iOS and Android apps; see Section 3.8.</li>
       <!-- payments:on -->

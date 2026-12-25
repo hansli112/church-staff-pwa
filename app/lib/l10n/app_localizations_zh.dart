@@ -404,7 +404,7 @@ class L10nZh extends L10n {
   String get rostersStartArranging => '開始安排';
 
   @override
-  String get rostersImportPhoto => '用照片匯入';
+  String get rostersImportPhoto => '匯入服事表';
 
   @override
   String get today => '今天';
@@ -1483,13 +1483,13 @@ class L10nZh extends L10n {
   String get inviteZonesFooter => '沒選的話，對方加入後看不到服事表，要等你把他加進聚會。';
 
   @override
-  String get photoImport => '照片匯入';
+  String get photoImport => '匯入服事表';
 
   @override
-  String get photoImportAction => '照片匯入';
+  String get photoImportAction => '匯入服事表';
 
   @override
-  String get photoIntro => '拍下或上傳服事表，AI 自動辨識';
+  String get photoIntro => 'AI 自動辨識照片、PDF、Word、Excel';
 
   @override
   String photoRemaining(int count) {
@@ -1501,6 +1501,33 @@ class L10nZh extends L10n {
 
   @override
   String get photoPick => '選照片';
+
+  @override
+  String get photoPickFile => '選檔案';
+
+  @override
+  String get filePdfTooLarge => 'PDF 超過 20 MB，請改用截圖';
+
+  @override
+  String get fileOfficeTooLarge => 'Word、Excel 超過 10 MB，請另存成 PDF';
+
+  @override
+  String get fileTooMuch => '檔案內容太多，請只留服事表再試';
+
+  @override
+  String get fileTooManyPages => '檔案超過 10 頁，請只留服事表那幾頁';
+
+  @override
+  String get fileLocked => '檔案有密碼，請移除密碼或改用截圖';
+
+  @override
+  String get fileUnreadable => '檔案打不開，請換一個或改用截圖';
+
+  @override
+  String get fileFailed => '辨識失敗，請改用清楚的截圖再試';
+
+  @override
+  String get fileOfficeUnavailable => '現在讀不了 Word、Excel，請另存成 PDF 再試';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1524,7 +1551,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get photoPlatformOff => '照片辨識這個月暫停，下個月恢復';
+  String get photoPlatformOff => 'AI 辨識這個月暫停，下個月恢復';
 
   @override
   String get photoTooLarge => '照片太大，請裁到只剩表格再試';
@@ -1533,7 +1560,7 @@ class L10nZh extends L10n {
   String get photoFailed => '辨識失敗，請換一張清楚一點的照片再試';
 
   @override
-  String get photoUnavailable => '照片辨識暫時不能用，請稍後再試';
+  String get photoUnavailable => 'AI 辨識暫時不能用，請稍後再試';
 
   @override
   String get importPreview => '預覽';
@@ -1599,7 +1626,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importNothing => '照片裡沒有讀到之後的日期';
+  String get importNothing => '服事表裡沒有讀到之後的日期';
 
   @override
   String get importNotInList => '名單裡沒有這些人（照原文寫入，沒有連到帳號）';
@@ -2792,7 +2819,7 @@ class L10nZh extends L10n {
   String get importCopyPrompt => '複製 AI 指令';
 
   @override
-  String get importPromptCopied => '已複製，連同照片傳給 AI，再把它回的 JSON 貼上來';
+  String get importPromptCopied => '已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來';
 
   @override
   String get importPhotoFormatError => '辨識結果的格式不對，請重新辨識或用進階 JSON';
@@ -2887,7 +2914,7 @@ class L10nZh extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return '照片上寫「$name」';
+    return '服事表上寫「$name」';
   }
 
   @override
@@ -2935,7 +2962,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get importBlankHeader => '照片上空白的服事項目';
+  String get importBlankHeader => '服事表上空白的服事項目';
 
   @override
   String importBlankNone(int count) {
@@ -3462,10 +3489,10 @@ class L10nZh extends L10n {
   String get onlineRefundNotFound => '找不到這筆線上支持，請確認特店訂單編號';
 
   @override
-  String get photoAiTitle => '用 AI 辨識照片';
+  String get photoAiTitle => '用 AI 辨識服事表';
 
   @override
-  String get photoAiBody => '照片和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。';
+  String get photoAiBody => '服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。';
 
   @override
   String get photoAiAgree => '同意並繼續';
@@ -5240,7 +5267,7 @@ class L10nZh extends L10n {
   String get importPhoto => '照片';
 
   @override
-  String get importUnfinished => '照片匯入還沒完成';
+  String get importUnfinished => '匯入還沒完成';
 
   @override
   String get importContinue => '繼續';
@@ -5698,7 +5725,7 @@ class L10nZhHans extends L10nZh {
   String get rostersStartArranging => '开始安排';
 
   @override
-  String get rostersImportPhoto => '用照片导入';
+  String get rostersImportPhoto => '导入服事表';
 
   @override
   String get today => '今天';
@@ -6777,13 +6804,13 @@ class L10nZhHans extends L10nZh {
   String get inviteZonesFooter => '不选的话，对方加入后看不到服事表，要等你把他加进聚会。';
 
   @override
-  String get photoImport => '照片导入';
+  String get photoImport => '导入服事表';
 
   @override
-  String get photoImportAction => '照片导入';
+  String get photoImportAction => '导入服事表';
 
   @override
-  String get photoIntro => '拍下或上传服事表，AI 自动识别';
+  String get photoIntro => 'AI 自动识别照片、PDF、Word、Excel';
 
   @override
   String photoRemaining(int count) {
@@ -6795,6 +6822,33 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get photoPick => '选择照片';
+
+  @override
+  String get photoPickFile => '选择文件';
+
+  @override
+  String get filePdfTooLarge => 'PDF 超过 20 MB，请改用截图';
+
+  @override
+  String get fileOfficeTooLarge => 'Word、Excel 超过 10 MB，请另存为 PDF';
+
+  @override
+  String get fileTooMuch => '文件内容太多，请只保留服事表再试';
+
+  @override
+  String get fileTooManyPages => '文件超过 10 页，请只保留服事表那几页';
+
+  @override
+  String get fileLocked => '文件有密码，请移除密码或改用截图';
+
+  @override
+  String get fileUnreadable => '文件打不开，请换一个或改用截图';
+
+  @override
+  String get fileFailed => '识别失败，请改用清楚的截图再试';
+
+  @override
+  String get fileOfficeUnavailable => '现在读不了 Word、Excel，请另存为 PDF 再试';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -6818,7 +6872,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get photoPlatformOff => '照片识别这个月暂停，下个月恢复';
+  String get photoPlatformOff => 'AI 识别这个月暂停，下个月恢复';
 
   @override
   String get photoTooLarge => '照片太大，请裁剪到只剩表格再试';
@@ -6827,7 +6881,7 @@ class L10nZhHans extends L10nZh {
   String get photoFailed => '识别失败，请换一张清楚一点的照片再试';
 
   @override
-  String get photoUnavailable => '照片识别暂时不能用，请稍后再试';
+  String get photoUnavailable => 'AI 识别暂时不能用，请稍后再试';
 
   @override
   String get importPreview => '预览';
@@ -6893,7 +6947,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importNothing => '照片里没有读到之后的日期';
+  String get importNothing => '服事表里没有读到之后的日期';
 
   @override
   String get importNotInList => '名单里没有这些人（按原文写入，没有关联账号）';
@@ -8086,7 +8140,7 @@ class L10nZhHans extends L10nZh {
   String get importCopyPrompt => '复制 AI 指令';
 
   @override
-  String get importPromptCopied => '已复制，连同照片发给 AI，再把它回复的 JSON 粘贴进来';
+  String get importPromptCopied => '已复制，连同服事表发给 AI，再把它回复的 JSON 粘贴进来';
 
   @override
   String get importPhotoFormatError => '识别结果的格式不对，请重新识别或用高级 JSON';
@@ -8181,7 +8235,7 @@ class L10nZhHans extends L10nZh {
 
   @override
   String importFromPhoto(String name) {
-    return '照片上写“$name”';
+    return '服事表上写“$name”';
   }
 
   @override
@@ -8229,7 +8283,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get importBlankHeader => '照片上空白的服事项目';
+  String get importBlankHeader => '服事表上空白的服事项目';
 
   @override
   String importBlankNone(int count) {
@@ -8756,10 +8810,10 @@ class L10nZhHans extends L10nZh {
   String get onlineRefundNotFound => '找不到这笔在线支持，请确认特店订单编号';
 
   @override
-  String get photoAiTitle => '用 AI 识别照片';
+  String get photoAiTitle => '用 AI 识别服事表';
 
   @override
-  String get photoAiBody => '照片和同工名单会送到 Google 的 Gemini，识别成服事表。Google 不会用这些内容训练 AI。';
+  String get photoAiBody => '服事表和同工名单会发送到 Google 的 Gemini，识别成服事表。Google 不会用这些内容训练 AI。';
 
   @override
   String get photoAiAgree => '同意并继续';
@@ -10534,7 +10588,7 @@ class L10nZhHans extends L10nZh {
   String get importPhoto => '照片';
 
   @override
-  String get importUnfinished => '照片导入还没完成';
+  String get importUnfinished => '导入还没完成';
 
   @override
   String get importContinue => '继续';

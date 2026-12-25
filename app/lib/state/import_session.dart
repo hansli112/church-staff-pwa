@@ -54,6 +54,7 @@ class ImportDraft {
     this.load = 0,
     this.write,
     this.photo,
+    this.file,
     this.readingSince,
   });
 
@@ -151,7 +152,10 @@ class ImportDraft {
   /// The first photo being read, to show while it is: only until read.
   final Uint8List? photo;
 
-  /// When reading the photos began.
+  /// The name of the file being read, or last read or refused; null: photos.
+  final String? file;
+
+  /// When reading the photos or the file began.
   final DateTime? readingSince;
 
   /// Every name on the rows, trimmed.
@@ -177,6 +181,7 @@ class ImportDraft {
     ImportWrite? write,
     bool clearWrite = false,
     Uint8List? photo,
+    String? Function()? file,
     DateTime? readingSince,
     bool clearReading = false,
   }) => ImportDraft(
@@ -198,6 +203,7 @@ class ImportDraft {
     load: load ?? this.load,
     write: clearWrite ? null : write ?? this.write,
     photo: clearReading ? null : photo ?? this.photo,
+    file: file == null ? this.file : file(),
     readingSince: clearReading ? null : readingSince ?? this.readingSince,
   );
 }
@@ -373,24 +379,31 @@ class ImportSession extends Notifier<ImportDraft> {
   /// Reads [images] into rows, replacing the draft's. Kept while it reads,
   /// and its rows until imported: the photos were counted, and the page
   /// left meanwhile shows them when opened again.
-  Future<void> recognize(List<PhotoInput> images) async {
+  /// With [file], [images] is that one file, by name: nothing to look at.
+  Future<void> recognize(List<PhotoInput> images, {String? file}) async {
     final draft = _draft;
     _kept ??= ref.keepAlive();
     _reading++;
     final photos = [
-      for (final image in images)
+      for (final image in file == null ? images : const <PhotoInput>[])
         switch (image.bytes) {
           // The same bytes, not a copy: the picture would be read again.
           final Uint8List bytes => bytes,
           final bytes => Uint8List.fromList(bytes),
         },
     ];
-    state = state.copyWith(busy: true, clearError: true, photo: photos.firstOrNull, readingSince: DateTime.now());
+    state = state.copyWith(
+      busy: true,
+      clearError: true,
+      photo: photos.firstOrNull,
+      file: () => file,
+      readingSince: DateTime.now(),
+    );
     try {
       final read = await ref.churchData.photos.recognize(serviceType, images);
       if (_isCurrent(draft)) load(read.rows, fromPhotos: true, calendarEvents: read.calendarEvents, photos: photos);
     } catch (e) {
-      if (_isCurrent(draft)) fail(e);
+      if (_isCurrent(draft)) fail(e, file: file);
     } finally {
       _reading--;
       if (_isCurrent(draft)) state = state.copyWith(busy: false, clearReading: true);
@@ -409,8 +422,9 @@ class ImportSession extends Notifier<ImportDraft> {
     _kept = null;
   }
 
-  /// No rows came, because of [error].
-  void fail(Object error) => state = state.copyWith(error: error);
+  /// No rows came, because of [error]; [file]: the name of the file it is
+  /// about.
+  void fail(Object error, {String? file}) => state = state.copyWith(error: error, file: () => file);
 
   /// What I arrange in this service: a 事工's 負責人 only its duties (#82).
   Arranges get arranges => ref.read(arrangesProvider(serviceType));

@@ -58,7 +58,7 @@
 
     <h2 id="where">2. 資料存放在哪裡</h2>
     <p>本服務使用 Google Firebase。帳號以外的主要資料（同工資料、服事表、行事曆活動、教會設定、教會 logo）存放在 Google Cloud <strong>asia-east1（台灣）</strong>區域。</p>
-    <p>以下 Google 服務由 Google 的全球設施處理，資料可能存放或處理於台灣以外的地區（例如美國）：Firebase Authentication（登入）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（當機紀錄）、Firebase Cloud Messaging（推播）、Google Cloud Vertex AI 上的 Gemini（照片辨識）。這些服務都受 Google 的資料處理條款與安全措施保護。你使用本服務，即表示你了解你的資料會在這些地區處理。</p>
+    <p>以下 Google 服務由 Google 的全球設施處理，資料可能存放或處理於台灣以外的地區（例如美國）：Firebase Authentication（登入）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（當機紀錄）、Firebase Cloud Messaging（推播）、Google Cloud Vertex AI 上的 Gemini（服事表辨識）。這些服務都受 Google 的資料處理條款與安全措施保護。你使用本服務，即表示你了解你的資料會在這些地區處理。</p>
 
     <h2 id="data">3. 蒐集的資料與用途</h2>
 
@@ -136,11 +136,11 @@
       <div><dt>保存期間與刪除</dt><dd>看過的月份會暫存在後端，超過 10 分鐘後再有人看，就重新向 Google 讀取並取代。暫存會留到被取代或清除、中斷連接、授權失效，或教會永久刪除。管理員中斷連接時，授權一併刪除；教會刪除的話，是在 30 天後永久刪除時刪除。連接的人不再當管理員、但還在教會時，連接會繼續，他可以在 App 的「帳號」頁中斷；離開教會或刪除帳號時，連接會中斷，授權也一併刪除。你也可以隨時在 Google 帳戶的「第三方存取權」頁面撤銷授權。中斷連接後，另存的活動和服事表會留著，其他 Google 日曆的活動不再顯示，Google 日曆上的內容不會被刪除。另存的活動留到它在 App 或目前連接的 Google 日曆被刪除，或教會永久刪除。只因為排了服事而另存、服事表已經不在的，中斷連接或換日曆時也會刪除。</dd></div>
     </dl>
 
-    <h3>3.10 照片辨識</h3>
+    <h3>3.10 照片和檔案辨識</h3>
     <dl>
-      <div><dt>內容</dt><dd>能安排服事表的同工使用「照片匯入」時上傳的服事表照片。照片上可能有同工的名字。</dd></div>
-      <div><dt>用途</dt><dd>照片會送到 Google Cloud Vertex AI 上的 Gemini 辨識文字，轉成服事表。依 Google Cloud 的條款，Google 不會用這些內容訓練模型。我們另外記錄每間教會每月用了幾次，用於額度控管。</dd></div>
-      <div><dt>保存期間</dt><dd>照片只在辨識當下傳給 Google，本服務不保存照片。Google 端為了加快回應，可能在記憶體中暫存最多 24 小時；若 Google 的自動偵測認為內容疑似濫用，可能保存最多 90 天供審查，之後刪除。</dd></div>
+      <div><dt>內容</dt><dd>能安排服事表的同工使用「匯入服事表」時上傳的服事表照片或檔案（PDF、Word、Excel）。裡面可能有同工的名字。</dd></div>
+      <div><dt>用途</dt><dd>照片或檔案會送到 Google Cloud Vertex AI 上的 Gemini 辨識文字，轉成服事表。依 Google Cloud 的條款，Google 不會用這些內容訓練模型。我們另外記錄每間教會每月用了幾次，用於額度控管。</dd></div>
+      <div><dt>保存期間</dt><dd>照片和檔案只在辨識當下傳給 Google，本服務不保存。Google 端為了加快回應，可能在記憶體中暫存最多 24 小時；若 Google 的自動偵測認為內容疑似濫用，可能保存最多 90 天供審查，之後刪除。</dd></div>
     </dl>
 
     <h3>3.11 App 內的支持</h3>
@@ -186,7 +186,7 @@
     <h2 id="sharing">5. 與第三方分享</h2>
     <p>我們不出售你的資料。資料只交給為了提供本服務必要的服務商處理：</p>
     <ul>
-      <li><strong>Google</strong>：Firebase（資料庫、登入、檔案存放、推播、分析、錯誤紀錄）、Google Cloud（後端程式、紀錄）、Vertex AI 上的 Gemini（照片辨識）、Google 日曆（只限連接日曆的教會）。</li>
+      <li><strong>Google</strong>：Firebase（資料庫、登入、檔案存放、推播、分析、錯誤紀錄）、Google Cloud（後端程式、紀錄）、Vertex AI 上的 Gemini（服事表辨識）、Google 日曆（只限連接日曆的教會）。</li>
       <li><strong>Apple、Google</strong>：Sign in with Apple、Google 登入，以及 App 商店的付款。</li>
       <li><strong>Shorebird</strong>：iOS、Android App 的修正更新，見第 3.8 節。</li>
       <!-- payments:on -->

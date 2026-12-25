@@ -273,7 +273,7 @@ void main() {
     await tapText(tester, '複製 AI 指令');
     expect(out.copied.single, contains('主日崇拜'));
     expect(out.copied.single, contains('司琴'));
-    expect(findShown('已複製，連同照片傳給 AI，再把它回的 JSON 貼上來'), findsOneWidget);
+    expect(findShown('已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來'), findsOneWidget);
     expect(b.photosUsed['grace'] ?? 0, 0, reason: 'only recognizing here counts a photo');
   });
 
@@ -286,7 +286,7 @@ void main() {
     await go(tester, '/rosters/import/sunday');
 
     await tapText(tester, '選照片');
-    expect(findShown('照片和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'), findsOneWidget);
+    expect(findShown('服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'), findsOneWidget);
     await tapText(tester, '取消');
     expect(b.photosUsed['grace'] ?? 0, 0);
     expect(b.users[editor.uid]!.photoAiConsent, isFalse);
@@ -477,7 +477,7 @@ void main() {
     expect(find.widgetWithText(ListRow, '找不到'), findsOneWidget);
     await tapText(tester, '已對到');
     expect(find.widgetWithText(ListRow, '李美玉'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListRow, '照片上寫「美玉」'));
+    await tester.tap(find.widgetWithText(ListRow, '服事表上寫「美玉」'));
     await settle(tester);
     // Its name heads the sheet: a heading, not a choice.
     expect(findShown('「美玉」是誰'), findsOneWidget);
@@ -521,7 +521,7 @@ void main() {
     await settle(tester);
     expect(find.text('還沒對到的名字'), findsNothing);
     await tapText(tester, '已對到');
-    expect(find.text('照片上寫「美玉」'), findsOneWidget);
+    expect(find.text('服事表上寫「美玉」'), findsOneWidget);
     await tapImport(tester);
     expect(peopleOn(b, 18, '司琴'), ['吳美玉']);
   });
@@ -554,7 +554,7 @@ void main() {
     await tester.tap(findShown('陳志豪'));
     await settle(tester);
     await tapText(tester, '已對到');
-    expect(find.text('照片上寫「陳志鈞」'), findsOneWidget);
+    expect(find.text('服事表上寫「陳志鈞」'), findsOneWidget);
     await tapText(tester, '吳小芬');
     await tapText(tester, '臨時排「吳小芬」');
     await tapImport(tester);
@@ -658,13 +658,13 @@ void main() {
     await tapText(tester, '李美玉');
     expect(find.text('不是同工，只寫名字'), findsNothing);
     await tapText(tester, '已對到');
-    expect(find.text('照片上寫「吳小芬」'), findsOneWidget);
+    expect(find.text('服事表上寫「吳小芬」'), findsOneWidget);
     // Added as a 同工: listed too.
     await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
     await settle(tester);
     await tapText(tester, '新增同工「張大衛」');
     expect(find.textContaining('個人名要確認'), findsNothing);
-    expect(find.text('照片上寫「張大衛」'), findsNothing, reason: 'same name: no line under it');
+    expect(find.text('服事表上寫「張大衛」'), findsNothing, reason: 'same name: no line under it');
     await tester.tap(find.widgetWithText(ListRow, '張大衛').first);
     await settle(tester);
     expect(findShown('「張大衛」是誰'), findsOneWidget, reason: 'listed as matched, open to change');
@@ -721,7 +721,7 @@ void main() {
       },
     ]);
     await tapText(tester, '已對到');
-    await tester.tap(find.widgetWithText(ListRow, '照片上寫「美玉」'));
+    await tester.tap(find.widgetWithText(ListRow, '服事表上寫「美玉」'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, '陳志豪');
     await settle(tester);
@@ -780,6 +780,9 @@ void main() {
     await pumpApp(tester, agreedChurch(), textScale: 3);
     await go(tester, '/rosters/import/sunday');
     await tester.ensureVisible(find.text('進階').last);
+    // Clear of the tab bar, which the page runs under.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await settle(tester);
     await tapText(tester, '進階');
     await openPasteJson(tester);
     await tester.scrollUntilVisible(find.byType(TextField), 300, scrollable: find.byType(Scrollable).first);
@@ -1663,7 +1666,7 @@ void main() {
     await pumpApp(tester, seededChurch(as: staffMei));
     await go(tester, '/rosters');
     expect(find.text('安排服事'), findsNothing);
-    expect(find.text('照片匯入'), findsNothing);
+    expect(find.text('匯入服事表'), findsNothing);
   });
 
   testWidgets('安排服事 says itself in words on 服事表; photo import is a tap into its menu', (tester) async {
@@ -1671,12 +1674,12 @@ void main() {
     await go(tester, '/rosters');
     final inBar = find.descendant(of: find.byType(AppBar), matching: find.text('安排服事'));
     expect(inBar, findsOneWidget, reason: 'what an arranger opens every month, not an icon');
-    expect(find.text('照片匯入'), findsNothing, reason: 'once, when starting out');
+    expect(find.text('匯入服事表'), findsNothing, reason: 'once, when starting out');
     await tester.tap(inBar);
     await settle(tester);
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('照片匯入'));
+    await tester.tap(find.text('匯入服事表'));
     await settle(tester);
     expect(
       GoRouter.of(tester.element(find.byType(Scaffold).last)).state.matchedLocation,

@@ -59,7 +59,7 @@
 
     <h2 id="where">2. Dónde se guardan tus datos</h2>
     <p>El Servicio usa Google Firebase. Salvo las cuentas, los datos principales (datos de los miembros del equipo, programaciones, eventos del calendario, ajustes de la iglesia y logotipos de las iglesias) se guardan en la región <strong>asia-east1 (Taiwán)</strong> de Google Cloud.</p>
-    <p>Los siguientes servicios de Google se procesan en la infraestructura global de Google, por lo que los datos pueden guardarse o procesarse fuera de Taiwán (por ejemplo, en Estados Unidos): Firebase Authentication (inicio de sesión), Google Analytics for Firebase (analíticas de uso), Firebase Crashlytics (informes de fallos), Firebase Cloud Messaging (notificaciones push) y Gemini en Google Cloud Vertex AI (reconocimiento de fotos). Todos están cubiertos por las condiciones de tratamiento de datos y las medidas de seguridad de Google. Al usar el Servicio, entiendes que tus datos se procesarán en estas regiones.</p>
+    <p>Los siguientes servicios de Google se procesan en la infraestructura global de Google, por lo que los datos pueden guardarse o procesarse fuera de Taiwán (por ejemplo, en Estados Unidos): Firebase Authentication (inicio de sesión), Google Analytics for Firebase (analíticas de uso), Firebase Crashlytics (informes de fallos), Firebase Cloud Messaging (notificaciones push) y Gemini en Google Cloud Vertex AI (reconocimiento de programaciones). Todos están cubiertos por las condiciones de tratamiento de datos y las medidas de seguridad de Google. Al usar el Servicio, entiendes que tus datos se procesarán en estas regiones.</p>
 
     <h2 id="data">3. Los datos que recopilamos y cómo los usamos</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>Conservación y eliminación</dt><dd>Los meses consultados se guardan en caché en nuestro backend. Si alguien vuelve a consultar uno pasados más de 10 minutos, se lee de nuevo de Google y se sustituye. La caché se conserva hasta que se sustituye o se borra, se desconecta el calendario, caduca el acceso o la iglesia se elimina definitivamente. La autorización se elimina cuando un administrador desconecta el calendario; si se elimina la iglesia, cuando se borra definitivamente 30 días después. Si el administrador que conectó el calendario deja de ser administrador pero sigue en la iglesia, la conexión continúa y puede desconectarlo en la página «Cuenta» de la app. Si sale de la iglesia o elimina su cuenta, el calendario se desconecta y la autorización se elimina. También puedes revocar el acceso en cualquier momento desde la página «Aplicaciones y servicios de terceros» de tu cuenta de Google. Al desconectar, las copias y las programaciones se quedan, los demás eventos de Google Calendar dejan de mostrarse y no se borra nada en Google Calendar. Cada copia se conserva hasta que el evento se elimina en la app o en el Google Calendar conectado en ese momento, o la iglesia se elimina definitivamente. Si se guardó solo porque el evento tenía turnos y estos ya no existen, también se elimina al desconectar o cambiar de calendario.</dd></div>
     </dl>
 
-    <h3>3.10 Reconocimiento de fotos</h3>
+    <h3>3.10 Reconocimiento de fotos y archivos</h3>
     <dl>
-      <div><dt>Qué</dt><dd>Fotos de programaciones que se suben cuando un miembro del equipo que puede organizar la programación elige «Importar desde una foto». Las fotos pueden mostrar nombres de miembros del equipo.</dd></div>
-      <div><dt>Finalidad</dt><dd>La foto se envía a Gemini en Google Cloud Vertex AI para leer el texto y convertirlo en una programación. Según las condiciones de Google Cloud, Google no usa este contenido para entrenar sus modelos. También registramos cuántas importaciones con foto hace cada iglesia al mes, para gestionar los límites.</dd></div>
-      <div><dt>Se conserva durante</dt><dd>La foto se envía a Google solo en el momento de leerla; el Servicio no la guarda. Google puede mantenerla en caché en memoria hasta 24 horas para responder más rápido y, si los sistemas automáticos de Google marcan el contenido como posible abuso, puede conservarla hasta 90 días para su revisión y después se elimina.</dd></div>
+      <div><dt>Qué</dt><dd>Fotos o archivos (PDF, Word, Excel) de programaciones que se suben cuando un miembro del equipo que puede organizar la programación elige «Importar programación». Pueden contener nombres de miembros del equipo.</dd></div>
+      <div><dt>Finalidad</dt><dd>La foto o el archivo se envía a Gemini en Google Cloud Vertex AI para leer el texto y convertirlo en una programación. Según las condiciones de Google Cloud, Google no usa este contenido para entrenar sus modelos. También registramos cuántas importaciones hace cada iglesia al mes, para gestionar los límites.</dd></div>
+      <div><dt>Se conserva durante</dt><dd>Las fotos y los archivos se envían a Google solo en el momento de leerlos; el Servicio no los guarda. Google puede mantenerlos en caché en memoria hasta 24 horas para responder más rápido y, si los sistemas automáticos de Google marcan el contenido como posible abuso, puede conservarla hasta 90 días para su revisión y después se elimina.</dd></div>
     </dl>
 
     <h3>3.11 Apoyo en la app</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. Compartir con terceros</h2>
     <p>No vendemos tus datos. Los datos solo los tratan los proveedores necesarios para prestar el Servicio:</p>
     <ul>
-      <li><strong>Google</strong>: Firebase (base de datos, inicio de sesión, almacenamiento de archivos, notificaciones push, analíticas, registros de errores), Google Cloud (backend, registros), Gemini en Vertex AI (reconocimiento de fotos) y Google Calendar (solo para iglesias que conectan un calendario).</li>
+      <li><strong>Google</strong>: Firebase (base de datos, inicio de sesión, almacenamiento de archivos, notificaciones push, analíticas, registros de errores), Google Cloud (backend, registros), Gemini en Vertex AI (reconocimiento de programaciones) y Google Calendar (solo para iglesias que conectan un calendario).</li>
       <li><strong>Apple y Google</strong>: Iniciar sesión con Apple, inicio de sesión con Google y pagos de las tiendas de apps.</li>
       <li><strong>Shorebird</strong>: correcciones de las apps de iOS y Android; consulta la Sección 3.8.</li>
       <!-- payments:on -->

@@ -3366,6 +3366,25 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test('a PDF over 20 MB is refused as too large', () async {
+      final g = await Grace.open(w);
+      final big = [PhotoInput(mimeType: 'application/pdf', bytes: Uint8List(20 * 1024 * 1024 + 1))];
+      await expectLater(
+        g.church.photos.recognize('sunday', big),
+        fails(CloudErrorCode.unknown, reason: CloudReason.tooLarge),
+      );
+    });
+
+    test('a file that is no PDF is refused as unopenable, and counts nothing', () async {
+      final g = await Grace.open(w);
+      final text = [PhotoInput(mimeType: 'application/pdf', bytes: 'not a PDF'.codeUnits)];
+      await expectLater(
+        g.church.photos.recognize('sunday', text),
+        fails(CloudErrorCode.unknown, reason: CloudReason.unopenable),
+      );
+      expect((await g.church.photos.quota()).remaining, 30);
+    });
+
     test('with Gemini down, a photo is given back and the app is not taken for offline', () async {
       final g = await Grace.open(w);
       await w.stopPhotoReading();

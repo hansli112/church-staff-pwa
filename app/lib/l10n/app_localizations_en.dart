@@ -406,7 +406,7 @@ class L10nEn extends L10n {
   String get rostersStartArranging => 'Start scheduling';
 
   @override
-  String get rostersImportPhoto => 'Import from a photo';
+  String get rostersImportPhoto => 'Import a schedule';
 
   @override
   String get today => 'Today';
@@ -1553,21 +1553,21 @@ class L10nEn extends L10n {
   String get inviteZonesFooter => 'With none checked, they won’t see any schedules until you add them to a service.';
 
   @override
-  String get photoImport => 'Import from photo';
+  String get photoImport => 'Import schedule';
 
   @override
-  String get photoImportAction => 'Photo import';
+  String get photoImportAction => 'Import schedule';
 
   @override
-  String get photoIntro => 'Take or upload a photo of your schedule and AI reads it';
+  String get photoIntro => 'AI reads photos, PDF, Word and Excel files';
 
   @override
   String photoRemaining(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photo imports left this month',
-      one: '1 photo import left this month',
+      other: '$count imports left this month',
+      one: '1 import left this month',
     );
     return '$_temp0 · resets on the 1st';
   }
@@ -1577,6 +1577,33 @@ class L10nEn extends L10n {
 
   @override
   String get photoPick => 'Choose photo';
+
+  @override
+  String get photoPickFile => 'Choose file';
+
+  @override
+  String get filePdfTooLarge => 'PDF is over 20 MB. Use screenshots instead.';
+
+  @override
+  String get fileOfficeTooLarge => 'Word or Excel file is over 10 MB. Save it as a PDF.';
+
+  @override
+  String get fileTooMuch => 'Too much in this file. Keep only the schedule and try again.';
+
+  @override
+  String get fileTooManyPages => 'File is over 10 pages. Keep only the schedule pages.';
+
+  @override
+  String get fileLocked => 'File has a password. Remove it or use screenshots.';
+
+  @override
+  String get fileUnreadable => 'Can’t open this file. Try another or use screenshots.';
+
+  @override
+  String get fileFailed => 'Couldn’t read this file. Try clear screenshots.';
+
+  @override
+  String get fileOfficeUnavailable => 'Can’t read Word or Excel right now. Save it as a PDF and try again.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1599,14 +1626,14 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'This month’s $limit photo imports are used up',
-      one: 'This month’s 1 photo import is used up',
+      other: 'This month’s $limit imports are used up',
+      one: 'This month’s 1 import is used up',
     );
     return '$_temp0. More on the 1st of next month.';
   }
 
   @override
-  String get photoPlatformOff => 'Photo import is paused this month and resumes next month';
+  String get photoPlatformOff => 'AI reading is paused this month and resumes next month';
 
   @override
   String get photoTooLarge => 'Photo is too large. Crop it to just the table and try again.';
@@ -1615,7 +1642,7 @@ class L10nEn extends L10n {
   String get photoFailed => 'Couldn’t read this photo. Try a clearer one.';
 
   @override
-  String get photoUnavailable => 'Photo import isn’t available right now. Try again later.';
+  String get photoUnavailable => 'AI reading isn’t available right now. Try again later.';
 
   @override
   String get importPreview => 'Preview';
@@ -1729,7 +1756,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importNothing => 'No upcoming dates found in the photo';
+  String get importNothing => 'No upcoming dates found in the schedule';
 
   @override
   String get importNotInList => 'Not on the team member list (added as written, not linked to an account)';
@@ -2968,7 +2995,7 @@ class L10nEn extends L10n {
   String get importCopyPrompt => 'Copy AI prompt';
 
   @override
-  String get importPromptCopied => 'Copied. Send it to an AI with the photo, then paste the JSON it replies with';
+  String get importPromptCopied => 'Copied. Send it to an AI with the schedule, then paste the JSON it replies with';
 
   @override
   String get importPhotoFormatError =>
@@ -3064,7 +3091,7 @@ class L10nEn extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Photo says “$name”';
+    return 'Schedule says “$name”';
   }
 
   @override
@@ -3130,7 +3157,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Roles left blank in the photo';
+  String get importBlankHeader => 'Roles left blank in the schedule';
 
   @override
   String importBlankNone(int count) {
@@ -3690,11 +3717,11 @@ class L10nEn extends L10n {
       'No online support payment has that order number. Check it in ECPay’s back office.';
 
   @override
-  String get photoAiTitle => 'Read photos with AI';
+  String get photoAiTitle => 'Read schedules with AI';
 
   @override
   String get photoAiBody =>
-      'The photos and your church’s team list go to Google’s Gemini to be read into a schedule. Google doesn’t use them to train AI.';
+      'Your schedule and your church’s team list go to Google’s Gemini to be read. Google doesn’t use them to train AI.';
 
   @override
   String get photoAiAgree => 'Agree and continue';
@@ -5667,7 +5694,7 @@ class L10nEn extends L10n {
   String get importPhoto => 'Photo';
 
   @override
-  String get importUnfinished => 'Photo import isn’t finished';
+  String get importUnfinished => 'Import isn’t finished';
 
   @override
   String get importContinue => 'Resume';

@@ -406,7 +406,7 @@ class L10nDe extends L10n {
   String get rostersStartArranging => 'Einteilen';
 
   @override
-  String get rostersImportPhoto => 'Aus einem Foto importieren';
+  String get rostersImportPhoto => 'Dienstplan importieren';
 
   @override
   String get today => 'Heute';
@@ -1557,21 +1557,21 @@ class L10nDe extends L10n {
   String get inviteZonesFooter => 'Ohne Auswahl sehen sie keinen Dienstplan, bis du sie einem Gottesdienst hinzufügst.';
 
   @override
-  String get photoImport => 'Aus Foto importieren';
+  String get photoImport => 'Dienstplan importieren';
 
   @override
-  String get photoImportAction => 'Foto-Import';
+  String get photoImportAction => 'Dienstplan importieren';
 
   @override
-  String get photoIntro => 'Mach ein Foto von deinem Dienstplan oder lade eines hoch, die KI liest es aus';
+  String get photoIntro => 'Die KI liest Fotos, PDF, Word und Excel aus';
 
   @override
   String photoRemaining(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Noch $count Foto-Importe in diesem Monat',
-      one: 'Noch 1 Foto-Import in diesem Monat',
+      other: 'Noch $count Importe in diesem Monat',
+      one: 'Noch 1 Import in diesem Monat',
     );
     return '$_temp0 · wird am 1. zurückgesetzt';
   }
@@ -1581,6 +1581,34 @@ class L10nDe extends L10n {
 
   @override
   String get photoPick => 'Foto auswählen';
+
+  @override
+  String get photoPickFile => 'Datei auswählen';
+
+  @override
+  String get filePdfTooLarge => 'Die PDF ist größer als 20 MB. Nimm stattdessen Screenshots.';
+
+  @override
+  String get fileOfficeTooLarge => 'Die Word- oder Excel-Datei ist größer als 10 MB. Speichere sie als PDF.';
+
+  @override
+  String get fileTooMuch => 'Die Datei enthält zu viel. Behalte nur den Dienstplan und versuche es erneut.';
+
+  @override
+  String get fileTooManyPages => 'Die Datei hat mehr als 10 Seiten. Behalte nur die Seiten mit dem Dienstplan.';
+
+  @override
+  String get fileLocked => 'Die Datei hat ein Passwort. Entferne es oder nimm Screenshots.';
+
+  @override
+  String get fileUnreadable => 'Die Datei lässt sich nicht öffnen. Nimm eine andere oder Screenshots.';
+
+  @override
+  String get fileFailed => 'Die Datei ließ sich nicht lesen. Versuche es mit scharfen Screenshots.';
+
+  @override
+  String get fileOfficeUnavailable =>
+      'Word und Excel lassen sich gerade nicht lesen. Speichere die Datei als PDF und versuche es erneut.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1603,14 +1631,14 @@ class L10nDe extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       limit,
       locale: localeName,
-      other: 'Die $limit Foto-Importe dieses Monats sind aufgebraucht',
-      one: 'Der Foto-Import dieses Monats ist aufgebraucht',
+      other: 'Die $limit Importe dieses Monats sind aufgebraucht',
+      one: 'Der Import dieses Monats ist aufgebraucht',
     );
     return '$_temp0. Am 1. des nächsten Monats gibt es neue.';
   }
 
   @override
-  String get photoPlatformOff => 'Der Foto-Import pausiert in diesem Monat und startet im nächsten wieder';
+  String get photoPlatformOff => 'Die KI-Erkennung pausiert in diesem Monat und startet im nächsten wieder';
 
   @override
   String get photoTooLarge => 'Das Foto ist zu groß. Schneide es auf die Tabelle zu und versuche es erneut.';
@@ -1619,7 +1647,7 @@ class L10nDe extends L10n {
   String get photoFailed => 'Dieses Foto ließ sich nicht lesen. Versuche es mit einem schärferen.';
 
   @override
-  String get photoUnavailable => 'Der Foto-Import ist gerade nicht verfügbar. Versuche es später erneut.';
+  String get photoUnavailable => 'Die KI-Erkennung ist gerade nicht verfügbar. Versuche es später erneut.';
 
   @override
   String get importPreview => 'Vorschau';
@@ -1733,7 +1761,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get importNothing => 'Im Foto wurden keine kommenden Termine gefunden';
+  String get importNothing => 'Im Dienstplan wurden keine kommenden Termine gefunden';
 
   @override
   String get importNotInList =>
@@ -2985,7 +3013,7 @@ class L10nDe extends L10n {
 
   @override
   String get importPromptCopied =>
-      'Kopiert. Schicke ihn zusammen mit dem Foto an eine KI und füge dann das JSON ein, das sie antwortet';
+      'Kopiert. Schicke ihn zusammen mit dem Dienstplan an eine KI und füge dann das JSON ein, das sie antwortet';
 
   @override
   String get importPhotoFormatError =>
@@ -3082,7 +3110,7 @@ class L10nDe extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Auf dem Foto steht „$name“';
+    return 'Im Dienstplan steht „$name“';
   }
 
   @override
@@ -3148,7 +3176,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Im Foto leere Dienste';
+  String get importBlankHeader => 'Im Dienstplan leere Dienste';
 
   @override
   String importBlankNone(int count) {
@@ -3712,11 +3740,11 @@ class L10nDe extends L10n {
   String get onlineRefundNotFound => 'Keine Online-Zahlung hat diese Bestellnummer. Prüfe sie im ECPay-Backoffice.';
 
   @override
-  String get photoAiTitle => 'Fotos mit KI lesen';
+  String get photoAiTitle => 'Dienstpläne mit KI lesen';
 
   @override
   String get photoAiBody =>
-      'Die Fotos und die Mitarbeitendenliste deiner Gemeinde gehen an Googles Gemini, das sie zu einem Dienstplan ausliest. Google nutzt sie nicht zum Training von KI.';
+      'Dein Dienstplan und die Mitarbeitendenliste deiner Gemeinde gehen zum Auslesen an Googles Gemini. Google nutzt sie nicht zum Training von KI.';
 
   @override
   String get photoAiAgree => 'Zustimmen und fortfahren';
@@ -5697,7 +5725,7 @@ class L10nDe extends L10n {
   String get importPhoto => 'Foto';
 
   @override
-  String get importUnfinished => 'Foto-Import noch nicht abgeschlossen';
+  String get importUnfinished => 'Import noch nicht abgeschlossen';
 
   @override
   String get importContinue => 'Fortsetzen';
