@@ -160,7 +160,7 @@ describe("the app's name under its home-screen icon, in each language", () => {
 
       const lproj = read(`ios/Runner/${ios[language]}.lproj/InfoPlist.strings`);
       assert.match(lproj, new RegExp(`^"CFBundleDisplayName" = "${name}";$`, 'm'), `iOS, ${ios[language]}.lproj`);
-      assert.match(project, new RegExp(`/\\* ${ios[language]} \\*/ = \\{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ${ios[language]}; path = ${ios[language]}.lproj/InfoPlist.strings;`), `${ios[language]}.lproj in the Xcode project`);
+      assert.match(project, new RegExp(`/\\* ${ios[language]} \\*/ = \\{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "?${ios[language]}"?; path = "?${ios[language]}.lproj/InfoPlist.strings"?;`), `${ios[language]}.lproj in the Xcode project`);
       assert.match(plist, new RegExp(`<key>CFBundleLocalizations</key>\\s*<array>[\\s\\S]*?<string>${ios[language]}</string>[\\s\\S]*?</array>`), `Info.plist lists ${ios[language]}`);
 
       const manifest = JSON.parse(read(`web/${language === 'zh-Hant' ? 'manifest.json' : `manifest-${language}.json`}`));
