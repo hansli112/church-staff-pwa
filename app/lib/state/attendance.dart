@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 
 import '../domain/day.dart';
 import '../domain/export.dart';
 import '../domain/attendance_week.dart';
 import '../domain/models.dart';
+import '../domain/stats_period.dart';
 import 'providers.dart';
 import 'read.dart';
 
@@ -309,6 +311,35 @@ final _overviewRecordsProvider = Provider.autoDispose<List<AttendanceOf>?>((ref)
   }
   return pending ? null : out;
 });
+
+/// Group [key]'s 人數 from [from] on: as far back as a chart by the month or
+/// year goes, read only for the group and the period it shows.
+final attendanceSinceProvider = StreamProvider.autoDispose.family<AttendanceRecord, ({String key, Day from})>(
+  (ref, a) => openChurch(ref).attendance.watch(a.key, from: a.from),
+);
+
+/// The groups 人數統計's chart is of, one at a time: those 人數總覽 lists
+/// for me, less the 事工 that never took their 人數. Null until read.
+final attendanceStatsGroupsProvider = Provider.autoDispose<List<AttendanceGroup>?>((ref) {
+  final today = ref.watch(todayProvider);
+  if (ref.watch(churchProvider.select((c) => c.value?.attendanceSince)) == null) return const [];
+  final records = ref.watch(_overviewRecordsProvider);
+  if (records == null) return null;
+  return [
+    for (final (:group, :record) in records)
+      if (record.days.isNotEmpty || group.group is! MinistryGroup || attendanceOn(group.group, record, today)) group,
+  ];
+});
+
+/// The record 人數統計's chart of [key] is made of: for the weeks, what the
+/// other pages read already ([attendanceProvider]).
+ProviderBase<AsyncValue<AttendanceRecord>> attendanceStatsRecordProvider(
+  String key,
+  StatsPeriod period,
+  Day today,
+) => period == StatsPeriod.weeks
+    ? attendanceProvider(key)
+    : attendanceSinceProvider((key: key, from: statsFrom(today, period)));
 
 /// The weeks 人數總覽 turns through (attendanceOverviewWeeks); null until
 /// read.

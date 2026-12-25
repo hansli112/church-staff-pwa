@@ -103,6 +103,9 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
               padding: const EdgeInsets.only(bottom: Space.xl),
               children: [
                 if (on && range != null && week != null) ...[
+                  ListSection(
+                    children: [ListRow(title: l10n.offeringStats, onTap: () => context.push('/me/attendance/stats'))],
+                  ),
                   WeekBar(
                     sunday: week.sunday,
                     today: today,
