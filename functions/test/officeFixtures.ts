@@ -1,4 +1,4 @@
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 
 /** Small Word and Excel files made here, with no more in each than its check looks at. */
 
@@ -12,7 +12,7 @@ interface Part {
   body?: Buffer;
   /** The size its header claims, when not the body's own. */
   claims?: number;
-  /** Bit 0: the part is encrypted. */
+  /** Bit 0: the part is encrypted. Bit 3: its sizes come after it, not before, as Google Docs writes. */
   flags?: number;
 }
 
@@ -30,7 +30,14 @@ export function zip(parts: Part[]): Buffer {
     common.writeUInt32LE(packed.length, 14);
     common.writeUInt32LE(claims, 18);
     common.writeUInt16LE(title.length, 22);
-    const file = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), common, title, packed]);
+    const before = Buffer.from(common);
+    const after = Buffer.alloc(flags & 8 ? 16 : 0);
+    if (flags & 8) {
+      after.write('PK\x07\x08', 0, 'latin1');
+      common.copy(after, 4, 10, 22);
+      before.fill(0, 10, 22);
+    }
+    const file = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), before, title, packed, after]);
     const tail = Buffer.alloc(14);
     tail.writeUInt32LE(at, 10);
     directory.push(Buffer.concat([Buffer.from('PK\x01\x02\x14\x00', 'latin1'), common, tail, title]));
@@ -47,8 +54,36 @@ export function zip(parts: Part[]): Buffer {
   return Buffer.concat([...files, index, end]);
 }
 
+/** A part's bytes, found through the directory at [bytes]' end and unpacked. */
+export function unzip(bytes: Buffer, name: string): Buffer {
+  const end = bytes.lastIndexOf('PK\x05\x06', undefined, 'latin1');
+  for (let at = bytes.readUInt32LE(end + 16); at < end; ) {
+    const title = bytes.readUInt16LE(at + 28);
+    if (bytes.toString('utf8', at + 46, at + 46 + title) === name) {
+      const local = bytes.readUInt32LE(at + 42);
+      const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
+      return inflateRawSync(bytes.subarray(start, start + bytes.readUInt32LE(at + 20)));
+    }
+    at += 46 + title + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+  }
+  throw new Error(`no ${name}`);
+}
+
 const types = { name: '[Content_Types].xml' };
 export const docx = (...more: Part[]) => zip([types, { name: 'word/document.xml' }, ...more]);
+/** A .docx of [body], between other parts as Word has it. */
+export const word = (body: string, ...more: Part[]) =>
+  zip([
+    types,
+    {
+      name: 'word/document.xml',
+      body: Buffer.from(
+        `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
+      ),
+    },
+    { name: 'word/styles.xml', body: Buffer.from('<w:styles/>') },
+    ...more,
+  ]);
 export const xlsx = (...more: Part[]) => zip([types, { name: 'xl/workbook.xml' }, ...more]);
 
 const FREE = 0xffffffff;

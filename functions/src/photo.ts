@@ -7,11 +7,12 @@ import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
 import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
-import { isOffice, officeRefusal, type OfficeRefusal } from './officeCheck.js';
+import { DOCX_TYPE, isOffice, officeRefusal, type OfficeRefusal } from './officeCheck.js';
 import { pdfRefusal, type PdfRefusal } from './pdfCheck.js';
 import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
+import { fillMergedCells } from './wordMerges.js';
 
 /**
  * 照片辨識: a roster editor sends photos of a paper roster, or a PDF, Word or
@@ -318,9 +319,11 @@ function parseImages(raw: unknown): GeminiImage[] {
  * Refuses a file that asks for a password, one that cannot be opened (not what
  * it says, broken, or too costly to open), a PDF of more than MAX_PDF_PAGES and
  * an Office file that unpacks to too much. A PDF that only restricts printing
- * or copying opens without a password, and is taken.
+ * or copying opens without a password, and is taken. Returns what to send: a
+ * .docx has its merged cells filled, and any other is as it came.
  */
-async function checkFile({ mimeType, data }: GeminiImage) {
+async function openFile(file: GeminiImage): Promise<GeminiImage> {
+  const { mimeType, data } = file;
   const bytes = Buffer.from(data, 'base64');
   let refusal: PdfRefusal | OfficeRefusal | null;
   if (isOffice(mimeType)) refusal = officeRefusal(bytes, mimeType);
@@ -328,6 +331,10 @@ async function checkFile({ mimeType, data }: GeminiImage) {
   else if (!bytes.subarray(0, 1024).includes('%PDF-')) refusal = 'unopenable';
   else refusal = await pdfRefusal(bytes, MAX_PDF_PAGES);
   if (refusal) fail('invalid-argument', 'unknown', refusal);
+  if (mimeType !== DOCX_TYPE) return file;
+  const filled = fillMergedCells(bytes);
+  if (filled === 'tooLarge') fail('invalid-argument', 'unknown', filled);
+  return filled === bytes ? file : { mimeType, data: filled.toString('base64') };
 }
 
 /**
@@ -394,7 +401,7 @@ const isContention = (e: unknown) => (e as { code?: unknown } | null)?.code === 
 export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: Caller | null, data: unknown) {
   const { type, cid, church } = await rosterEditorAccess(deps, caller, data);
   const timeZone = timeZoneOf(church);
-  const images = parseImages((data as { images?: unknown })?.images);
+  let images = parseImages((data as { images?: unknown })?.images);
   const { mimeType } = images[0];
   const { db } = deps;
   const usageRef = db.doc(`churches/${cid}/usage/${monthKey(deps.now(), timeZone)}`);
@@ -405,7 +412,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   if (fileBytes(mimeType)) {
     const [usage, budget] = await Promise.all([usageRef.get(), budgetRef.get()]);
     assertQuota(usage, budget, deps.now());
-    await checkFile(images[0]);
+    images = [await openFile(images[0])];
   }
 
   // Reserve one photo and the most it may cost before calling, so that two

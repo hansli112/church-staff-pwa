@@ -16,7 +16,7 @@ import {
   type Gemini,
   type GeminiImage,
 } from '../src/photo.js';
-import { DOC, doc, DOCX, docx, lockedOffice, ole, XLS, xls, XLSX, xlsx, zip } from './officeFixtures.js';
+import { DOC, doc, DOCX, docx, lockedOffice, ole, XLS, xls, XLSX, unzip, word, xlsx, zip } from './officeFixtures.js';
 import { compressedPdf, lockedPdf, pdf, restrictedPdf, slowPdf } from './pdfFixtures.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
@@ -400,6 +400,29 @@ describe('a Word or Excel roster', () => {
       assert.equal(r.rows.length, 1);
     }
     assert.equal(await counted(), 4);
+  });
+
+  test('a .docx is passed on with the name in a merged cell in each row the cell was over', async () => {
+    await church();
+    const row = (text: string, merge: string) => `<w:tr><w:tc><w:tcPr>${merge}</w:tcPr><w:p>${text}</w:p></w:tc></w:tr>`;
+    const table = (second: string) => word(`<w:tbl>${row('王大偉', '<w:vMerge w:val="restart"/>')}${second}</w:tbl>`);
+    let sent: GeminiImage[] = [];
+    await recognize([file(DOCX, table(row('', '<w:vMerge/>')))], async (p, i) => {
+      sent = i;
+      return ok(p, i);
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].mimeType, DOCX);
+    const xml = (bytes: Buffer) => unzip(bytes, 'word/document.xml').toString();
+    assert.equal(xml(Buffer.from(sent[0].data, 'base64')), xml(table(row('王大偉', ''))));
+    assert.equal(await counted(), 1);
+  });
+
+  test('a .docx that unpacks to more than it says is refused before it is counted', async () => {
+    await church();
+    const body = Buffer.alloc(21 * 1024 * 1024, 0x20);
+    await refused('tooLarge', DOCX, zip([{ name: 'word/document.xml', body, claims: 100 }]));
+    assert.equal(await counted(), 0);
   });
 
   test('only days from today on are asked for, hidden sheets left out; a photo or a PDF keeps its past days', async () => {
