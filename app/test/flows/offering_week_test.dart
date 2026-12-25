@@ -73,6 +73,11 @@ void main() {
     expect(inRow('青年崇拜', '未填'), findsOneWidget);
     expect(inRow('主日崇拜', '12月13日 週日'), findsOneWidget);
     expect(inRow('主日崇拜', 'NT\$76,175'), findsOneWidget);
+    expect(
+      tester.widget<ListRow>(find.widgetWithText(ListRow, '主日崇拜')).chevron,
+      isFalse,
+      reason: 'ⓘ has the page, as on 人數統計',
+    );
 
     await tester.tap(find.byTooltip('上一週'));
     await settle(tester);

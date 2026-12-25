@@ -222,7 +222,8 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
             ref.watch(offeringSettingsProvider).value?.currency ??
             OfferingCurrency.forLanguage(AppLanguage.shownIn(context)),
       ),
-      chevron: changes,
+      // With ⓘ there is no ›, as on 人數統計: the row itself fills in.
+      chevron: changes && !sees,
       trailing: sees
           ? RowInfoButton(
               label: l10n.attendanceInfoLabel(r.service.name),
