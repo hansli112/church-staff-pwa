@@ -774,7 +774,10 @@ describe('what search engines read of a guide', () => {
     }
     assert.equal(listed.lastmod['/blog/church-serving-schedule/'], rewritten);
     assert.equal(listed.lastmod['/blog/share-to-line/'], added);
-    assert.equal(listed.lastmod['/blog/'], [added, rewritten].sort().at(-1));
+    // The list is as new as its newest guide.
+    const guides = Object.keys(listed.lastmod).filter((path) => /^\/blog\/[^/]+\/$/.test(path));
+    assert.ok(guides.length > 2);
+    assert.equal(listed.lastmod['/blog/'], guides.map((path) => listed.lastmod[path]).sort().at(-1));
     assert.equal(listed.lastmod['/features'], undefined);
   });
 });
