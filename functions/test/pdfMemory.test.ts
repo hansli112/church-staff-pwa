@@ -30,6 +30,14 @@ describe("a PDF and the instance's memory", () => {
     await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sunday', name: '主日崇拜' }], ids: ['sunday'] });
   });
 
+  // Before the bomb, whose memory macOS would go on counting.
+  test('an instance that has grown over many calls still opens an ordinary one', async () => {
+    const held = Buffer.alloc(400 * 1024 * 1024, 1);
+    await recognize([file(pdf(1))]);
+    assert.equal(await counted(), 1);
+    assert.ok(held.length);
+  });
+
   test('one that takes too much to open is given up on, and the instance goes on answering', { timeout: 60_000 }, async () => {
     const bytes = bombPdf();
     const from = performance.now();
@@ -40,7 +48,7 @@ describe("a PDF and the instance's memory", () => {
   });
 
   test('none is opened on an instance already close to its memory', async () => {
-    const held = Buffer.alloc(420 * 1024 * 1024, 1);
+    const held = Buffer.alloc(770 * 1024 * 1024, 1);
     await refused(pdf(1));
     assert.ok(held.length);
   });

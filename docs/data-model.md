@@ -265,9 +265,13 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 照片辨識（`recognizeRoster`）回 `rows`、`calendarEvents`、`undecided`、`remaining`。`rows` 每項服事是 `{role, people}`，沒人是空陣列；照片寫「待定」（各語言的說法）的格子另外列在 `undecided: [{date, role}]`，和空白分開（#263）。不放進 `rows`：1.0.13 以前的 App 會把留在裡面的字當人名，多一個欄位則當成格式錯誤。App 把這些格子記成 `people: ["待定"]`，這也是貼上 JSON 的寫法；沒回 `undecided`（舊後端）時所有空格都當待定。`photoPrompt` 只有帶 `undecided: true`（讀得懂 `["待定"]` 的 App）才要求 AI 這樣寫。
 
-`recognizeRoster` 的 `images` 是 `[{mimeType, data}]`（`data` 是 base64），兩種送法擇一（#270b）：1 到 3 張圖片（`image/jpeg`、`png`、`webp`、`heic`，每張 2 MB 以內），或單獨一份 PDF（`application/pdf`，5 MB、5 頁以內，`MAX_PDF_BYTES`、`MAX_PDF_PAGES`）。兩種的回傳一樣，都是扣 1 次。拒收的檔案是 `unknown`，`detail` 是 `tooLarge`（圖片或 PDF 太大）、`tooManyPages`、`passwordProtected`（要密碼才打得開）、`unopenable`（不是 PDF、壞掉；只限制列印或複製、不用密碼就打得開的照收），在扣次數之前擋下。本月次數或全站預算用完時先回 `quotaExceeded`，不開檔。
+`recognizeRoster` 的 `images` 是 `[{mimeType, data}]`（`data` 是 base64），送法擇一（#270b、#270d）：1 到 3 張圖片（`image/jpeg`、`png`、`webp`、`heic`，每張 2 MB 以內），單獨一份 PDF（`application/pdf`，20 MB、10 頁以內，`MAX_PDF_BYTES`、`MAX_PDF_PAGES`），或單獨一份 Word、Excel（.docx、.xlsx、.doc、.xls 的標準 mimeType，10 MB 以內，`MAX_OFFICE_BYTES`）。回傳都一樣，都是扣 1 次。拒收的檔案是 `unknown`，`detail` 是 `tooLarge`（檔案太大，或 .docx、.xlsx 解壓後太大）、`tooManyPages`、`passwordProtected`（要密碼才打得開）、`unopenable`（內容和 mimeType 對不上、壞掉；PDF 只限制列印或複製、不用密碼就打得開的照收），在扣次數之前擋下。本月次數或全站預算用完時先回 `quotaExceeded`，不開檔。
 
-上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、整個行程的記憶體多長了 150 MB、或超過 400 MB 就停掉，回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫；`maxInstances` 是 50（其他函式 10）。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
+上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、整個行程的記憶體多長了 200 MB、或超過 750 MB 就停掉（函式有 1 GiB），回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫；`maxInstances` 是 50（其他函式 10）。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
+
+Word、Excel 不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），一樣計入每月預算。
+
+模型依序是 `gemini-helium`、`gemini-4-hydrogen`、`gemini-3.8-flash`（`DEFAULT_MODELS`）。前一個不管怎麼失敗（連不上、逾時、拒絕、回覆讀不懂或被截斷）都換下一個，只扣 1 次；每次有回 token 的都計入預算。Word、Excel 只有 Gemini 4 讀得了，不送 3.8，都失敗時回 `unavailable`。Word、Excel 只讀今天以後的日子，隱藏的工作表不讀；照片和 PDF 上過去的日子照讀。
 
 `previewInvite` 不用登入：邀請連結開的登入頁要能顯示是哪間教會邀請。沒登入時只回教會名稱；登入後才回教會 id 和到期日。邀請碼本身就是秘密，拿到碼就能註冊加入，所以這不多露出什麼。
 

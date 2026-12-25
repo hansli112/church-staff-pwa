@@ -5,17 +5,18 @@ import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
 import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
-import { pdfRefusal } from './pdfCheck.js';
+import { isOffice, officeRefusal, type OfficeRefusal } from './officeCheck.js';
+import { pdfRefusal, type PdfRefusal } from './pdfCheck.js';
 import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
 
 /**
- * 照片辨識: a roster editor sends photos of a paper roster, or a PDF of one;
- * Gemini on Vertex AI (which does not train on them) turns them into the JSON
- * the app's import parser reads. Nothing is stored: the files only pass
- * through. Identity confirmation and format errors stay in the app's
- * shared editable import preview.
+ * 照片辨識: a roster editor sends photos of a paper roster, or a PDF, Word or
+ * Excel file of one; Gemini on Vertex AI (which does not train on them) turns
+ * them into the JSON the app's import parser reads. Nothing is stored: the
+ * files only pass through. Identity confirmation and format errors stay in the
+ * app's shared editable import preview.
  *
  * Limits: PHOTOS_PER_MONTH per church; the whole platform stops for the
  * month once the estimated spend reaches MONTHLY_BUDGET_USD.
@@ -25,21 +26,24 @@ export const MONTHLY_BUDGET_USD = 20;
 export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = LIMITS.photoBytes;
 /**
- * A PDF roster comes alone. 5 MB is about 7 MB as base64, inside a callable's
- * request (32 MB) and Gemini's inline file (256 MB). Each page is read, and
- * billed, as one picture. The app's proposal (#270) says the same two numbers.
+ * A PDF, Word or Excel roster comes alone. 20 MB is about 27 MB as base64,
+ * inside a callable's request (32 MB) and Gemini's inline file (256 MB). Each
+ * PDF page is read, and billed, as one picture. The app says the same numbers.
  */
-export const MAX_PDF_BYTES = 5 * 1024 * 1024;
-export const MAX_PDF_PAGES = 5;
+export const MAX_PDF_BYTES = 20 * 1024 * 1024;
+export const MAX_PDF_PAGES = 10;
+export const MAX_OFFICE_BYTES = 10 * 1024 * 1024;
 const PDF_TYPE = 'application/pdf';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 
 /**
- * Pinned models, tried in order. gemini-3.6-flash, first until 2026-11-19,
- * was retired on Vertex that day: it still answered, slower, with 429s.
- * Measured 2026-11-21 on a quarter's sheet, these read every cell.
+ * Pinned models, tried in order: Gemini 4, then gemini-3.8-flash when they
+ * fail. Measured 2026-12-25 on made-up sheets (a photo, scans of 1, 5 and 10
+ * pages, Excel): Helium read every cell, Hydrogen all but 5 of one photo.
+ * Helium is for "verified enterprise customers", so it may be taken away
+ * (403 or 404). Only Gemini 4 reads Word and Excel.
  */
-export const DEFAULT_MODELS = ['gemini-3.7-flash', 'gemini-3.8-flash'];
+export const DEFAULT_MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
 
 /** GEMINI_MODELS, comma separated, or [DEFAULT_MODELS] when it names none. */
 export function geminiModels(env: string | undefined): string[] {
@@ -48,10 +52,11 @@ export function geminiModels(env: string | undefined): string[] {
 }
 
 /**
- * Estimate only: USD per million tokens. Both [DEFAULT_MODELS] cost this on
- * the global endpoint from 2027-01-01; half of it until then, which the
- * estimate ignores so as never to come out low. Output includes thinking.
- * https://cloud.google.com/vertex-ai/generative-ai/pricing, read 2026-12-22.
+ * Estimate only: USD per million tokens. All of [DEFAULT_MODELS] cost this on
+ * the global endpoint: gemini-3.8-flash from 2027-01-01, and half of it until
+ * then, which the estimate ignores so as never to come out low. Output
+ * includes thinking. A call given up on may be billed too, uncounted here.
+ * https://cloud.google.com/vertex-ai/generative-ai/pricing, read 2026-12-25.
  * Check it when the models change, GEMINI_MODELS included.
  */
 const PRICE_PER_M = { input: 1.5, output: 7.5 };
@@ -66,10 +71,14 @@ interface Tokens {
   outputTokens: number;
 }
 
-/** A reply that cannot be read, which Google bills all the same. */
-class UnparseableReply extends HttpsError {
-  constructor(readonly tokens: Tokens) {
-    super('internal', 'unknown', { reason: 'unknown', detail: 'unparseable' });
+/**
+ * No model read it. [tokens] is what those that answered cost: Google bills an
+ * answer that cannot be read all the same.
+ */
+class Unread extends HttpsError {
+  constructor(readonly tokens: Tokens, unparseable: boolean) {
+    if (unparseable) super('internal', 'unknown', { reason: 'unknown', detail: 'unparseable' });
+    else super('unavailable', 'unavailable', { reason: 'unavailable', detail: null });
   }
 }
 
@@ -218,6 +227,14 @@ async function rosterEditorAccess(deps: Deps, caller: Caller | null, data: unkno
 /** After the prompt for photos, which stays as it is, when what follows it is a PDF. */
 const PDF_PROMPT = '這次附上的是一份 PDF 檔：上面說的「照片」就是這份 PDF。每一頁都要讀，不要只讀第一頁；接到下一頁的表格接著讀。';
 
+/**
+ * The same for a Word or Excel file. A workbook is often years of sheets, so
+ * only days from [today] on are asked for. Gemini is given the hidden sheets
+ * too, and leaves them out when told (measured 2026-12-25).
+ */
+const officePrompt = (today: string) =>
+  `這次附上的是一份 Word 或 Excel 檔：上面說的「照片」就是這份檔。每一頁、每一張工作表都要讀，不要只讀第一張；隱藏的工作表不讀。只輸出 ${today} 和以後的日子（rows 和 calendarEvents 都是），更早的日子整列不輸出。`;
+
 /** [buildPrompt] for one of the church's services, from its settings and members now. */
 async function churchPrompt(
   deps: Deps,
@@ -252,16 +269,19 @@ export async function photoPrompt(deps: Deps, caller: Caller | null, data: unkno
   return { prompt: await churchPrompt(deps, access, type, { undecided }) };
 }
 
+/** The most bytes a file that comes alone may have; null for a photo. */
+const fileBytes = (mimeType: string) => (mimeType === PDF_TYPE ? MAX_PDF_BYTES : isOffice(mimeType) ? MAX_OFFICE_BYTES : null);
+
 function parseImages(raw: unknown): GeminiImage[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_IMAGES) fail('invalid-argument', 'unknown');
   return raw.map((image: { mimeType?: unknown; data?: unknown }) => {
     const mimeType = image?.mimeType;
-    const pdf = mimeType === PDF_TYPE && raw.length === 1;
-    if (typeof mimeType !== 'string' || !(pdf || IMAGE_TYPES.has(mimeType))) fail('invalid-argument', 'unknown');
-    // A PDF's bytes exactly: the app checks the file's own against MAX_PDF_BYTES.
+    const most = typeof mimeType === 'string' && raw.length === 1 ? fileBytes(mimeType) : null;
+    if (typeof mimeType !== 'string' || !(most || IMAGE_TYPES.has(mimeType))) fail('invalid-argument', 'unknown');
+    // A file's bytes exactly: the app checks its own against the same number.
     if (
       typeof image.data !== 'string' ||
-      (pdf ? Buffer.byteLength(image.data, 'base64') > MAX_PDF_BYTES : (image.data.length * 3) / 4 > MAX_IMAGE_BYTES)
+      (most ? Buffer.byteLength(image.data, 'base64') > most : (image.data.length * 3) / 4 > MAX_IMAGE_BYTES)
     ) {
       fail('invalid-argument', 'unknown', 'tooLarge');
     }
@@ -270,15 +290,18 @@ function parseImages(raw: unknown): GeminiImage[] {
 }
 
 /**
- * Refuses a PDF that asks for a password, one that cannot be opened (not one,
- * broken, or too costly to open) and one with more than MAX_PDF_PAGES. One that
- * only restricts printing or copying opens without a password, and is taken.
+ * Refuses a file that asks for a password, one that cannot be opened (not what
+ * it says, broken, or too costly to open), a PDF of more than MAX_PDF_PAGES and
+ * an Office file that unpacks to too much. A PDF that only restricts printing
+ * or copying opens without a password, and is taken.
  */
-async function checkPdf(data: string) {
+async function checkFile({ mimeType, data }: GeminiImage) {
   const bytes = Buffer.from(data, 'base64');
+  let refusal: PdfRefusal | OfficeRefusal | null;
+  if (isOffice(mimeType)) refusal = officeRefusal(bytes, mimeType);
   // Readers look for the header in the first 1024 bytes, not at the first one.
-  if (!bytes.subarray(0, 1024).includes('%PDF-')) fail('invalid-argument', 'unknown', 'unopenable');
-  const refusal = await pdfRefusal(bytes, MAX_PDF_PAGES);
+  else if (!bytes.subarray(0, 1024).includes('%PDF-')) refusal = 'unopenable';
+  else refusal = await pdfRefusal(bytes, MAX_PDF_PAGES);
   if (refusal) fail('invalid-argument', 'unknown', refusal);
 }
 
@@ -296,16 +319,16 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   const { type, cid, church } = await rosterEditorAccess(deps, caller, data);
   const timeZone = timeZoneOf(church);
   const images = parseImages((data as { images?: unknown })?.images);
-  const pdf = images[0].mimeType === PDF_TYPE;
+  const { mimeType } = images[0];
   const { db } = deps;
   const usageRef = db.doc(`churches/${cid}/usage/${monthKey(deps.now(), timeZone)}`);
   const budgetRef = db.doc(`platform/photoBudget_${platformMonth(deps.now())}`);
 
   // Before a photo is counted: a file refused here costs the church nothing.
   // And with nothing left, no file is opened for it.
-  if (pdf) {
+  if (fileBytes(mimeType)) {
     assertQuota(...(await Promise.all([usageRef.get(), budgetRef.get()])));
-    await checkPdf(images[0].data);
+    await checkFile(images[0]);
   }
 
   // Reserve one photo before calling, so two editors at once cannot both
@@ -326,9 +349,10 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
 
   try {
     let prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
-    if (pdf) prompt = `${prompt}\n${PDF_PROMPT}`;
+    if (mimeType === PDF_TYPE) prompt = `${prompt}\n${PDF_PROMPT}`;
+    if (isOffice(mimeType)) prompt = `${prompt}\n${officePrompt(dateKeyIn(timeZone, deps.now()))}`;
     const result = await deps.gemini(prompt, images).catch(async (e) => {
-      if (e instanceof UnparseableReply) {
+      if (e instanceof Unread && e.tokens.inputTokens + e.tokens.outputTokens > 0) {
         // The editor hears why the photo failed, not why the spend did.
         await spend(e.tokens).catch((failure) => console.warn('photo spend not recorded', scrub(String(failure))));
       }
@@ -343,7 +367,23 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   }
 }
 
+/** Before those that answered 503 are asked again. */
 const RETRY_DELAYS_MS = [3000, 10000];
+
+/**
+ * How long the models may take. The function is stopped at 180 s (the app
+ * waits 190), and up to 20 go to starting it, reading the church and opening
+ * a PDF. Ten pages take Gemini 4 60 to 70 s, and gemini-3.8-flash 35.
+ */
+const ALL_CALLS_MS = 160_000;
+/** One that hangs is given up on after this, which leaves LAST_CALL_MS for the last. */
+const FIRST_CALL_MS = 90_000;
+const LAST_CALL_MS = ALL_CALLS_MS - FIRST_CALL_MS;
+/** With less than this a call is not started: a page takes 9 s at best. */
+const LEAST_CALL_MS = 20_000;
+
+/** Word and Excel are read from Gemini 4 on. */
+const readsOffice = (model: string) => !/^gemini-3\b/.test(model);
 
 /** Where Gemini runs and how to sign the call: the Functions service account. */
 export interface VertexConfig {
@@ -352,14 +392,16 @@ export interface VertexConfig {
 }
 
 /**
- * The real Gemini call, through Vertex AI, with 503 retries and model
- * fallback (from self-host). Vertex bills the project's Cloud Billing
+ * The real Gemini call, through Vertex AI. When a model fails, however it
+ * does, the next is asked; those that were only busy (503) are asked again
+ * once all have been. Vertex bills the project's Cloud Billing
  * account; the Gemini API in AI Studio has its own prepaid credit, which the
  * Cloud free trial does not cover.
  */
 export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MODELS): Gemini {
   const base = `https://aiplatform.googleapis.com/v1/projects/${vertex.project}/locations/global/publishers/google/models`;
   return async (prompt, images) => {
+    const office = images.some((i) => isOffice(i.mimeType));
     const body = JSON.stringify({
       contents: [
         {
@@ -368,12 +410,17 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
         },
       ],
       generationConfig: {
+        // For gemini-3.8-flash. Gemini 4's sampling is fixed, and this ignored.
         temperature: 0,
         // Reading a sheet needs little thought: LOW read the same cells as the
         // default (MEDIUM) in about half the time (15 s, not 20 to 45 s).
+        // Gemini 4 Hydrogen takes no less: MINIMAL or a thinkingBudget is a 400.
         thinkingConfig: { thinkingLevel: 'LOW' },
         responseMimeType: 'application/json',
-        maxOutputTokens: 16384,
+        // Thinking included. Ten pages, a month on each, took 13,300; the time
+        // runs out before this does. Each model's own most is 65,536, but past
+        // 32K Gemini 4 bills even a call that times out.
+        maxOutputTokens: 32768,
         responseSchema: {
           type: 'OBJECT', required: ['rows', 'calendarEvents'],
           properties: {
@@ -384,11 +431,11 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
                 properties: {
                   date: { type: 'STRING', description: 'YYYY-MM-DD' },
                   duties: {
-                    description: '服事項目和人名，照片原文',
+                    description: '服事項目和人名，照原文',
                     type: 'ARRAY', items: {
                       type: 'OBJECT', required: ['role', 'people'],
                       properties: {
-                        role: { type: 'STRING', description: '服事項目，照片原文' },
+                        role: { type: 'STRING', description: '服事項目，照原文' },
                         people: { type: 'ARRAY', items: { type: 'STRING' }, description: '只放人的名字，照原文；空白填空陣列，寫著待定等字樣的填 ["待定"]' },
                       },
                     },
@@ -428,66 +475,98 @@ export function geminiClient(vertex: VertexConfig, models: string[] = DEFAULT_MO
         },
       },
     });
-    const queue = [...models];
-    let retries = 0;
-    let last: Response | undefined;
-    while (queue.length > 0) {
-      const model = queue.shift()!;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 100_000);
-      try {
-        last = await fetch(`${base}/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${await vertex.accessToken()}`, 'content-type': 'application/json' },
-          body,
-          signal: controller.signal,
-        });
-      } catch {
-        fail('unavailable', 'unavailable');
-      } finally {
-        clearTimeout(timer);
+    const ends = Date.now() + ALL_CALLS_MS;
+    const tokens: Tokens = { inputTokens: 0, outputTokens: 0 };
+    let unreadable = false;
+    // An Office file is only sent to those that take one: a 3.x model answers 400.
+    let round = office ? models.filter(readsOffice) : models;
+    for (const delay of [0, ...RETRY_DELAYS_MS]) {
+      if (ends - Date.now() - delay < LEAST_CALL_MS) break;
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      const busy: string[] = [];
+      for (let i = 0; i < round.length; i++) {
+        const model = round[i];
+        const last = i === round.length - 1;
+        const left = ends - Date.now();
+        const most = last ? left : Math.min(FIRST_CALL_MS, left - LAST_CALL_MS);
+        if (most < LEAST_CALL_MS) continue;
+        const answer = await ask(model, body, most);
+        if ('found' in answer || 'finishReason' in answer) {
+          tokens.inputTokens += answer.tokens.inputTokens;
+          tokens.outputTokens += answer.tokens.outputTokens;
+        }
+        if ('found' in answer) return { ...answer.found, ...tokens };
+        unreadable = 'finishReason' in answer;
+        if ('finishReason' in answer) {
+          console.warn('gemini unreadable', model, answer.finishReason);
+          continue;
+        }
+        // The reason (no permission, API off, model gone) is only in the answer.
+        console.warn('gemini refused', model, answer.status, scrub(answer.detail));
+        if (answer.status === 503) busy.push(model);
+        // What is left is enough for one more: the last, not the next, which
+        // is as slow as this one.
+        if (answer.status === 'timeout') i = Math.max(i, round.length - 2);
       }
-      if (last.ok) break;
-      if (last.status === 503) {
-        const delay = RETRY_DELAYS_MS[retries++];
-        if (delay === undefined) break;
-        queue.push(model);
-        await new Promise((r) => setTimeout(r, delay));
-      } else if (last.status !== 429 && last.status !== 404) {
-        break;
-      }
+      if (busy.length === 0) break;
+      round = busy;
     }
-    if (!last?.ok) {
-      // The reason (no permission, API off, model gone) is only in the answer.
-      const detail = last ? (await last.text().catch(() => '')).slice(0, 500) : '';
-      console.warn('gemini refused', last?.status, scrub(detail));
-      fail('unavailable', 'unavailable');
-    }
-    const payload = (await last.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
-    };
-    const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
-    const tokens: Tokens = {
-      inputTokens: payload.usageMetadata?.promptTokenCount ?? 0,
-      // Thinking is billed as output but counted apart from the candidates.
-      outputTokens:
-        (payload.usageMetadata?.candidatesTokenCount ?? 0) + (payload.usageMetadata?.thoughtsTokenCount ?? 0),
-    };
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw new UnparseableReply(tokens);
-    }
-    // The object the schema asks for; a bare array is rows alone.
-    const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown } | null)?.rows;
-    if (!Array.isArray(rows)) throw new UnparseableReply(tokens);
-    const found = Array.isArray(parsed) ? [] : (parsed as { calendarEvents?: unknown }).calendarEvents;
-    return {
-      rows,
-      calendarEvents: Array.isArray(found) ? found : [],
-      ...tokens,
-    };
+    throw new Unread(tokens, unreadable && !office);
   };
+
+  /** One call to [model], given up on after [most] ms. */
+  async function ask(model: string, body: string, most: number): Promise<Answer> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), most);
+    try {
+      const response = await fetch(`${base}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${await vertex.accessToken()}`, 'content-type': 'application/json' },
+        body,
+        signal: controller.signal,
+      });
+      if (!response.ok) return { status: response.status, detail: (await response.text().catch(() => '')).slice(0, 500) };
+      return readReply(await response.json());
+    } catch (e) {
+      return { status: controller.signal.aborted ? 'timeout' : 'failed', detail: String(e).slice(0, 500) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+type Found = { rows: unknown[]; calendarEvents: unknown[] };
+
+/** What one call came to: the roster, an answer that is not one (billed all the same), or none. */
+type Answer =
+  | { tokens: Tokens; found: Found }
+  | { tokens: Tokens; finishReason: string }
+  | { status: number | 'timeout' | 'failed'; detail: string };
+
+function readReply(reply: unknown): Answer {
+  const payload = reply as {
+    candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  };
+  const candidate = payload.candidates?.[0];
+  const text = (candidate?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+  const tokens: Tokens = {
+    inputTokens: payload.usageMetadata?.promptTokenCount ?? 0,
+    // Thinking is billed as output but counted apart from the candidates.
+    outputTokens: (payload.usageMetadata?.candidatesTokenCount ?? 0) + (payload.usageMetadata?.thoughtsTokenCount ?? 0),
+  };
+  const finishReason = candidate?.finishReason ?? 'none';
+  // Cut short, whether or not what there is parses: days would be missing with nobody told.
+  if (finishReason === 'MAX_TOKENS') return { tokens, finishReason };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { tokens, finishReason };
+  }
+  // The object the schema asks for; a bare array is rows alone.
+  const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown } | null)?.rows;
+  if (!Array.isArray(rows)) return { tokens, finishReason };
+  const events = Array.isArray(parsed) ? [] : (parsed as { calendarEvents?: unknown }).calendarEvents;
+  return { tokens, found: { rows, calendarEvents: Array.isArray(events) ? events : [] } };
 }

@@ -15,6 +15,7 @@ function coldImports() {
       secrets: Object.fromEntries(Object.entries(functions).map(([name, f]) =>
         [name, (f.__endpoint?.secretEnvironmentVariables ?? []).map((s) => s.key).sort()])),
       alone: Object.entries(functions).filter(([, f]) => f.__endpoint?.concurrency === 1).map(([name]) => name),
+      memory: functions.recognizeRoster.__endpoint?.availableMemoryMb,
       most: Object.fromEntries(Object.entries(functions).map(([name, f]) => [name, f.__endpoint?.maxInstances])),
       retried: Object.entries(functions).filter(([, f]) => f.__endpoint?.eventTrigger?.retry === true).map(([name]) => name),
       apple: paths.some((path) => path.includes('/@apple/app-store-server-library/')),
@@ -32,7 +33,7 @@ function coldImports() {
     timeout: 15_000,
   });
   assert.equal(child.status, 0, child.stderr);
-  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; retried: string[]; alone: string[]; most: Record<string, number>; apple: boolean; sharp: boolean };
+  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; retried: string[]; alone: string[]; most: Record<string, number>; memory: number; apple: boolean; sharp: boolean };
 }
 
 test('ordinary Functions do not load Apple payment verification on cold import', () => {
@@ -121,8 +122,9 @@ test('a warm-up call is answered at once, reading and checking nothing', () => {
 // Opening a PDF is held to a time and a memory budget (#270b), measured for
 // the instance: it must be answering one call.
 test('recognition has its instance to itself', () => {
-  const { alone, most } = coldImports();
+  const { alone, most, memory } = coldImports();
   assert.ok(alone.includes('recognizeRoster'));
+  assert.equal(memory, 1024, 'what the budget in pdfCheck.ts is measured for');
   // So many at once, then: the other callables' 10 would turn the eleventh away.
   assert.equal(most.recognizeRoster, 50);
 });
