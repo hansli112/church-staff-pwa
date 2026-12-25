@@ -46,6 +46,7 @@ import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServicePr
 /// Overridden in tests.
 final rosterFilePickerProvider = Provider<Future<RosterFile?> Function()>(
   (ref) => () async {
+    final copies = await PickedCopies.before();
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: [for (final kind in RosterFileKind.values) kind.name],
@@ -57,7 +58,7 @@ final rosterFilePickerProvider = Provider<Future<RosterFile?> Function()>(
       length: file.length,
       read: file.readAsBytes,
       // On the web there is no copy.
-      discard: path == null ? null : () => deletePickedCopy(path),
+      discard: path == null ? null : () => copies.delete(path),
     );
   },
 );

@@ -9,4 +9,10 @@ Future<String> writeAlone(String folder, String name, Uint8List bytes) => throw 
 Future<void> deleteFolder(String folder) => throw UnsupportedError('no files');
 
 /// The web's picker makes no copy.
-Future<void> deletePickedCopy(String path, {String? os, Object? temp}) async {}
+class PickedCopies {
+  const PickedCopies._();
+
+  static Future<PickedCopies> before({String? os, Object? temp}) async => const PickedCopies._();
+
+  Future<void> delete(String path) async {}
+}
