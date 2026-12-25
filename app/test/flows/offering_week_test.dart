@@ -271,6 +271,63 @@ void main() {
     }
   });
 
+  testWidgets('負責回報 saved keeps one whose name is not found', (tester) async {
+    final b = _church();
+    b.offeringFillers['grace']![_sunday] = ['mei', 'gone', 'hao'];
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/service/sunday');
+    expect(inRow('負責回報', '李美玉、陳志豪'), findsOneWidget);
+    await tapText(tester, '負責回報');
+    await tapText(tester, '林同工');
+    await tapText(tester, '陳志豪');
+    await tapText(tester, '完成');
+    expect(b.offeringFillers['grace']![_sunday], ['mei', 'gone', 'editor']);
+  });
+
+  testWidgets('負責回報 failing once read says so, and 重試 reads it again', (tester) async {
+    ListRow row() => tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+    for (final (why, failing) in [
+      (
+        'who fills in',
+        (Stream<Object> Function(Object) read) => offeringFillersProvider.overrideWith(
+          (ref, key) => read(const ['mei', 'hao']).cast<List<String>>(),
+        ),
+      ),
+      (
+        'the 同工',
+        (Stream<Object> Function(Object) read) => membersProvider.overrideWith(
+          (ref) => read(const [pastor, staffMei, staffHao]).cast<List<Member>>(),
+        ),
+      ),
+    ]) {
+      var reads = 0;
+      final first = StreamController<Object>();
+      await pumpApp(
+        tester,
+        _church(),
+        overrides: [
+          failing((value) {
+            if (reads++ > 0) return Stream.value(value);
+            first.add(value);
+            return first.stream;
+          }),
+        ],
+      );
+      await go(tester, '/me/offering/service/sunday');
+      expect((row().value, row().onTap != null), ('李美玉、陳志豪', true), reason: why);
+      expect(find.text('重試'), findsNothing, reason: why);
+
+      first.addError(StateError('no'));
+      await settle(tester);
+      expect(row().onTap, isNull, reason: why);
+      await tapText(tester, '重試');
+      expect((row().value, row().onTap != null), ('李美玉、陳志豪', true), reason: why);
+      expect(find.text('重試'), findsNothing, reason: why);
+      await tester.pumpWidget(const SizedBox.shrink());
+      unawaited(first.close());
+    }
+  });
+
   testWidgets('who sees the amounts but not the 同工 (財務) is told how many report, and does not set them', (
     tester,
   ) async {

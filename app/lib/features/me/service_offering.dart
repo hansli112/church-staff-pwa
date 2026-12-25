@@ -70,15 +70,15 @@ class ServiceOfferingScreen extends ConsumerWidget {
         ref.watch(offeringSettingsProvider).value?.currency ??
         OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
     // Who fills it in, and the 同工 they are named by: null until read, or
-    // when they cannot be, 財務 not reading the 同工. Set only once both are,
-    // not to save over whom it does not know of.
+    // when they cannot be, 財務 not reading the 同工. Set only once both are.
+    // One no 同工 is found for is not named, but saved as it was.
     final uids = _known(ref.watch(offeringFillersProvider(key)));
     final namesPeople = ref.watch(readsMembersProvider);
     final people = _known(ref.watch(membersProvider));
     final fillers = uids == null || people == null || !namesPeople
         ? null
         : [for (final uid in uids) ?people.where((m) => m.uid == uid).firstOrNull];
-    final failed = failedRead(ref, [offeringFillersProvider(key), membersProvider]);
+    final failed = failedRead(ref, [offeringFillersProvider(key), membersProvider], evenIfRead: true);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.offeringOf(service.name)), actions: const [SavingIndicator()]),
       body: ListView(
@@ -95,9 +95,7 @@ class ServiceOfferingScreen extends ConsumerWidget {
                   _ => null,
                 },
                 chevron: fillers != null,
-                onTap: fillers == null
-                    ? null
-                    : () => _pickFillers(context, ref, service, [for (final m in fillers) m.uid]),
+                onTap: uids == null || fillers == null ? null : () => _pickFillers(context, ref, service, uids),
               ),
             ],
           ),

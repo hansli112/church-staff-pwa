@@ -158,7 +158,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 改人數統計的開關（`attendanceSince`） | admin |
 | 改奉獻統計的開關（`offeringSince`，#135） | admin |
 | 讀奉獻統計的設定、改設定（`settings/offering`） | 讀：同工；寫：admin |
-| 讀奉獻金額（`offerings/*/days`）、改負責回報（`offerings/{key}`） | 照 `testdata/church_rules.json` 的 `offeringAccess`：admin、負責那個聚會的牧者（移出的聚會看不到，2026-12-22）、`settings/offering.finance` 裡的人、行政（只在 `officeSees` 開著時）。行政不論 `officeSees`，都能讀 `filled` 和 `offerings/{key}`（和 `fillers` 一樣能填）。聚會的負責人（和舊形狀的牧者）看不到。`fillers` 讀得到 `filled`，看不到金額；`offerings/{key}` 同工都讀得到 |
+| 讀奉獻金額（`offerings/*/days`）、改負責回報（`offerings/{key}`） | 照 `testdata/church_rules.json` 的 `offeringAccess`：admin、負責那個聚會的牧者（移出的聚會看不到，2026-12-22）、`settings/offering.finance` 裡的人、行政（只在 `officeSees` 開著時）。行政不論 `officeSees`，都能讀 `filled` 和 `offerings/{key}`（和 `fillers` 一樣能填）。聚會的負責人（和舊形狀的牧者）看不到。`fillers` 讀得到 `filled`，看不到金額；`offerings/{key}` 同工都讀得到。財務若只是一般同工，讀不到同工名單，App 裡只看得到負責回報的人數、不能設 |
 | 讀自己能填的那幾天的金額（`readOffering`，只經後端） | 看得到金額的人（0 到 6 天前的每一天）；`fillers` 和行政（不論 `officeSees`）只回自己填的那幾天（`mayChangeOffering`）；今天起算 0 到 6 天前（教會時區），同一個聚會。其他人拒絕 |
 | 填奉獻（`fillOffering`，只經後端） | 看得到金額的人（任何一天，包括別人填的），和 `fillers`、行政（不論 `officeSees`）：只能填今天起算 0 到 6 天前（教會時區）、而且沒人填過或自己填的那幾天；別人填的那天，改金額、標沒收奉獻、清除都不行，`readOffering` 也不回（`mayChangeOffering`，`testdata/church_rules.json` 的 `offeringChange`，App 和 functions 共用）。開關開著才能填，類型要在設定裡（刪掉的類型那天原本有才接受） |
 | 關掉、打開申請加入（`joinRequestsClosed`，只能是 `true` 或拿掉） | admin |
@@ -203,7 +203,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 管理員在「設定 → 管理教會 → 奉獻統計」打開（`offeringSince`，預設關）；每個聚會（`service:<id>`）每次聚會記一筆合計，不記個人、不收據、不線上奉獻，和人數統計分開。
 
 - 誰看得到金額：管理員、負責那個聚會的牧者、被指定的財務，行政只在「行政也能查看金額」開著時（預設關）。沒有權限的人在設定裡沒有這一列。
-- 負責回報：每個聚會自己指定（`offerings/{key}.fillers`，單一聚會頁的「負責回報」，只選有帳號的同工，不能選服事項目：權限會跟著班表變）。填的人（`fillers`）和行政只看到「已填／未填」，不看金額；填的人只看得到最近 7 天自己能填的，行政看得到 12 週內哪幾次還沒填。兩種人都只能填最近 7 天（今天往前 6 天）裡沒人填過或自己填的。行政預設就能填，`officeSees` 只決定看不看得到金額。
+- 負責回報：每個聚會自己指定（`offerings/{key}.fillers`，單一聚會頁的「負責回報」，只選有帳號的同工，不能選服事項目：權限會跟著班表變）。填的人（`fillers`）和行政只看到「已填／未填」，不看金額；填的人只看得到最近 7 天自己能填的，行政看得到 12 週內哪幾次還沒填。兩種人都只能填最近 7 天（今天往前 6 天）裡沒人填過或自己填的。行政預設就能填，`officeSees` 只決定看不看得到金額。財務若只是一般同工，那一列只寫「N 人」、不能點；人數照 `fillers` 算，已離開教會的也算在內，因為他讀不到同工名單，App 分不出誰離開了。
 - 畫面（2026-12-25，和人數總覽同一種）：一次一週，星期日到星期六，打開是最近一個有人填過或有未填的週；未填的在前。「提醒」一次催這週未填的（不含今天的），管理員、行政和看得到那個聚會金額的人能按，一個聚會一天一次，推給 `fillers`（`remindOffering`、`offeringAsks`）。看得到金額的人點 ⓘ 到那個聚會自己的頁：負責回報、最近 12 週、補填更早的一天（一年內，那天的金額另外讀，不會用空白蓋掉）。
 - 金額存最小單位的整數；顯示加千分位，整數不寫 `.00`。幣別一間教會一種，預設照教會語言，可換。
 - 「確認的人」選填，自由文字。

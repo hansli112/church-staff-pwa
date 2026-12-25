@@ -1172,17 +1172,42 @@ void main() {
     });
 
     testWidgets('負責回報 does not open, nor say 未設定, until the 同工 are read', (tester) async {
-      for (final members in [const Stream<List<Member>>.empty(), Stream<List<Member>>.error(StateError('no'))]) {
-        await pumpApp(
-          tester,
-          withAttendance(seededChurch(clock: eveningOf(Day(2026, 12, 20)))),
-          overrides: [membersProvider.overrideWith((ref) => members)],
-        );
-        await go(tester, '/me/groups/service/sunday/attendance');
-        final row = tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
-        expect((row.onTap, row.chevron, row.value), (null, false, null));
-        await tester.pumpWidget(const SizedBox.shrink());
-      }
+      await pumpApp(
+        tester,
+        withAttendance(seededChurch(clock: eveningOf(Day(2026, 12, 20)))),
+        overrides: [membersProvider.overrideWith((ref) => const Stream.empty())],
+      );
+      await go(tester, '/me/groups/service/sunday/attendance');
+      final row = tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+      expect((row.onTap, row.chevron, row.value), (null, false, null));
+    });
+
+    testWidgets('負責回報 opens when the 同工 cannot be read, and saved keeps who it had', (tester) async {
+      final b = withAttendance(seededChurch(clock: eveningOf(Day(2026, 12, 20))));
+      b.attendance['grace'] = {
+        'service:sunday': const AttendanceRecord(fillers: ['mei'], leadsOff: ['editor']),
+      };
+      await pumpApp(
+        tester,
+        b,
+        overrides: [membersProvider.overrideWith((ref) => Stream.error(StateError('no')))],
+      );
+      await go(tester, '/me/groups/service/sunday/attendance');
+      final row = tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+      expect((row.onTap != null, row.chevron, row.value), (true, true, null), reason: 'not said to be nobody');
+      await tapText(tester, '負責回報');
+      final duty = b.services['grace']!.byId('sunday')!.duties.first;
+      await tapText(tester, duty);
+      await tapText(tester, '完成');
+      final saved = b.attendance['grace']!['service:sunday']!;
+      expect(
+        [saved.fillers, saved.leadsOff, saved.fillerDuties],
+        [
+          ['mei'],
+          ['editor'],
+          [duty],
+        ],
+      );
     });
 
     testWidgets('a 負責人 is ticked in 負責回報 and can take themself off: no 填寫人數 on 首頁, until ticked again', (
