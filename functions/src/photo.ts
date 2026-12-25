@@ -10,9 +10,9 @@ import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
 
 /**
- * 照片辨識: a roster editor sends photos of a paper roster; Gemini on Vertex
- * AI (which does not train on the photos) turns them into the JSON
- * the app's import parser reads. Nothing is stored: the photos only pass
+ * 照片辨識: a roster editor sends photos of a paper roster, or a PDF of one;
+ * Gemini on Vertex AI (which does not train on them) turns them into the JSON
+ * the app's import parser reads. Nothing is stored: the files only pass
  * through. Identity confirmation and format errors stay in the app's
  * shared editable import preview.
  *
@@ -23,6 +23,14 @@ export const PHOTOS_PER_MONTH = LIMITS.photosPerMonth;
 export const MONTHLY_BUDGET_USD = 20;
 export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = LIMITS.photoBytes;
+/**
+ * A PDF roster comes alone. 5 MB is about 7 MB as base64, inside a callable's
+ * request (32 MB) and Gemini's inline file (256 MB); a sheet is 1 to 5 pages,
+ * and each page is read, and billed, as one picture.
+ */
+export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+export const MAX_PDF_PAGES = 10;
+const PDF_TYPE = 'application/pdf';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 
 /**
@@ -206,6 +214,9 @@ async function rosterEditorAccess(deps: Deps, caller: Caller | null, data: unkno
   return { type, ...(await churchAccess(deps, caller, data, { arranges: type })) };
 }
 
+/** After the prompt for photos, which stays as it is, when what follows it is a PDF. */
+const PDF_PROMPT = '這次附上的是一份 PDF 檔：上面說的「照片」就是這份 PDF。每一頁都要讀，不要只讀第一頁；接到下一頁的表格接著讀。';
+
 /** [buildPrompt] for one of the church's services, from its settings and members now. */
 async function churchPrompt(
   deps: Deps,
@@ -243,18 +254,46 @@ export async function photoPrompt(deps: Deps, caller: Caller | null, data: unkno
 function parseImages(raw: unknown): GeminiImage[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_IMAGES) fail('invalid-argument', 'unknown');
   return raw.map((image: { mimeType?: unknown; data?: unknown }) => {
-    if (typeof image?.mimeType !== 'string' || !IMAGE_TYPES.has(image.mimeType)) fail('invalid-argument', 'unknown');
-    if (typeof image.data !== 'string' || (image.data.length * 3) / 4 > MAX_IMAGE_BYTES) {
+    const mimeType = image?.mimeType;
+    const pdf = mimeType === PDF_TYPE && raw.length === 1;
+    if (typeof mimeType !== 'string' || !(pdf || IMAGE_TYPES.has(mimeType))) fail('invalid-argument', 'unknown');
+    const most = pdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
+    if (typeof image.data !== 'string' || (image.data.length * 3) / 4 > most) {
       fail('invalid-argument', 'unknown', 'tooLarge');
     }
-    return { mimeType: image.mimeType, data: image.data };
+    return { mimeType, data: image.data };
   });
+}
+
+/**
+ * Refuses a PDF that cannot be opened (not one, broken, or asking for a
+ * password) or that has more than MAX_PDF_PAGES. One that only restricts
+ * printing or copying opens without a password, and is taken.
+ */
+async function checkPdf(data: string) {
+  const bytes = Buffer.from(data, 'base64');
+  if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-') fail('invalid-argument', 'unknown', 'unopenable');
+  // pdf.js, loaded only when a PDF arrives: a cold start need not carry it.
+  const { getDocumentProxy } = await import('unpdf');
+  let pages: number;
+  try {
+    // A copy, which pdf.js takes over. Verbosity 0: none of the file in the logs.
+    const document = await getDocumentProxy(new Uint8Array(bytes), { verbosity: 0 });
+    pages = document.numPages;
+    await document.loadingTask.destroy();
+  } catch {
+    fail('invalid-argument', 'unknown', 'unopenable');
+  }
+  if (pages > MAX_PDF_PAGES) fail('invalid-argument', 'unknown', 'tooManyPages');
 }
 
 export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: Caller | null, data: unknown) {
   const { type, cid, church } = await rosterEditorAccess(deps, caller, data);
   const timeZone = timeZoneOf(church);
   const images = parseImages((data as { images?: unknown })?.images);
+  const pdf = images[0].mimeType === PDF_TYPE;
+  // Before a photo is counted: a file refused here costs the church nothing.
+  if (pdf) await checkPdf(images[0].data);
   const { db } = deps;
   const usageRef = db.doc(`churches/${cid}/usage/${monthKey(deps.now(), timeZone)}`);
   const budgetRef = db.doc(`platform/photoBudget_${platformMonth(deps.now())}`);
@@ -281,7 +320,8 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   };
 
   try {
-    const prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    let prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    if (pdf) prompt = `${prompt}\n${PDF_PROMPT}`;
     const result = await deps.gemini(prompt, images).catch(async (e) => {
       if (e instanceof UnparseableReply) {
         // The editor hears why the photo failed, not why the spend did.

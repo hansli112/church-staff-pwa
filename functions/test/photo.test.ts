@@ -6,12 +6,16 @@ import {
   DEFAULT_MODELS,
   geminiClient,
   geminiModels,
+  MAX_PDF_BYTES,
+  MAX_PDF_PAGES,
   photoPrompt,
   photoQuota,
   PHOTOS_PER_MONTH,
   recognizeRoster,
   type Gemini,
+  type GeminiImage,
 } from '../src/photo.js';
+import { compressedPdf, lockedPdf, pdf, restrictedPdf } from './pdfFixtures.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -199,6 +203,88 @@ describe('recognizeRoster', () => {
       }),
       'unknown',
     );
+  });
+});
+
+describe('a PDF roster', () => {
+  beforeEach(clearFirestore);
+
+  const file = (bytes: Buffer) => ({ mimeType: 'application/pdf', data: bytes.toString('base64') });
+  const recognize = (images: unknown[], gemini: Gemini = ok) =>
+    recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images });
+  const counted = async () => (await db.doc('churches/C1/usage/2026-10').get()).get('photos') ?? 0;
+
+  /** What Gemini is sent for [images]. */
+  const sent = async (images: unknown[]) => {
+    let prompt = '';
+    let files: GeminiImage[] = [];
+    const r = await recognize(images, async (p, i) => {
+      prompt = p;
+      files = i;
+      return ok(p, i);
+    });
+    return { prompt, files, r };
+  };
+
+  test('one PDF is read like a photo: passed on as it is, and counted once', async () => {
+    await church();
+    const one = file(pdf(2));
+    const { files, r } = await sent([one]);
+    assert.deepEqual(files, [one]);
+    assert.equal(r.rows.length, 1);
+    assert.equal(r.remaining, PHOTOS_PER_MONTH - 1);
+  });
+
+  test('the prompt says the photo is this PDF and every page of it is read; a photo call is not told so', async () => {
+    await church();
+    const photo = (await sent([image])).prompt;
+    const { prompt } = await sent([file(pdf(2))]);
+    assert.ok(prompt.startsWith(`${photo}\n`), "the photo's prompt, and more after it");
+    assert.match(prompt.slice(photo.length), /PDF.*每一頁/);
+    assert.doesNotMatch(photo, /PDF/);
+  });
+
+  test(`${MAX_PDF_PAGES} pages are taken and one more is not, compressed page trees too`, async () => {
+    await church();
+    for (const make of [pdf, compressedPdf]) {
+      await recognize([file(make(MAX_PDF_PAGES))]);
+      const err = await rejectsWith(recognize([file(make(MAX_PDF_PAGES + 1))]), 'unknown');
+      assert.equal((err as { details: { detail: string } }).details.detail, 'tooManyPages');
+    }
+    assert.equal(await counted(), 2);
+  });
+
+  test('one too large, locked, broken or not a PDF at all says which, and is neither sent nor counted', async () => {
+    await church();
+    const never: Gemini = async () => assert.fail('sent to Gemini');
+    const cases: [string, Buffer][] = [
+      ['tooLarge', Buffer.concat([pdf(1), Buffer.alloc(MAX_PDF_BYTES)])],
+      ['unopenable', lockedPdf()],
+      ['unopenable', Buffer.from('%PDF-1.7\nnothing else')],
+      ['unopenable', Buffer.from('jpeg')],
+      ['unopenable', Buffer.alloc(0)],
+    ];
+    for (const [detail, bytes] of cases) {
+      const err = await rejectsWith(recognize([file(bytes)], never), 'unknown');
+      assert.equal((err as { details: { detail: string } }).details.detail, detail);
+    }
+    assert.equal(await counted(), 0);
+  });
+
+  // What many church offices save: no password to open it, one to change it.
+  test('one that only restricts printing or copying is taken', async () => {
+    await church();
+    await recognize([file(restrictedPdf())]);
+    assert.equal(await counted(), 1);
+  });
+
+  test('a PDF comes alone', async () => {
+    await church();
+    const one = file(pdf(1));
+    await rejectsWith(recognize([one, image]), 'unknown');
+    await rejectsWith(recognize([image, one]), 'unknown');
+    await rejectsWith(recognize([one, one]), 'unknown');
+    assert.equal(await counted(), 0);
   });
 });
 
