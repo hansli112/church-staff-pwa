@@ -141,6 +141,33 @@ test('a merge that a tracked change did away with is not one', () => {
 
 const MERGED = table(tr(cell('1/3'), top('王大偉')), tr(cell('1/10'), under()));
 
+test('one with a row that a tracked change deletes is left as it is: the name in that row is nobody\'s', () => {
+  const gone = '<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p><w:del w:id="2"><w:r><w:delText>甲</w:delText></w:r></w:del></w:p></w:tc>';
+  for (const del of ['<w:del w:id="1" w:author="a"/>', '<w:cantSplit/><w:del w:id="1"></w:del>']) {
+    const file = word(table(tr(top('乙')), `<w:tr><w:trPr>${del}</w:trPr>${gone}</w:tr>`, tr(under())));
+    assert.equal(fillMergedCells(file), file, del);
+  }
+});
+
+test('words deleted inside a cell, or a row deletion only in what a change replaced, do not stop it', () => {
+  const words = '<w:p><w:pPr><w:rPr><w:del w:id="3"/></w:rPr></w:pPr><w:del w:id="4"><w:r><w:delText>甲</w:delText></w:r></w:del></w:p>';
+  const was = '<w:trPr><w:trPrChange w:id="5"><w:trPr><w:del w:id="6"/></w:trPr></w:trPrChange></w:trPr>';
+  const xml = filled(table(tr(td(words)), tr(top('乙')), `<w:tr>${was}${under()}</w:tr>`));
+  assert.deepEqual(says(xml).slice(1), [['乙'], ['乙']]);
+});
+
+test('one that says "continue" outright goes on like one that says nothing', () => {
+  const xml = filled(table(tr(top('王大偉')), tr(cell('', '<w:vMerge w:val="continue"/>')), tr(cell('', '<w:vMerge w:val="continue"></w:vMerge>'))));
+  assert.deepEqual(says(xml), [['王大偉'], ['王大偉'], ['王大偉']]);
+});
+
+test('a cell or a row inside a content control is still in its place', () => {
+  const sdt = (inside: string) => `<w:sdt><w:sdtPr/><w:sdtContent>${inside}</w:sdtContent></w:sdt>`;
+  const body = (second: string) =>
+    table(tr(cell('1/3'), sdt(top('王大偉')), cell('李美玉')), sdt(tr(cell('1/10'), sdt(second), cell(''))));
+  assert.equal(filled(body(under())), xmlOf(word(body(cell('王大偉')))));
+});
+
 test('one whose tables do not close, or not in order, is left as it is', () => {
   for (const body of [
     MERGED.replace('</w:tbl>', ''),

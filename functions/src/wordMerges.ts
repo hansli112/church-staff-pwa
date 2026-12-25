@@ -42,7 +42,7 @@ export function fillMergedCells(bytes: Buffer): Buffer | 'tooLarge' {
 const MAX_DEPTH = 64;
 
 /** The tags that say where cells are (ECMA-376 part 1, 17.4). [^<>] keeps the search from starting over. */
-const TAG = /<(\/?)w:(tbl|tr|tc|tcPr|vMerge|gridSpan|gridBefore|tcPrChange|trPrChange)(?=[\s/>])([^<>]*)>/g;
+const TAG = /<(\/?)w:(tbl|tr|tc|tcPr|vMerge|gridSpan|gridBefore|tcPrChange|trPrChange|trPr|del)(?=[\s/>])([^<>]*)>/g;
 const valueIn = (attributes: string) => /\bw:val\s*=\s*["']([^"']*)/.exec(attributes)?.[1];
 
 /** The cells of one row that are merged down, by their first column. */
@@ -64,7 +64,7 @@ interface Cell {
 }
 const newCell = (head: string): Cell => ({ head, merge: '', mergeAt: 0, properties: 'none', span: 1, text: '', table: null });
 
-/** [xml] filled, or null: nothing in it is merged down, or its tables are not in order. */
+/** [xml] filled, or null: nothing in it is merged down, its tables are not in order, or a row is marked deleted. */
 function fill(xml: string): string | 'tooLarge' | null {
   // Word writes no DOCTYPE, comment or CDATA. No entity is ever expanded here.
   if (xml.includes('<!')) return null;
@@ -73,7 +73,8 @@ function fill(xml: string): string | 'tooLarge' | null {
   let done = 0;
   let filled = false;
   /** In what a tracked change says the properties were before it. */
-  let before = false;
+  let inReplaced = false;
+  let inRowProperties = false;
   for (const { 0: tag, 1: slash, 2: name, 3: rest, index } of xml.matchAll(TAG)) {
     const cell = open.at(-1)!;
     const { table } = cell;
@@ -82,8 +83,13 @@ function fill(xml: string): string | 'tooLarge' | null {
     done = index + tag.length;
     const empty = rest.endsWith('/');
 
-    if (name === 'tcPrChange' || name === 'trPrChange') before = !slash && !empty;
-    if (before || name === 'tcPrChange' || name === 'trPrChange') {
+    if (name === 'tcPrChange' || name === 'trPrChange') inReplaced = !slash && !empty;
+    if (inReplaced || name === 'tcPrChange' || name === 'trPrChange') {
+      cell[part] += tag;
+    } else if (name === 'trPr' || name === 'del') {
+      // A row that a tracked change deletes: what it says must not be put in the rows after it.
+      if (name === 'del' && inRowProperties) return null;
+      if (name === 'trPr') inRowProperties = !slash && !empty;
       cell[part] += tag;
     } else if (name === 'vMerge' && part === 'head') {
       if (!cell.merge) cell.mergeAt = cell.head.length;
