@@ -52,6 +52,7 @@ function repo(t) {
   return {
     dir,
     main,
+    other,
     head,
     newest: head(other),
     branches: () => git(main, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n'),
@@ -145,6 +146,33 @@ test('an untracked file in the way of the fast-forward is left as it is', (t) =>
   assert.equal(readFileSync(join(r.main, 'second'), 'utf8'), 'mine\n');
 });
 
+test('an ignored file that origin now tracks is not overwritten', (t) => {
+  const r = repo(t);
+  const before = r.head();
+  writeFileSync(join(r.main, '.git/info/exclude'), 'key.properties\n');
+  writeFileSync(join(r.main, 'key.properties'), 'mine\n');
+  commit(r.other, 'key.properties', 'theirs');
+  git(r.other, 'push', '-q', 'origin', 'main');
+  assert.match(r.tidy('--apply'), /跳過快轉/);
+  assert.equal(readFileSync(join(r.main, 'key.properties'), 'utf8'), 'mine\n');
+  assert.equal(r.head(), before);
+});
+
+for (const [name, remove] of [
+  ['origin/main', (r) => git(join(r.dir, 'origin.git'), 'branch', '-m', 'main', 'trunk')],
+  ['a local main', (r) => git(r.main, 'switch', '-qc', 'topic') + git(r.main, 'branch', '-qD', 'main')],
+]) {
+  test(`without ${name} it says so and stops`, (t) => {
+    const r = repo(t);
+    git(r.main, 'branch', 'worktree-agent-fff');
+    remove(r);
+    const run = spawnSync('bash', [script, '--apply'], { cwd: r.main, env, encoding: 'utf8' });
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stderr, /^找不到 .*main.*\n$/);
+    assert.ok(r.branches().includes('worktree-agent-fff'));
+  });
+}
+
 test('without --apply nothing changes, and it says what it would do', (t) => {
   const r = repo(t);
   const before = r.head();
@@ -166,12 +194,18 @@ test('run from another worktree: lists untracked files and dirty counts, deletes
   writeFileSync(join(r.main, 'c3.sh'), 'x\n');
   mkdirSync(join(r.main, 'junk'));
   writeFileSync(join(r.main, 'junk/a'), 'x\n');
+  mkdirSync(join(r.main, 'kept/deep'), { recursive: true });
+  writeFileSync(join(r.main, 'kept/deep/c4.sh'), 'x\n');
+  writeFileSync(join(r.main, '.git/info/exclude'), '*.secret\n');
+  writeFileSync(join(r.main, 'kept/a.secret'), 'x\n');
   writeFileSync(join(wt, 'one'), 'x\n');
   writeFileSync(join(wt, 'two'), 'x\n');
   const output = r.tidy(wt, '--apply');
   assert.equal(r.head(), r.newest);
   assert.match(output, /c3\.sh/);
-  assert.match(output, /junk\//);
+  assert.match(output, /junk\/a/);
+  assert.match(output, /kept\/deep\/c4\.sh/);
+  assert.doesNotMatch(output, /a\.secret/);
   assert.ok(output.includes(`2 個  ${wt}`), output);
   assert.ok(existsSync(join(r.main, 'c3.sh')) && existsSync(join(wt, 'two')));
 });

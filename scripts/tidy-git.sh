@@ -21,6 +21,13 @@ git fetch --prune --quiet
 list="$(git worktree list --porcelain)"
 main="$(sed -n '1s/^worktree //p' <<<"$list")"
 
+for ref in refs/remotes/origin/main refs/heads/main; do
+  if ! git show-ref --verify --quiet "$ref"; then
+    echo "找不到 ${ref#refs/*/}（要有 origin/main 和本機 main），什麼都沒做。" >&2
+    exit 1
+  fi
+done
+
 echo "== 主 checkout：$main"
 skip=
 if [ "$(git -C "$main" symbolic-ref --quiet --short HEAD || true)" != main ]; then
@@ -37,7 +44,7 @@ elif [ "$behind" = 0 ]; then
   echo "已是最新"
 elif [ -z "$apply" ]; then
   echo "會快轉 $behind 個 commit"
-elif git -C "$main" merge --ff-only --quiet origin/main; then
+elif git -C "$main" merge --ff-only --no-overwrite-ignore --quiet origin/main; then
   echo "已快轉 $behind 個 commit"
 else
   echo "跳過快轉：git 拒絕（原因在上面）"
@@ -82,9 +89,8 @@ if [ -n "$others" ]; then
   printf '%s' "$others"
 fi
 
-echo "== 主 checkout 根目錄沒追蹤的檔（不刪）"
-git -C "$main" -c core.quotePath=false status --porcelain --untracked-files=normal |
-  sed -nE 's/^\?\? ("?[^/]+\/?"?)$/  \1/p'
+echo "== 主 checkout 沒追蹤的檔（不刪）"
+git -C "$main" -c core.quotePath=false ls-files --others --exclude-standard | sed 's/^/  /'
 
 echo "== 各 worktree 的髒檔數（不清）"
 sed -n 's/^worktree //p' <<<"$list" | while read -r tree; do
