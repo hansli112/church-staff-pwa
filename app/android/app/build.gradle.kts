@@ -94,3 +94,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // SharedFileKindTest.kt.
+    testImplementation("junit:junit:4.13.2")
+}

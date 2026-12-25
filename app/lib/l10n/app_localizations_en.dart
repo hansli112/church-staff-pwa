@@ -5609,7 +5609,7 @@ class L10nEn extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return 'Up to $max at a time. The rest weren’t added.';
+    return 'Up to $max at a time. The rest weren’t sent.';
   }
 
   @override
@@ -5617,11 +5617,14 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count images couldn’t be opened and weren’t added',
-      one: '1 image couldn’t be opened and wasn’t added',
+      other: '$count images couldn’t be opened and weren’t sent',
+      one: '1 image couldn’t be opened and wasn’t sent',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sharedFileExtra => 'Only one file can be imported at a time. The rest weren’t sent.';
 
   @override
   String get sharedImportFor => 'Which service is this schedule for?';
@@ -5633,10 +5636,16 @@ class L10nEn extends L10n {
   String get sharedImportSignIn => 'Sign in to import your images';
 
   @override
+  String get sharedImportSignInFile => 'Sign in to import your file';
+
+  @override
   String get sharedImportCannot => 'Only people who arrange serving can import a schedule. Ask your church’s admin.';
 
   @override
   String get sharedImportNoChurch => 'Join a church first to import a schedule, then share the images again.';
+
+  @override
+  String get sharedImportNoChurchFile => 'Join a church first to import a schedule, then share the file again.';
 
   @override
   String get sharedImportJoin => 'Join a church';
@@ -5692,6 +5701,12 @@ class L10nEn extends L10n {
 
   @override
   String get importPhoto => 'Photo';
+
+  @override
+  String get originalFile => 'Original';
+
+  @override
+  String get originalFileNoApp => 'No app found that can open this file';
 
   @override
   String get importUnfinished => 'Import isn’t finished';

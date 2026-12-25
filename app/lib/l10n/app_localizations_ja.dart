@@ -5203,13 +5203,16 @@ class L10nJa extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return '一度に$max枚までです。残りは追加されていません。';
+    return '一度に$max枚までです。残りは送信されていません。';
   }
 
   @override
   String sharedImagesUnreadable(int count) {
-    return '開けない画像が$count枚あり、追加されていません';
+    return '開けない画像が$count枚あり、送信されていません';
   }
+
+  @override
+  String get sharedFileExtra => '一度に読み込めるファイルは1つだけです。残りは送信されていません。';
 
   @override
   String get sharedImportFor => 'どの集会の奉仕表ですか';
@@ -5221,10 +5224,16 @@ class L10nJa extends L10n {
   String get sharedImportSignIn => 'ログインすると、さきほどの画像を読み込めます';
 
   @override
+  String get sharedImportSignInFile => 'ログインすると、さきほどのファイルを読み込めます';
+
+  @override
   String get sharedImportCannot => '奉仕表を読み込めるのは、奉仕を割り当てられる人だけです。教会の管理者に連絡してください。';
 
   @override
   String get sharedImportNoChurch => '奉仕表を読み込むには、先に教会に参加してください。参加したら、もう一度画像を共有してください。';
+
+  @override
+  String get sharedImportNoChurchFile => '奉仕表を読み込むには、先に教会に参加してください。参加したら、もう一度ファイルを共有してください。';
 
   @override
   String get sharedImportJoin => '教会に参加';
@@ -5274,6 +5283,12 @@ class L10nJa extends L10n {
 
   @override
   String get importPhoto => '写真';
+
+  @override
+  String get originalFile => '元のファイル';
+
+  @override
+  String get originalFileNoApp => 'このファイルを開けるアプリが見つかりません';
 
   @override
   String get importUnfinished => '取り込みが未完了です';

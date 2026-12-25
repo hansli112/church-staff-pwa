@@ -30,6 +30,7 @@ import '../../state/church_writes.dart';
 import '../../state/import_session.dart';
 import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
+import '../../state/original_file.dart';
 import '../../state/shared_import.dart';
 import '../calendar/calendar_screen.dart' show eventWhen;
 import '../calendar/event_sheet.dart' show editImportEvent;
@@ -40,12 +41,9 @@ import 'people_picker.dart';
 import 'photo_zoom.dart';
 import 'rosters_screen.dart' show rosterScrollRequestProvider, selectedServiceProvider;
 
-/// A file picked for 選檔案, not read yet.
-typedef PickedRosterFile = ({String name, Future<int?> Function() length, Future<Uint8List> Function() read});
-
 /// Picks a PDF, Word or Excel file of a roster; null when cancelled.
 /// Overridden in tests.
-final rosterFilePickerProvider = Provider<Future<PickedRosterFile?> Function()>(
+final rosterFilePickerProvider = Provider<Future<RosterFile?> Function()>(
   (ref) => () async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
@@ -55,14 +53,15 @@ final rosterFilePickerProvider = Provider<Future<PickedRosterFile?> Function()>(
   },
 );
 
-/// What [ImportScreen] needs to import images shared from another app.
+/// What [ImportScreen] needs to import images or a file shared from another
+/// app.
 @immutable
 class SharedIntake {
   const SharedIntake({required this.batch, required this.services, required this.onPick, required this.onDone});
 
   final SharedBatch batch;
 
-  /// The services the images can be for.
+  /// The services they can be for.
   final List<Service> services;
   final ValueChanged<String> onPick;
 
@@ -82,7 +81,7 @@ class ImportScreen extends ConsumerStatefulWidget {
   /// service's id, so nothing can be read or edited.
   final String serviceType;
 
-  /// Images shared from another app, in place of taking or choosing photos.
+  /// Images or a file shared from another app, in place of choosing them here.
   final SharedIntake? shared;
 
   @override
@@ -277,32 +276,38 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _chooseFile() async {
     final key = _session.draftKey;
     if (!await _agreedToPhotoAi() || !mounted) return;
-    String? name;
+    final RosterFile picked;
     try {
       final file = await ref.read(rosterFilePickerProvider)();
       if (!(mounted && _sameDraft(key)) || file == null) return;
-      name = file.name;
+      picked = file;
+    } catch (_) {
+      if (mounted && _sameDraft(key)) _session.fail(_unopenable);
+      return;
+    }
+    await _recognizeFile(picked, () => _sameDraft(key));
+    if (mounted) ref.invalidate(_quotaProvider);
+  }
+
+  static const _unopenable = CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable);
+
+  /// Reads [file], picked or shared, and has it recognized, while it is
+  /// [still] the one meant.
+  Future<void> _recognizeFile(RosterFile file, bool Function() still) async {
+    try {
       final kind = RosterFileKind.of(file.name);
-      if (kind == null) {
-        throw const CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable);
-      }
+      if (kind == null) throw _unopenable;
       // Asked before the file is read, then of what was read.
       if ((await file.length() ?? 0) > kind.maxBytes) throw const RosterFileTooBig();
       final bytes = await file.read();
       if (bytes.length > kind.maxBytes) throw const RosterFileTooBig();
-      if (!(mounted && _sameDraft(key))) return;
+      if (!(mounted && still())) return;
       await _session.recognize([PhotoInput(mimeType: kind.mimeType, bytes: bytes)], file: file.name);
     } catch (e) {
-      // Refused here, or the picker or the file failing: nothing was sent.
+      // Refused here, or the file failing: nothing was sent.
       final refused = e is RosterFileTooBig || e is CloudException;
-      if (mounted && _sameDraft(key)) {
-        _session.fail(
-          refused ? e : const CloudException(CloudErrorCode.unknown, reason: CloudReason.unopenable),
-          file: name,
-        );
-      }
+      if (mounted && still()) _session.fail(refused ? e : _unopenable, file: file.name);
     }
-    if (mounted) ref.invalidate(_quotaProvider);
   }
 
   Future<void> _choosePhotos(ImageSource source) async {
@@ -338,7 +343,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       // pressed again for them.
       if (widget.shared?.batch.id != batch.id) return;
       _begin();
-      await _session.recognize(batch.images);
+      if (batch.file case final file?) {
+        final begun = _session.draftKey;
+        await _recognizeFile(file, () => _sameDraft(begun) && widget.shared?.batch.id == batch.id);
+      } else {
+        await _session.recognize(batch.images);
+      }
       if (!mounted) return;
       if (_previews(_draft)) unawaited(shared.used(batch.id));
       ref.invalidate(_quotaProvider);
@@ -589,6 +599,25 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       rootNavigator: true,
     ).push(MaterialPageRoute<void>(builder: (_) => _PhotoViewer(serviceType: widget.serviceType))),
   );
+
+  bool _openingOriginal = false;
+
+  Future<void> _showOriginal() async {
+    if (_openingOriginal) return;
+    _openingOriginal = true;
+    final l10n = L10n.of(context);
+    String? failed;
+    try {
+      if (!await _session.openOriginal(l10n.originalFile)) failed = l10n.originalFileNoApp;
+    } catch (_) {
+      // No room for it, or the phone would not.
+      failed = l10n.errUnknown;
+    } finally {
+      _openingOriginal = false;
+    }
+    final page = _page.currentContext;
+    if (failed != null && page != null && page.mounted) showToast(page, failed);
+  }
 
   Future<_ImportEdit?> _edit({
     required String title,
@@ -940,6 +969,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     }
     _shownDraft = key;
+    final opensOriginals = ref.watch(originalFilesAvailableProvider).value ?? false;
     final own = widget.shared == null || _begun;
     final draft = own ? current : const ImportDraft();
     final previews = own && _previews(draft);
@@ -954,7 +984,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (!previews) _lastPlan = null;
     final shown = _ready && !applying ? plan : _lastPlan;
     if (widget.shared != null) {
-      ref.read(sharedImportProvider.notifier).held = _begun && (draft.busy || previews);
+      ref.read(sharedImportProvider.notifier).held = _begun && (draft.busy || previews || _choosing);
     }
     final preview = shown == null ? null : _preview(shown, draft, l10n);
     // Its own toasts ([_page]) show above the preview's button, not over it.
@@ -982,6 +1012,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               if (shown != null) ...[
                 if (draft.photos.isNotEmpty)
                   TextButton(onPressed: applying ? null : _showPhotos, child: Text(l10n.importPhoto)),
+                if (draft.original != null && opensOriginals)
+                  TextButton(onPressed: applying ? null : _showOriginal, child: Text(l10n.originalFile)),
                 IconButton(
                   tooltip: l10n.importJsonEdit,
                   onPressed: _ready && !_busy ? _editJson : null,
@@ -2578,7 +2610,28 @@ class _PhotoViewer extends ConsumerWidget {
   }
 }
 
-/// The shared images, what was left out of them, and which service's roster
+/// A roster's file: its icon over its whole name.
+class _FileName extends StatelessWidget {
+  const _FileName(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(
+        RosterFileKind.of(name) == RosterFileKind.pdf ? Symbols.picture_as_pdf_rounded : Symbols.description_rounded,
+        size: 48,
+        color: AppColors.of(context).secondaryLabel,
+      ),
+      const SizedBox(height: Space.s),
+      Text(name, textAlign: TextAlign.center, style: AppText.body),
+    ],
+  );
+}
+
+/// The shared images or file, what was left out, and which service's roster
 /// they are.
 class _SharedStart extends StatelessWidget {
   const _SharedStart({required this.shared, required this.picked, required this.onPick});
@@ -2596,45 +2649,53 @@ class _SharedStart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.sharedImages(batch.images.length), style: AppText.headline),
-        const SizedBox(height: Space.s),
-        LayoutBuilder(
-          builder: (context, box) {
-            // One as wide as it is; more side by side, each whole.
-            final one = batch.images.length == 1;
-            final width = one ? box.maxWidth : (box.maxWidth - Space.s * (sharedImagesMost - 1)) / sharedImagesMost;
-            return Row(
-              spacing: Space.s,
-              children: [
-                for (final image in batch.images)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.s),
-                    child: Container(
-                      width: width,
-                      height: one ? null : width * 4 / 3,
-                      constraints: one ? const BoxConstraints(maxHeight: 420) : null,
-                      color: c.surface,
-                      child: Image.memory(
-                        // The same bytes each build: copied, the picture
-                        // would be read again and blink.
-                        switch (image.bytes) {
-                          final Uint8List bytes => bytes,
-                          final bytes => Uint8List.fromList(bytes),
-                        },
+        if (batch.file case final file?)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xl),
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.m)),
+            child: _FileName(file.name),
+          )
+        else ...[
+          Text(l10n.sharedImages(batch.images.length), style: AppText.headline),
+          const SizedBox(height: Space.s),
+          LayoutBuilder(
+            builder: (context, box) {
+              // One as wide as it is; more side by side, each whole.
+              final one = batch.images.length == 1;
+              final width = one ? box.maxWidth : (box.maxWidth - Space.s * (sharedImagesMost - 1)) / sharedImagesMost;
+              return Row(
+                spacing: Space.s,
+                children: [
+                  for (final image in batch.images)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.s),
+                      child: Container(
                         width: width,
-                        fit: BoxFit.contain,
-                        cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        height: one ? null : width * 4 / 3,
+                        constraints: one ? const BoxConstraints(maxHeight: 420) : null,
+                        color: c.surface,
+                        child: Image.memory(
+                          // The same bytes each build: copied, the picture
+                          // would be read again and blink.
+                          switch (image.bytes) {
+                            final Uint8List bytes => bytes,
+                            final bytes => Uint8List.fromList(bytes),
+                          },
+                          width: width,
+                          fit: BoxFit.contain,
+                          cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            );
-          },
-        ),
+                ],
+              );
+            },
+          ),
+        ],
         for (final note in [
-          if (batch.extra > 0) l10n.sharedImagesExtra(sharedImagesMost),
+          if (batch.extra > 0) batch.file == null ? l10n.sharedImagesExtra(sharedImagesMost) : l10n.sharedFileExtra,
           if (batch.unreadable > 0) l10n.sharedImagesUnreadable(batch.unreadable),
         ])
           Padding(
@@ -2748,20 +2809,7 @@ class _RecognizingState extends State<_Recognizing> with SingleTickerProviderSta
                   if (widget.file case final name?)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xl * 2),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            RosterFileKind.of(name) == RosterFileKind.pdf
-                                ? Symbols.picture_as_pdf_rounded
-                                : Symbols.description_rounded,
-                            size: 48,
-                            color: c.secondaryLabel,
-                          ),
-                          const SizedBox(height: Space.s),
-                          Text(name, textAlign: TextAlign.center, style: AppText.body),
-                        ],
-                      ),
+                      child: _FileName(name),
                     )
                   else if (widget.photo case final bytes?)
                     Image.memory(

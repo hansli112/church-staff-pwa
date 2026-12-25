@@ -25,6 +25,24 @@ SharedBatch sharedBatch({DateTime? at, int count = 1, int extra = 0, int unreada
   );
 }
 
+/// One file shared, [size] bytes by its own account.
+SharedBatch sharedFile(String name, {DateTime? at, int extra = 0, int size = 9, bool gone = false}) {
+  final when = at ?? testNow;
+  return SharedBatch(
+    id: when.millisecondsSinceEpoch,
+    at: when,
+    file: (
+      name: name,
+      length: () async => gone ? throw StateError('gone') : size,
+      read: () async => pdfBytes,
+    ),
+    extra: extra,
+  );
+}
+
+/// The first bytes of a PDF.
+final pdfBytes = Uint8List.fromList('%PDF-1.7\n'.codeUnits);
+
 /// The phone, with [batch] shared to the app from another.
 class FakeSharedImages implements SharedImages {
   FakeSharedImages([this.batch]);

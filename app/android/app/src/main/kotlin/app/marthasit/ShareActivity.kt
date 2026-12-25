@@ -12,7 +12,7 @@ import android.widget.Toast
 import kotlin.concurrent.thread
 
 /**
- * Where images shared from another app arrive: keeps them (SharedImages.kt)
+ * Where images and files shared from another app arrive: keeps them (SharedImages.kt)
  * and brings the app to the front, which finds them there.
  *
  * Not MainActivity itself: the share sheet starts what it opens in a task of
@@ -37,8 +37,8 @@ class ShareActivity : Activity() {
                     // Backed out of just as they were kept. Only these: more
                     // may have been shared since.
                     is SharedImages.Put.Kept -> if (left) thread { images.clear(put.at) } else openApp()
-                    SharedImages.Put.Failed ->
-                        if (!left) Toast.makeText(this, R.string.share_unreadable, Toast.LENGTH_LONG).show()
+                    is SharedImages.Put.Failed ->
+                        if (!left) Toast.makeText(this, put.why, Toast.LENGTH_LONG).show()
                     SharedImages.Put.Late -> Unit
                 }
                 finish()

@@ -11,23 +11,26 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Images shared from another app, kept until the import page has them
- * (lib/state/shared_import.dart). One share at a time: a new one takes the
+ * Images, or one PDF, Word or Excel file, shared from another app, kept until
+ * the import page has them (lib/state/shared_import.dart). One share at a time: a new one takes the
  * place of the last. In the cache, where the system may clear them.
  *
  * Kept as a folder named by when they were shared, how many more there were
- * than are taken, and how many could not be read. All of it off the main
- * thread.
+ * than are taken, and how many could not be read. A file is in it as `file`,
+ * its name in `name`. All of it off the main thread.
  */
 class SharedImages(private val context: Context) {
     private val root get() = File(context.cacheDir, "shared_images")
@@ -37,8 +40,8 @@ class SharedImages(private val context: Context) {
         /** Kept, known to [clear] by when they were shared. */
         data class Kept(val at: Long) : Put
 
-        /** None can be read, or there is no room. */
-        data object Failed : Put
+        /** None can be read, or there is no room: what to say of it. */
+        data class Failed(@param:StringRes val why: Int) : Put
 
         /** Not wanted any more, or images shared after them are kept. */
         data object Late : Put
@@ -53,36 +56,99 @@ class SharedImages(private val context: Context) {
      */
     fun put(uris: List<Uri>, turn: Int, wanted: () -> Boolean): Put {
         // Read before the lock: another app may take its time to answer.
+        var broken = false
+        for (uri in uris.take(LOOKED_AT)) {
+            when (val found = look(nameOf(uri), typeOf(uri), headOf(uri))) {
+                is SharedLook.Kind -> return putFile(uri, found.kind, uris.size - 1, turn, wanted)
+                SharedLook.Broken -> broken = true
+                SharedLook.Other -> Unit
+            }
+        }
         val images = mutableListOf<ByteArray>()
         var unreadable = 0
         for (uri in uris.take(TRIES)) {
             if (images.size == MOST) break
             read(uri)?.let { images += it } ?: unreadable++
         }
-        if (images.isEmpty()) return Put.Failed
+        if (images.isEmpty()) {
+            return Put.Failed(
+                when {
+                    broken -> R.string.share_file_unreadable
+                    uris.any { typeOf(it)?.startsWith("image/") != false } -> R.string.share_unreadable
+                    else -> R.string.share_unsupported
+                }
+            )
+        }
         val extra = uris.size - images.size - unreadable
-        return synchronized(lock) {
+        return keep(turn, wanted, extra, unreadable, R.string.share_unreadable) { making ->
+            images.forEachIndexed { i, image -> File(making, "$i.jpg").writeBytes(image) }
+        }
+    }
+
+    /** Copies the file at [uri], never holding all of it. */
+    private fun putFile(uri: Uri, looks: SharedFileKind, extra: Int, turn: Int, wanted: () -> Boolean): Put {
+        val copy = File(context.cacheDir, "$COPYING$turn")
+        try {
+            var size = 0L
+            open(uri).use { from ->
+                copy.outputStream().use { to ->
+                    val part = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = from.read(part)
+                        if (read < 0) break
+                        size += read
+                        if (size > looks.most) {
+                            return Put.Failed(
+                                if (looks == SharedFileKind.PDF) R.string.share_pdf_too_large
+                                else R.string.share_office_too_large
+                            )
+                        }
+                        to.write(part, 0, read)
+                    }
+                }
+            }
+            // What is in a zipped one says which it is, whatever its name.
+            val zipped = copy.inputStream().use { it.read() } == 'P'.code
+            val kind = if (zipped) zippedKind(copy) else looks
+            if (kind == null) return Put.Failed(R.string.share_file_unreadable)
+            val name = kind.named(nameOf(uri))
+            return keep(turn, wanted, extra, 0, R.string.share_file_unreadable) { making ->
+                if (!copy.renameTo(File(making, FILE))) throw IOException()
+                File(making, NAME).writeText(name)
+            }
+        } catch (_: Exception) {
+            // Gone, not shared after all, or no room left.
+            return Put.Failed(R.string.share_file_unreadable)
+        } finally {
+            copy.delete()
+        }
+    }
+
+    /** Puts what [fill] writes in place of what was kept before. */
+    private fun keep(
+        turn: Int, wanted: () -> Boolean, extra: Int, unreadable: Int, @StringRes failed: Int, fill: (File) -> Unit,
+    ): Put =
+        synchronized(lock) {
             // Reading took a while: asked only now, right before the others go.
             if (turn < kept || !wanted()) return Put.Late
             val making = File(root, MAKING)
             try {
                 making.deleteRecursively()
-                if (!making.mkdirs()) return Put.Failed
-                images.forEachIndexed { i, image -> File(making, "$i.jpg").writeBytes(image) }
+                if (!making.mkdirs()) return Put.Failed(failed)
+                fill(making)
                 root.listFiles()?.forEach { if (it != making) it.deleteRecursively() }
                 val at = System.currentTimeMillis()
-                if (!making.renameTo(File(root, "$at-$extra-$unreadable"))) return Put.Failed
+                if (!making.renameTo(File(root, "$at-$extra-$unreadable"))) return Put.Failed(failed)
                 kept = turn
                 Put.Kept(at)
             } catch (_: IOException) {
                 // No room left.
-                Put.Failed
+                Put.Failed(failed)
             } finally {
                 // Nothing half made is left behind; renamed, it is not there.
                 making.deleteRecursively()
             }
         }
-    }
 
     /** Those kept, as the channel `martha/shared_images` answers. */
     fun waiting(): Map<String, Any>? = synchronized(lock) {
@@ -90,6 +156,12 @@ class SharedImages(private val context: Context) {
         File(root, MAKING).deleteRecursively()
         val folder = root.listFiles()?.firstOrNull() ?: return null
         val (at, extra, unreadable) = folder.name.split('-').map { it.toLongOrNull() ?: 0L }.plus(listOf(0L, 0L, 0L))
+        val name = File(folder, NAME)
+        if (name.exists()) {
+            // Where it is, not what is in it: up to 20 MB.
+            val file = mapOf("path" to File(folder, FILE).path, "name" to name.readText())
+            return mapOf("at" to at, "extra" to extra, "file" to file)
+        }
         mapOf(
             "at" to at,
             "extra" to extra,
@@ -108,16 +180,60 @@ class SharedImages(private val context: Context) {
     }
 
     /**
+     * Whether [uri] is another app's to give. A file: address, or one of this
+     * app's own providers, would have the app read its own files for someone
+     * else.
+     */
+    private fun theirs(uri: Uri): Boolean {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+        // An address can name a user before the authority: 10@authority.
+        val authority = uri.authority?.substringAfterLast('@') ?: return false
+        return context.packageManager.resolveContentProvider(authority, 0)?.packageName != context.packageName
+    }
+
+    private fun open(uri: Uri): InputStream {
+        if (!theirs(uri)) throw IOException()
+        return context.contentResolver.openInputStream(uri) ?: throw IOException()
+    }
+
+    /** What the other app calls the file; anything may go wrong in it. */
+    private fun nameOf(uri: Uri): String? = if (!theirs(uri)) null else try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    } catch (_: Exception) {
+        null
+    } ?: uri.lastPathSegment?.substringAfterLast('/')
+
+    private fun typeOf(uri: Uri): String? = if (!theirs(uri)) null else try {
+        context.contentResolver.getType(uri)
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The start of the file; null: it cannot be read. */
+    private fun headOf(uri: Uri): ByteArray? = try {
+        open(uri).use { from ->
+            val head = ByteArray(HEAD_BYTES)
+            var size = 0
+            while (size < head.size) {
+                val read = from.read(head, size, head.size - size)
+                if (read < 0) break
+                size += read
+            }
+            head.copyOf(size)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
      * The image at [uri] as a JPEG the backend takes, or null. Only the
      * image itself is believed, never the name or type the other app gives
-     * it. A file: address, or one of this app's own providers, would have
-     * the app read its own files for someone else.
+     * it.
      */
     private fun read(uri: Uri): ByteArray? {
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
-        // An address can name a user before the authority: 10@authority.
-        val authority = uri.authority?.substringAfterLast('@') ?: return null
-        if (context.packageManager.resolveContentProvider(authority, 0)?.packageName == context.packageName) return null
+        if (!theirs(uri)) return null
         return try {
             val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decode(uri) else decodeOld(uri)
             bitmap?.let { jpeg(it) }
@@ -204,6 +320,15 @@ class SharedImages(private val context: Context) {
 
         /** The most addresses tried for them, when many cannot be read. */
         const val TRIES = 10
+
+        /** The most looked at to find a file among them. */
+        const val LOOKED_AT = 30
+
+        const val FILE = "file"
+        const val NAME = "name"
+
+        /** Before the turn: a copy on its way in, in the cache itself. */
+        const val COPYING = "shared_file_"
 
         const val WIDEST = 2400f
         const val PIXELS = 24_000_000f

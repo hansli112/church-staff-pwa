@@ -8,10 +8,13 @@ import 'package:martha/core/design/balanced_text.dart';
 
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/roster_file.dart';
 import 'package:martha/features/rosters/import_screen.dart';
+import 'package:martha/state/original_file.dart';
 
 import '../support/harness.dart';
-import 'import_test.dart' show agreedChurch, go, tapText;
+import '../support/original_files.dart';
+import 'import_test.dart' show agreedChurch, back, go, tapImport, tapText;
 
 const _rows = [
   {
@@ -33,7 +36,7 @@ class _Picked {
   final int size;
   int reads = 0;
 
-  PickedRosterFile get file => (
+  RosterFile get file => (
     name: name,
     length: () async => size,
     read: () async {
@@ -44,10 +47,22 @@ class _Picked {
 }
 
 /// The church's import page, the picker giving [picked] (null: cancelled).
-Future<MemoryBackend> _page(WidgetTester tester, _Picked? picked, {void Function(MemoryBackend)? set}) async {
+Future<MemoryBackend> _page(
+  WidgetTester tester,
+  _Picked? picked, {
+  void Function(MemoryBackend)? set,
+  OriginalFiles? originals,
+}) async {
   final b = agreedChurch()..recognized = _rows;
   set?.call(b);
-  await pumpApp(tester, b, overrides: [rosterFilePickerProvider.overrideWithValue(() async => picked?.file)]);
+  await pumpApp(
+    tester,
+    b,
+    overrides: [
+      rosterFilePickerProvider.overrideWithValue(() async => picked?.file),
+      if (originals != null) originalFilesProvider.overrideWithValue(originals),
+    ],
+  );
   await go(tester, '/rosters/import/sunday');
   return b;
 }
@@ -65,6 +80,63 @@ void main() {
     expect(find.text('預覽'), findsOneWidget);
     expect(find.text('照片'), findsNothing, reason: 'there is no photo to look at');
     expect(b.photosUsed['grace'], 1);
+  });
+
+  group('原檔', () {
+    testWidgets('on the preview, opens the file read; imported, it is deleted', (tester) async {
+      final originals = FakeOriginalFiles();
+      await _page(tester, _Picked('服事表.pdf'), originals: originals);
+      expect(find.text('原檔'), findsNothing);
+      await tapText(tester, '選檔案');
+      expect(originals.kept, isNull, reason: 'only once it is looked at');
+      await tapText(tester, '原檔');
+      expect(originals.opened, ['服事表.pdf']);
+      expect(originals.kept, '%PDF-1.7\n'.codeUnits);
+      await tapImport(tester);
+      expect(originals.kept, isNull);
+    });
+
+    testWidgets('left: deleted; gone on with, it opens again', (tester) async {
+      final originals = FakeOriginalFiles();
+      await _page(tester, _Picked('服事表.pdf'), originals: originals);
+      await tapText(tester, '選檔案');
+      await tapText(tester, '原檔');
+      await back(tester);
+      expect(originals.kept, isNull);
+      await tapText(tester, '繼續');
+      await tapText(tester, '原檔');
+      expect(originals.opened, hasLength(2));
+    });
+
+    testWidgets('signed out: deleted', (tester) async {
+      final originals = FakeOriginalFiles();
+      final b = await _page(tester, _Picked('服事表.pdf'), originals: originals);
+      await tapText(tester, '選檔案');
+      await tapText(tester, '原檔');
+      await b.auth.signOut();
+      await settle(tester);
+      expect(originals.kept, isNull);
+    });
+
+    testWidgets('no app opens such a file: said', (tester) async {
+      await _page(tester, _Picked('服事表.xls'), originals: FakeOriginalFiles(app: false));
+      await tapText(tester, '選檔案');
+      await tapText(tester, '原檔');
+      expect(findShown('找不到可以開這個檔案的 App'), findsOneWidget);
+    });
+
+    testWidgets('not on the web, nor in a store version from before it', (tester) async {
+      await _page(tester, _Picked('服事表.pdf'), originals: const NoOriginalFiles());
+      await tapText(tester, '選檔案');
+      expect(find.text('預覽'), findsOneWidget);
+      expect(find.text('原檔'), findsNothing);
+    });
+
+    testWidgets('one left on the phone by the app being killed is deleted as it starts', (tester) async {
+      final originals = FakeOriginalFiles()..kept = Uint8List(1);
+      await _page(tester, null, originals: originals);
+      expect(originals.kept, isNull);
+    });
   });
 
   testWidgets('the picker cancelled changes nothing', (tester) async {

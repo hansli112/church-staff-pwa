@@ -5620,7 +5620,7 @@ class L10nPt extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return 'No máximo $max de cada vez. As restantes não foram adicionadas.';
+    return 'No máximo $max de cada vez. As restantes não foram enviadas.';
   }
 
   @override
@@ -5628,11 +5628,14 @@ class L10nPt extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count imagens não abrem e não foram adicionadas',
-      one: '1 imagem não abre e não foi adicionada',
+      other: '$count imagens não abrem e não foram enviadas',
+      one: '1 imagem não abre e não foi enviada',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sharedFileExtra => 'Só é possível importar um ficheiro de cada vez. Os restantes não foram enviados.';
 
   @override
   String get sharedImportFor => 'De que culto é a escala?';
@@ -5644,12 +5647,19 @@ class L10nPt extends L10n {
   String get sharedImportSignIn => 'Inicie sessão para importar as suas imagens';
 
   @override
+  String get sharedImportSignInFile => 'Inicie sessão para importar o seu ficheiro';
+
+  @override
   String get sharedImportCannot =>
       'Só quem organiza o serviço pode importar uma escala. Fale com o administrador da sua igreja.';
 
   @override
   String get sharedImportNoChurch =>
       'Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente as imagens.';
+
+  @override
+  String get sharedImportNoChurchFile =>
+      'Para importar uma escala, primeiro junte-se a uma igreja. Depois partilhe novamente o ficheiro.';
 
   @override
   String get sharedImportJoin => 'Juntar-se a uma igreja';
@@ -5705,6 +5715,12 @@ class L10nPt extends L10n {
 
   @override
   String get importPhoto => 'Foto';
+
+  @override
+  String get originalFile => 'Original';
+
+  @override
+  String get originalFileNoApp => 'Nenhuma app encontrada para abrir este ficheiro';
 
   @override
   String get importUnfinished => 'A importação não terminou';

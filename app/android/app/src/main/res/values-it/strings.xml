@@ -4,4 +4,8 @@
     <string name="notification_channel">Turni di servizio</string>
     <string name="notification_channel_description">Assegnazioni e rimozioni dai turni, modifiche ai turni e promemoria</string>
     <string name="share_unreadable">L’immagine non si apre. Prova con un’altra.</string>
+    <string name="share_file_unreadable">Impossibile aprire il file. Provane un altro o usa degli screenshot.</string>
+    <string name="share_pdf_too_large">Il PDF supera i 20 MB. Usa degli screenshot.</string>
+    <string name="share_office_too_large">Il file Word o Excel supera i 10 MB. Salvalo come PDF.</string>
+    <string name="share_unsupported">Si possono importare solo immagini, PDF, Word ed Excel</string>
 </resources>

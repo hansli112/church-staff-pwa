@@ -5624,7 +5624,7 @@ class L10nEs extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return 'Máximo $max a la vez. Las demás no se han añadido.';
+    return 'Máximo $max a la vez. Las demás no se han enviado.';
   }
 
   @override
@@ -5632,11 +5632,14 @@ class L10nEs extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count imágenes no se pueden abrir y no se han añadido',
-      one: '1 imagen no se puede abrir y no se ha añadido',
+      other: '$count imágenes no se pueden abrir y no se han enviado',
+      one: '1 imagen no se puede abrir y no se ha enviado',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sharedFileExtra => 'Solo se puede importar un archivo a la vez. Los demás no se han enviado.';
 
   @override
   String get sharedImportFor => '¿De qué culto es la programación?';
@@ -5648,12 +5651,19 @@ class L10nEs extends L10n {
   String get sharedImportSignIn => 'Inicia sesión para importar tus imágenes';
 
   @override
+  String get sharedImportSignInFile => 'Inicia sesión para importar tu archivo';
+
+  @override
   String get sharedImportCannot =>
       'Solo quien organiza los servicios puede importar una programación. Pregunta al administrador de tu iglesia.';
 
   @override
   String get sharedImportNoChurch =>
       'Para importar una programación, primero únete a una iglesia. Después vuelve a compartir las imágenes.';
+
+  @override
+  String get sharedImportNoChurchFile =>
+      'Para importar una programación, primero únete a una iglesia. Después vuelve a compartir el archivo.';
 
   @override
   String get sharedImportJoin => 'Unirme a una iglesia';
@@ -5709,6 +5719,12 @@ class L10nEs extends L10n {
 
   @override
   String get importPhoto => 'Foto';
+
+  @override
+  String get originalFile => 'Original';
+
+  @override
+  String get originalFileNoApp => 'No se ha encontrado ninguna app que pueda abrir este archivo';
 
   @override
   String get importUnfinished => 'La importación está sin terminar';

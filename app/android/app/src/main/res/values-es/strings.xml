@@ -4,4 +4,8 @@
     <string name="notification_channel">Servicio</string>
     <string name="notification_channel_description">Altas y bajas del servicio, cambios en la programación y recordatorios</string>
     <string name="share_unreadable">La imagen no se puede abrir. Prueba con otra.</string>
+    <string name="share_file_unreadable">No se puede abrir el archivo. Prueba con otro o usa capturas de pantalla.</string>
+    <string name="share_pdf_too_large">El PDF supera los 20 MB. Usa capturas de pantalla.</string>
+    <string name="share_office_too_large">El archivo de Word o Excel supera los 10 MB. Guárdalo como PDF.</string>
+    <string name="share_unsupported">Solo se pueden importar imágenes, PDF, Word y Excel</string>
 </resources>
