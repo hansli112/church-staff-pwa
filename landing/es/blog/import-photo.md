@@ -1,7 +1,7 @@
 ---
 title: Importar desde una foto: trae una programación en papel o en Excel
 date: 2026-11-23
-updated: 2026-12-24
+updated: 2026-12-25
 description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Sube una foto, una captura o un archivo, revisa la vista previa e impórtala en lugar de escribirla celda por celda.
 ---
 
@@ -27,7 +27,7 @@ Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3
 - Las ocasiones de la hoja, como la Cena del Señor o el Bautismo, también se leen.
 - Si la foto es demasiado grande, recórtala a solo la tabla y vuelve a intentarlo.
 
-Si tu programación es un archivo PDF, Word o Excel, toca **Elegir archivo** y súbelo directamente, uno cada vez. El PDF puede tener hasta 20 MB y 10 páginas; Word y Excel, hasta 10 MB. De los archivos de Word y Excel, la app lee las fechas de hoy en adelante.
+Si tu programación es un archivo PDF, Word o Excel, toca **Elegir archivo** y súbelo directamente, uno cada vez. El PDF puede tener hasta 20 MB y 10 páginas; Word y Excel, hasta 10 MB. De los archivos de Word y Excel, la app solo lee las fechas de hoy en adelante; las anteriores no aparecen.
 
 La página muestra cuántas importaciones quedan este mes. Se reinicia el día 1.
 

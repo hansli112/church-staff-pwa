@@ -1,7 +1,7 @@
 ---
 title: Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen
 date: 2026-11-23
-updated: 2026-12-24
+updated: 2026-12-25
 description: Du hast deinen Dienstplan schon auf Papier oder in einer Tabelle? Lade ein Foto, einen Screenshot oder eine Datei hoch, prüf die Vorschau und importiere ihn, statt ihn Feld für Feld abzutippen.
 ---
 
@@ -27,7 +27,7 @@ Tippe auf **Foto aufnehmen** oder auf **Foto auswählen**, um aus deiner Mediath
 - Anlässe auf dem Blatt, etwa Abendmahl oder Taufe, werden ebenfalls eingelesen.
 - Wenn das Foto zu groß ist, schneide es auf die Tabelle zu und versuche es noch einmal.
 
-Liegt dein Dienstplan als PDF-, Word- oder Excel-Datei vor, tippe auf **Datei auswählen** und lade sie direkt hoch, eine auf einmal. Ein PDF darf bis zu 20 MB und 10 Seiten haben, Word und Excel bis zu 10 MB. Aus Word und Excel liest die App die Termine ab heute.
+Liegt dein Dienstplan als PDF-, Word- oder Excel-Datei vor, tippe auf **Datei auswählen** und lade sie direkt hoch, eine auf einmal. Ein PDF darf bis zu 20 MB und 10 Seiten haben, Word und Excel bis zu 10 MB. Aus Word und Excel liest die App nur Termine ab heute; frühere werden nicht aufgeführt.
 
 Die Seite zeigt, wie viele Importe in diesem Monat noch übrig sind. Am 1. wird zurückgesetzt.
 

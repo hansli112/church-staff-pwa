@@ -1,7 +1,7 @@
 ---
 title: Import from a photo: bring in a paper or Excel schedule
 date: 2026-11-23
-updated: 2026-12-24
+updated: 2026-12-25
 description: Already have your schedule on paper or in a spreadsheet? Upload a photo, screenshot, or file, check the preview, and import it instead of typing it in cell by cell.
 ---
 
@@ -27,7 +27,7 @@ Tap **Take photo**, or tap **Choose photo** to pick from your library, up to 3 a
 - Occasions on the sheet, like Communion or Baptism, are read in too.
 - If the photo is too large, crop it to just the table and try again.
 
-If your schedule is a PDF, Word, or Excel file, tap **Choose file** and upload it as it is, one at a time. A PDF can be up to 20 MB and 10 pages, and Word or Excel up to 10 MB. From Word and Excel files, the app reads dates from today on.
+If your schedule is a PDF, Word, or Excel file, tap **Choose file** and upload it as it is, one at a time. A PDF can be up to 20 MB and 10 pages, and Word or Excel up to 10 MB. From Word and Excel files, the app reads only dates from today on; earlier ones aren’t listed.
 
 The page shows how many imports are left this month. It resets on the 1st.
 

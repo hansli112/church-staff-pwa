@@ -1,7 +1,7 @@
 ---
 title: Importar de uma foto: traga uma escala em papel ou em Excel
 date: 2026-11-23
-updated: 2026-12-24
+updated: 2026-12-25
 description: Já tem a escala em papel ou numa folha de cálculo? Carregue uma fotografia, uma captura de ecrã ou um ficheiro, veja a pré-visualização e importe-a, em vez de a escrever célula a célula.
 ---
 
@@ -27,7 +27,7 @@ Toque em **Tirar foto**, ou toque em **Escolher foto** para escolher da fototeca
 - As ocasiões da folha, como a Ceia do Senhor ou o Batismo, também são lidas.
 - Se a foto for demasiado grande, recorte-a só à tabela e tente de novo.
 
-Se a sua escala é um ficheiro PDF, Word ou Excel, toque em **Escolher ficheiro** e carregue-o diretamente, um de cada vez. O PDF pode ter até 20 MB e 10 páginas; Word e Excel, até 10 MB. Nos ficheiros Word e Excel, a aplicação lê as datas de hoje em diante.
+Se a sua escala é um ficheiro PDF, Word ou Excel, toque em **Escolher ficheiro** e carregue-o diretamente, um de cada vez. O PDF pode ter até 20 MB e 10 páginas; Word e Excel, até 10 MB. Nos ficheiros Word e Excel, a aplicação lê apenas as datas de hoje em diante; as anteriores não aparecem.
 
 A página mostra quantas importações restam este mês. Repõe-se no dia 1.
 

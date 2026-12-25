@@ -1,7 +1,7 @@
 ---
 title: Importa da una foto: porta dentro i turni da carta o da Excel
 date: 2026-11-23
-updated: 2026-12-24
+updated: 2026-12-25
 description: Hai già i turni su carta o in un foglio di calcolo? Carica una foto, uno screenshot o un file, controlla l’anteprima e importali, invece di scriverli cella per cella.
 ---
 
@@ -27,7 +27,7 @@ Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla
 - Vengono lette anche le occasioni presenti nel foglio, come la Cena del Signore o il Battesimo.
 - Se la foto è troppo grande, ritagliala sulla sola tabella e riprova.
 
-Se i turni sono in un file PDF, Word o Excel, tocca **Scegli un file** e caricalo così com’è, uno alla volta. Il PDF può arrivare a 20 MB e 10 pagine, Word ed Excel a 10 MB. Dai file Word ed Excel l’app legge le date da oggi in poi.
+Se i turni sono in un file PDF, Word o Excel, tocca **Scegli un file** e caricalo così com’è, uno alla volta. Il PDF può arrivare a 20 MB e 10 pagine, Word ed Excel a 10 MB. Dai file Word ed Excel l’app legge solo le date da oggi in poi; quelle precedenti non compaiono.
 
 La pagina mostra quante importazioni restano questo mese. Si azzerano il giorno 1.
 
