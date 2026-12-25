@@ -9,6 +9,7 @@ import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/models.dart';
 import '../domain/photo_events.dart';
+import '../domain/roster_file.dart';
 import '../domain/roster_import.dart';
 import 'calendar.dart';
 import 'church_writes.dart';
@@ -137,7 +138,7 @@ class ImportDraft {
 
   /// The file the rows were read from, to look at again. In memory only;
   /// null: photos, or pasted.
-  final ({String name, Uint8List bytes})? original;
+  final OriginalFile? original;
 
   /// Which load of rows this is: a page tells one it came back to from one
   /// read since.
@@ -182,7 +183,7 @@ class ImportDraft {
     Set<Day>? applyOff,
     Map<String, String>? answers,
     List<Uint8List>? photos,
-    ({String name, Uint8List bytes})? Function()? original,
+    OriginalFile? Function()? original,
     Set<String>? added,
     int? load,
     ImportWrite? write,
@@ -489,7 +490,7 @@ class ImportSession extends Notifier<ImportDraft> {
     bool fromPhotos = false,
     List<dynamic> calendarEvents = const [],
     List<Uint8List> photos = const [],
-    ({String name, Uint8List bytes})? original,
+    OriginalFile? original,
   }) {
     final group = _defaultGroup;
     _finished = false;

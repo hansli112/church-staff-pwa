@@ -14,6 +14,8 @@ class SharedFileKindTest {
     private val ole = byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte(), 0xA1.toByte(), 0xB1.toByte(), 0x1A, 0xE1.toByte())
     private val any = "application/octet-stream"
 
+    private fun look(name: String?, type: String?, head: ByteArray?) = look(name, type) { head }
+
     private fun zipped(part: String): File = File.createTempFile("shared", null).apply {
         deleteOnExit()
         ZipOutputStream(outputStream()).use {
@@ -61,6 +63,27 @@ class SharedFileKindTest {
         assertEquals(SharedLook.Other, look("app.apk", any, zip))
         assertEquals(SharedLook.Other, look("notes.txt", "text/plain", "hello".toByteArray()))
         assertEquals(SharedLook.Other, look("photo.jpg", "image/jpeg", byteArrayOf(-1, -40, -1)))
+    }
+
+    @Test
+    fun nothingSaysWhatAZippedOneIs() {
+        for (type in listOf(any, null)) {
+            assertEquals(SharedLook.Zipped, look("服事表", type, zip))
+            assertEquals(SharedLook.Zipped, look(null, type, zip))
+        }
+        assertEquals(SharedLook.Other, look("服事表", any, ole))
+        assertEquals(SharedLook.Other, look("服事表", any, "hello".toByteArray()))
+        assertEquals(SharedLook.Other, look("服事表", any, null))
+        assertEquals(SharedLook.Other, look("服事表", "application/vnd.android.package-archive", zip))
+    }
+
+    @Test
+    fun anImageIsNotOpened() {
+        val opened: () -> ByteArray? = { throw AssertionError("opened") }
+        assertEquals(SharedLook.Other, look("IMG_1.jpg", "image/jpeg", opened))
+        assertEquals(SharedLook.Other, look(null, "image/png", opened))
+        // Called a file: looked at all the same.
+        assertEquals(SharedLook.Kind(SharedFileKind.PDF), look("服事表.pdf", "image/jpeg", pdf))
     }
 
     @Test

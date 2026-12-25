@@ -33,19 +33,30 @@ sealed interface SharedLook {
     /** Said to be one of them, but not, or it cannot be read. */
     data object Broken : SharedLook
 
+    /** Zipped, and nothing says as what: [zippedKind] does, once copied. */
+    data object Zipped : SharedLook
+
     /** None of them: an image, or something the app does not take. */
     data object Other : SharedLook
 }
 
 /**
- * What the file called [name] is, by the first bytes of it ([head]; null: it
+ * What the file called [name] is, by the first bytes of it ([open]; null: it
  * cannot be read), and by its name, or else the [type] the other app gives.
+ * An image, and not called one of them, is not opened.
  */
-fun look(name: String?, type: String?, head: ByteArray?): SharedLook {
+fun look(name: String?, type: String?, open: () -> ByteArray?): SharedLook {
     val kinds = SharedFileKind.entries
-    val said = kinds.firstOrNull { it.extension == extensionOf(name.orEmpty()) } ?: kinds.firstOrNull { it.type == type }
+    val extension = extensionOf(name.orEmpty())
+    val called = kinds.firstOrNull { it.extension == extension }
+    if (called == null && type?.startsWith("image/") == true) return SharedLook.Other
+    val said = called ?: kinds.firstOrNull { it.type == type }
+    val head = open()
     if (head != null && head.has("%PDF-".toByteArray())) return SharedLook.Kind(SharedFileKind.PDF)
-    if (said == null) return SharedLook.Other
+    if (said == null) {
+        val untold = extension.isEmpty() && (type == null || type == ANY)
+        return if (untold && head?.startsWith(ZIP) == true) SharedLook.Zipped else SharedLook.Other
+    }
     val opens = head != null && when (said) {
         SharedFileKind.PDF -> false
         SharedFileKind.DOC, SharedFileKind.XLS -> head.startsWith(OLE)
@@ -70,6 +81,8 @@ fun zippedKind(file: File): SharedFileKind? = try {
     null
 }
 
+/** What an app says of a file it does not know. */
+private const val ANY = "application/octet-stream"
 private val ZIP = byteArrayOf(0x50, 0x4B, 3, 4)
 private val OLE = intArrayOf(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1).map { it.toByte() }.toByteArray()
 

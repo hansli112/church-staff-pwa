@@ -15,6 +15,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
+import '../../data/phone_files.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
@@ -49,7 +50,15 @@ final rosterFilePickerProvider = Provider<Future<RosterFile?> Function()>(
       type: FileType.custom,
       allowedExtensions: [for (final kind in RosterFileKind.values) kind.name],
     );
-    return file == null ? null : (name: file.name, length: file.length, read: file.readAsBytes);
+    if (file == null) return null;
+    final path = file.path;
+    return (
+      name: file.name,
+      length: file.length,
+      read: file.readAsBytes,
+      // On the web there is no copy.
+      discard: path == null ? null : () => deletePickedCopy(path),
+    );
   },
 );
 
@@ -279,7 +288,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final RosterFile picked;
     try {
       final file = await ref.read(rosterFilePickerProvider)();
-      if (!(mounted && _sameDraft(key)) || file == null) return;
+      if (file == null) return;
+      if (!(mounted && _sameDraft(key))) return await file.discard?.call();
       picked = file;
     } catch (_) {
       if (mounted && _sameDraft(key)) _session.fail(_unopenable);
@@ -295,18 +305,29 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// [still] the one meant.
   Future<void> _recognizeFile(RosterFile file, bool Function() still) async {
     try {
+      final photo = await _read(file);
+      if (!(mounted && still())) return;
+      await _session.recognize([photo], file: file.name);
+    } catch (e) {
+      // Refused here, or the file failing: nothing was sent.
+      final refused = e is RosterFileTooBig || e is CloudException;
+      if (mounted && still()) _session.fail(refused ? e : _unopenable, file: file.name);
+    }
+  }
+
+  /// What is in [file], if it is one that can be recognized. Read or not, a
+  /// copy made for it is not needed again.
+  Future<PhotoInput> _read(RosterFile file) async {
+    try {
       final kind = RosterFileKind.of(file.name);
       if (kind == null) throw _unopenable;
       // Asked before the file is read, then of what was read.
       if ((await file.length() ?? 0) > kind.maxBytes) throw const RosterFileTooBig();
       final bytes = await file.read();
       if (bytes.length > kind.maxBytes) throw const RosterFileTooBig();
-      if (!(mounted && still())) return;
-      await _session.recognize([PhotoInput(mimeType: kind.mimeType, bytes: bytes)], file: file.name);
-    } catch (e) {
-      // Refused here, or the file failing: nothing was sent.
-      final refused = e is RosterFileTooBig || e is CloudException;
-      if (mounted && still()) _session.fail(refused ? e : _unopenable, file: file.name);
+      return PhotoInput(mimeType: kind.mimeType, bytes: bytes);
+    } finally {
+      await file.discard?.call();
     }
   }
 

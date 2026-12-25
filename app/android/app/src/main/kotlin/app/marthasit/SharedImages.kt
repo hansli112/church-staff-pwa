@@ -34,6 +34,7 @@ import kotlin.math.sqrt
  */
 class SharedImages(private val context: Context) {
     private val root get() = File(context.cacheDir, "shared_images")
+    private val copies get() = SharedCopies(File(context.cacheDir, "shared_copying"))
 
     /** What became of images shared. */
     sealed interface Put {
@@ -55,12 +56,20 @@ class SharedImages(private val context: Context) {
      * [wanted]. Those kept before stay when these are not.
      */
     fun put(uris: List<Uri>, turn: Int, wanted: () -> Boolean): Put {
+        copies.clear()
         // Read before the lock: another app may take its time to answer.
-        var broken = false
+        // Why a file was not taken, said if there are no images either.
+        var refused: Int? = null
         for (uri in uris.take(LOOKED_AT)) {
-            when (val found = look(nameOf(uri), typeOf(uri), headOf(uri))) {
-                is SharedLook.Kind -> return putFile(uri, found.kind, uris.size - 1, turn, wanted)
-                SharedLook.Broken -> broken = true
+            when (val found = look(nameOf(uri), typeOf(uri)) { headOf(uri) }) {
+                is SharedLook.Kind -> putFile(uri, found.kind, uris.size - 1, turn, wanted)?.let { return it }
+                SharedLook.Zipped -> when (val put = putFile(uri, null, uris.size - 1, turn, wanted)) {
+                    // Zipped, but neither Word nor Excel.
+                    null -> Unit
+                    is Put.Failed -> refused = refused ?: put.why
+                    else -> return put
+                }
+                SharedLook.Broken -> refused = refused ?: R.string.share_file_unreadable
                 SharedLook.Other -> Unit
             }
         }
@@ -73,7 +82,7 @@ class SharedImages(private val context: Context) {
         if (images.isEmpty()) {
             return Put.Failed(
                 when {
-                    broken -> R.string.share_file_unreadable
+                    refused != null -> refused
                     uris.any { typeOf(it)?.startsWith("image/") != false } -> R.string.share_unreadable
                     else -> R.string.share_unsupported
                 }
@@ -85,42 +94,49 @@ class SharedImages(private val context: Context) {
         }
     }
 
-    /** Copies the file at [uri], never holding all of it. */
-    private fun putFile(uri: Uri, looks: SharedFileKind, extra: Int, turn: Int, wanted: () -> Boolean): Put {
-        val copy = File(context.cacheDir, "$COPYING$turn")
+    /**
+     * Copies the file at [uri], never holding all of it. [looks]: what it is
+     * by the start of it; null: zipped, and answered null if it is none of
+     * them.
+     */
+    private fun putFile(uri: Uri, looks: SharedFileKind?, extra: Int, turn: Int, wanted: () -> Boolean): Put? =
         try {
-            var size = 0L
-            open(uri).use { from ->
-                copy.outputStream().use { to ->
-                    val part = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = from.read(part)
-                        if (read < 0) break
-                        size += read
-                        if (size > looks.most) {
-                            return Put.Failed(
-                                if (looks == SharedFileKind.PDF) R.string.share_pdf_too_large
-                                else R.string.share_office_too_large
-                            )
-                        }
-                        to.write(part, 0, read)
-                    }
+            copies.use(turn) { copy ->
+                if (!copyTo(copy, uri, looks?.most ?: OFFICE_BYTES)) {
+                    return@use Put.Failed(
+                        if (looks == SharedFileKind.PDF) R.string.share_pdf_too_large
+                        else R.string.share_office_too_large
+                    )
                 }
-            }
-            // What is in a zipped one says which it is, whatever its name.
-            val zipped = copy.inputStream().use { it.read() } == 'P'.code
-            val kind = if (zipped) zippedKind(copy) else looks
-            if (kind == null) return Put.Failed(R.string.share_file_unreadable)
-            val name = kind.named(nameOf(uri))
-            return keep(turn, wanted, extra, 0, R.string.share_file_unreadable) { making ->
-                if (!copy.renameTo(File(making, FILE))) throw IOException()
-                File(making, NAME).writeText(name)
+                // What is in a zipped one says which it is, whatever its name.
+                val zipped = copy.inputStream().use { it.read() } == 'P'.code
+                val kind = (if (zipped) zippedKind(copy) else looks)
+                    ?: return@use looks?.let { Put.Failed(R.string.share_file_unreadable) }
+                val name = kind.named(nameOf(uri))
+                keep(turn, wanted, extra, 0, R.string.share_file_unreadable) { making ->
+                    if (!copy.renameTo(File(making, FILE))) throw IOException()
+                    File(making, NAME).writeText(name)
+                }
             }
         } catch (_: Exception) {
             // Gone, not shared after all, or no room left.
-            return Put.Failed(R.string.share_file_unreadable)
-        } finally {
-            copy.delete()
+            Put.Failed(R.string.share_file_unreadable)
+        }
+
+    /** False: there is more than [most] of it. */
+    private fun copyTo(copy: File, uri: Uri, most: Int): Boolean {
+        var size = 0L
+        open(uri).use { from ->
+            copy.outputStream().use { to ->
+                val part = ByteArray(64 * 1024)
+                while (true) {
+                    val read = from.read(part)
+                    if (read < 0) return true
+                    size += read
+                    if (size > most) return false
+                    to.write(part, 0, read)
+                }
+            }
         }
     }
 
@@ -152,6 +168,8 @@ class SharedImages(private val context: Context) {
 
     /** Those kept, as the channel `martha/shared_images` answers. */
     fun waiting(): Map<String, Any>? = synchronized(lock) {
+        // Asked as the app starts.
+        copies.clear()
         // Made under the same lock: still there, the app was killed half way.
         File(root, MAKING).deleteRecursively()
         val folder = root.listFiles()?.firstOrNull() ?: return null
@@ -172,6 +190,7 @@ class SharedImages(private val context: Context) {
 
     /** Deletes those shared at [at], or any. */
     fun clear(at: Long?) {
+        if (at == null) copies.clear()
         synchronized(lock) {
             root.listFiles()?.forEach {
                 if (at == null || it.name.startsWith("$at-")) it.deleteRecursively()
@@ -326,9 +345,6 @@ class SharedImages(private val context: Context) {
 
         const val FILE = "file"
         const val NAME = "name"
-
-        /** Before the turn: a copy on its way in, in the cache itself. */
-        const val COPYING = "shared_file_"
 
         const val WIDEST = 2400f
         const val PIXELS = 24_000_000f

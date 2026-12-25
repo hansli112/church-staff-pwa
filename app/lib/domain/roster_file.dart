@@ -32,8 +32,17 @@ enum RosterFileKind {
 }
 
 /// A file to read a roster from, not read yet: picked with 選檔案, or shared
-/// from another app.
-typedef RosterFile = ({String name, Future<int?> Function() length, Future<Uint8List> Function() read});
+/// from another app. [discard] deletes the copy made for the app to read it
+/// from; null: there is none, or it is deleted elsewhere.
+typedef RosterFile = ({
+  String name,
+  Future<int?> Function() length,
+  Future<Uint8List> Function() read,
+  Future<void> Function()? discard,
+});
+
+/// What was in a file read, and its name, to look at again (原檔).
+typedef OriginalFile = ({String name, Uint8List bytes});
 
 /// A file over its [RosterFileKind.maxBytes], found on the phone: nothing was
 /// read or sent.

@@ -236,6 +236,31 @@ void main() {
       expect(preview, findsOneWidget);
     });
 
+    testWidgets('another shared while it is read, and it fails: tried again, then the other comes up', (tester) async {
+      final gate = Completer<void>();
+      final b = agreed(editor)
+        ..recognizing = gate.future
+        ..recognizeFailure = const CloudException(CloudErrorCode.unavailable);
+      final phone = await open(tester, b);
+      await shareTo(tester, phone, sharedFile('十二月.pdf', on: phone));
+      await tapText(tester, '辨識');
+      // The phone keeps one share: the first file is gone from it.
+      await shareTo(tester, phone, sharedFile('一月.pdf', at: testNow.add(const Duration(seconds: 9)), on: phone));
+      gate.complete();
+      await settle(tester);
+      expect(findShown('AI 辨識暫時不能用，請稍後再試'), findsOneWidget);
+      expect(find.text('十二月.pdf'), findsOneWidget);
+
+      b.recognizeFailure = null;
+      await tapText(tester, '辨識');
+      expect(preview, findsOneWidget);
+      expect(b.photosSent.last.single.bytes, pdfBytes);
+      await tapImport(tester);
+      expect(find.text('一月.pdf'), findsOneWidget);
+      await tapText(tester, '辨識');
+      expect(preview, findsOneWidget);
+    });
+
     testWidgets('gone from the phone by then: said, nothing sent', (tester) async {
       final b = agreed(editor);
       await open(tester, b, sharedFile('服事表.pdf', gone: true));

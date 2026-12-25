@@ -43,6 +43,28 @@ class SharedBatch {
 
   /// How many could not be read as an image.
   final int unreadable;
+
+  /// This, holding what is in [file] once it was read, for as long as the
+  /// batch is: another share takes its place on the phone meanwhile, and a
+  /// failed recognition is tried again.
+  SharedBatch keepingFile() {
+    final file = this.file;
+    if (file == null) return this;
+    Uint8List? kept;
+    return SharedBatch(
+      id: id,
+      at: at,
+      file: (
+        name: file.name,
+        length: () async => kept?.length ?? await file.length(),
+        read: () async => kept ??= await file.read(),
+        discard: file.discard,
+      ),
+      images: images,
+      extra: extra,
+      unreadable: unreadable,
+    );
+  }
 }
 
 /// The most images taken at once: as many as one recognition reads.
@@ -103,7 +125,13 @@ class PhoneSharedImages implements SharedImages {
         id: id,
         at: DateTime.fromMillisecondsSinceEpoch(id),
         // Its path, not what is in it: 20 MB is a lot to pass over.
-        file: (name: name, length: () => phoneFileLength(path), read: () => readPhoneFile(path)),
+        file: (
+          name: name,
+          length: () => phoneFileLength(path),
+          read: () => readPhoneFile(path),
+          // Waits for the import: [clear].
+          discard: null,
+        ),
         extra: found['extra'] as int? ?? 0,
       );
     }
@@ -207,7 +235,7 @@ class SharedImport extends Notifier<SharedBatch?> {
     stillWanted();
     if (found == null || found.id == state?.id) return;
     if (_stale(found)) return _phone.clear(found.id);
-    if (!held) state = found;
+    if (!held) state = found.keepingFile();
   }
 
   /// Whether there are images to bring up. Those that waited too long, their
