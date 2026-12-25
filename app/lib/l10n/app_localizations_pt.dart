@@ -406,7 +406,7 @@ class L10nPt extends L10n {
   String get rostersStartArranging => 'Começar a organizar a escala';
 
   @override
-  String get rostersImportPhoto => 'Importar de uma foto';
+  String get rostersImportPhoto => 'Importar uma escala';
 
   @override
   String get today => 'Hoje';
@@ -1557,13 +1557,13 @@ class L10nPt extends L10n {
   String get inviteZonesFooter => 'Sem nenhum marcado, não verão nenhuma escala até os adicionar a um culto.';
 
   @override
-  String get photoImport => 'Importar de uma foto';
+  String get photoImport => 'Importar escala';
 
   @override
-  String get photoImportAction => 'Importar foto';
+  String get photoImportAction => 'Importar escala';
 
   @override
-  String get photoIntro => 'Tire ou carregue uma foto da escala e a IA lê-a';
+  String get photoIntro => 'A IA lê fotos, PDF, Word e Excel';
 
   @override
   String photoRemaining(int count) {
@@ -1581,6 +1581,34 @@ class L10nPt extends L10n {
 
   @override
   String get photoPick => 'Escolher foto';
+
+  @override
+  String get photoPickFile => 'Escolher ficheiro';
+
+  @override
+  String get filePdfTooLarge => 'O PDF tem mais de 20 MB. Use capturas de ecrã.';
+
+  @override
+  String get fileOfficeTooLarge => 'O ficheiro Word ou Excel tem mais de 10 MB. Guarde-o como PDF.';
+
+  @override
+  String get fileTooMuch => 'O ficheiro tem demasiado conteúdo. Deixe só a escala e tente novamente.';
+
+  @override
+  String get fileTooManyPages => 'O ficheiro tem mais de 10 páginas. Deixe só as da escala.';
+
+  @override
+  String get fileLocked => 'O ficheiro tem palavra-passe. Remova-a ou use capturas de ecrã.';
+
+  @override
+  String get fileUnreadable => 'Não é possível abrir o ficheiro. Experimente outro ou use capturas de ecrã.';
+
+  @override
+  String get fileFailed => 'Não foi possível ler o ficheiro. Experimente capturas de ecrã nítidas.';
+
+  @override
+  String get fileOfficeUnavailable =>
+      'De momento não é possível ler ficheiros Word ou Excel. Guarde como PDF e tente novamente.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -1610,7 +1638,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get photoPlatformOff => 'A importação de fotos está em pausa este mês e retoma no mês seguinte';
+  String get photoPlatformOff => 'A leitura com IA está em pausa este mês e retoma no mês seguinte';
 
   @override
   String get photoTooLarge => 'A foto é demasiado grande. Recorte-a só à tabela e tente novamente.';
@@ -1619,7 +1647,7 @@ class L10nPt extends L10n {
   String get photoFailed => 'Não foi possível ler esta foto. Experimente uma mais nítida.';
 
   @override
-  String get photoUnavailable => 'A importação de fotos não está disponível neste momento. Tente mais tarde.';
+  String get photoUnavailable => 'A leitura com IA não está disponível neste momento. Tente mais tarde.';
 
   @override
   String get importPreview => 'Pré-visualização';
@@ -1733,7 +1761,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get importNothing => 'Não foram encontradas datas futuras na foto';
+  String get importNothing => 'Não foram encontradas datas futuras na escala';
 
   @override
   String get importNotInList =>
@@ -2977,7 +3005,7 @@ class L10nPt extends L10n {
   String get importCopyPrompt => 'Copiar o prompt para a IA';
 
   @override
-  String get importPromptCopied => 'Copiado. Envie-o a uma IA com a foto e cole depois o JSON que ela responder';
+  String get importPromptCopied => 'Copiado. Envie-o a uma IA com a escala e cole depois o JSON que ela responder';
 
   @override
   String get importPhotoFormatError =>
@@ -3073,7 +3101,7 @@ class L10nPt extends L10n {
 
   @override
   String importFromPhoto(String name) {
-    return 'Na foto: «$name»';
+    return 'Na escala: «$name»';
   }
 
   @override
@@ -3139,7 +3167,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get importBlankHeader => 'Funções em branco na foto';
+  String get importBlankHeader => 'Funções em branco na escala';
 
   @override
   String importBlankNone(int count) {
@@ -3696,11 +3724,11 @@ class L10nPt extends L10n {
       'Nenhum pagamento de apoio online tem este número de encomenda. Verifique-o no back office da ECPay.';
 
   @override
-  String get photoAiTitle => 'Ler fotos com IA';
+  String get photoAiTitle => 'Ler escalas com IA';
 
   @override
   String get photoAiBody =>
-      'As fotos e a lista de colaboradores da sua igreja são enviadas para o Gemini da Google para serem lidas e convertidas numa escala. A Google não as usa para treinar IA.';
+      'A escala e a lista de colaboradores da sua igreja são enviadas para o Gemini da Google para serem lidas. A Google não as usa para treinar IA.';
 
   @override
   String get photoAiAgree => 'Aceitar e continuar';
@@ -5679,7 +5707,7 @@ class L10nPt extends L10n {
   String get importPhoto => 'Foto';
 
   @override
-  String get importUnfinished => 'A importação por foto não terminou';
+  String get importUnfinished => 'A importação não terminou';
 
   @override
   String get importContinue => 'Continuar';

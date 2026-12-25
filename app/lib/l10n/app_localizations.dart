@@ -846,10 +846,10 @@ abstract class L10n {
   /// **'開始安排'**
   String get rostersStartArranging;
 
-  /// Second button under rostersNobodyArranged: reads a roster already on paper from a photo
+  /// Second button under rostersNobodyArranged: reads a roster made elsewhere from a photo or a file
   ///
   /// In zh, this message translates to:
-  /// **'用照片匯入'**
+  /// **'匯入服事表'**
   String get rostersImportPhoto;
 
   /// No description provided for @today.
@@ -2661,19 +2661,19 @@ abstract class L10n {
   /// No description provided for @photoImport.
   ///
   /// In zh, this message translates to:
-  /// **'照片匯入'**
+  /// **'匯入服事表'**
   String get photoImport;
 
-  /// Item in 安排服事's menu (⋯) that opens photo import: says what it makes, a roster from a photo
+  /// Item in 安排服事's menu (⋯) that opens 匯入服事表
   ///
   /// In zh, this message translates to:
-  /// **'照片匯入'**
+  /// **'匯入服事表'**
   String get photoImportAction;
 
-  /// Top of 照片匯入: what it does, who reads the photo
+  /// Top of 匯入服事表: what it reads
   ///
   /// In zh, this message translates to:
-  /// **'拍下或上傳服事表，AI 自動辨識'**
+  /// **'AI 自動辨識照片、PDF、Word、Excel'**
   String get photoIntro;
 
   /// No description provided for @photoRemaining.
@@ -2693,6 +2693,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'選照片'**
   String get photoPick;
+
+  /// 匯入服事表: pick a PDF, Word or Excel file
+  ///
+  /// In zh, this message translates to:
+  /// **'選檔案'**
+  String get photoPickFile;
+
+  /// No description provided for @filePdfTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'PDF 超過 20 MB，請改用截圖'**
+  String get filePdfTooLarge;
+
+  /// No description provided for @fileOfficeTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'Word、Excel 超過 10 MB，請另存成 PDF'**
+  String get fileOfficeTooLarge;
+
+  /// No description provided for @fileTooMuch.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案內容太多，請只留服事表再試'**
+  String get fileTooMuch;
+
+  /// No description provided for @fileTooManyPages.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案超過 10 頁，請只留服事表那幾頁'**
+  String get fileTooManyPages;
+
+  /// No description provided for @fileLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案有密碼，請移除密碼或改用截圖'**
+  String get fileLocked;
+
+  /// No description provided for @fileUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'檔案打不開，請換一個或改用截圖'**
+  String get fileUnreadable;
+
+  /// No description provided for @fileFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'辨識失敗，請改用清楚的截圖再試'**
+  String get fileFailed;
+
+  /// No description provided for @fileOfficeUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'現在讀不了 Word、Excel，請另存成 PDF 再試'**
+  String get fileOfficeUnavailable;
 
   /// Under the photo while it is read: the time gone, m:ss
   ///
@@ -2727,7 +2781,7 @@ abstract class L10n {
   /// No description provided for @photoPlatformOff.
   ///
   /// In zh, this message translates to:
-  /// **'照片辨識這個月暫停，下個月恢復'**
+  /// **'AI 辨識這個月暫停，下個月恢復'**
   String get photoPlatformOff;
 
   /// No description provided for @photoTooLarge.
@@ -2745,7 +2799,7 @@ abstract class L10n {
   /// No description provided for @photoUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'照片辨識暫時不能用，請稍後再試'**
+  /// **'AI 辨識暫時不能用，請稍後再試'**
   String get photoUnavailable;
 
   /// No description provided for @importPreview.
@@ -2841,7 +2895,7 @@ abstract class L10n {
   /// No description provided for @importNothing.
   ///
   /// In zh, this message translates to:
-  /// **'照片裡沒有讀到之後的日期'**
+  /// **'服事表裡沒有讀到之後的日期'**
   String get importNothing;
 
   /// No description provided for @importNotInList.
@@ -4971,7 +5025,7 @@ abstract class L10n {
   /// No description provided for @importPromptCopied.
   ///
   /// In zh, this message translates to:
-  /// **'已複製，連同照片傳給 AI，再把它回的 JSON 貼上來'**
+  /// **'已複製，連同服事表傳給 AI，再把它回的 JSON 貼上來'**
   String get importPromptCopied;
 
   /// Photo recognizer returned an invalid canonical JSON response
@@ -5139,7 +5193,7 @@ abstract class L10n {
   /// Grey line under a matched member: the name as the photo has it
   ///
   /// In zh, this message translates to:
-  /// **'照片上寫「{name}」'**
+  /// **'服事表上寫「{name}」'**
   String importFromPhoto(String name);
 
   /// No description provided for @importAddStaffTitle.
@@ -5205,7 +5259,7 @@ abstract class L10n {
   /// Preview section: duties the photo leaves blank on some days
   ///
   /// In zh, this message translates to:
-  /// **'照片上空白的服事項目'**
+  /// **'服事表上空白的服事項目'**
   String get importBlankHeader;
 
   /// Under such a duty's name, no day ticked
@@ -6099,13 +6153,13 @@ abstract class L10n {
   /// No description provided for @photoAiTitle.
   ///
   /// In zh, this message translates to:
-  /// **'用 AI 辨識照片'**
+  /// **'用 AI 辨識服事表'**
   String get photoAiTitle;
 
   /// Asked once per account before the first photo recognition (App Store 5.1.2(i)): what goes to which AI
   ///
   /// In zh, this message translates to:
-  /// **'照片和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'**
+  /// **'服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'**
   String get photoAiBody;
 
   /// No description provided for @photoAiAgree.
@@ -8925,7 +8979,7 @@ abstract class L10n {
   /// Toast after leaving an import not applied
   ///
   /// In zh, this message translates to:
-  /// **'照片匯入還沒完成'**
+  /// **'匯入還沒完成'**
   String get importUnfinished;
 
   /// Its action

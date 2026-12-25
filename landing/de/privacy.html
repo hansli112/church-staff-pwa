@@ -59,7 +59,7 @@
 
     <h2 id="where">2. Wo deine Daten gespeichert sind</h2>
     <p>Der Dienst nutzt Google Firebase. Abgesehen von den Konten werden die wichtigsten Daten (Daten der Mitarbeitenden, Dienstpläne, Kalendertermine, Gemeindeeinstellungen und Gemeindelogos) in der Google-Cloud-Region <strong>asia-east1 (Taiwan)</strong> gespeichert.</p>
-    <p>Die folgenden Google-Dienste werden auf der globalen Infrastruktur von Google verarbeitet, sodass Daten außerhalb Taiwans (zum Beispiel in den USA) gespeichert oder verarbeitet werden können: Firebase Authentication (Anmeldung), Google Analytics for Firebase (Nutzungsstatistiken), Firebase Crashlytics (Absturzberichte), Firebase Cloud Messaging (Push-Benachrichtigungen) und Gemini auf Google Cloud Vertex AI (Fotoerkennung). Für alle gelten die Datenverarbeitungsbedingungen und Sicherheitsmaßnahmen von Google. Mit der Nutzung des Dienstes nimmst du zur Kenntnis, dass deine Daten in diesen Regionen verarbeitet werden.</p>
+    <p>Die folgenden Google-Dienste werden auf der globalen Infrastruktur von Google verarbeitet, sodass Daten außerhalb Taiwans (zum Beispiel in den USA) gespeichert oder verarbeitet werden können: Firebase Authentication (Anmeldung), Google Analytics for Firebase (Nutzungsstatistiken), Firebase Crashlytics (Absturzberichte), Firebase Cloud Messaging (Push-Benachrichtigungen) und Gemini auf Google Cloud Vertex AI (Dienstplanerkennung). Für alle gelten die Datenverarbeitungsbedingungen und Sicherheitsmaßnahmen von Google. Mit der Nutzung des Dienstes nimmst du zur Kenntnis, dass deine Daten in diesen Regionen verarbeitet werden.</p>
 
     <h2 id="data">3. Welche Daten wir erheben und wie wir sie nutzen</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>Aufbewahrung und Löschung</dt><dd>Angesehene Monate werden auf unserem Backend zwischengespeichert. Sieht sich jemand einen Monat nach mehr als 10 Minuten erneut an, wird er neu von Google gelesen und ersetzt. Der Zwischenspeicher bleibt, bis er ersetzt oder geleert wird, der Kalender getrennt wird, der Zugriff abläuft oder die Gemeinde endgültig gelöscht wird. Die Autorisierung wird gelöscht, wenn ein Admin den Kalender trennt; bei einer gelöschten Gemeinde, wenn sie 30 Tage später endgültig gelöscht wird. Ist der Admin, der den Kalender verbunden hat, kein Admin mehr, bleibt aber in der Gemeinde, besteht die Verbindung weiter; er kann sie in der App auf der Seite „Konto“ trennen. Verlässt er die Gemeinde oder löscht er sein Konto, wird der Kalender getrennt und die Autorisierung gelöscht. Du kannst den Zugriff außerdem jederzeit auf der Seite „Drittanbieter-Apps und -Dienste“ deines Google-Kontos widerrufen. Nach dem Trennen bleiben die Kopien und die Dienstpläne erhalten, andere Termine aus Google Kalender werden nicht mehr angezeigt, und in Google Kalender wird nichts gelöscht. Eine Kopie bleibt, bis der Termin in der App oder im aktuell verbundenen Google Kalender gelöscht wird oder die Gemeinde endgültig gelöscht wird. Wurde sie nur wegen eines Dienstplans angelegt und gibt es diesen nicht mehr, wird sie auch beim Trennen oder Wechseln des Kalenders gelöscht.</dd></div>
     </dl>
 
-    <h3>3.10 Fotoerkennung</h3>
+    <h3>3.10 Foto- und Dateierkennung</h3>
     <dl>
-      <div><dt>Was</dt><dd>Fotos von Dienstplänen, die hochgeladen werden, wenn jemand, der Dienstpläne erstellen darf, „Aus Foto importieren“ wählt. Auf den Fotos können Namen von Mitarbeitenden zu sehen sein.</dd></div>
-      <div><dt>Zweck</dt><dd>Das Foto wird an Gemini auf Google Cloud Vertex AI gesendet, um den Text zu lesen und in einen Dienstplan umzuwandeln. Nach den Bedingungen von Google Cloud nutzt Google diese Inhalte nicht, um seine Modelle zu trainieren. Außerdem erfassen wir, wie viele Foto-Importe jede Gemeinde pro Monat nutzt, um Limits zu verwalten.</dd></div>
-      <div><dt>Aufbewahrt für</dt><dd>Das Foto wird nur im Moment des Lesens an Google gesendet; der Dienst bewahrt es nicht auf. Google kann es bis zu 24 Stunden im Arbeitsspeicher zwischenspeichern, um schneller zu antworten, und wenn die automatischen Systeme von Google den Inhalt als möglichen Missbrauch markieren, kann es bis zu 90 Tage zur Prüfung aufbewahrt und danach gelöscht werden.</dd></div>
+      <div><dt>Was</dt><dd>Fotos oder Dateien (PDF, Word, Excel) von Dienstplänen, die hochgeladen werden, wenn jemand, der Dienstpläne erstellen darf, „Dienstplan importieren“ wählt. Sie können Namen von Mitarbeitenden enthalten.</dd></div>
+      <div><dt>Zweck</dt><dd>Das Foto oder die Datei wird an Gemini auf Google Cloud Vertex AI gesendet, um den Text zu lesen und in einen Dienstplan umzuwandeln. Nach den Bedingungen von Google Cloud nutzt Google diese Inhalte nicht, um seine Modelle zu trainieren. Außerdem erfassen wir, wie viele Importe jede Gemeinde pro Monat nutzt, um Limits zu verwalten.</dd></div>
+      <div><dt>Aufbewahrt für</dt><dd>Fotos und Dateien werden nur im Moment des Lesens an Google gesendet; der Dienst bewahrt sie nicht auf. Google kann sie bis zu 24 Stunden im Arbeitsspeicher zwischenspeichern, um schneller zu antworten, und wenn die automatischen Systeme von Google den Inhalt als möglichen Missbrauch markieren, kann es bis zu 90 Tage zur Prüfung aufbewahrt und danach gelöscht werden.</dd></div>
     </dl>
 
     <h3>3.11 Unterstützung in der App</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. Weitergabe an Dritte</h2>
     <p>Wir verkaufen deine Daten nicht. Daten werden nur von den Dienstleistern verarbeitet, die für den Dienst nötig sind:</p>
     <ul>
-      <li><strong>Google</strong>: Firebase (Datenbank, Anmeldung, Dateispeicher, Push-Benachrichtigungen, Statistiken, Fehlerprotokolle), Google Cloud (Backend, Protokolle), Gemini auf Vertex AI (Fotoerkennung) und Google Kalender (nur für Gemeinden, die einen Kalender verbinden).</li>
+      <li><strong>Google</strong>: Firebase (Datenbank, Anmeldung, Dateispeicher, Push-Benachrichtigungen, Statistiken, Fehlerprotokolle), Google Cloud (Backend, Protokolle), Gemini auf Vertex AI (Dienstplanerkennung) und Google Kalender (nur für Gemeinden, die einen Kalender verbinden).</li>
       <li><strong>Apple und Google</strong>: Mit Apple anmelden, Anmeldung mit Google und Zahlungen über die App-Stores.</li>
       <li><strong>Shorebird</strong>: Korrekturen für die iOS- und Android-Apps; siehe Abschnitt 3.8.</li>
       <!-- payments:on -->

@@ -59,7 +59,7 @@
 
     <h2 id="where">2. Onde são guardados os seus dados</h2>
     <p>O Serviço usa o Google Firebase. Exceto as contas, os dados principais (dados dos colaboradores, escalas, eventos do calendário, definições da igreja e logótipos das igrejas) são guardados na região <strong>asia-east1 (Taiwan)</strong> do Google Cloud.</p>
-    <p>Os seguintes serviços da Google são processados na infraestrutura global da Google, pelo que os dados podem ser guardados ou processados fora de Taiwan (por exemplo, nos Estados Unidos): Firebase Authentication (início de sessão), Google Analytics for Firebase (estatísticas de utilização), Firebase Crashlytics (relatórios de falhas), Firebase Cloud Messaging (notificações push) e Gemini no Google Cloud Vertex AI (reconhecimento de fotografias). Todos estão abrangidos pelos termos de tratamento de dados e pelas medidas de segurança da Google. Ao usar o Serviço, fica ciente de que os seus dados serão processados nestas regiões.</p>
+    <p>Os seguintes serviços da Google são processados na infraestrutura global da Google, pelo que os dados podem ser guardados ou processados fora de Taiwan (por exemplo, nos Estados Unidos): Firebase Authentication (início de sessão), Google Analytics for Firebase (estatísticas de utilização), Firebase Crashlytics (relatórios de falhas), Firebase Cloud Messaging (notificações push) e Gemini no Google Cloud Vertex AI (reconhecimento de escalas). Todos estão abrangidos pelos termos de tratamento de dados e pelas medidas de segurança da Google. Ao usar o Serviço, fica ciente de que os seus dados serão processados nestas regiões.</p>
 
     <h2 id="data">3. Os dados que recolhemos e como os usamos</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>Conservação e eliminação</dt><dd>Os meses consultados são guardados em cache no nosso backend. Se alguém voltar a consultar um mais de 10 minutos depois, é lido de novo da Google e substituído. A cache mantém-se até ser substituída ou limpa, a agenda ser desligada, o acesso expirar ou a igreja ser eliminada definitivamente. A autorização é eliminada quando um administrador desliga a agenda; no caso de uma igreja eliminada, quando é apagada definitivamente 30 dias depois. Se o administrador que ligou a agenda deixar de ser administrador mas continuar na igreja, a ligação mantém-se e pode desligá-la na página «Conta» da app. Se sair da igreja ou eliminar a conta, a agenda é desligada e a autorização é eliminada. Pode também revogar o acesso a qualquer momento na página «Aplicações e serviços de terceiros» da sua Conta Google. Depois de desligar, as cópias e as escalas ficam, os outros eventos do Google Agenda deixam de aparecer e nada é eliminado no Google Agenda. Cada cópia é conservada até o evento ser eliminado na app ou no Google Agenda ligado nesse momento, ou a igreja ser eliminada definitivamente. Se foi guardada só porque o evento tinha escala e esta já não existe, também é eliminada ao desligar ou mudar de agenda.</dd></div>
     </dl>
 
-    <h3>3.10 Reconhecimento de fotografias</h3>
+    <h3>3.10 Reconhecimento de fotografias e ficheiros</h3>
     <dl>
-      <div><dt>O quê</dt><dd>Fotografias de escalas carregadas quando um colaborador que possa organizar escalas escolhe «Importar de uma foto». As fotografias podem mostrar nomes de colaboradores.</dd></div>
-      <div><dt>Finalidade</dt><dd>A fotografia é enviada ao Gemini no Google Cloud Vertex AI para ler o texto e transformá-lo numa escala. Segundo os termos do Google Cloud, a Google não usa estes conteúdos para treinar os seus modelos. Registamos também quantas importações de fotografias cada igreja faz por mês, para gerir limites.</dd></div>
-      <div><dt>Conservado durante</dt><dd>A fotografia é enviada à Google apenas no momento da leitura; o Serviço não a guarda. A Google pode mantê-la em cache na memória até 24 horas para responder mais depressa e, se os sistemas automáticos da Google assinalarem o conteúdo como possível abuso, pode conservá-la até 90 dias para revisão, sendo depois eliminada.</dd></div>
+      <div><dt>O quê</dt><dd>Fotografias ou ficheiros (PDF, Word, Excel) de escalas carregados quando um colaborador que possa organizar escalas escolhe «Importar escala». Podem conter nomes de colaboradores.</dd></div>
+      <div><dt>Finalidade</dt><dd>A fotografia ou o ficheiro é enviado ao Gemini no Google Cloud Vertex AI para ler o texto e transformá-lo numa escala. Segundo os termos do Google Cloud, a Google não usa estes conteúdos para treinar os seus modelos. Registamos também quantas importações cada igreja faz por mês, para gerir limites.</dd></div>
+      <div><dt>Conservado durante</dt><dd>As fotografias e os ficheiros são enviados à Google apenas no momento da leitura; o Serviço não os guarda. A Google pode mantê-los em cache na memória até 24 horas para responder mais depressa e, se os sistemas automáticos da Google assinalarem o conteúdo como possível abuso, pode conservá-la até 90 dias para revisão, sendo depois eliminada.</dd></div>
     </dl>
 
     <h3>3.11 Apoio na app</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. Partilha com terceiros</h2>
     <p>Não vendemos os seus dados. Os dados são tratados apenas pelos prestadores necessários para fornecer o Serviço:</p>
     <ul>
-      <li><strong>Google</strong>: Firebase (base de dados, início de sessão, armazenamento de ficheiros, notificações push, estatísticas, registos de erros), Google Cloud (backend, registos), Gemini no Vertex AI (reconhecimento de fotografias) e Google Agenda (só para igrejas que ligam uma agenda).</li>
+      <li><strong>Google</strong>: Firebase (base de dados, início de sessão, armazenamento de ficheiros, notificações push, estatísticas, registos de erros), Google Cloud (backend, registos), Gemini no Vertex AI (reconhecimento de escalas) e Google Agenda (só para igrejas que ligam uma agenda).</li>
       <li><strong>Apple e Google</strong>: Iniciar sessão com a Apple, início de sessão com a Google e pagamentos das lojas de apps.</li>
       <li><strong>Shorebird</strong>: correções das apps iOS e Android; veja a Secção 3.8.</li>
       <!-- payments:on -->

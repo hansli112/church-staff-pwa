@@ -87,7 +87,7 @@ void main() {
     tester,
   ) async {
     final b = await previewed(tester);
-    expect(findShown('照片上空白的服事項目'), findsOneWidget);
+    expect(findShown('服事表上空白的服事項目'), findsOneWidget);
     expect(findShown('2 天空白，那幾天不排'), findsOneWidget);
     expect(find.textContaining('要確認'), findsNothing);
 

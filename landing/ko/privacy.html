@@ -59,7 +59,7 @@
 
     <h2 id="where">2. 정보 보관 위치</h2>
     <p>본 서비스는 Google Firebase를 사용합니다. 계정 정보를 제외한 주요 정보(멤버 정보, 봉사표, 캘린더 행사, 교회 설정, 교회 로고)는 Google Cloud <strong>asia-east1(대만)</strong> 리전에 보관됩니다.</p>
-    <p>다음 Google 서비스는 Google의 전 세계 시설에서 처리되며, 정보가 대만 이외의 지역(예: 미국)에 보관되거나 처리될 수 있습니다: Firebase Authentication(로그인), Google Analytics for Firebase(이용 분석), Firebase Crashlytics(비정상 종료 기록), Firebase Cloud Messaging(푸시 알림), Google Cloud Vertex AI의 Gemini(사진 인식). 이 서비스들은 모두 Google의 데이터 처리 약관과 보안 조치로 보호됩니다. 본 서비스를 이용하면 이용자의 정보가 이러한 지역에서 처리된다는 점을 이해한 것으로 봅니다.</p>
+    <p>다음 Google 서비스는 Google의 전 세계 시설에서 처리되며, 정보가 대만 이외의 지역(예: 미국)에 보관되거나 처리될 수 있습니다: Firebase Authentication(로그인), Google Analytics for Firebase(이용 분석), Firebase Crashlytics(비정상 종료 기록), Firebase Cloud Messaging(푸시 알림), Google Cloud Vertex AI의 Gemini(봉사표 인식). 이 서비스들은 모두 Google의 데이터 처리 약관과 보안 조치로 보호됩니다. 본 서비스를 이용하면 이용자의 정보가 이러한 지역에서 처리된다는 점을 이해한 것으로 봅니다.</p>
 
     <h2 id="data">3. 수집하는 정보와 용도</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>보관 기간과 삭제</dt><dd>한 번 본 달은 백엔드에 임시 저장하며, 10분이 지난 뒤 누군가 다시 보면 Google에서 다시 불러와 교체합니다. 임시 저장한 내용은 교체되거나 지워질 때, 연결을 해제할 때, 권한이 만료될 때, 또는 교회가 영구 삭제될 때까지 남습니다. 관리자가 연결을 해제하면 권한을 삭제합니다. 교회를 삭제한 경우에는 30일 뒤 영구 삭제할 때 삭제합니다. 캘린더를 연결한 관리자가 더 이상 관리자가 아니더라도 교회에 남아 있으면 연결은 유지되며, 본인이 앱의 ‘계정’ 페이지에서 해제할 수 있습니다. 교회를 나가거나 계정을 삭제하면 연결이 해제되고 권한도 삭제됩니다. Google 계정의 ‘서드 파티 앱 및 서비스’ 페이지에서 언제든지 권한을 취소할 수도 있습니다. 연결을 해제해도 사본과 봉사표는 남습니다. 다른 Google 캘린더 행사는 더 이상 표시되지 않으며, Google 캘린더의 내용은 삭제되지 않습니다. 사본은 그 행사가 앱이나 지금 연결된 Google 캘린더에서 삭제되거나 교회가 영구 삭제될 때까지 보관합니다. 봉사를 배정했다는 이유로만 보관한 사본은 봉사표가 없어졌다면 연결을 해제하거나 캘린더를 바꿀 때도 삭제합니다.</dd></div>
     </dl>
 
-    <h3>3.10 사진 인식</h3>
+    <h3>3.10 사진 및 파일 인식</h3>
     <dl>
-      <div><dt>내용</dt><dd>봉사표 편집 권한이 있는 멤버가 ‘사진으로 가져오기’를 사용할 때 업로드하는 봉사표 사진. 사진에는 멤버의 이름이 있을 수 있습니다.</dd></div>
-      <div><dt>용도</dt><dd>사진은 Google Cloud Vertex AI의 Gemini로 보내 글자를 인식하고 봉사표로 변환합니다. Google Cloud 약관에 따라 Google은 이 내용을 모델 학습에 사용하지 않습니다. 저희는 이용량 관리를 위해 교회별로 매달 몇 번 사용했는지도 기록합니다.</dd></div>
-      <div><dt>보관 기간</dt><dd>사진은 인식할 때에만 Google로 전송되며, 본 서비스는 사진을 보관하지 않습니다. Google은 응답 속도를 높이기 위해 메모리에 최대 24시간 임시 저장할 수 있으며, Google의 자동 탐지에서 남용이 의심되는 경우 검토를 위해 최대 90일 보관한 뒤 삭제할 수 있습니다.</dd></div>
+      <div><dt>내용</dt><dd>봉사표 편집 권한이 있는 멤버가 ‘봉사표 가져오기’를 사용할 때 업로드하는 봉사표 사진 또는 파일(PDF, Word, Excel). 멤버의 이름이 있을 수 있습니다.</dd></div>
+      <div><dt>용도</dt><dd>사진이나 파일은 Google Cloud Vertex AI의 Gemini로 보내 글자를 인식하고 봉사표로 변환합니다. Google Cloud 약관에 따라 Google은 이 내용을 모델 학습에 사용하지 않습니다. 저희는 이용량 관리를 위해 교회별로 매달 몇 번 사용했는지도 기록합니다.</dd></div>
+      <div><dt>보관 기간</dt><dd>사진과 파일은 인식할 때에만 Google로 전송되며, 본 서비스는 보관하지 않습니다. Google은 응답 속도를 높이기 위해 메모리에 최대 24시간 임시 저장할 수 있으며, Google의 자동 탐지에서 남용이 의심되는 경우 검토를 위해 최대 90일 보관한 뒤 삭제할 수 있습니다.</dd></div>
     </dl>
 
     <h3>3.11 앱 내 후원</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. 제3자 제공</h2>
     <p>저희는 이용자의 정보를 판매하지 않습니다. 정보는 본 서비스 제공에 필요한 서비스 업체에만 처리를 맡깁니다.</p>
     <ul>
-      <li><strong>Google</strong>: Firebase(데이터베이스, 로그인, 파일 저장, 푸시 알림, 분석, 오류 기록), Google Cloud(백엔드 프로그램, 로그), Google Cloud Vertex AI의 Gemini(사진 인식), Google 캘린더(캘린더를 연결한 교회만 해당).</li>
+      <li><strong>Google</strong>: Firebase(데이터베이스, 로그인, 파일 저장, 푸시 알림, 분석, 오류 기록), Google Cloud(백엔드 프로그램, 로그), Google Cloud Vertex AI의 Gemini(봉사표 인식), Google 캘린더(캘린더를 연결한 교회만 해당).</li>
       <li><strong>Apple, Google</strong>: Apple로 로그인, Google 로그인, 앱 스토어 결제.</li>
       <li><strong>Shorebird</strong>: iOS·Android 앱의 수정 업데이트. 3.8절을 참고해 주세요.</li>
       <!-- payments:on -->
