@@ -37,7 +37,7 @@ Planning Center è un'azienda statunitense di software per chiese. Services è l
 Martha, sit è un'app in cui il team vede in quali giorni serve e i responsabili preparano i turni. È gratis e non ha funzioni a pagamento. L'interfaccia è in cinese tradizionale, cinese semplificato, inglese, giapponese, coreano, italiano, tedesco, spagnolo e portoghese.
 
 - **Team:** aprendo l'app, la schermata iniziale mostra i tuoi prossimi servizi. Ricevi una notifica quando vieni assegnato o tolto, e un promemoria prima di servire. Se non puoi esserci, tocca **Non posso esserci** e l'app lo chiede a chi in elenco è libero quel giorno.
-- **Chi organizza:** più settimane in un'unica tabella, e trascini una casella per scambiarla con un'altra settimana. Prima di organizzare puoi chiedere al team di inserire i giorni in cui non può servire. I turni su carta o in Excel si importano con una foto.
+- **Chi organizza:** più settimane in un'unica tabella, e trascini una casella per scambiarla con un'altra settimana. Prima di organizzare puoi chiedere al team di inserire i giorni in cui non può servire. I turni che hai già si importano con una foto o un file PDF, Word o Excel.
 - **Inoltre:** collegamento al Google Calendar della chiesa, i responsabili dei piccoli gruppi comunicano quante persone c'erano, e il team si invita con un link.
 - **Non c'è:** libreria di canti, scaletta del culto, assegnazione automatica, rapporti CCLI. Se ti servono, Planning Center è più adatto.
 
@@ -55,7 +55,7 @@ Martha, sit è un'app in cui il team vede in quali giorni serve e i responsabili
 - Se devi pianificare tutto il culto e i canti, e la chiesa è di lingua inglese, guarda Planning Center.
 - Se vuoi che il team veda i propri turni sul telefono e riceva notifiche, e non vuoi pagare, prova Martha, sit.
 
-Se usi già Excel o Fogli Google, non devi riscrivere niente: fai uno screenshot della tabella e importalo in Martha, sit per provare. Vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
+Se usi già Excel o Fogli Google, non devi riscrivere niente: importa il file Excel o uno screenshot della tabella in Martha, sit per provare. Vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
 
 ## Leggi anche
 

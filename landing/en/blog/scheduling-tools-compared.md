@@ -37,7 +37,7 @@ Planning Center is a US church software company. Services is the part for schedu
 Martha, sit is an app where team members see which days they serve and leads schedule the roster. It's free, with no paid features. The interface is available in Traditional Chinese, Simplified Chinese, English, Japanese, Korean, Italian, German, Spanish and Portuguese.
 
 - **Team members:** the home screen shows your upcoming serving. You get a notification when you're scheduled or removed, and a reminder before you serve. When you can't make it, tap **I can't make it** and the app asks the people on the roster who are free that day.
-- **Leads:** schedule several weeks on one table and drag a cell to swap with another week. Before scheduling, you can ask team members to enter the days they can't serve. Take a photo of a paper or Excel schedule to import it.
+- **Leads:** schedule several weeks on one table and drag a cell to swap with another week. Before scheduling, you can ask team members to enter the days they can't serve. To import a schedule, take a photo of it or choose a PDF, Word, or Excel file.
 - **Also:** connect your church's Google Calendar, let small group leaders report attendance, and invite team members with one link.
 - **Not included:** a song library, service flow, auto-scheduling, CCLI reporting. If you need those, Planning Center is the better fit.
 
@@ -55,7 +55,7 @@ Martha, sit is an app where team members see which days they serve and leads sch
 - If you need to plan the whole service flow and songs, and your church is English-speaking, look at Planning Center.
 - If you want your team to see their serving on their phones and get notifications, and you don't want to pay, try Martha, sit.
 
-If you already use Excel or Google Sheets, you don't have to retype anything: take a screenshot of the table and import it into Martha, sit to try it. See [Import from a photo: bring in a paper or Excel schedule](/en/blog/import-photo/).
+If you already use Excel or Google Sheets, you don't have to retype anything: import the Excel file or a screenshot of the table into Martha, sit to try it. See [Import from a photo: bring in a paper or Excel schedule](/en/blog/import-photo/).
 
 ## Related
 

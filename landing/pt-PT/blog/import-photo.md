@@ -2,24 +2,24 @@
 title: Importar de uma foto: traga uma escala em papel ou em Excel
 date: 2026-11-23
 updated: 2026-12-24
-description: Já tem a escala em papel ou numa folha de cálculo? Tire uma fotografia ou uma captura de ecrã, veja a pré-visualização e importe-a, em vez de a escrever célula a célula.
+description: Já tem a escala em papel ou numa folha de cálculo? Carregue uma fotografia, uma captura de ecrã ou um ficheiro, veja a pré-visualização e importe-a, em vez de a escrever célula a célula.
 ---
 
-Se a sua escala já está em papel, em Excel ou no Google Sheets, não tem de a escrever no Martha, sit célula a célula. Tire uma fotografia ou uma captura de ecrã e a aplicação lê as datas, as funções e os nomes. Verifica-os e depois importa.
+Se a sua escala já está em papel, em Excel ou no Google Sheets, não tem de a escrever no Martha, sit célula a célula. Tire uma fotografia ou uma captura de ecrã, ou escolha um ficheiro PDF, Word ou Excel, e a aplicação lê as datas, as funções e os nomes. Verifica-os e depois importa.
 
 Este guia é para quem organiza a escala: administradores, secretaria e responsáveis por um culto ou por uma função.
 
 ## Por onde começar
 
-Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar foto**. Importa-se um culto de cada vez.
+Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar escala**. Importa-se um culto de cada vez.
 
-Num culto em que ainda ninguém está escalado, o topo de **Escala** diz **Ainda ninguém foi escalado**, e também pode tocar em **Importar de uma foto** por baixo.
+Num culto em que ainda ninguém está escalado, o topo de **Escala** diz **Ainda ninguém foi escalado**, e também pode tocar em **Importar uma escala** por baixo.
 
 Se tiver a aplicação no telemóvel, também pode partilhar as imagens a partir de Fotografias, Ficheiros ou de uma aplicação de mensagens: toque em Partilhar e escolha Martha, sit. No iPhone, o Martha, sit abre sozinho; se não abrir, abra-o. No Android, a página de importação abre logo. Escolha de que culto é a escala e toque em **Ler**. As imagens que fiquem mais de 30 minutos por usar são eliminadas; nesse caso, partilhe-as de novo.
 
-## Tire ou escolha uma foto
+## Tire uma foto, ou escolha uma foto ou um ficheiro
 
-Toque em **Tirar foto**, ou toque em **Escolher foto** para escolher da fototeca, até 3 de cada vez, por exemplo a escala de um trimestre em três capturas de ecrã. Da primeira vez, é-lhe perguntado sobre **Ler fotos com IA**. Toque em **Aceitar e continuar**. A leitura demora cerca de um minuto.
+Toque em **Tirar foto**, ou toque em **Escolher foto** para escolher da fototeca, até 3 de cada vez, por exemplo a escala de um trimestre em três capturas de ecrã. Da primeira vez, é-lhe perguntado sobre **Ler escalas com IA**. Toque em **Aceitar e continuar**. A leitura demora cerca de um minuto.
 
 - Tanto servem fotografias de uma escala em papel como capturas de ecrã do Excel ou do Google Sheets. As datas, as funções e os nomes têm de ser legíveis.
 - Duas pessoas numa célula, separadas por “/” ou “+”, são lidas como duas pessoas.
@@ -27,7 +27,9 @@ Toque em **Tirar foto**, ou toque em **Escolher foto** para escolher da fototeca
 - As ocasiões da folha, como a Ceia do Senhor ou o Batismo, também são lidas.
 - Se a foto for demasiado grande, recorte-a só à tabela e tente de novo.
 
-A página mostra quantas importações de fotos restam este mês. Repõe-se no dia 1.
+Se a sua escala é um ficheiro PDF, Word ou Excel, toque em **Escolher ficheiro** e carregue-o diretamente, um de cada vez. O PDF pode ter até 20 MB e 10 páginas; Word e Excel, até 10 MB. Nos ficheiros Word e Excel, a aplicação lê as datas de hoje em diante.
+
+A página mostra quantas importações restam este mês. Repõe-se no dia 1.
 
 ## Faça corresponder nomes e funções
 
@@ -39,7 +41,7 @@ Os restantes ficam em **Nomes sem correspondência**, um por linha:
 - **Várias pessoas parecidas:** aparecem como sugestões. Toque na linha para escolher.
 - **Não encontrado:** ninguém na sua igreja tem este nome nem um parecido.
 
-![A pré-visualização: os nomes sem correspondência e, por baixo, as funções em branco na foto](shot:import-names)
+![A pré-visualização: os nomes sem correspondência e, por baixo, as funções em branco na escala](shot:import-names)
 
 Toque numa linha para abrir **Quem é “…”?**:
 
@@ -54,9 +56,9 @@ Se houver dois ou mais nomes não encontrados, pode tocar em **Adicionar como co
 
 Se a folha der a uma função um nome diferente do que a sua igreja usa, ela aparece em **Funções sem correspondência**. A pergunta é feita uma vez por função e a resposta vale para toda a folha. Pode escolher uma função da sua igreja, adicioná-la só nestes dias ou não a importar. Um administrador também a pode adicionar às funções do culto.
 
-## Células em branco na foto
+## Células em branco na escala
 
-Há domingos em que uma função não é precisa e outros em que ainda falta a pessoa. A aplicação não consegue distinguir, por isso não escala as células em branco e mostra-as em **Funções em branco na foto**.
+Há domingos em que uma função não é precisa e outros em que ainda falta a pessoa. A aplicação não consegue distinguir, por isso não escala as células em branco e mostra-as em **Funções em branco na escala**.
 
 Se a função é precisa e só falta a pessoa, toque nela e assinale esses dias: ficam **Por definir**. Se na aplicação já houver alguém escalado nesse dia, essa pessoa mantém-se.
 
@@ -65,7 +67,7 @@ Se a função é precisa e só falta a pessoa, toque nela e assinale esses dias:
 **Alterações a aplicar** tem uma linha por dia, com quantas funções são novas e quantas mudam. Abra um dia para alterar a data, as funções ou os nomes, ou toque em **Adicionar função** ou **Adicionar ocasião** se faltar algo. Um dia que desmarque não é importado.
 
 - Só mudam as funções que estão na folha. As outras funções desse dia ficam como estão.
-- Se na foto estiver uma pessoa diferente da que já estava escalada, aparece em **Substitui quem estava escalado**. Desmarque para manter a pessoa atual.
+- Se na folha estiver uma pessoa diferente da que já estava escalada, aparece em **Substitui quem estava escalado**. Desmarque para manter a pessoa atual.
 - Num dia cuja data não foi possível ler, o título diz **Data pouco clara**. Toque em **Data** e escolha o dia.
 - As datas passadas não são importadas. Ficam listadas em **Datas passadas, não importadas**.
 
@@ -75,7 +77,7 @@ Se a folha também tiver eventos do calendário, como um retiro ou uma reunião 
 
 Enquanto o botão em baixo disser **2 coisas por corrigir** ou **2 itens por confirmar**, ao tocar nele vai para esse ponto. Quando estiver tudo pronto, diz **Importar 8 dias**, e ao tocar é escrito na escala. Aparece a mensagem **8 dias importados**. Toque logo em **Anular** para desfazer todas as alterações à escala. Os eventos adicionados ao calendário ficam lá: se não os quiser, elimine-os em **Calendário**.
 
-Se sair deste ecrã a meio e a aplicação não tiver sido fechada, volte a **Importar de uma foto** e toque em **Continuar a última importação**. Se a aplicação foi fechada, recomece pela escolha das fotografias.
+Se sair deste ecrã a meio e a aplicação não tiver sido fechada, volte a **Importar escala** e toque em **Continuar a última importação**. Se a aplicação foi fechada, recomece pela escolha das fotografias ou do ficheiro.
 
 ## Depois de importar
 
@@ -85,7 +87,7 @@ Se sair deste ecrã a meio e a aplicação não tiver sido fechada, volte a **Im
 
 ## Sem importações ou com a leitura falhada
 
-Toque em **Avançado** → **Copiar o prompt para a IA**. Envie o prompt e a foto a uma IA que use, cole toda a resposta na caixa abaixo e toque em **Pré-visualização**. A partir daí funciona como uma importação de foto e não conta para as importações do mês. O prompt inclui os nomes dos seus colaboradores.
+Toque em **Avançado** → **Copiar o prompt para a IA**. Envie o prompt e a foto ou o ficheiro a uma IA que use, cole toda a resposta na caixa abaixo e toque em **Pré-visualização**. A partir daí funciona como acima e não conta para as importações do mês. O prompt inclui os nomes dos seus colaboradores.
 
 ## Relacionados
 

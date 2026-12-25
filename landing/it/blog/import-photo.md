@@ -2,24 +2,24 @@
 title: Importa da una foto: porta dentro i turni da carta o da Excel
 date: 2026-11-23
 updated: 2026-12-24
-description: Hai già i turni su carta o in un foglio di calcolo? Scatta una foto o fai uno screenshot, controlla l’anteprima e importali, invece di scriverli cella per cella.
+description: Hai già i turni su carta o in un foglio di calcolo? Carica una foto, uno screenshot o un file, controlla l’anteprima e importali, invece di scriverli cella per cella.
 ---
 
-Se i tuoi turni sono già su carta, in Excel o in Google Sheets, non devi scriverli in Martha, sit cella per cella. Scatta una foto o fai uno screenshot e l’app legge date, ruoli e nomi. Tu li controlli, poi importi.
+Se i tuoi turni sono già su carta, in Excel o in Google Sheets, non devi scriverli in Martha, sit cella per cella. Scatta una foto o fai uno screenshot, oppure scegli un file PDF, Word o Excel, e l’app legge date, ruoli e nomi. Tu li controlli, poi importi.
 
 Questa guida è per chi organizza i turni: admin, segreteria e responsabili di un culto o di un ruolo.
 
 ## Da dove iniziare
 
-Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa da foto**. Si importa un culto alla volta.
+Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa turni**. Si importa un culto alla volta.
 
-Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa da una foto** sotto.
+Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa i turni** sotto.
 
 Se hai l’app sul telefono, puoi anche condividere le immagini da Foto, File o da un’app di messaggi: tocca Condividi e scegli Martha, sit. Su iPhone Martha, sit si apre da sola; se non succede, aprila tu. Su Android si apre subito la pagina di importazione. Scegli di quale culto sono i turni e tocca **Leggi**. Le immagini lasciate lì per più di 30 minuti vengono eliminate: in quel caso condividile di nuovo.
 
-## Scatta o scegli una foto
+## Scatta una foto, o scegli una foto o un file
 
-Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla libreria, fino a 3 alla volta, per esempio i turni di un trimestre in tre screenshot. La prima volta ti viene chiesto di **Leggi le foto con l’IA**. Tocca **Accetta e continua**. La lettura richiede circa un minuto.
+Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla libreria, fino a 3 alla volta, per esempio i turni di un trimestre in tre screenshot. La prima volta ti viene chiesto di **Leggi i turni con l’IA**. Tocca **Accetta e continua**. La lettura richiede circa un minuto.
 
 - Vanno bene sia le foto di turni su carta sia gli screenshot di Excel o Google Sheets. Date, ruoli e nomi devono essere leggibili.
 - Due persone in una cella, separate da «/» o «+», vengono lette come due persone.
@@ -27,7 +27,9 @@ Tocca **Scatta una foto**, oppure tocca **Scegli una foto** per sceglierne dalla
 - Vengono lette anche le occasioni presenti nel foglio, come la Cena del Signore o il Battesimo.
 - Se la foto è troppo grande, ritagliala sulla sola tabella e riprova.
 
-La pagina mostra quante importazioni da foto restano questo mese. Si azzerano il giorno 1.
+Se i turni sono in un file PDF, Word o Excel, tocca **Scegli un file** e caricalo così com’è, uno alla volta. Il PDF può arrivare a 20 MB e 10 pagine, Word ed Excel a 10 MB. Dai file Word ed Excel l’app legge le date da oggi in poi.
+
+La pagina mostra quante importazioni restano questo mese. Si azzerano il giorno 1.
 
 ## Abbina nomi e ruoli
 
@@ -39,7 +41,7 @@ Gli altri sono elencati sotto **Nomi non ancora abbinati**, uno per riga:
 - **Più persone simili:** compaiono come suggerimenti. Tocca la riga per scegliere.
 - **Non trovato:** nessuno nella tua chiesa ha questo nome o uno simile.
 
-![L’anteprima: i nomi non ancora abbinati e sotto i ruoli vuoti nella foto](shot:import-names)
+![L’anteprima: i nomi non ancora abbinati e sotto i ruoli vuoti nei turni](shot:import-names)
 
 Tocca una riga per aprire **Chi è ‘…’?**:
 
@@ -54,9 +56,9 @@ Se i nomi non trovati sono due o più, puoi toccare **Aggiungi al team chi non �
 
 Se il foglio chiama un ruolo in modo diverso dalla tua chiesa, lo trovi sotto **Ruoli non ancora abbinati**. Ti viene chiesto una volta per ruolo e la scelta vale per tutto il foglio. Puoi scegliere un ruolo della tua chiesa, aggiungerlo solo in questi giorni o non importarlo. Un admin può anche aggiungerlo ai ruoli del culto.
 
-## Celle vuote nella foto
+## Celle vuote nei turni
 
-Certe domeniche un ruolo non serve, altre volte manca ancora la persona. L’app non può saperlo, quindi non mette in turno le celle vuote e le elenca sotto **Ruoli vuoti nella foto**.
+Certe domeniche un ruolo non serve, altre volte manca ancora la persona. L’app non può saperlo, quindi non mette in turno le celle vuote e le elenca sotto **Ruoli vuoti nei turni**.
 
 Se il ruolo serve e manca solo la persona, toccalo e seleziona quei giorni: risulteranno **Da definire**. Se nell’app quel giorno c’è già qualcuno in turno, resta lui.
 
@@ -65,7 +67,7 @@ Se il ruolo serve e manca solo la persona, toccalo e seleziona quei giorni: risu
 **Modifiche da applicare** ha una riga per giorno, con quanti ruoli sono nuovi e quanti modificati. Apri un giorno per cambiare data, ruoli o nomi, oppure tocca **Aggiungi un ruolo** o **Aggiungi occasione** se manca qualcosa. Un giorno deselezionato non viene importato.
 
 - Cambiano solo i ruoli presenti nel foglio. Gli altri ruoli di quel giorno restano come sono.
-- Se nella foto c’è una persona diversa da quella già in turno, la trovi sotto **Sostituisce chi era assegnato**. Deselezionala per tenere quella attuale.
+- Se nel foglio c’è una persona diversa da quella già in turno, la trovi sotto **Sostituisce chi era assegnato**. Deselezionala per tenere quella attuale.
 - Per un giorno la cui data non si è potuta leggere, l’intestazione dice **Data poco chiara**. Tocca **Data** e scegli il giorno.
 - Le date passate non vengono importate. Sono elencate sotto **Date passate, non importate**.
 
@@ -75,7 +77,7 @@ Se il foglio contiene anche eventi del calendario, come un ritiro o una riunione
 
 Finché il pulsante in basso dice **2 cose da correggere** o **2 voci da confermare**, toccandolo arrivi a quel punto. Quando è tutto a posto dice **Importa 8 giorni**, e toccandolo i turni vengono scritti. Compare il messaggio **Importati 8 giorni**. Tocca subito **Annulla** per annullare tutte le modifiche ai turni. Gli eventi aggiunti al calendario restano: se non li vuoi, eliminali in **Calendario**.
 
-Se esci da questa schermata a metà e l’app non è stata chiusa, torna su **Importa da una foto** e tocca **Continua l’ultima importazione**. Se l’app è stata chiusa, ricomincia dalla scelta delle foto.
+Se esci da questa schermata a metà e l’app non è stata chiusa, torna su **Importa turni** e tocca **Continua l’ultima importazione**. Se l’app è stata chiusa, ricomincia dalla scelta delle foto o del file.
 
 ## Dopo l’importazione
 
@@ -85,7 +87,7 @@ Se esci da questa schermata a metà e l’app non è stata chiusa, torna su **Im
 
 ## Importazioni finite o lettura non riuscita
 
-Tocca **Avanzate** → **Copia il prompt per l’IA**. Manda il prompt e la foto a un’IA che usi tu, incolla tutta la sua risposta nella casella qui sotto e tocca **Anteprima**. Da lì funziona come l’importazione da foto e non conta tra le importazioni del mese. Il prompt include i nomi dei tuoi membri del team.
+Tocca **Avanzate** → **Copia il prompt per l’IA**. Manda il prompt e la foto o il file a un’IA che usi tu, incolla tutta la sua risposta nella casella qui sotto e tocca **Anteprima**. Da lì funziona come sopra e non conta tra le importazioni del mese. Il prompt include i nomi dei tuoi membri del team.
 
 ## Correlati
 

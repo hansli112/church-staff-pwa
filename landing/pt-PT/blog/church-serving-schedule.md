@@ -59,7 +59,7 @@ O Martha, sit é uma aplicação gratuita para a escala de serviço da igreja, p
 
 ![A tabela de Organizar escala, uma linha por semana, com algumas semanas de Apresentação já preenchidas](shot:plan-still)
 
-Já tem a escala em Excel ou em papel? Não precisa de a escrever de novo. Tire uma fotografia ou uma captura de ecrã e importe, veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
+Já tem a escala em Excel ou em papel? Não precisa de a escrever de novo. Tire uma fotografia ou uma captura de ecrã, ou escolha um ficheiro PDF, Word ou Excel, e importe, veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
 
 ## Ver também
 

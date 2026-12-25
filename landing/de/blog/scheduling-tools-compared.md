@@ -37,7 +37,7 @@ Planning Center ist ein US-Anbieter von Gemeindesoftware. Services ist der Teil 
 Martha, sit ist eine App, in der das Team sieht, an welchen Tagen es dient, und die Verantwortlichen den Dienstplan erstellen. Sie ist kostenlos und hat keine Bezahlfunktionen. Die Oberfläche gibt es auf Traditionellem Chinesisch, Vereinfachtem Chinesisch, Englisch, Japanisch, Koreanisch, Italienisch, Deutsch, Spanisch und Portugiesisch.
 
 - **Team:** Auf dem Startbildschirm siehst du deine nächsten Dienste. Du bekommst eine Benachrichtigung, wenn du eingeteilt oder herausgenommen wirst, und vor dem Dienst eine Erinnerung. Wenn du nicht kannst, tippst du auf **Ich kann nicht**, und die App fragt die Leute auf der Liste, die an dem Tag frei sind.
-- **Einteilende:** Mehrere Wochen in einer Tabelle einteilen und ein Feld ziehen, um es mit einer anderen Woche zu tauschen. Vorher kannst du das Team bitten, die Tage einzutragen, an denen es nicht kann. Einen Dienstplan auf Papier oder in Excel übernimmst du per Foto.
+- **Einteilende:** Mehrere Wochen in einer Tabelle einteilen und ein Feld ziehen, um es mit einer anderen Woche zu tauschen. Vorher kannst du das Team bitten, die Tage einzutragen, an denen es nicht kann. Einen vorhandenen Dienstplan übernimmst du per Foto oder als PDF-, Word- oder Excel-Datei.
 - **Außerdem:** Verbindung mit dem Google Kalender der Gemeinde, Kleingruppenleiter melden die Teilnehmerzahl, Team per Link einladen.
 - **Nicht dabei:** Liederdatenbank, Gottesdienstablauf, automatische Einteilung, CCLI-Meldung. Wenn du das brauchst, passt Planning Center besser.
 
@@ -55,7 +55,7 @@ Martha, sit ist eine App, in der das Team sieht, an welchen Tagen es dient, und 
 - Wenn du den ganzen Gottesdienstablauf und die Lieder planen willst und die Gemeinde englischsprachig ist, sieh dir Planning Center an.
 - Wenn das Team seine Dienste auf dem Handy sehen und benachrichtigt werden soll und du nichts bezahlen willst, probiere Martha, sit.
 
-Wenn ihr schon Excel oder Google Tabellen nutzt, musst du nichts neu abtippen: Mach einen Screenshot der Tabelle und importiere ihn in Martha, sit. Siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
+Wenn ihr schon Excel oder Google Tabellen nutzt, musst du nichts neu abtippen: Importiere die Excel-Datei oder einen Screenshot der Tabelle in Martha, sit. Siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
 
 ## Weiterlesen
 
