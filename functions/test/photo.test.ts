@@ -502,19 +502,39 @@ describe("the month's money", () => {
   beforeEach(async () => {
     await clearFirestore();
     await church();
-    await db.doc('churches/C2/settings/services').set({ services: [{ id: 'sunday', name: '主日崇拜' }], ids: ['sunday'] });
+    await seedChurch('C3', { third: 'admin' });
+    await seedChurch('C4', { fourth: 'admin' });
+    for (const cid of ['C2', 'C3', 'C4']) {
+      await db.doc(`churches/${cid}/settings/services`).set({ services: [{ id: 'sunday', name: '主日崇拜' }], ids: ['sunday'] });
+    }
   });
   const start = new Date('2026-10-01T10:00:00+08:00');
   afterEach(() => setNow(start));
 
-  const recognize = (cid: 'C1' | 'C2', gemini: Gemini, images: unknown[] = [sheet]) =>
-    recognizeRoster({ ...deps, gemini }, caller(cid === 'C1' ? 'editor' : 'other'), { churchId: cid, serviceType: 'sunday', images });
+  const editors = { C1: 'editor', C2: 'other', C3: 'third', C4: 'fourth' };
+  type Church = keyof typeof editors;
+  const recognize = (cid: Church, gemini: Gemini, images: unknown[] = [sheet]) =>
+    recognizeRoster({ ...deps, gemini }, caller(editors[cid]), { churchId: cid, serviceType: 'sunday', images });
   const refused = async (call: Promise<unknown>, detail: string) =>
     assert.equal(((await rejectsWith(call, 'quotaExceeded')) as { details: { detail: string } }).details.detail, detail);
   const spentByAll = async () => (await db.doc('platform/photoBudget_2026-10').get()).get('costUsd') ?? 0;
 
+  /** What is counted and held for [cid], and held for all. */
+  const books = async (cid: Church) => {
+    const [usage, budget] = await Promise.all([db.doc(`churches/${cid}/usage/2026-10`).get(), db.doc('platform/photoBudget_2026-10').get()]);
+    const held = (d: typeof usage) => Object.keys(d.get('held') ?? {}).length;
+    return { photos: usage.get('photos') ?? 0, held: held(usage), heldByAll: held(budget) };
+  };
+  /** Turned away for now, not for the month: nothing sent, counted or held. */
+  const busy = async (cid: Church, images?: unknown[]) => {
+    const before = await books(cid);
+    const err = await rejectsWith(recognize(cid, async () => assert.fail('sent to Gemini'), images), 'unavailable');
+    assert.equal((err as { code: string }).code, 'unavailable');
+    assert.deepEqual(await books(cid), before);
+  };
+
   /** A call out to Gemini; [answer] is what ends it. */
-  const callOut = async (cid: 'C1' | 'C2', images?: unknown[]) => {
+  const callOut = async (cid: Church, images?: unknown[]) => {
     let answer!: (r: Awaited<ReturnType<Gemini>>) => void;
     let asked!: () => void;
     const out = new Promise<void>((r) => (asked = r));
@@ -526,7 +546,7 @@ describe("the month's money", () => {
   test('what a call out may cost is held until it is back, and then only what it did', async () => {
     await db.doc('platform/photoBudget_2026-10').set({ costUsd: 17 });
     const { answer, done } = await callOut('C1');
-    await refused(recognize('C2', ok), 'platform');
+    for (const images of [[sheet], [image]]) await busy('C2', images);
     answer({ rows: [], inputTokens: 100_000, outputTokens: 0 });
     await done;
     assert.equal(await spentByAll(), 17.15);
@@ -544,7 +564,7 @@ describe("the month's money", () => {
     await db.doc('platform/photoBudget_2026-10').set({ costUsd: 17 });
     const { answer, done } = await callOut('C1');
     setNow(new Date(start.getTime() + 9 * 60_000));
-    await refused(recognize('C2', ok), 'platform');
+    await busy('C2');
     setNow(new Date(start.getTime() + 10 * 60_000));
     assert.equal((await recognize('C2', async () => ({ rows: [], inputTokens: 100_000, outputTokens: 0 }))).rows.length, 0);
     answer({ rows: [], inputTokens: 100_000, outputTokens: 0 });
@@ -583,7 +603,8 @@ describe("the month's money", () => {
   test('nor by many calls at once', async (t) => {
     const gemini = worst(t);
     const errors = await Promise.all(Array.from({ length: 10 }, () => recognize('C1', gemini).catch((e) => e.message)));
-    assert.ok(errors.includes('unavailable') && errors.includes('quotaExceeded'), `${errors}`);
+    for (const e of errors) assert.ok(['unavailable', 'quotaExceeded'].includes(e), `${e}`);
+    await refused(recognize('C1', gemini), 'church');
     assert.ok((await spentByAll()) < 10, `${await spentByAll()}`);
     assert.equal((await recognize('C2', ok)).rows.length, 1);
   });
@@ -600,6 +621,51 @@ describe("the month's money", () => {
     for (let i = 0; i < 10; i++) await rejectsWith(recognize('C1', failing), 'unavailable');
     for (let i = 0; i < PHOTOS_PER_MONTH; i++) await recognize('C1', async () => ({ rows: [], ...dear }));
     await refused(recognize('C1', ok), 'church');
+  });
+
+  test("a church's third file while two are out waits for them, and is not told the month is used up", async () => {
+    const out = [await callOut('C1'), await callOut('C1')];
+    for (const images of [[sheet], [image]]) await busy('C1', images);
+    assert.deepEqual(await books('C1'), { photos: 2, held: 2, heldByAll: 2 });
+    for (const { answer, done } of out) {
+      answer({ rows: [], inputTokens: 1, outputTokens: 1 });
+      await done;
+    }
+    assert.equal((await recognize('C1', ok)).rows.length, 1);
+  });
+
+  test('nor is a fourth church, while three have two out each', async () => {
+    const out = [];
+    for (const cid of ['C1', 'C2', 'C3'] as const) out.push(await callOut(cid), await callOut(cid));
+    await busy('C4', [image]);
+    assert.deepEqual(await books('C4'), { photos: 0, held: 0, heldByAll: 6 });
+    for (const { answer, done } of out) {
+      answer({ rows: [], inputTokens: 1, outputTokens: 1 });
+      await done;
+    }
+    assert.equal((await recognize('C4', ok, [image])).rows.length, 1);
+  });
+
+  test('money really spent is the month used up, whatever is held besides', async () => {
+    const { answer, done } = await callOut('C1');
+    await db.doc('churches/C1/usage/2026-10').update({ costUsd: 5 });
+    await refused(recognize('C1', ok), 'church');
+    await db.doc('platform/photoBudget_2026-10').update({ costUsd: 20 });
+    for (const images of [[sheet], [image]]) await refused(recognize('C2', ok, images), 'platform');
+    answer({ rows: [], inputTokens: 1, outputTokens: 1 });
+    await done;
+  });
+
+  test('too many at the books at once is unavailable for now, nothing counted; another failure stays as it is', async (t) => {
+    const failing = t.mock.method(db, 'runTransaction', async () => {
+      throw Object.assign(new Error('10 ABORTED: Transaction lock timeout.'), { code: 10 });
+    });
+    for (const images of [[sheet], [image]]) await busy('C1', images);
+    failing.mock.mockImplementation(async () => {
+      throw Object.assign(new Error('7 PERMISSION_DENIED: no'), { code: 7 });
+    });
+    await assert.rejects(recognize('C1', ok), /PERMISSION_DENIED/);
+    assert.deepEqual(await books('C1'), { photos: 0, held: 0, heldByAll: 0 });
   });
 
   test('churches reading photos and Office files at once are not turned away', async () => {

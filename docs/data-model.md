@@ -271,7 +271,7 @@ App 看不到這個差別：在一間教會裡做的事，不管是 Firestore、
 
 上傳的 PDF 不可信（幾百 KB 就能讓解析器跑幾分鐘，或解壓出幾百 MB），所以在 worker thread 裡開（`functions/src/pdfCheck.ts`）：超過 5 秒、整個行程的記憶體多長了 200 MB、或超過 750 MB 就停掉（函式有 1 GiB），回 `unopenable`。記憶體只能量整個行程的，所以 `recognizeRoster` 是 `concurrency: 1`，一個執行個體同時只接一個呼叫；`maxInstances` 是 50（其他函式 10）。`unpdf`（pdf.js）判斷打不打得開、要不要密碼；它的頁數是檔案自己寫的（`/Count`），所以另用 `pdf-lib` 走一遍頁面樹取大的。`pdf-lib` 讀不了的（限權限的加密檔）只能採信檔案寫的。
 
-費用（`functions/src/photo.ts`）：扣次數的同一個 transaction 裡，先在全站和教會兩份文件的 `held` 預留這次最多會花的錢（每個模型都答滿、都讀不懂；Word、Excel 當作塞滿 100 萬 token，照片和 PDF 當作 2 萬），跑完刪掉預留、`costUsd` 加上實際花的。行程中途死掉的，預留 10 分鐘後（函式最多跑 420 秒）不再算，下一次呼叫順手清掉。`costUsd` 加還有效的 `held`，全站到 20 美元回 `quotaExceeded`／`platform`，單一教會到 5 美元回 `quotaExceeded`／`church`（失敗會還次數但照樣花錢，所以次數擋不住一直重試）；`photoQuota` 這時的 `remaining` 是 0。還沒到上限就放行，所以最多超出一次的費用。
+費用（`functions/src/photo.ts`）：扣次數的同一個 transaction 裡，先在全站和教會兩份文件的 `held` 預留這次最多會花的錢（每個模型都答滿、都讀不懂；Word、Excel 當作塞滿 100 萬 token，照片和 PDF 當作 2 萬），跑完刪掉預留、`costUsd` 加上實際花的。行程中途死掉的，預留 10 分鐘後（函式最多跑 420 秒）不再算，下一次呼叫順手清掉。實際花掉的 `costUsd`，全站到 20 美元回 `quotaExceeded`／`platform`，單一教會到 5 美元回 `quotaExceeded`／`church`（失敗會還次數但照樣花錢，所以次數擋不住一直重試），`photoQuota` 這時的 `remaining` 是 0。只是加上還有效的 `held` 才到上限的，回 `unavailable`：等在跑的跑完就有空間，不是這個月用完；預留的 transaction 搶不到鎖（`ABORTED`）也回 `unavailable`，兩者都不扣次數。還沒到上限就放行，所以最多超出一次的費用。
 
 Word、Excel 不解開，只讀目錄（`functions/src/officeCheck.ts`）：.docx、.xlsx 看 zip 目錄裡寫的解壓後大小，圖片和字型不算，超過 20 MB 或一萬個項目回 `tooLarge`。大小是檔案自己寫的，造假的擋不住，多出來的是 Gemini 讀它的費用（一次最多 100 萬 token），由上面的預留和教會上限擋住。
 

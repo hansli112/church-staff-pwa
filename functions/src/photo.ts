@@ -124,11 +124,10 @@ export async function photoQuota(deps: Deps, caller: Caller | null, data: unknow
     deps.db.doc(`platform/photoBudget_${platformMonth(deps.now())}`).get(),
   ]);
   const used = (usage.get('photos') as number | undefined) ?? 0;
-  const spent = (usage.get('costUsd') as number | undefined) ?? 0;
   return {
-    remaining: spent >= CHURCH_BUDGET_USD ? 0 : Math.max(0, PHOTOS_PER_MONTH - used),
+    remaining: spentIn(usage) >= CHURCH_BUDGET_USD ? 0 : Math.max(0, PHOTOS_PER_MONTH - used),
     limit: PHOTOS_PER_MONTH,
-    platformOpen: ((budget.get('costUsd') as number | undefined) ?? 0) < MONTHLY_BUDGET_USD,
+    platformOpen: spentIn(budget) < MONTHLY_BUDGET_USD,
   };
 }
 
@@ -349,10 +348,13 @@ const HOLD_MS = 10 * 60_000;
 type Held = Record<string, { costUsd: number; until: number }>;
 const heldIn = (doc: DocumentSnapshot) => (doc.get('held') as Held | undefined) ?? {};
 
-/** The month's money in [doc]: spent, and held for the calls out at [now]. */
+/** The month's money in [doc] that is spent. */
+const spentIn = (doc: DocumentSnapshot) => (doc.get('costUsd') as number | undefined) ?? 0;
+
+/** That, and what is held for the calls out at [now]. */
 function committed(doc: DocumentSnapshot, now: Date) {
   const held = Object.values(heldIn(doc)).filter((h) => h.until > now.getTime());
-  return held.reduce((sum, h) => sum + h.costUsd, (doc.get('costUsd') as number | undefined) ?? 0);
+  return held.reduce((sum, h) => sum + h.costUsd, spentIn(doc));
 }
 
 /** The `held` to merge into [doc] for a new call [id]: it, and those past their time gone. */
@@ -366,18 +368,24 @@ function hold(doc: DocumentSnapshot, id: string, costUsd: number, now: Date) {
 
 /**
  * Refuses when the church's photos or money, or the platform's budget, for
- * the month are used up. One more is let in while any is left, so the month
- * may end over by one call at most: an Office file, held at several dollars
- * and costing cents, is not refused for the last few of them.
+ * the month are used up. When it is only what the calls out may cost that
+ * leaves no room, it is unavailable: there is room again once they are back,
+ * and the app must not say next month. One more is let in while any is left,
+ * so the month may end over by one call at most: an Office file, held at
+ * several dollars and costing cents, is not refused for the last few of them.
  */
 function assertQuota(usage: DocumentSnapshot, budget: DocumentSnapshot, now: Date) {
-  if (committed(budget, now) >= MONTHLY_BUDGET_USD) {
-    fail('resource-exhausted', 'quotaExceeded', 'platform');
-  }
-  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH || committed(usage, now) >= CHURCH_BUDGET_USD) {
+  if (spentIn(budget) >= MONTHLY_BUDGET_USD) fail('resource-exhausted', 'quotaExceeded', 'platform');
+  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH || spentIn(usage) >= CHURCH_BUDGET_USD) {
     fail('resource-exhausted', 'quotaExceeded', 'church');
   }
+  if (committed(budget, now) >= MONTHLY_BUDGET_USD || committed(usage, now) >= CHURCH_BUDGET_USD) {
+    fail('unavailable', 'unavailable');
+  }
 }
+
+/** Firestore gave up on a transaction, others having held its documents too long; nothing was written. */
+const isContention = (e: unknown) => (e as { code?: unknown } | null)?.code === 10; // ABORTED
 
 export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: Caller | null, data: unknown) {
   const { type, cid, church } = await rosterEditorAccess(deps, caller, data);
@@ -408,6 +416,10 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
     const most = mostCost(mimeType);
     tx.set(usageRef, { photos: FieldValue.increment(1), held: hold(usage, id, most, now), updatedAt }, { merge: true });
     tx.set(budgetRef, { held: hold(budget, id, most, now), updatedAt }, { merge: true });
+  }).catch((e) => {
+    if (!isContention(e)) throw e;
+    console.warn('photo not reserved', scrub(String(e)));
+    fail('unavailable', 'unavailable');
   });
 
   /**
