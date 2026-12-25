@@ -406,7 +406,7 @@ class L10nEn extends L10n {
   String get rostersStartArranging => 'Start scheduling';
 
   @override
-  String get rostersImportPhoto => 'Import from a photo';
+  String get rostersImportPhoto => 'Import a schedule';
 
   @override
   String get today => 'Today';
@@ -1553,13 +1553,13 @@ class L10nEn extends L10n {
   String get inviteZonesFooter => 'With none checked, they won’t see any schedules until you add them to a service.';
 
   @override
-  String get photoImport => 'Import from photo';
+  String get photoImport => 'Import schedule';
 
   @override
-  String get photoImportAction => 'Photo import';
+  String get photoImportAction => 'Import schedule';
 
   @override
-  String get photoIntro => 'Take or upload a photo of your schedule and AI reads it';
+  String get photoIntro => 'AI reads photos, PDF, Word and Excel files';
 
   @override
   String photoRemaining(int count) {
@@ -1577,6 +1577,33 @@ class L10nEn extends L10n {
 
   @override
   String get photoPick => 'Choose photo';
+
+  @override
+  String get photoPickFile => 'Choose file';
+
+  @override
+  String get filePdfTooLarge => 'PDF is over 20 MB. Use screenshots instead.';
+
+  @override
+  String get fileOfficeTooLarge => 'Word or Excel file is over 10 MB. Save it as a PDF.';
+
+  @override
+  String get fileTooMuch => 'Too much in this file. Keep only the schedule and try again.';
+
+  @override
+  String get fileTooManyPages => 'File is over 10 pages. Keep only the schedule pages.';
+
+  @override
+  String get fileLocked => 'File has a password. Remove it or use screenshots.';
+
+  @override
+  String get fileUnreadable => 'Can’t open this file. Try another or use screenshots.';
+
+  @override
+  String get fileFailed => 'Couldn’t read this file. Try clear screenshots.';
+
+  @override
+  String get fileOfficeUnavailable => 'Can’t read Word or Excel right now. Save it as a PDF and try again.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -3690,11 +3717,11 @@ class L10nEn extends L10n {
       'No online support payment has that order number. Check it in ECPay’s back office.';
 
   @override
-  String get photoAiTitle => 'Read photos with AI';
+  String get photoAiTitle => 'Read schedules with AI';
 
   @override
   String get photoAiBody =>
-      'The photos and your church’s team list go to Google’s Gemini to be read into a schedule. Google doesn’t use them to train AI.';
+      'Your schedule and your church’s team list go to Google’s Gemini to be read. Google doesn’t use them to train AI.';
 
   @override
   String get photoAiAgree => 'Agree and continue';
@@ -5667,7 +5694,7 @@ class L10nEn extends L10n {
   String get importPhoto => 'Photo';
 
   @override
-  String get importUnfinished => 'Photo import isn’t finished';
+  String get importUnfinished => 'Import isn’t finished';
 
   @override
   String get importContinue => 'Resume';

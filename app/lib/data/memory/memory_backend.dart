@@ -19,6 +19,7 @@ import '../../domain/offering.dart';
 import '../../domain/past_events.dart';
 import '../../domain/service_changes.dart';
 import '../../domain/share_changes.dart';
+import '../../domain/roster_file.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/staff_order.dart';
 import '../../domain/stand_in.dart';
@@ -399,6 +400,9 @@ class MemoryBackend implements Backend {
   int photoLimit = Limits.photosPerMonth;
   bool photoPlatformOpen = true;
   List<dynamic> recognized = const [];
+
+  /// The files each recognition was sent, in order.
+  final List<List<PhotoInput>> photosSent = [];
 
   /// The calendar events photos are read as, beside [recognized].
   List<dynamic> recognizedEvents = const [];

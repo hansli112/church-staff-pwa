@@ -21,7 +21,7 @@ import 'import_events_test.dart' as photo_events;
 import 'import_test.dart' show agreedChurch, back, go, openDay, PhotoPickerFake, previewPasted, tapImport, tapText;
 import 'shared_import_test.dart' show shareTo;
 
-// 照片匯入的確認流程 (#252). The tests start on Thursday 1 October 2026;
+// 匯入服事表的確認流程 (#252). The tests start on Thursday 1 October 2026;
 // 主日崇拜 has 司會, 司琴 and 招待.
 
 Map<String, Object> _row(String date, Map<String, List<String>> duties) => {
@@ -293,7 +293,7 @@ void main() {
       await back(tester);
       expect(find.byType(Dialog), findsNothing);
       expect(_preview, findsNothing);
-      expect(findShown('照片匯入還沒完成'), findsOneWidget);
+      expect(findShown('匯入還沒完成'), findsOneWidget);
       await tapText(tester, '繼續');
       expect(_preview, findsOneWidget);
       expect(find.widgetWithText(ListRow, '吳小芬'), findsOneWidget);
@@ -314,7 +314,7 @@ void main() {
       await pumpApp(tester, seededChurch());
       await _previewOver(tester, [rows.last]);
       await tapImport(tester);
-      expect(findShown('照片匯入還沒完成'), findsNothing);
+      expect(findShown('匯入還沒完成'), findsNothing);
       await _push(tester, '/rosters/import/sunday');
       expect(findShown('繼續上次的匯入'), findsNothing);
       expect(_preview, findsNothing);
@@ -362,7 +362,7 @@ void main() {
       await tapText(tester, '辨識');
       expect(_preview, findsOneWidget);
       await back(tester);
-      expect(findShown('照片匯入還沒完成'), findsOneWidget);
+      expect(findShown('匯入還沒完成'), findsOneWidget);
       await tapText(tester, '繼續');
       expect(_preview, findsOneWidget);
       await tapText(tester, '照片');
@@ -696,7 +696,7 @@ void main() {
       b.writeHeld = Completer();
       await tapImport(tester);
       await back(tester);
-      expect(findShown('照片匯入還沒完成'), findsNothing);
+      expect(findShown('匯入還沒完成'), findsNothing);
       await _push(tester, '/rosters/import/sunday');
       expect(resume, findsNothing);
       expect(_preview, findsNothing);
@@ -782,7 +782,7 @@ void main() {
       b.writeHeld = Completer();
       await tapText(tester, '匯入 1 天、1 個活動');
       await back(tester);
-      expect(findShown('照片匯入還沒完成'), findsNothing);
+      expect(findShown('匯入還沒完成'), findsNothing);
       b.writeHeld!.complete();
       await settle(tester);
       expect(findShown('已匯入 1 天、1 個活動'), findsOneWidget);

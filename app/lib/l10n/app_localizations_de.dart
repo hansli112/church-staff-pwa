@@ -406,7 +406,7 @@ class L10nDe extends L10n {
   String get rostersStartArranging => 'Einteilen';
 
   @override
-  String get rostersImportPhoto => 'Aus einem Foto importieren';
+  String get rostersImportPhoto => 'Dienstplan importieren';
 
   @override
   String get today => 'Heute';
@@ -1557,13 +1557,13 @@ class L10nDe extends L10n {
   String get inviteZonesFooter => 'Ohne Auswahl sehen sie keinen Dienstplan, bis du sie einem Gottesdienst hinzufügst.';
 
   @override
-  String get photoImport => 'Aus Foto importieren';
+  String get photoImport => 'Dienstplan importieren';
 
   @override
-  String get photoImportAction => 'Foto-Import';
+  String get photoImportAction => 'Dienstplan importieren';
 
   @override
-  String get photoIntro => 'Mach ein Foto von deinem Dienstplan oder lade eines hoch, die KI liest es aus';
+  String get photoIntro => 'Die KI liest Fotos, PDF, Word und Excel aus';
 
   @override
   String photoRemaining(int count) {
@@ -1581,6 +1581,34 @@ class L10nDe extends L10n {
 
   @override
   String get photoPick => 'Foto auswählen';
+
+  @override
+  String get photoPickFile => 'Datei auswählen';
+
+  @override
+  String get filePdfTooLarge => 'Die PDF ist größer als 20 MB. Nimm stattdessen Screenshots.';
+
+  @override
+  String get fileOfficeTooLarge => 'Die Word- oder Excel-Datei ist größer als 10 MB. Speichere sie als PDF.';
+
+  @override
+  String get fileTooMuch => 'Die Datei enthält zu viel. Behalte nur den Dienstplan und versuche es erneut.';
+
+  @override
+  String get fileTooManyPages => 'Die Datei hat mehr als 10 Seiten. Behalte nur die Seiten mit dem Dienstplan.';
+
+  @override
+  String get fileLocked => 'Die Datei hat ein Passwort. Entferne es oder nimm Screenshots.';
+
+  @override
+  String get fileUnreadable => 'Die Datei lässt sich nicht öffnen. Nimm eine andere oder Screenshots.';
+
+  @override
+  String get fileFailed => 'Die Datei ließ sich nicht lesen. Versuche es mit scharfen Screenshots.';
+
+  @override
+  String get fileOfficeUnavailable =>
+      'Word und Excel lassen sich gerade nicht lesen. Speichere die Datei als PDF und versuche es erneut.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -3712,11 +3740,11 @@ class L10nDe extends L10n {
   String get onlineRefundNotFound => 'Keine Online-Zahlung hat diese Bestellnummer. Prüfe sie im ECPay-Backoffice.';
 
   @override
-  String get photoAiTitle => 'Fotos mit KI lesen';
+  String get photoAiTitle => 'Dienstpläne mit KI lesen';
 
   @override
   String get photoAiBody =>
-      'Die Fotos und die Mitarbeitendenliste deiner Gemeinde gehen an Googles Gemini, das sie zu einem Dienstplan ausliest. Google nutzt sie nicht zum Training von KI.';
+      'Dein Dienstplan und die Mitarbeitendenliste deiner Gemeinde gehen zum Auslesen an Googles Gemini. Google nutzt sie nicht zum Training von KI.';
 
   @override
   String get photoAiAgree => 'Zustimmen und fortfahren';
@@ -5697,7 +5725,7 @@ class L10nDe extends L10n {
   String get importPhoto => 'Foto';
 
   @override
-  String get importUnfinished => 'Foto-Import noch nicht abgeschlossen';
+  String get importUnfinished => 'Import noch nicht abgeschlossen';
 
   @override
   String get importContinue => 'Fortsetzen';

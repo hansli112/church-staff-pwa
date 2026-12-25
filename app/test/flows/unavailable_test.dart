@@ -969,7 +969,7 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
-    final ys = [at('不能服事的日子'), at('照片匯入'), at('分享圖片')];
+    final ys = [at('不能服事的日子'), at('匯入服事表'), at('分享圖片')];
     expect(ys, orderedEquals([...ys]..sort()));
     expect(find.text('請同工填不能服事日'), findsNothing, reason: 'in the sheet now');
   });

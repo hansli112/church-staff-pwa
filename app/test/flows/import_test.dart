@@ -286,7 +286,7 @@ void main() {
     await go(tester, '/rosters/import/sunday');
 
     await tapText(tester, '選照片');
-    expect(findShown('照片和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'), findsOneWidget);
+    expect(findShown('服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'), findsOneWidget);
     await tapText(tester, '取消');
     expect(b.photosUsed['grace'] ?? 0, 0);
     expect(b.users[editor.uid]!.photoAiConsent, isFalse);
@@ -780,6 +780,9 @@ void main() {
     await pumpApp(tester, agreedChurch(), textScale: 3);
     await go(tester, '/rosters/import/sunday');
     await tester.ensureVisible(find.text('進階').last);
+    // Clear of the tab bar, which the page runs under.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await settle(tester);
     await tapText(tester, '進階');
     await openPasteJson(tester);
     await tester.scrollUntilVisible(find.byType(TextField), 300, scrollable: find.byType(Scrollable).first);
@@ -1663,7 +1666,7 @@ void main() {
     await pumpApp(tester, seededChurch(as: staffMei));
     await go(tester, '/rosters');
     expect(find.text('安排服事'), findsNothing);
-    expect(find.text('照片匯入'), findsNothing);
+    expect(find.text('匯入服事表'), findsNothing);
   });
 
   testWidgets('安排服事 says itself in words on 服事表; photo import is a tap into its menu', (tester) async {
@@ -1671,12 +1674,12 @@ void main() {
     await go(tester, '/rosters');
     final inBar = find.descendant(of: find.byType(AppBar), matching: find.text('安排服事'));
     expect(inBar, findsOneWidget, reason: 'what an arranger opens every month, not an icon');
-    expect(find.text('照片匯入'), findsNothing, reason: 'once, when starting out');
+    expect(find.text('匯入服事表'), findsNothing, reason: 'once, when starting out');
     await tester.tap(inBar);
     await settle(tester);
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('照片匯入'));
+    await tester.tap(find.text('匯入服事表'));
     await settle(tester);
     expect(
       GoRouter.of(tester.element(find.byType(Scaffold).last)).state.matchedLocation,

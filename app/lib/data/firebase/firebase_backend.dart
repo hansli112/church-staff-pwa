@@ -1770,7 +1770,9 @@ class _FirestorePhotos implements PhotoData {
     final d = await _c._call('recognizeRoster', {
       'serviceType': serviceType,
       'images': [
-        for (final i in images) {'mimeType': i.mimeType, 'data': base64Encode(i.bytes)},
+        for (final i in images)
+          // A file can be 20 MB: encoded off the UI thread.
+          {'mimeType': i.mimeType, 'data': await compute(base64Encode, i.bytes)},
       ],
     });
     return PhotoRecognition(

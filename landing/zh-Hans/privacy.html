@@ -59,7 +59,7 @@
 
     <h2 id="where">2. 数据存放在哪里</h2>
     <p>本服务使用 Google Firebase。账号以外的主要数据（同工信息、服事表、行事历活动、教会设置、教会 logo）存放在 Google Cloud <strong>asia-east1（台湾）</strong>区域。</p>
-    <p>以下 Google 服务由 Google 的全球设施处理，数据可能存放或处理于台湾以外的地区（例如美国）：Firebase Authentication（登录）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（崩溃记录）、Firebase Cloud Messaging（推送通知）、Google Cloud Vertex AI 上的 Gemini（照片识别）。这些服务都受 Google 的数据处理条款与安全措施保护。你使用本服务，即表示你了解你的数据会在这些地区处理。</p>
+    <p>以下 Google 服务由 Google 的全球设施处理，数据可能存放或处理于台湾以外的地区（例如美国）：Firebase Authentication（登录）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（崩溃记录）、Firebase Cloud Messaging（推送通知）、Google Cloud Vertex AI 上的 Gemini（服事表识别）。这些服务都受 Google 的数据处理条款与安全措施保护。你使用本服务，即表示你了解你的数据会在这些地区处理。</p>
 
     <h2 id="data">3. 收集的数据与用途</h2>
 
@@ -137,11 +137,11 @@
       <div><dt>保存期限与删除</dt><dd>看过的月份会暂存在后端，超过 10 分钟后再有人看，就重新向 Google 读取并替换。暂存会保留到被替换或清除、断开连接、授权失效，或教会被永久删除。管理员断开连接时，授权一并删除；删除教会的话，是在 30 天后永久删除时删除。连接的人不再当管理员、但还在教会时，连接会继续，他可以在 App 的“账号”页面断开；离开教会或删除账号时，连接会断开，授权也一并删除。你也可以随时在 Google 账号的“第三方应用和服务”页面撤销授权。断开连接后，另存的活动和服事表会保留，其他 Google 日历的活动不再显示，Google 日历上的内容不会被删除。另存的活动保留到它在 App 或当前连接的 Google 日历里被删除，或教会被永久删除。只因为安排了服事而另存、服事表已经不在的，断开连接或换日历时也会删除。</dd></div>
     </dl>
 
-    <h3>3.10 照片识别</h3>
+    <h3>3.10 照片和文件识别</h3>
     <dl>
-      <div><dt>内容</dt><dd>能安排服事表的同工使用“照片导入”时上传的服事表照片。照片上可能有同工的名字。</dd></div>
-      <div><dt>用途</dt><dd>照片会发送到 Google Cloud Vertex AI 上的 Gemini 识别文字，转成服事表。按 Google Cloud 的条款，Google 不会用这些内容训练模型。我们另外记录每间教会每月用了几次，用于额度控制。</dd></div>
-      <div><dt>保存期限</dt><dd>照片只在识别当下传给 Google，本服务不保存照片。Google 端为了加快响应，可能在内存中暂存最多 24 小时；如果 Google 的自动检测认为内容疑似滥用，可能保存最多 90 天供审查，之后删除。</dd></div>
+      <div><dt>内容</dt><dd>能安排服事表的同工使用“导入服事表”时上传的服事表照片或文件（PDF、Word、Excel）。里面可能有同工的名字。</dd></div>
+      <div><dt>用途</dt><dd>照片或文件会发送到 Google Cloud Vertex AI 上的 Gemini 识别文字，转成服事表。按 Google Cloud 的条款，Google 不会用这些内容训练模型。我们另外记录每间教会每月用了几次，用于额度控制。</dd></div>
+      <div><dt>保存期限</dt><dd>照片和文件只在识别当下传给 Google，本服务不保存。Google 端为了加快响应，可能在内存中暂存最多 24 小时；如果 Google 的自动检测认为内容疑似滥用，可能保存最多 90 天供审查，之后删除。</dd></div>
     </dl>
 
     <h3>3.11 App 内的支持</h3>
@@ -187,7 +187,7 @@
     <h2 id="sharing">5. 与第三方共享</h2>
     <p>我们不出售你的数据。数据只交给为提供本服务所必要的服务商处理：</p>
     <ul>
-      <li><strong>Google</strong>：Firebase（数据库、登录、文件存储、推送通知、分析、错误记录）、Google Cloud（后端程序、日志）、Vertex AI 上的 Gemini（照片识别）、Google 日历（仅限连接日历的教会）。</li>
+      <li><strong>Google</strong>：Firebase（数据库、登录、文件存储、推送通知、分析、错误记录）、Google Cloud（后端程序、日志）、Vertex AI 上的 Gemini（服事表识别）、Google 日历（仅限连接日历的教会）。</li>
       <li><strong>Apple、Google</strong>：Sign in with Apple、Google 登录，以及 App 商店的付款。</li>
       <li><strong>Shorebird</strong>：iOS、Android App 的修正更新，见第 3.8 节。</li>
       <!-- payments:on -->

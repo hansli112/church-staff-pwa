@@ -658,8 +658,8 @@ abstract interface class PhotoData {
   /// Photos the church may still recognize this month.
   Future<PhotoQuota> quota();
 
-  /// Recognizes photos of a paper roster into import rows and calendar
-  /// events.
+  /// Recognizes photos of a paper roster, or one PDF, Word or Excel file of
+  /// it (RosterFileKind), into import rows and calendar events.
   Future<PhotoRecognition> recognize(String serviceType, List<PhotoInput> images);
 
   /// The prompt [recognize] gives the AI, for an editor to use with
@@ -864,8 +864,18 @@ enum CloudReason {
   /// The connected Google account no longer lets the platform in.
   reconnect,
 
-  /// A photo over the size the function takes.
+  /// A photo or a file over the size the function takes, or an Office file
+  /// with more in it than can be read.
   tooLarge,
+
+  /// A PDF with more pages than are read,
+  tooManyPages,
+
+  /// a file that asks for a password,
+  passwordProtected,
+
+  /// or one that cannot be opened.
+  unopenable,
 
   /// What Gemini gave back could not be read as a roster.
   unparseable,

@@ -405,7 +405,7 @@ class L10nKo extends L10n {
   String get rostersStartArranging => '배정 시작하기';
 
   @override
-  String get rostersImportPhoto => '사진으로 가져오기';
+  String get rostersImportPhoto => '봉사표 가져오기';
 
   @override
   String get today => '오늘';
@@ -1484,13 +1484,13 @@ class L10nKo extends L10n {
   String get inviteZonesFooter => '선택하지 않으면 예배에 추가하기 전까지 봉사표를 볼 수 없어요.';
 
   @override
-  String get photoImport => '사진으로 가져오기';
+  String get photoImport => '봉사표 가져오기';
 
   @override
-  String get photoImportAction => '사진 가져오기';
+  String get photoImportAction => '봉사표 가져오기';
 
   @override
-  String get photoIntro => '봉사표를 찍거나 올리면 AI가 읽어 들여요';
+  String get photoIntro => '사진, PDF, Word, Excel을 AI가 읽어 들여요';
 
   @override
   String photoRemaining(int count) {
@@ -1502,6 +1502,33 @@ class L10nKo extends L10n {
 
   @override
   String get photoPick => '사진 선택';
+
+  @override
+  String get photoPickFile => '파일 선택';
+
+  @override
+  String get filePdfTooLarge => 'PDF가 20 MB를 넘어요. 스크린샷을 사용해 주세요.';
+
+  @override
+  String get fileOfficeTooLarge => 'Word, Excel 파일이 10 MB를 넘어요. PDF로 저장해 주세요.';
+
+  @override
+  String get fileTooMuch => '파일 내용이 너무 많아요. 봉사표만 남기고 다시 시도해 주세요.';
+
+  @override
+  String get fileTooManyPages => '파일이 10쪽을 넘어요. 봉사표가 있는 쪽만 남겨 주세요.';
+
+  @override
+  String get fileLocked => '파일에 암호가 있어요. 암호를 없애거나 스크린샷을 사용해 주세요.';
+
+  @override
+  String get fileUnreadable => '파일을 열 수 없어요. 다른 파일이나 스크린샷을 사용해 주세요.';
+
+  @override
+  String get fileFailed => '인식하지 못했어요. 선명한 스크린샷으로 다시 시도해 주세요.';
+
+  @override
+  String get fileOfficeUnavailable => '지금은 Word, Excel을 읽을 수 없어요. PDF로 저장해서 다시 시도해 주세요.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -3467,10 +3494,10 @@ class L10nKo extends L10n {
   String get onlineRefundNotFound => '그 주문 번호의 온라인 후원을 찾을 수 없어요. 綠界 관리 화면에서 번호를 확인해 주세요.';
 
   @override
-  String get photoAiTitle => 'AI로 사진 읽기';
+  String get photoAiTitle => 'AI로 봉사표 읽기';
 
   @override
-  String get photoAiBody => '사진과 교회 멤버 명단을 Google의 Gemini로 보내 봉사표로 읽어요. Google은 이 내용을 AI 학습에 쓰지 않아요.';
+  String get photoAiBody => '봉사표와 교회 멤버 명단을 Google의 Gemini로 보내 읽어요. Google은 이 내용을 AI 학습에 쓰지 않아요.';
 
   @override
   String get photoAiAgree => '동의하고 계속';
@@ -5248,7 +5275,7 @@ class L10nKo extends L10n {
   String get importPhoto => '사진';
 
   @override
-  String get importUnfinished => '사진 가져오기가 아직 안 끝났어요';
+  String get importUnfinished => '가져오기가 아직 안 끝났어요';
 
   @override
   String get importContinue => '계속';

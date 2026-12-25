@@ -404,7 +404,7 @@ class L10nZh extends L10n {
   String get rostersStartArranging => '開始安排';
 
   @override
-  String get rostersImportPhoto => '用照片匯入';
+  String get rostersImportPhoto => '匯入服事表';
 
   @override
   String get today => '今天';
@@ -1483,13 +1483,13 @@ class L10nZh extends L10n {
   String get inviteZonesFooter => '沒選的話，對方加入後看不到服事表，要等你把他加進聚會。';
 
   @override
-  String get photoImport => '照片匯入';
+  String get photoImport => '匯入服事表';
 
   @override
-  String get photoImportAction => '照片匯入';
+  String get photoImportAction => '匯入服事表';
 
   @override
-  String get photoIntro => '拍下或上傳服事表，AI 自動辨識';
+  String get photoIntro => 'AI 自動辨識照片、PDF、Word、Excel';
 
   @override
   String photoRemaining(int count) {
@@ -1501,6 +1501,33 @@ class L10nZh extends L10n {
 
   @override
   String get photoPick => '選照片';
+
+  @override
+  String get photoPickFile => '選檔案';
+
+  @override
+  String get filePdfTooLarge => 'PDF 超過 20 MB，請改用截圖';
+
+  @override
+  String get fileOfficeTooLarge => 'Word、Excel 超過 10 MB，請另存成 PDF';
+
+  @override
+  String get fileTooMuch => '檔案內容太多，請只留服事表再試';
+
+  @override
+  String get fileTooManyPages => '檔案超過 10 頁，請只留服事表那幾頁';
+
+  @override
+  String get fileLocked => '檔案有密碼，請移除密碼或改用截圖';
+
+  @override
+  String get fileUnreadable => '檔案打不開，請換一個或改用截圖';
+
+  @override
+  String get fileFailed => '辨識失敗，請改用清楚的截圖再試';
+
+  @override
+  String get fileOfficeUnavailable => '現在讀不了 Word、Excel，請另存成 PDF 再試';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -3462,10 +3489,10 @@ class L10nZh extends L10n {
   String get onlineRefundNotFound => '找不到這筆線上支持，請確認特店訂單編號';
 
   @override
-  String get photoAiTitle => '用 AI 辨識照片';
+  String get photoAiTitle => '用 AI 辨識服事表';
 
   @override
-  String get photoAiBody => '照片和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。';
+  String get photoAiBody => '服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。';
 
   @override
   String get photoAiAgree => '同意並繼續';
@@ -5240,7 +5267,7 @@ class L10nZh extends L10n {
   String get importPhoto => '照片';
 
   @override
-  String get importUnfinished => '照片匯入還沒完成';
+  String get importUnfinished => '匯入還沒完成';
 
   @override
   String get importContinue => '繼續';
@@ -5698,7 +5725,7 @@ class L10nZhHans extends L10nZh {
   String get rostersStartArranging => '开始安排';
 
   @override
-  String get rostersImportPhoto => '用照片导入';
+  String get rostersImportPhoto => '导入服事表';
 
   @override
   String get today => '今天';
@@ -6777,13 +6804,13 @@ class L10nZhHans extends L10nZh {
   String get inviteZonesFooter => '不选的话，对方加入后看不到服事表，要等你把他加进聚会。';
 
   @override
-  String get photoImport => '照片导入';
+  String get photoImport => '导入服事表';
 
   @override
-  String get photoImportAction => '照片导入';
+  String get photoImportAction => '导入服事表';
 
   @override
-  String get photoIntro => '拍下或上传服事表，AI 自动识别';
+  String get photoIntro => 'AI 自动识别照片、PDF、Word、Excel';
 
   @override
   String photoRemaining(int count) {
@@ -6795,6 +6822,33 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get photoPick => '选择照片';
+
+  @override
+  String get photoPickFile => '选择文件';
+
+  @override
+  String get filePdfTooLarge => 'PDF 超过 20 MB，请改用截图';
+
+  @override
+  String get fileOfficeTooLarge => 'Word、Excel 超过 10 MB，请另存为 PDF';
+
+  @override
+  String get fileTooMuch => '文件内容太多，请只保留服事表再试';
+
+  @override
+  String get fileTooManyPages => '文件超过 10 页，请只保留服事表那几页';
+
+  @override
+  String get fileLocked => '文件有密码，请移除密码或改用截图';
+
+  @override
+  String get fileUnreadable => '文件打不开，请换一个或改用截图';
+
+  @override
+  String get fileFailed => '识别失败，请改用清楚的截图再试';
+
+  @override
+  String get fileOfficeUnavailable => '现在读不了 Word、Excel，请另存为 PDF 再试';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -8756,10 +8810,10 @@ class L10nZhHans extends L10nZh {
   String get onlineRefundNotFound => '找不到这笔在线支持，请确认特店订单编号';
 
   @override
-  String get photoAiTitle => '用 AI 识别照片';
+  String get photoAiTitle => '用 AI 识别服事表';
 
   @override
-  String get photoAiBody => '照片和同工名单会送到 Google 的 Gemini，识别成服事表。Google 不会用这些内容训练 AI。';
+  String get photoAiBody => '服事表和同工名单会发送到 Google 的 Gemini，识别成服事表。Google 不会用这些内容训练 AI。';
 
   @override
   String get photoAiAgree => '同意并继续';
@@ -10534,7 +10588,7 @@ class L10nZhHans extends L10nZh {
   String get importPhoto => '照片';
 
   @override
-  String get importUnfinished => '照片导入还没完成';
+  String get importUnfinished => '导入还没完成';
 
   @override
   String get importContinue => '继续';

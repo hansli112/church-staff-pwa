@@ -80,7 +80,7 @@ void main() {
   testWidgets('one service I arrange: picked already, and nothing is read until 辨識', (tester) async {
     final b = agreed(editor);
     final phone = await open(tester, b, sharedBatch(count: 2));
-    expect(findShown('照片匯入'), findsOneWidget);
+    expect(findShown('匯入服事表'), findsOneWidget);
     expect(find.text('2 張圖片'), findsOneWidget);
     expect(pictures, findsNWidgets(2));
     expect(find.text('主日崇拜'), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
     final b = seededChurch(as: editor)..recognized = _rows;
     await open(tester, b, sharedBatch());
     await tapText(tester, '辨識');
-    expect(find.text('用 AI 辨識照片'), findsOneWidget);
+    expect(find.text('用 AI 辨識服事表'), findsOneWidget);
     await tapText(tester, '取消');
     expect(b.photosUsed['grace'] ?? 0, 0);
     expect(find.text('1 張圖片'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
     expect(at(tester), '/home');
   });
 
-  testWidgets('left while they are read: read on, and the result waits under 照片匯入 as ever', (tester) async {
+  testWidgets('left while they are read: read on, and the result waits under 匯入服事表 as ever', (tester) async {
     final reading = Completer<void>();
     final b = agreed(editor)..recognizing = reading.future;
     final phone = await open(tester, b, sharedBatch());

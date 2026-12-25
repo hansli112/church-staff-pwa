@@ -406,7 +406,7 @@ class L10nEs extends L10n {
   String get rostersStartArranging => 'Empezar a programar';
 
   @override
-  String get rostersImportPhoto => 'Importar desde una foto';
+  String get rostersImportPhoto => 'Importar una programación';
 
   @override
   String get today => 'Hoy';
@@ -1556,13 +1556,13 @@ class L10nEs extends L10n {
   String get inviteZonesFooter => 'Sin ninguno marcado, no verán ninguna programación hasta que los añadas a un culto.';
 
   @override
-  String get photoImport => 'Importar desde una foto';
+  String get photoImport => 'Importar programación';
 
   @override
-  String get photoImportAction => 'Importar foto';
+  String get photoImportAction => 'Importar programación';
 
   @override
-  String get photoIntro => 'Haz o sube una foto de tu programación y la IA la lee';
+  String get photoIntro => 'La IA lee fotos, PDF, Word y Excel';
 
   @override
   String photoRemaining(int count) {
@@ -1580,6 +1580,34 @@ class L10nEs extends L10n {
 
   @override
   String get photoPick => 'Elegir foto';
+
+  @override
+  String get photoPickFile => 'Elegir archivo';
+
+  @override
+  String get filePdfTooLarge => 'El PDF supera los 20 MB. Usa capturas de pantalla.';
+
+  @override
+  String get fileOfficeTooLarge => 'El archivo de Word o Excel supera los 10 MB. Guárdalo como PDF.';
+
+  @override
+  String get fileTooMuch => 'El archivo tiene demasiado contenido. Deja solo la programación e inténtalo de nuevo.';
+
+  @override
+  String get fileTooManyPages => 'El archivo supera las 10 páginas. Deja solo las de la programación.';
+
+  @override
+  String get fileLocked => 'El archivo tiene contraseña. Quítala o usa capturas de pantalla.';
+
+  @override
+  String get fileUnreadable => 'No se puede abrir el archivo. Prueba con otro o usa capturas de pantalla.';
+
+  @override
+  String get fileFailed => 'No se pudo leer el archivo. Prueba con capturas de pantalla nítidas.';
+
+  @override
+  String get fileOfficeUnavailable =>
+      'Ahora no se pueden leer archivos de Word o Excel. Guárdalo como PDF e inténtalo de nuevo.';
 
   @override
   String photoRecognizing(String elapsed) {
@@ -3697,11 +3725,11 @@ class L10nEs extends L10n {
       'Ningún pago de apoyo en línea tiene ese número de pedido. Compruébalo en el back office de ECPay.';
 
   @override
-  String get photoAiTitle => 'Leer fotos con IA';
+  String get photoAiTitle => 'Leer programaciones con IA';
 
   @override
   String get photoAiBody =>
-      'Las fotos y la lista del equipo de tu iglesia se envían a Gemini de Google para convertirlas en una programación. Google no las usa para entrenar IA.';
+      'La programación y la lista del equipo de tu iglesia se envían a Gemini de Google para leerlas. Google no las usa para entrenar IA.';
 
   @override
   String get photoAiAgree => 'Aceptar y continuar';
@@ -5682,7 +5710,7 @@ class L10nEs extends L10n {
   String get importPhoto => 'Foto';
 
   @override
-  String get importUnfinished => 'La importación desde foto está sin terminar';
+  String get importUnfinished => 'La importación está sin terminar';
 
   @override
   String get importContinue => 'Continuar';
