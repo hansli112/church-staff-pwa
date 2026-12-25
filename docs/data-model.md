@@ -17,7 +17,7 @@
 | `churches/{cid}/gatherings/{id}` | 其他聚會：只為了回報人數的聚會（禱告會、長者共餐）。`name`，聚會時間和小組一樣（`weekday`、`every`、`monthWeeks`、`startsOn`）。`order`：在其他聚會裡排第幾（0–199，拖曳排序時一次寫全部，有人剛新增或刪掉就算衝突；沒有的排最後，照名字；改名或聚會時間時留著）。同工都讀得到（填的人要看名字），管理員和行政直接寫、刪；刪了填過的人數留著 |
 | `churches/{cid}/settings/smallGroups` | 只有後端寫：`ids`，用過的小組 ID，只增不減 |
 | `churches/{cid}/settings/offering` | 奉獻統計的設定（#135）：`categories`（奉獻類型，每個 `{id, name, order, removed?}`，名稱最多 20 字，沒刪掉的最多 20 個（App 擋），整個陣列含刪掉的最多 100 個（規則擋，規則數不出沒刪的）；刪掉的類型不真的刪，留著並標 `removed: true`，已經記下的金額用舊名稱顯示，新的金額不能記在上面；可以改名、拖曳排序）、`currency`（幣別，九種：TWD、CNY、USD、JPY、KRW、EUR、BRL、HKD、MYR；JPY、KRW 沒有小數，其他兩位）、`finance`（財務，uid，最多 20 個）、`officeSees`（行政也看得到金額，預設關）、`updatedAt`。同工都讀得到（填的人要看類型），管理員直接寫 |
-| `churches/{cid}/offerings/{service:<id>}` | 一個聚會的奉獻（#135）：`fillers`（誰來填，uid，最多 20 個）、`updatedAt`。同工都讀得到這份文件（只有 uid，沒有金額；這樣被新指定的人不用重開畫面就讀得到）。底下 `days/{dateKey}` 是那天的金額：`amounts`（`{類型 id: 整數，最小單位，0–1e12}`，0 不存）、`none: true`（這次沒收奉獻）、`confirmedBy`（確認的人，選填，最多 40 字）、`by`、`updatedAt`，只有看得到金額的人讀得到；`filled/{dateKey}` 是沒有金額的已填記號（`by`、`none`、`at`），填的人讀這個。`days`、`filled` 客戶端都不能寫，只有 `fillOffering`（`days` 和 `filled` 用同一個 batch 寫）；填的人要重看自己填的金額，走 `readOffering`，只回她自己填的那幾天（規則藏不了欄位，所以金額和記號分兩份）。`fillers` 必填、最多 20 個 |
+| `churches/{cid}/offerings/{service:<id>}` | 一個聚會的奉獻（#135）：`fillers`（負責回報，uid，最多 20 個）、`updatedAt`。同工都讀得到這份文件（只有 uid，沒有金額；這樣被新指定的人不用重開畫面就讀得到）。底下 `days/{dateKey}` 是那天的金額：`amounts`（`{類型 id: 整數，最小單位，0–1e12}`，0 不存）、`none: true`（這次沒收奉獻）、`confirmedBy`（確認的人，選填，最多 40 字）、`by`、`updatedAt`，只有看得到金額的人讀得到；`filled/{dateKey}` 是沒有金額的已填記號（`by`、`none`、`at`），填的人讀這個。`days`、`filled` 客戶端都不能寫，只有 `fillOffering`（`days` 和 `filled` 用同一個 batch 寫）；填的人要重看自己填的金額，走 `readOffering`，只回她自己填的那幾天（規則藏不了欄位，所以金額和記號分兩份）。`fillers` 必填、最多 20 個 |
 | `churches/{cid}/attendance/{群組}` | 人數統計（#85），`{群組}` 是 `service:<id>`、`small:<id>`、`gathering:<id>` 或 `ministry:<id>`（事工，#74）：`fillers`（負責回報，uid，最多 20 個；沒有帳號的同工是 `pendingMembers` 的 id，認領或合併時換成他的 uid、已經在裡面就不重複，刪掉時拿掉，#112）、`fillerDuties`（負責回報的服事項目名稱，最多 20 個，只有 `service:` 有；當天排在那個項目上的人可以填那天的人數，2026-12-06）、`leadsOff`（負責回報裡取消的負責人，uid，最多 20 個，每種群組都能存；不收 21:00 提醒、首頁沒有「填寫人數」，仍然看得到也能填；把他勾回來就拿掉，2026-12-13。舊版 App 存 `fillers` 是 merge 寫入，不會動到它，規則的每個分支都允許這個欄位）、聚會以前的聚會時間（`everyWeek` 每週，或 `every: 2` 加 `startsOn` 隔週，或 `monthWeeks` 加 `startsOn` 每月；2026-11-26 起不再寫，只有 `everyWeek` 和它的 `startsOn` 還決定那天之前哪幾週要填）、`pauses`（暫停，每段 `{from, until}`：從 `from` 到 `until` 前一天不算；結束了也留著，那幾週才不會變成「未填」，最多 50 段）、`moves`（改到別天，#93：`{原本那天: 新的那天}`，只有 `small:`、`gathering:`、`ministry:` 有，聚會別的改到別天記在服事表上；原本那天不用填、新的那天要填；App 寫的時候丟掉兩天都早於人數總覽範圍的，最多 50 筆；寫之前在交易裡比對改之前的 `moves`，別人改過就拒絕，已經是要存的樣子就不再寫）。事工的聚會時間放在這裡（`ministry:` 才有，和小組、其他聚會一樣是 `weekday`、`every`、`monthWeeks`、`startsOn`，規則照樣檢查 `startsOn` 要是 `weekday` 那天；沒有 `weekday` 就是沒設、不用填），由事工負責人、管理員和行政寫，App 一次整組換掉（#74）；不放在 `settings/ministries`，因為那份只有管理員寫、拖曳排序時整個陣列重寫，舊版 App 會把不認得的欄位丟掉。底下 `days/{dateKey}` 是那次聚會的人數：`count`（0–100000）加選填的 `note`（最多 500 字，可以換行）、選填的 `newcomers`（新朋友）和 `decisions`（決志，2026-12-06）：只記人數不記名字，算在 `count` 裡面，所以都是 0 到 `count` 的整數（規則和後端 `fillAttendanceTogether`、`fillAttendanceByDuty` 都驗），沒填就沒有這個欄位；或 `none: true`（這次沒聚會）；`by` 是填的人。聯合小組（#93）：填的那個小組多 `together`（一起聚會的小組，最多 20 個），被勾到的小組那天只有 `with`（填的那個小組）；這兩個欄位只有後端寫（`fillAttendanceTogether`） |
 | `churches/{cid}/attendanceAsks/{群組}` | 人數總覽的「提醒」（#93）上次按的：`on`（教會當地哪一天按的，一天一次）、`day`（哪次聚會）、`by`、`at`。只有後端讀寫（`remindAttendance`） |
 | `churches/{cid}/offeringAsks/{service:<id>}` | 奉獻統計的「提醒」上次按的，欄位和 `attendanceAsks` 一樣。只有後端讀寫（`remindOffering`） |
@@ -158,7 +158,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 改人數統計的開關（`attendanceSince`） | admin |
 | 改奉獻統計的開關（`offeringSince`，#135） | admin |
 | 讀奉獻統計的設定、改設定（`settings/offering`） | 讀：同工；寫：admin |
-| 讀奉獻金額（`offerings/*/days`）、改誰來填（`offerings/{key}`） | 照 `testdata/church_rules.json` 的 `offeringAccess`：admin、負責那個聚會的牧者（移出的聚會看不到，2026-12-22）、`settings/offering.finance` 裡的人、行政（只在 `officeSees` 開著時）。行政不論 `officeSees`，都能讀 `filled` 和 `offerings/{key}`（和 `fillers` 一樣能填）。聚會的負責人（和舊形狀的牧者）看不到。`fillers` 讀得到 `filled`，看不到金額；`offerings/{key}` 同工都讀得到 |
+| 讀奉獻金額（`offerings/*/days`）、改負責回報（`offerings/{key}`） | 照 `testdata/church_rules.json` 的 `offeringAccess`：admin、負責那個聚會的牧者（移出的聚會看不到，2026-12-22）、`settings/offering.finance` 裡的人、行政（只在 `officeSees` 開著時）。行政不論 `officeSees`，都能讀 `filled` 和 `offerings/{key}`（和 `fillers` 一樣能填）。聚會的負責人（和舊形狀的牧者）看不到。`fillers` 讀得到 `filled`，看不到金額；`offerings/{key}` 同工都讀得到 |
 | 讀自己能填的那幾天的金額（`readOffering`，只經後端） | 看得到金額的人（0 到 6 天前的每一天）；`fillers` 和行政（不論 `officeSees`）只回自己填的那幾天（`mayChangeOffering`）；今天起算 0 到 6 天前（教會時區），同一個聚會。其他人拒絕 |
 | 填奉獻（`fillOffering`，只經後端） | 看得到金額的人（任何一天，包括別人填的），和 `fillers`、行政（不論 `officeSees`）：只能填今天起算 0 到 6 天前（教會時區）、而且沒人填過或自己填的那幾天；別人填的那天，改金額、標沒收奉獻、清除都不行，`readOffering` 也不回（`mayChangeOffering`，`testdata/church_rules.json` 的 `offeringChange`，App 和 functions 共用）。開關開著才能填，類型要在設定裡（刪掉的類型那天原本有才接受） |
 | 關掉、打開申請加入（`joinRequestsClosed`，只能是 `true` 或拿掉） | admin |
@@ -203,14 +203,14 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 管理員在「設定 → 管理教會 → 奉獻統計」打開（`offeringSince`，預設關）；每個聚會（`service:<id>`）每次聚會記一筆合計，不記個人、不收據、不線上奉獻，和人數統計分開。
 
 - 誰看得到金額：管理員、負責那個聚會的牧者、被指定的財務，行政只在「行政也能查看金額」開著時（預設關）。沒有權限的人在設定裡沒有這一列。
-- 誰來填：每個聚會自己指定（`offerings/{key}.fillers`，單一聚會頁的「負責回報」，只選有帳號的同工，不能選服事項目：權限會跟著班表變）。填的人（`fillers`）和行政只看到「已填／未填」，不看金額；填的人只看得到最近 7 天自己能填的，行政看得到 12 週內哪幾次還沒填。兩種人都只能填最近 7 天（今天往前 6 天）裡沒人填過或自己填的。行政預設就能填，`officeSees` 只決定看不看得到金額。
+- 負責回報：每個聚會自己指定（`offerings/{key}.fillers`，單一聚會頁的「負責回報」，只選有帳號的同工，不能選服事項目：權限會跟著班表變）。填的人（`fillers`）和行政只看到「已填／未填」，不看金額；填的人只看得到最近 7 天自己能填的，行政看得到 12 週內哪幾次還沒填。兩種人都只能填最近 7 天（今天往前 6 天）裡沒人填過或自己填的。行政預設就能填，`officeSees` 只決定看不看得到金額。
 - 畫面（2026-12-25，和人數總覽同一種）：一次一週，星期日到星期六，打開是最近一個有人填過或有未填的週；未填的在前。「提醒」一次催這週未填的（不含今天的），管理員、行政和看得到那個聚會金額的人能按，一個聚會一天一次，推給 `fillers`（`remindOffering`、`offeringAsks`）。看得到金額的人點 ⓘ 到那個聚會自己的頁：負責回報、最近 12 週、補填更早的一天（一年內，那天的金額另外讀，不會用空白蓋掉）。
 - 金額存最小單位的整數；顯示加千分位，整數不寫 `.00`。幣別一間教會一種，預設照教會語言，可換。
 - 「確認的人」選填，自由文字。
 - 被拒絕的 Firestore 監聽不會自己恢復，所以 `offerings/{key}`（只有 uid）改成同工都讀得到，被新指定的人不用重開畫面。
 - 填的人重看、修改自己填的金額：打開那天，金額由 `readOffering` 帶回來，存的時候還是 `fillOffering`；別人填的那天她點不進去。
 - 統計（看得到金額的人，「奉獻統計」第一列）：選單選「近 6 週」（星期日到星期六，含今天那週；2026-12-25 前從週一算）、「依月」（12 個月，每月 1 號起，含這個月）、「依年」（5 年，1 月 1 日起，含今年），每段合計的長條圖、合計，和每個類型的金額與占比；刪掉的類型有金額時還在，用舊名稱；已刪掉的聚會（`settings/services.ids` 裡有、`services` 裡沒有的），記的奉獻照算、CSV 照列，名稱顯示「已刪除的聚會」。「奉獻統計」右上角「匯出」下載 `奉獻.csv`（格式見 export-format.md）。
-- 提醒：每個小時的排程，教會時區 21:00，對有 `fillers` 的聚會，今天有聚會（照 `attendanceDue`）且還沒填，就推給 `fillers`（通知種類 `offering`，通知設定的「奉獻提醒」可關，填的人才看得到這一項）；隔天 21:00 還沒填再提醒一次。
+- 提醒：每個小時的排程，教會時區 21:00，對有 `fillers` 的聚會，今天有聚會（照 `attendanceDue`）且還沒填，就推給 `fillers`（通知種類 `offering`，通知設定的「奉獻提醒」可關，填的人才看得到這一項）；隔天 21:00 還沒填再提醒一次。畫面上按「提醒」（`remindOffering`）只推給那天還能填的人：看得到金額的不限天數，其他人限最近 7 天；沒有人能填就不發、不用掉當天那次（回 `late`），那週都是這樣就不顯示「提醒」。
 - 首頁：填的人（`fillers`）看到「填寫奉獻」一區，列最近 7 天還沒填的聚會（日子和提醒一樣，照 `attendanceDue`，從打開奉獻統計那天算起，不看暫停），點了直接開填寫的頁面，填完那列就消失。
 
 ## 行事曆活動的歸屬（#84）

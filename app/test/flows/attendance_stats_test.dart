@@ -6,6 +6,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/attendance.dart';
 import 'package:martha/state/providers.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -92,6 +93,40 @@ void main() {
     expect(reads.last, (key: 'service:sunday', from: Day(2022, 1, 1)));
     await _tapBar(tester, '2025-01-01');
     expect(find.text('80 人'), findsOneWidget);
+  });
+
+  testWidgets('the menu ticks what is shown, and is a tap target of its own', (tester) async {
+    await pumpApp(tester, _church());
+    await go(tester, '/me/attendance/stats');
+    for (final key in ['stats-group', 'stats-period']) {
+      expect(tester.getSize(find.byKey(ValueKey(key))).height, greaterThanOrEqualTo(48), reason: key);
+    }
+    await tapText(tester, '近 6 週');
+    await tapText(tester, '依月');
+    await tapText(tester, '依月');
+    Finder item(String text) =>
+        find.ancestor(of: find.text(text).last, matching: find.byWidgetPredicate((w) => w is PopupMenuItem));
+    final tick = find.byIcon(Symbols.check_rounded);
+    expect(tick, findsOneWidget);
+    expect(find.descendant(of: item('依月'), matching: tick), findsOneWidget);
+    expect(tester.getCenter(tick).dx, greaterThan(tester.getCenter(find.text('依月').last).dx));
+    expect(find.descendant(of: item('依年'), matching: tick), findsNothing);
+  });
+
+  testWidgets('a slow read turns a spinner after a while, not a blank page', (tester) async {
+    await pumpApp(
+      tester,
+      _church(),
+      overrides: [attendanceSinceProvider.overrideWith((ref, a) => const Stream.empty())],
+    );
+    await go(tester, '/me/attendance/stats');
+    await tapText(tester, '近 6 週');
+    await tester.tap(find.text('依月').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(DelayedSpinner), findsOneWidget);
+    await tester.pump(DelayedSpinner.delay);
+    expect(find.byWidgetPredicate((w) => w is CircularProgressIndicator), findsOneWidget);
   });
 
   testWidgets('who only fills in has no 統計', (tester) async {

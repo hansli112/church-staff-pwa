@@ -1436,6 +1436,7 @@
   "offeringOf": "{name} 헌금",
   "statsAverage": "회당 평균",
   "statsNoData": "데이터 없음",
+  "offeringRemindLate": "{names}에는 알리지 않았어요. 보고 담당은 최근 {days}일만 입력할 수 있어요",
   "offeringFill": "헌금 입력하기",
   "offeringExport": "내보내기",
   "offeringStatsWeeks": "최근 {count}주",

@@ -5372,6 +5372,11 @@ class L10nPt extends L10n {
   String get statsNoData => 'Sem dados';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return 'Sem lembrete para $names: quem regista só pode preencher os últimos $days dias';
+  }
+
+  @override
   String get offeringFill => 'Registrar oferta';
 
   @override

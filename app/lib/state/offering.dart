@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/day.dart';
@@ -33,14 +31,10 @@ final seesOfferingOfProvider = Provider.autoDispose.family<bool, String>((ref, s
   return me != null && me.seesOffering(access, serviceId);
 });
 
-/// Who fills in service [key]'s. Refused to one who neither sees the
-/// amounts nor fills in: empty for them, so read all the same.
+/// Who fills in service [key]'s. One that cannot be read is an error, never
+/// nobody: 負責回報 saved over it would take them all off.
 final offeringFillersProvider = StreamProvider.autoDispose.family<List<String>, String>(
-  (ref, key) => openChurch(ref).offering
-      .fillers(key)
-      .transform(
-        StreamTransformer<List<String>, List<String>>.fromHandlers(handleError: (_, _, sink) => sink.add(const [])),
-      ),
+  (ref, key) => openChurch(ref).offering.fillers(key),
 );
 
 /// The days of service [key] filled in, from [from] on, with no amount.
@@ -164,6 +158,33 @@ final offeringWeeksProvider = Provider.autoDispose<({Day first, Day last, Day op
 final offeringWeekProvider = Provider.autoDispose.family<OfferingWeek?, Day>((ref, sunday) {
   final records = ref.watch(_offeringRecordsProvider);
   return records == null ? null : offeringWeek(records, sunday: sunday, today: ref.watch(todayProvider));
+});
+
+/// Whether 提醒 has anyone to tell for the week of 奉獻統計 from [sunday]
+/// ([mayRemindOffering]): not once every meeting 未填 is so far back that
+/// nobody named may fill it in. Not before that is read; one who may not
+/// read the 同工 to tell (財務) may ask, and the backend answers.
+final offeringRemindsProvider = Provider.autoDispose.family<bool, Day>((ref, sunday) {
+  final week = ref.watch(offeringWeekProvider(sunday));
+  if (week == null) return false;
+  final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
+  final members = ref.watch(membersProvider);
+  final unknown = !ref.watch(readsMembersProvider) || members.hasError;
+  bool sees(String uid, String serviceId) =>
+      unknown || (members.value?.any((m) => m.uid == uid && m.seesOffering(access, serviceId)) ?? false);
+  return week.rows.any(
+    (r) =>
+        r.oversees &&
+        r.filled == null &&
+        r.day != week.today &&
+        mayRemindOffering(
+          today: week.today,
+          day: r.day,
+          me: ref.watch(uidProvider) ?? '',
+          fillers: ref.watch(offeringFillersProvider(ServiceGroup(r.service.id).key)).value ?? const [],
+          sees: (uid) => sees(uid, r.service.id),
+        ),
+  );
 });
 
 /// For admins and 行政 on 首頁: the week 奉獻統計 opens on, as

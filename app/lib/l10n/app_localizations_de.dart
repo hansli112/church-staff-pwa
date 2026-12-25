@@ -5390,6 +5390,11 @@ class L10nDe extends L10n {
   String get statsNoData => 'Keine Daten';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return 'Keine Erinnerung für $names: Wer meldet, kann nur die letzten $days Tage eintragen';
+  }
+
+  @override
   String get offeringFill => 'Kollekte eintragen';
 
   @override

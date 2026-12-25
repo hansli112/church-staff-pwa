@@ -1436,6 +1436,7 @@
   "offeringOf": "{name}の献金",
   "statsAverage": "1回の平均",
   "statsNoData": "データなし",
+  "offeringRemindLate": "{names}は知らせていません。報告する人が入力できるのは直近{days}日分だけです",
   "offeringFill": "献金を入力",
   "offeringExport": "エクスポート",
   "offeringStatsWeeks": "直近{count}週",

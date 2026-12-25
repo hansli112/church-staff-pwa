@@ -4990,6 +4990,11 @@ class L10nZh extends L10n {
   String get statsNoData => '沒有資料';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return '$names沒有提醒，負責回報的人只能填最近 $days 天';
+  }
+
+  @override
   String get offeringFill => '填寫奉獻';
 
   @override
@@ -10320,6 +10325,11 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get statsNoData => '没有数据';
+
+  @override
+  String offeringRemindLate(String names, int days) {
+    return '$names没有提醒，负责回报的人只能填最近 $days 天';
+  }
 
   @override
   String get offeringFill => '填写奉献';

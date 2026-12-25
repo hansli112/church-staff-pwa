@@ -5361,6 +5361,11 @@ class L10nEn extends L10n {
   String get statsNoData => 'No data';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return 'No reminder for $names: the people reporting can only fill in the last $days days';
+  }
+
+  @override
   String get offeringFill => 'Fill in offerings';
 
   @override

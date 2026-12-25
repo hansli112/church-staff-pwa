@@ -69,11 +69,16 @@ class ServiceOfferingScreen extends ConsumerWidget {
     final currency =
         ref.watch(offeringSettingsProvider).value?.currency ??
         OfferingCurrency.forLanguage(AppLanguage.shownIn(context));
-    final people = ref.watch(membersProvider).value ?? const <Member>[];
-    final fillers = [
-      for (final uid in ref.watch(offeringFillersProvider(key)).value ?? const <String>[])
-        ?people.where((m) => m.uid == uid).firstOrNull,
-    ];
+    // Who fills it in, and the 同工 they are named by: null until read, or
+    // when they cannot be, 財務 not reading the 同工. Set only once both are,
+    // not to save over whom it does not know of.
+    final uids = _known(ref.watch(offeringFillersProvider(key)));
+    final namesPeople = ref.watch(readsMembersProvider);
+    final people = _known(ref.watch(membersProvider));
+    final fillers = uids == null || people == null || !namesPeople
+        ? null
+        : [for (final uid in uids) ?people.where((m) => m.uid == uid).firstOrNull];
+    final failed = failedRead(ref, [offeringFillersProvider(key), membersProvider]);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.offeringOf(service.name)), actions: const [SavingIndicator()]),
       body: ListView(
@@ -83,11 +88,20 @@ class ServiceOfferingScreen extends ConsumerWidget {
             children: [
               ListRow(
                 title: l10n.attendanceFillers,
-                value: fillers.isEmpty ? l10n.meetsNotSet : fillers.map((m) => m.name).join(l10n.listSeparator),
-                onTap: () => _pickFillers(context, ref, service, [for (final m in fillers) m.uid]),
+                value: switch ((uids, fillers)) {
+                  ([], _) || (_, []) => l10n.meetsNotSet,
+                  (_, final fillers?) => fillers.map((m) => m.name).join(l10n.listSeparator),
+                  (final uids?, null) when !namesPeople => l10n.attendanceCount(uids.length),
+                  _ => null,
+                },
+                chevron: fillers != null,
+                onTap: fillers == null
+                    ? null
+                    : () => _pickFillers(context, ref, service, [for (final m in fillers) m.uid]),
               ),
             ],
           ),
+          if (failed != null) ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(failed)),
           ListSection(
             children: [
               for (final day in days)
@@ -108,6 +122,9 @@ class ServiceOfferingScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// What [v] was read to be; null while it is not, or could not be.
+  static T? _known<T extends Object>(AsyncValue<T> v) => v.hasError || v.isReloading ? null : v.value;
 
   /// 負責回報: only by name. Not by 服事項目, which would let the amounts be
   /// read by whoever the roster names.

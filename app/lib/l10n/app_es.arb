@@ -1480,6 +1480,7 @@
   "offeringOf": "Ofrendas de {name}",
   "statsAverage": "Media por reunión",
   "statsNoData": "Sin datos",
+  "offeringRemindLate": "Sin recordatorio para {names}: quien informa solo puede registrar los últimos {days} días",
   "offeringFill": "Registrar ofrenda",
   "offeringExport": "Exportar",
   "offeringStatsWeeks": "Últimas {count} semanas",

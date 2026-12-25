@@ -139,6 +139,8 @@ class GroupAttendanceScreen extends ConsumerWidget {
     final shown = on || group.group is! MinistryGroup;
     final nameOf = attendanceGroupName(ref);
     final time = ref.watch(meetingTimeProvider(group.group));
+    // Not picked from, nor said to be nobody, before the 同工 are read.
+    final peopleRead = ref.watch(membersProvider.select((m) => m.hasValue && !m.hasError));
     final fillers = [
       ...attendanceLeads(ref, group.group).where((m) => !record.leadsOff.contains(m.uid)).map((m) => m.name),
       ...attendanceFillerMembers(ref, record.fillers).map((m) => m.name),
@@ -176,9 +178,13 @@ class GroupAttendanceScreen extends ConsumerWidget {
               if (shown)
                 ListRow(
                   title: l10n.attendanceFillers,
-                  value: fillers.isEmpty ? l10n.meetsNotSet : fillers.join(l10n.listSeparator),
-                  chevron: manages,
-                  onTap: manages ? () => _pickFillers(context, ref, group, record) : null,
+                  value: fillers.isNotEmpty
+                      ? fillers.join(l10n.listSeparator)
+                      : peopleRead
+                      ? l10n.meetsNotSet
+                      : null,
+                  chevron: manages && peopleRead,
+                  onTap: manages && peopleRead ? () => _pickFillers(context, ref, group, record) : null,
                 ),
             ],
           ),

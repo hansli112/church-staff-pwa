@@ -4,6 +4,7 @@ import '../data/backend.dart';
 import '../domain/day.dart';
 import '../domain/move_meeting.dart';
 import '../domain/models.dart';
+import '../domain/offering.dart' show Reminded;
 import 'attendance.dart';
 import 'church_writes.dart';
 import 'meeting_times.dart';
@@ -17,12 +18,14 @@ typedef TogetherOption = ({String key, String name});
 typedef RemindNobody = ({ChurchGroup group, String name});
 
 /// What came of 提醒 ([AttendanceActions.remind]): whether anyone was
-/// asked, the groups with nobody to ask by name, and what failed.
+/// asked, the groups with nobody to ask by name, those asked too late, when
+/// whoever is named may no longer fill it in (奉獻統計), and what failed.
 class RemindOutcome {
-  const RemindOutcome({required this.sent, required this.nobody, required this.failed});
+  const RemindOutcome({required this.sent, required this.nobody, this.late = const [], required this.failed});
 
   final bool sent;
   final List<RemindNobody> nobody;
+  final List<RemindNobody> late;
   final List<Object> failed;
 
   /// The group whose 負責回報 to set, nobody being asked in it: only when
@@ -30,11 +33,11 @@ class RemindOutcome {
   RemindNobody? get setup => failed.isNotEmpty && !sent || nobody.length != 1 ? null : nobody.single;
 }
 
-/// Asks ([remind], how many it told) for the latest of [unfilled] of each
+/// Asks ([remind], whom it told) for the latest of [unfilled] of each
 /// group. Each on its own: one already reminded today does not stop the rest.
 Future<RemindOutcome> remindEach(
   Iterable<({RemindNobody who, Day day})> unfilled,
-  Future<int> Function(String key, Day day) remind,
+  Future<Reminded> Function(String key, Day day) remind,
 ) async {
   final latest = <String, ({RemindNobody who, Day day})>{};
   for (final u in unfilled) {
@@ -43,14 +46,21 @@ Future<RemindOutcome> remindEach(
   }
   final results = await Future.wait([
     for (final MapEntry(:key, :value) in latest.entries)
-      remind(key, value.day).then<({bool sent, RemindNobody? nobody, Object? error})>(
-        (told) => told > 0 ? (sent: true, nobody: null, error: null) : (sent: false, nobody: value.who, error: null),
-        onError: (Object e) => (sent: false, nobody: null, error: e),
+      remind(key, value.day).then<({RemindNobody who, Reminded? told, Object? error})>(
+        (told) => (who: value.who, told: told, error: null),
+        onError: (Object e) => (who: value.who, told: null, error: e),
       ),
   ]);
   return RemindOutcome(
-    sent: results.any((r) => r.sent),
-    nobody: [for (final r in results) ?r.nobody],
+    sent: results.any((r) => (r.told?.people ?? 0) > 0),
+    nobody: [
+      for (final r in results)
+        if (r.told case (people: 0, late: false)) r.who,
+    ],
+    late: [
+      for (final r in results)
+        if (r.told case (people: 0, late: true)) r.who,
+    ],
     failed: [for (final r in results) ?r.error],
   );
 }
@@ -165,7 +175,7 @@ class AttendanceActions {
         if (r.day case final day?
             when day != week.today && !r.off && r.value == null && me.writesAttendance(r.group.group))
           (who: (group: r.group.group, name: r.group.name), day: day),
-    ], _attendance.remind);
+    ], (key, day) async => (people: await _attendance.remind(key, day), late: false));
   }
 
   /// Turns 人數統計 on for the whole church, from today, or off.

@@ -347,16 +347,16 @@ final recentRostersProvider = FutureProvider<List<Roster>>((ref) async {
 });
 
 /// Whether I read the member list (Member.readsMembers).
-bool _readsMembers(Ref ref) {
+final readsMembersProvider = Provider<bool>((ref) {
   final current = ref.watch(currentServiceIdsProvider);
   return ref.watch(meProvider.select((m) => m.value?.readsMembers(current) ?? false));
-}
+});
 
 /// Everyone in the church, read once per church and shared by every
 /// screen. Only for admins, 行政 and leads (Member.readsMembers); others get
 /// an empty list.
 final membersProvider = StreamProvider<List<Member>>((ref) {
-  final canRead = _readsMembers(ref);
+  final canRead = ref.watch(readsMembersProvider);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).members();
 });
@@ -364,7 +364,7 @@ final membersProvider = StreamProvider<List<Member>>((ref) {
 /// Members moved from self-host who have not signed in yet. Like
 /// [membersProvider], only for those who read the member list.
 final pendingMembersProvider = StreamProvider<List<PendingMember>>((ref) {
-  final canRead = _readsMembers(ref);
+  final canRead = ref.watch(readsMembersProvider);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).pendingMembers();
 });
@@ -428,7 +428,7 @@ final staffOrderProvider = StreamProvider.family<StaffOrder, String>(
 /// 通知同工 (#90), a person and day each. Only for those who read the
 /// member list.
 final plannedWaitingProvider = StreamProvider.autoDispose.family<List<PlannedWait>, String>((ref, serviceType) {
-  final canRead = _readsMembers(ref);
+  final canRead = ref.watch(readsMembersProvider);
   if (!canRead) return Stream.value(const []);
   return openChurch(ref).plannedWaiting(serviceType);
 });

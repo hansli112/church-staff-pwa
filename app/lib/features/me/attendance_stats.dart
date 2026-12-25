@@ -63,7 +63,10 @@ class _AttendanceStatsScreenState extends ConsumerState<AttendanceStatsScreen> {
     final days = read.value?.days;
     if (days == null) {
       return [
-        if (read.hasError) ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(record)),
+        if (read.hasError)
+          ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(record))
+        else
+          StatsReading(key: ValueKey((key, _period))),
       ];
     }
     final stats = attendanceStats(days, today, _period);

@@ -69,6 +69,10 @@ describe("words the app shows too", () => {
         [arb.appName, arb.nobodyYet, arb.errInviteInvalid, arb.errInviteExpired],
         language,
       );
+      // Pushes in ja and ko say what the sheet they open is titled, as in zh.
+      if (['zh-Hant', 'zh-Hans', 'ja', 'ko'].includes(language)) {
+        assert.deepEqual([w.attendanceTitle, w.offeringTitle], [arb.attendanceFill, arb.offeringFill], language);
+      }
     }
   });
 });

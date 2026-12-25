@@ -91,7 +91,8 @@ class _OfferingStatsScreenState extends ConsumerState<OfferingStatsScreen> {
                       },
                     ),
                   ],
-                  _ => const <Widget>[],
+                  // Keyed: a spinner of its own each time.
+                  _ => [StatsReading(key: ValueKey(_period))],
                 },
               ],
             ),

@@ -766,12 +766,22 @@ void contractTests(Future<ContractWorld> Function() open) {
       final sunday = today.addDays(-(today.weekday % 7));
       await g.church.save(ChurchFields(offeringSince: (today.addDays(-20),)));
       await g.church.putRosters([Roster(type: 'sunday', day: sunday, duties: const [])]);
-      expect(await g.church.offering.remind('service:sunday', sunday), 0, reason: 'nobody fills it in');
+      expect(await g.church.offering.remind('service:sunday', sunday), (
+        people: 0,
+        late: false,
+      ), reason: 'nobody fills it in');
+      final before = sunday.addDays(-7);
+      await g.church.putRosters([Roster(type: 'sunday', day: before, duties: const [])]);
       await g.church.offering.saveFillers('service:sunday', [g.mei]);
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.offering.remind('service:sunday', sunday), denied());
       await w.signIn(Grace.pastorEmail);
-      expect(await g.church.offering.remind('service:sunday', sunday), 1);
+      expect(
+        await g.church.offering.remind('service:sunday', before),
+        (people: 0, late: true),
+        reason: 'she may fill in only the last 7 days',
+      );
+      expect(await g.church.offering.remind('service:sunday', sunday), (people: 1, late: false));
       await expectLater(
         g.church.offering.remind('service:sunday', sunday),
         throwsA(isA<CloudException>().having((e) => e.reason, 'reason', CloudReason.remindedToday)),

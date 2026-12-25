@@ -286,6 +286,27 @@ describe('奉獻提醒', () => {
     assert.deepEqual(sent.map((s) => s.tokens), [['tok-money']]);
   });
 
+  test('提醒: the sixth day back who fills in is still told; the seventh, when she no longer may, nobody is, and it says so', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    assert.deepEqual(await remind(messaging as never, 'pastor', { iso: '2026-10-24T09:00:00+08:00' }), { people: 1 });
+    assert.deepEqual(await remind(messaging as never, 'pastor', { iso: '2026-10-25T09:00:00+08:00' }), { people: 0, late: true });
+    assert.equal(sent.length, 1);
+    assert.equal((await db.doc(`churches/C1/offeringAsks/${key}`).get()).get('on'), '2026-10-24', 'the day\'s 提醒 is not used up');
+    await db.doc(`churches/C1/offerings/${key}`).set({ fillers: [] });
+    assert.deepEqual(await remind(messaging as never, 'pastor', { iso: '2026-10-25T09:00:00+08:00' }), { people: 0 }, 'nobody named is another matter');
+  });
+
+  test('提醒: later than that, only who fills in and sees the amounts is told, 財務 or 牧者', async () => {
+    await remindable();
+    await db.doc('churches/C1/members/plain').update({ groups: ['pastors'], identities: [{ kind: 'pastor' }] });
+    await db.doc('users/plain').set({ fcm: { phone: 'tok-plain' } });
+    await db.doc(`churches/C1/offerings/${key}`).set({ fillers: ['filler', 'money', 'plain'] });
+    const { sent, messaging } = fakePush();
+    assert.deepEqual(await remind(messaging as never, 'pastor', { iso: '2026-10-25T09:00:00+08:00' }), { people: 2 });
+    assert.deepEqual(sent.flatMap((s) => s.tokens).sort(), ['tok-money', 'tok-plain']);
+  });
+
   test('提醒: not once filled in, nor a day it did not meet or yet to come, nor with 奉獻統計 off', async () => {
     await remindable();
     const { sent, messaging } = fakePush();

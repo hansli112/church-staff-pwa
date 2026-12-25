@@ -1436,6 +1436,7 @@
   "offeringOf": "{name}的奉献",
   "statsAverage": "平均每次",
   "statsNoData": "没有数据",
+  "offeringRemindLate": "{names}没有提醒，负责回报的人只能填最近 {days} 天",
   "offeringFill": "填写奉献",
   "offeringExport": "导出",
   "offeringStatsWeeks": "近 {count} 周",

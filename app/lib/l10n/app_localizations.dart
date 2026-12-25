@@ -8496,6 +8496,12 @@ abstract class L10n {
   /// **'沒有資料'**
   String get statsNoData;
 
+  /// Toast after 提醒 on 奉獻統計, a line after 已提醒 if some were: the services named were not asked for, whoever fills them in (負責回報) being allowed only the last [days] days
+  ///
+  /// In zh, this message translates to:
+  /// **'{names}沒有提醒，負責回報的人只能填最近 {days} 天'**
+  String offeringRemindLate(String names, int days);
+
   /// Header on 首頁: meetings of the last week whose 奉獻 is not filled in
   ///
   /// In zh, this message translates to:

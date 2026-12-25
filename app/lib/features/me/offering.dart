@@ -185,9 +185,21 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
           WeekMissing(
             missing: week.missing,
             waiting: week.waiting,
-            remind: () => ref.read(offeringActionsProvider).remind(week),
+            remind: ref.watch(offeringRemindsProvider(week.sunday))
+                ? () => ref.read(offeringActionsProvider).remind(week)
+                : null,
             setupPage: (group) => switch (group) {
-              ServiceGroup(:final id) when ref.read(seesOfferingOfProvider(id)) => '/me/offering/service/$id',
+              // Not for one too far back: whoever is named could not fill it in.
+              ServiceGroup(:final id)
+                  when ref.read(seesOfferingOfProvider(id)) &&
+                      week.rows.any(
+                        (r) =>
+                            r.service.id == id &&
+                            r.filled == null &&
+                            r.day != week.today &&
+                            r.day.daysUntil(week.today) < offeringFillerDays,
+                      ) =>
+                '/me/offering/service/$id',
               _ => null,
             },
           ),

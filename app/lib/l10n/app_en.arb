@@ -1437,6 +1437,7 @@
   "offeringOf": "{name} offerings",
   "statsAverage": "Average per meeting",
   "statsNoData": "No data",
+  "offeringRemindLate": "No reminder for {names}: the people reporting can only fill in the last {days} days",
   "offeringFill": "Fill in offerings",
   "offeringExport": "Export",
   "offeringStatsWeeks": "Last {count} weeks",

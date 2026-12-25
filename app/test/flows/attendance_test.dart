@@ -1171,6 +1171,20 @@ void main() {
       expect(inRow('負責回報', '林同工、李美玉'), findsOneWidget);
     });
 
+    testWidgets('負責回報 does not open, nor say 未設定, until the 同工 are read', (tester) async {
+      for (final members in [const Stream<List<Member>>.empty(), Stream<List<Member>>.error(StateError('no'))]) {
+        await pumpApp(
+          tester,
+          withAttendance(seededChurch(clock: eveningOf(Day(2026, 12, 20)))),
+          overrides: [membersProvider.overrideWith((ref) => members)],
+        );
+        await go(tester, '/me/groups/service/sunday/attendance');
+        final row = tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+        expect((row.onTap, row.chevron, row.value), (null, false, null));
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
     testWidgets('a 負責人 is ticked in 負責回報 and can take themself off: no 填寫人數 on 首頁, until ticked again', (
       tester,
     ) async {
@@ -1222,23 +1236,6 @@ void main() {
       await go(tester, '/me/groups/ministry/media/attendance');
       expect(inRow('負責回報', '李美玉'), findsOneWidget);
       expect(inRow('負責回報', '陳志豪、李美玉'), findsNothing);
-    });
-
-    testWidgets('負責回報 done before the 同工 list has loaded keeps who is taken off', (tester) async {
-      final b = withAttendance(seededChurch(as: editor, clock: eveningOf(Day(2026, 10, 4))));
-      b.attendance['grace'] = {
-        'service:sunday': const AttendanceRecord(leadsOff: ['editor']),
-      };
-      // The list never arrives: no 負責人 to list, so none can be told apart from gone.
-      await pumpApp(
-        tester,
-        b,
-        overrides: [membersProvider.overrideWith((ref) => StreamController<List<Member>>().stream)],
-      );
-      await go(tester, '/me/groups/service/sunday/attendance');
-      await tapText(tester, '負責回報');
-      await tapText(tester, '完成');
-      expect(b.attendance['grace']!['service:sunday']!.leadsOff, ['editor']);
     });
 
     testWidgets('one without an account can be asked too, and shows as asked (#112)', (tester) async {

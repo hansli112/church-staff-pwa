@@ -3043,6 +3043,8 @@
   "@statsAverage": {"description": "人數統計's chart: a row under it, and after a month or a year over it (2026年11月 · 平均每次): how many came to a meeting on average"},
   "statsNoData": "沒有資料",
   "@statsNoData": {"description": "人數統計's chart: in place of how many came, for a week, month or year with none filled in"},
+  "offeringRemindLate": "{names}沒有提醒，負責回報的人只能填最近 {days} 天",
+  "@offeringRemindLate": {"description": "Toast after 提醒 on 奉獻統計, a line after 已提醒 if some were: the services named were not asked for, whoever fills them in (負責回報) being allowed only the last [days] days", "placeholders": {"names": {"type": "String", "example": "主日崇拜"}, "days": {"type": "int", "example": "7"}}},
   "offeringFill": "填寫奉獻",
   "@offeringFill": {"description": "Header on 首頁: meetings of the last week whose 奉獻 is not filled in"},
   "offeringExport": "匯出",

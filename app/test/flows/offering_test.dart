@@ -14,6 +14,7 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/domain/offering.dart';
 import 'package:martha/l10n/app_localizations.dart';
+import 'package:martha/state/offering.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -738,6 +739,27 @@ void layoutTests() {
         });
       }
     }
+
+    testWidgets('a slow read turns a spinner after a while, not a blank page', (tester) async {
+      final read = Day(2026, 10, 4);
+      await pumpApp(
+        tester,
+        withOffering(seededChurch(clock: sundayEvening())),
+        overrides: [
+          offeringDaysProvider.overrideWith(
+            (ref, a) => a.$2.isBefore(read.addDays(-180)) ? const Stream.empty() : Stream.value(const {}),
+          ),
+        ],
+      );
+      await go(tester, '/me/offering/stats');
+      await tapText(tester, '近 6 週');
+      await tester.tap(find.text('依年').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(DelayedSpinner), findsOneWidget);
+      await tester.pump(DelayedSpinner.delay);
+      expect(find.byWidgetPredicate((w) => w is CircularProgressIndicator), findsOneWidget);
+    });
 
     testWidgets('the latest with anything given is said over the bars, not the last one empty', (tester) async {
       final b = withOffering(seededChurch(clock: sundayEvening()));

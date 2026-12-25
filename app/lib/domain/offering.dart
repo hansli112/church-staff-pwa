@@ -324,6 +324,21 @@ bool mayChangeOffering({
   return back >= 0 && back < offeringFillerDays && (wasBy == null || wasBy == uid);
 }
 
+/// What 提醒 for one meeting came to: how many [people] it told; with none,
+/// [late] when some are named to fill it in but may no longer.
+typedef Reminded = ({int people, bool late});
+
+/// Whether 提醒 for [day] may find someone to tell: within the last
+/// [offeringFillerDays] always (with nobody named, it says so), further back
+/// only one of [fillers], not [me], who [sees] the amounts.
+bool mayRemindOffering({
+  required Day today,
+  required Day day,
+  required String me,
+  required Iterable<String> fillers,
+  required bool Function(String uid) sees,
+}) => day.daysUntil(today) < offeringFillerDays || fillers.any((uid) => uid != me && sees(uid));
+
 /// The days of [listed] (latest first, [today] the church's) within the last
 /// [offeringFillerDays] nobody filled in ([filled]): what 首頁 asks.
 List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Day, OfferingFilled> filled}) => [

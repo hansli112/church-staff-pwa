@@ -684,8 +684,8 @@ abstract interface class OfferingData {
   /// others are in use.
   Future<void> setTypeRemoved(String id, {required bool removed});
 
-  /// Who fills in service [key]'s (`service:<id>`), by uid, read by who see
-  /// the amounts and by those fillers.
+  /// Who fills in service [key]'s (`service:<id>`), by uid, read by every
+  /// member.
   Stream<List<String>> fillers(String key);
 
   /// Sets who fills in service [key]'s, by who see the amounts
@@ -714,12 +714,13 @@ abstract interface class OfferingData {
   /// which writes the amounts and what a filler learns.
   Future<void> save(String key, Day day, OfferingDay? value);
 
-  /// 提醒: asks who fills in service [key]'s for [day]'s, still without it,
-  /// and answers how many it told, not who pressed it. By admins, 行政 and
+  /// 提醒: asks who fills in service [key]'s, and may still fill in [day]'s
+  /// ([mayChangeOffering]), for it, still without it; and answers whom it
+  /// told, not who pressed it. By admins, 行政 and
   /// who see the amounts, once a day each service
   /// (CloudReason.remindedToday); [CloudErrorCode.conflict] when it is
   /// filled in by now, or did not meet that day.
-  Future<int> remind(String key, Day day);
+  Future<Reminded> remind(String key, Day day);
 }
 
 /// 人數統計 (#85): each meeting's 人數, by group key (`service:<id>`,

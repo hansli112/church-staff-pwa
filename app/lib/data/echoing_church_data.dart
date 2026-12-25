@@ -976,7 +976,7 @@ class _EchoingOffering implements OfferingData {
   }
 
   @override
-  Future<int> remind(String key, Day day) => _d._counted(() => _inner.remind(key, day));
+  Future<Reminded> remind(String key, Day day) => _d._counted(() => _inner.remind(key, day));
 }
 
 /// Invites, counted as [EchoingChurchData.saving].

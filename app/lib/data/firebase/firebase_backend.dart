@@ -1892,9 +1892,9 @@ class _FirestoreOffering implements OfferingData {
   });
 
   @override
-  Future<int> remind(String key, Day day) async {
+  Future<Reminded> remind(String key, Day day) async {
     final d = await _c._call('remindOffering', {'key': key, 'day': day.key});
-    return (d['people'] as num?)?.toInt() ?? 0;
+    return (people: (d['people'] as num?)?.toInt() ?? 0, late: d['late'] == true);
   }
 }
 

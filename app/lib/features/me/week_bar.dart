@@ -7,6 +7,7 @@ import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/models.dart';
+import '../../domain/offering.dart' show offeringFillerDays;
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance_actions.dart';
 import '../common/errors.dart';
@@ -82,8 +83,8 @@ class WeekMissing extends StatefulWidget {
   final int missing;
   final bool waiting;
 
-  /// Asks for them all.
-  final Future<RemindOutcome> Function() remind;
+  /// Asks for them all; null when nobody could be, and there is no 提醒.
+  final Future<RemindOutcome> Function()? remind;
 
   /// Where a group's 負責回報 is set, for the toast's 設定 when nobody can be
   /// asked in it; null for who may not.
@@ -113,39 +114,43 @@ class _WeekMissingState extends State<WeekMissing> {
             textAlign: TextAlign.center,
             style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
           ),
-          if (widget.missing > 0)
+          if ((widget.missing, widget.remind) case (> 0, final remind?))
             _reminding
                 ? const SizedBox.square(
                     dimension: 20,
                     child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                   )
-                : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context)),
+                : RowButton(label: l10n.attendanceRemind, onPressed: () => _remind(context, remind)),
         ],
       ),
     );
   }
 
-  /// Asks, then says what came of it, the groups with nobody to ask by name.
-  Future<void> _remind(BuildContext context) async {
+  /// Asks, then says what came of it, the groups with nobody to ask and those
+  /// asked too late by name.
+  Future<void> _remind(BuildContext context, Future<RemindOutcome> Function() remind) async {
     final l10n = L10n.of(context);
     setState(() => _reminding = true);
     final RemindOutcome outcome;
     try {
-      outcome = await widget.remind();
+      outcome = await remind();
     } finally {
       if (mounted) setState(() => _reminding = false);
     }
     if (!context.mounted) return;
-    final RemindOutcome(:nobody, :failed, :sent, :setup) = outcome;
-    final nobodyNames = nobody.map((n) => n.name).join(l10n.listSeparator);
-    final message = switch (sent) {
-      true when nobody.isNotEmpty => l10n.attendanceRemindSomeNobody(nobodyNames),
-      true => l10n.attendanceRemindSent,
-      false when failed.isNotEmpty => saveErrorText(l10n, failed.first),
-      // None asked: the unfilled are not theirs to ask for.
-      false when nobody.isEmpty => l10n.attendanceRemindNoOne,
-      false => l10n.attendanceRemindNobody(nobodyNames),
-    };
+    final RemindOutcome(:nobody, :late, :failed, :sent, :setup) = outcome;
+    String names(List<RemindNobody> of) => of.map((n) => n.name).join(l10n.listSeparator);
+    final message = !sent && failed.isNotEmpty
+        ? saveErrorText(l10n, failed.first)
+        // None asked: the unfilled are not theirs to ask for.
+        : !sent && nobody.isEmpty && late.isEmpty
+        ? l10n.attendanceRemindNoOne
+        : [
+            if (sent && nobody.isEmpty) l10n.attendanceRemindSent,
+            if (nobody.isNotEmpty)
+              (sent ? l10n.attendanceRemindSomeNobody : l10n.attendanceRemindNobody)(names(nobody)),
+            if (late.isNotEmpty) l10n.offeringRemindLate(names(late), offeringFillerDays),
+          ].join('\n');
     final page = setup == null ? null : widget.setupPage(setup.group);
     // The toast outlives this page, which may be left by then.
     final router = GoRouter.of(context);

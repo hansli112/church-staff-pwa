@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/design/delayed_spinner.dart';
 import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../domain/stats_period.dart';
@@ -201,6 +202,18 @@ class _StatsChartState extends State<StatsChart> {
   }
 }
 
+/// In place of a [StatsChart] still being read, as when another period is
+/// picked: a spinner after a while. Keyed by what is read, to wait anew.
+class StatsReading extends StatelessWidget {
+  const StatsReading({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(Space.xl),
+    child: DelayedSpinner(),
+  );
+}
+
 /// What a [StatsChart] turns over: 近 6 週, 依月, 依年.
 class StatsPeriodMenu extends StatelessWidget {
   const StatsPeriodMenu({super.key, required this.period, required this.onChanged});
@@ -261,9 +274,26 @@ class StatsMenu<T> extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<T>(
     initialValue: value,
     onSelected: onChanged,
-    itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, child: Text(label(o)))],
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s),
+    itemBuilder: (_) => [
+      for (final o in options)
+        PopupMenuItem(
+          value: o,
+          child: Semantics(
+            selected: o == value,
+            child: Row(
+              children: [
+                Expanded(child: Text(label(o))),
+                if (o == value) ...[
+                  const SizedBox(width: Space.m),
+                  Icon(Symbols.check_rounded, size: 22, color: AppColors.of(context).accent),
+                ],
+              ],
+            ),
+          ),
+        ),
+    ],
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: Space.minTap(Theme.of(context).platform)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

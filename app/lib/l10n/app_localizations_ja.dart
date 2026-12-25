@@ -4999,6 +4999,11 @@ class L10nJa extends L10n {
   String get statsNoData => 'データなし';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return '$namesは知らせていません。報告する人が入力できるのは直近$days日分だけです';
+  }
+
+  @override
   String get offeringFill => '献金を入力';
 
   @override

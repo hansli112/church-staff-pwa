@@ -4998,6 +4998,11 @@ class L10nKo extends L10n {
   String get statsNoData => '데이터 없음';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return '$names에는 알리지 않았어요. 보고 담당은 최근 $days일만 입력할 수 있어요';
+  }
+
+  @override
   String get offeringFill => '헌금 입력하기';
 
   @override

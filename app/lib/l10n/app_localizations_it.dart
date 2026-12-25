@@ -5376,6 +5376,11 @@ class L10nIt extends L10n {
   String get statsNoData => 'Nessun dato';
 
   @override
+  String offeringRemindLate(String names, int days) {
+    return 'Nessun promemoria per $names: chi segnala può inserire solo gli ultimi $days giorni';
+  }
+
+  @override
   String get offeringFill => 'Inserisci l’offerta';
 
   @override

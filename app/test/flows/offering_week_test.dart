@@ -121,6 +121,52 @@ void main() {
     expect(b.offeringReminders['grace']![_youth]!.day, Day(2026, 12, 19));
   });
 
+  testWidgets('提醒 is not there once who fills in may no longer: 7 days back, but for one who sees the amounts', (
+    tester,
+  ) async {
+    final b = _church();
+    b.offeringDays['grace']![_sunday]!.remove(Day(2026, 12, 13));
+    b.offeringDays['grace']![_youth]![Day(2026, 12, 19)] = (const OfferingDay.none(), 'hao');
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    expect(find.text('12月13日 – 12月19日'), findsOneWidget);
+    expect(find.text('還有 1 個未填'), findsOneWidget);
+    expect(find.text('提醒'), findsNothing);
+
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(access: const OfferingAccess(finance: ['hao']));
+    b.notify();
+    await settle(tester);
+    await tapText(tester, '提醒');
+    expect(find.text('已提醒'), findsOneWidget);
+    expect(b.offeringReminders['grace']![_sunday]!.told, ['hao']);
+  });
+
+  testWidgets('提醒 says which it could not ask for, being too far back', (tester) async {
+    final b = _church();
+    b.offeringDays['grace']![_sunday]!.remove(Day(2026, 12, 13));
+    b.offeringFillers['grace']![_youth] = ['hao'];
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tapText(tester, '提醒');
+    expect(findShown('已提醒\n主日崇拜沒有提醒，負責回報的人只能填最近 7 天'), findsOneWidget);
+    expect(find.widgetWithText(SnackBarAction, '設定'), findsNothing);
+  });
+
+  testWidgets('nobody named for one too far back: said, with no 設定, whoever is named not being able to', (
+    tester,
+  ) async {
+    final b = _church();
+    b.offeringDays['grace']![_sunday]!.remove(Day(2026, 12, 13));
+    b.offeringFillers['grace'] = {
+      _youth: ['hao'],
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tapText(tester, '提醒');
+    expect(findShown('已提醒\n主日崇拜沒有人能收到提醒'), findsOneWidget);
+    expect(find.widgetWithText(SnackBarAction, '設定'), findsNothing);
+  });
+
   testWidgets('行政 not let to see the amounts: 已填 and 未填 only, 提醒, no 統計, no 匯出, no ⓘ', (tester) async {
     final b = _church(as: office);
     await pumpApp(tester, b);
@@ -207,6 +253,33 @@ void main() {
     await tapText(tester, '完成');
     expect(b.offeringFillers['grace']![_sunday], ['mei', 'editor']);
     expect(inRow('負責回報', '李美玉、林同工'), findsOneWidget);
+  });
+
+  testWidgets('負責回報 does not open until who it is and who the 同工 are is read, not to save over it', (tester) async {
+    ListRow row() => tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+    for (final (why, held) in [
+      ('who fills in, held', offeringFillersProvider.overrideWith((ref, key) => const Stream.empty())),
+      ('who fills in, refused', offeringFillersProvider.overrideWith((ref, key) => Stream.error(StateError('no')))),
+      ('the 同工, held', membersProvider.overrideWith((ref) => const Stream.empty())),
+      ('the 同工, refused', membersProvider.overrideWith((ref) => Stream.error(StateError('no')))),
+    ]) {
+      await pumpApp(tester, _church(), overrides: [held]);
+      await go(tester, '/me/offering/service/sunday');
+      expect((row().onTap, row().chevron, row().value), (null, false, null), reason: why);
+      expect(find.text('重試'), why.contains('refused') ? findsOneWidget : findsNothing, reason: why);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('who sees the amounts but not the 同工 (財務) is told how many report, and does not set them', (
+    tester,
+  ) async {
+    final b = _church(as: staffHao);
+    b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(access: const OfferingAccess(finance: ['hao']));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/service/sunday');
+    final row = tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
+    expect((row.value, row.onTap, row.chevron), ('2 人', null, false));
   });
 
   testWidgets('who may not see the amounts has no page of a service, nor 統計', (tester) async {
