@@ -1,18 +1,19 @@
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
 import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
+import { pdfRefusal } from './pdfCheck.js';
 import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
 
 /**
- * 照片辨識: a roster editor sends photos of a paper roster; Gemini on Vertex
- * AI (which does not train on the photos) turns them into the JSON
- * the app's import parser reads. Nothing is stored: the photos only pass
+ * 照片辨識: a roster editor sends photos of a paper roster, or a PDF of one;
+ * Gemini on Vertex AI (which does not train on them) turns them into the JSON
+ * the app's import parser reads. Nothing is stored: the files only pass
  * through. Identity confirmation and format errors stay in the app's
  * shared editable import preview.
  *
@@ -23,6 +24,14 @@ export const PHOTOS_PER_MONTH = LIMITS.photosPerMonth;
 export const MONTHLY_BUDGET_USD = 20;
 export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = LIMITS.photoBytes;
+/**
+ * A PDF roster comes alone. 5 MB is about 7 MB as base64, inside a callable's
+ * request (32 MB) and Gemini's inline file (256 MB). Each page is read, and
+ * billed, as one picture. The app's proposal (#270) says the same two numbers.
+ */
+export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+export const MAX_PDF_PAGES = 5;
+const PDF_TYPE = 'application/pdf';
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 
 /**
@@ -206,6 +215,9 @@ async function rosterEditorAccess(deps: Deps, caller: Caller | null, data: unkno
   return { type, ...(await churchAccess(deps, caller, data, { arranges: type })) };
 }
 
+/** After the prompt for photos, which stays as it is, when what follows it is a PDF. */
+const PDF_PROMPT = '這次附上的是一份 PDF 檔：上面說的「照片」就是這份 PDF。每一頁都要讀，不要只讀第一頁；接到下一頁的表格接著讀。';
+
 /** [buildPrompt] for one of the church's services, from its settings and members now. */
 async function churchPrompt(
   deps: Deps,
@@ -243,32 +255,64 @@ export async function photoPrompt(deps: Deps, caller: Caller | null, data: unkno
 function parseImages(raw: unknown): GeminiImage[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_IMAGES) fail('invalid-argument', 'unknown');
   return raw.map((image: { mimeType?: unknown; data?: unknown }) => {
-    if (typeof image?.mimeType !== 'string' || !IMAGE_TYPES.has(image.mimeType)) fail('invalid-argument', 'unknown');
-    if (typeof image.data !== 'string' || (image.data.length * 3) / 4 > MAX_IMAGE_BYTES) {
+    const mimeType = image?.mimeType;
+    const pdf = mimeType === PDF_TYPE && raw.length === 1;
+    if (typeof mimeType !== 'string' || !(pdf || IMAGE_TYPES.has(mimeType))) fail('invalid-argument', 'unknown');
+    // A PDF's bytes exactly: the app checks the file's own against MAX_PDF_BYTES.
+    if (
+      typeof image.data !== 'string' ||
+      (pdf ? Buffer.byteLength(image.data, 'base64') > MAX_PDF_BYTES : (image.data.length * 3) / 4 > MAX_IMAGE_BYTES)
+    ) {
       fail('invalid-argument', 'unknown', 'tooLarge');
     }
-    return { mimeType: image.mimeType, data: image.data };
+    return { mimeType, data: image.data };
   });
+}
+
+/**
+ * Refuses a PDF that asks for a password, one that cannot be opened (not one,
+ * broken, or too costly to open) and one with more than MAX_PDF_PAGES. One that
+ * only restricts printing or copying opens without a password, and is taken.
+ */
+async function checkPdf(data: string) {
+  const bytes = Buffer.from(data, 'base64');
+  // Readers look for the header in the first 1024 bytes, not at the first one.
+  if (!bytes.subarray(0, 1024).includes('%PDF-')) fail('invalid-argument', 'unknown', 'unopenable');
+  const refusal = await pdfRefusal(bytes, MAX_PDF_PAGES);
+  if (refusal) fail('invalid-argument', 'unknown', refusal);
+}
+
+/** Refuses when the church's photos or the platform's budget for the month are used up. */
+function assertQuota(usage: DocumentSnapshot, budget: DocumentSnapshot) {
+  if (((budget.get('costUsd') as number | undefined) ?? 0) >= MONTHLY_BUDGET_USD) {
+    fail('resource-exhausted', 'quotaExceeded', 'platform');
+  }
+  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH) {
+    fail('resource-exhausted', 'quotaExceeded', 'church');
+  }
 }
 
 export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: Caller | null, data: unknown) {
   const { type, cid, church } = await rosterEditorAccess(deps, caller, data);
   const timeZone = timeZoneOf(church);
   const images = parseImages((data as { images?: unknown })?.images);
+  const pdf = images[0].mimeType === PDF_TYPE;
   const { db } = deps;
   const usageRef = db.doc(`churches/${cid}/usage/${monthKey(deps.now(), timeZone)}`);
   const budgetRef = db.doc(`platform/photoBudget_${platformMonth(deps.now())}`);
+
+  // Before a photo is counted: a file refused here costs the church nothing.
+  // And with nothing left, no file is opened for it.
+  if (pdf) {
+    assertQuota(...(await Promise.all([usageRef.get(), budgetRef.get()])));
+    await checkPdf(images[0].data);
+  }
 
   // Reserve one photo before calling, so two editors at once cannot both
   // take the last one. Refunded if Gemini fails.
   await db.runTransaction(async (tx) => {
     const [usage, budget] = await Promise.all([tx.get(usageRef), tx.get(budgetRef)]);
-    if (((budget.get('costUsd') as number | undefined) ?? 0) >= MONTHLY_BUDGET_USD) {
-      fail('resource-exhausted', 'quotaExceeded', 'platform');
-    }
-    if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH) {
-      fail('resource-exhausted', 'quotaExceeded', 'church');
-    }
+    assertQuota(usage, budget);
     tx.set(usageRef, { photos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 
@@ -281,7 +325,8 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   };
 
   try {
-    const prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    let prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    if (pdf) prompt = `${prompt}\n${PDF_PROMPT}`;
     const result = await deps.gemini(prompt, images).catch(async (e) => {
       if (e instanceof UnparseableReply) {
         // The editor hears why the photo failed, not why the spend did.
