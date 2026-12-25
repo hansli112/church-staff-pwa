@@ -4,4 +4,8 @@
     <string name="notification_channel">봉사 알림</string>
     <string name="notification_channel_description">봉사 배정과 변경, 봉사 알림</string>
     <string name="share_unreadable">이미지를 열 수 없어요. 다른 이미지로 다시 시도하세요.</string>
+    <string name="share_file_unreadable">파일을 열 수 없어요. 다른 파일이나 스크린샷을 사용해 주세요.</string>
+    <string name="share_pdf_too_large">PDF가 20 MB를 넘어요. 스크린샷을 사용해 주세요.</string>
+    <string name="share_office_too_large">Word, Excel 파일이 10 MB를 넘어요. PDF로 저장해 주세요.</string>
+    <string name="share_unsupported">이미지, PDF, Word, Excel만 가져올 수 있어요</string>
 </resources>

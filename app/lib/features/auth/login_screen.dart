@@ -250,10 +250,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               _OrOnTheWeb(label: l10n.orSignInOnWeb),
               const SizedBox(height: Space.m),
             ],
-            if (widget.from == '/import' && ref.watch(sharedImportProvider) != null) ...[
-              BalancedText(l10n.sharedImportSignIn, style: AppText.headline),
-              const SizedBox(height: Space.m),
-            ],
+            if (widget.from == '/import')
+              if (ref.watch(sharedImportProvider) case final batch?) ...[
+                BalancedText(
+                  batch.file == null ? l10n.sharedImportSignIn : l10n.sharedImportSignInFile,
+                  style: AppText.headline,
+                ),
+                const SizedBox(height: Space.m),
+              ],
             if (_invitedTo() case final church?) ...[
               BalancedText(l10n.loginInvitedTo(church), style: AppText.headline),
               const SizedBox(height: Space.m),

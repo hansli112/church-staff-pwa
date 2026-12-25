@@ -14,8 +14,8 @@ import '../../state/shared_import.dart';
 import '../common/home_when_first.dart';
 import 'import_screen.dart';
 
-/// Images shared from another app (#222): which service's roster they are,
-/// then [ImportScreen] as with photos chosen there. Leaving it, imported or
+/// Images (#222) or a file (#270) shared from another app: which service's
+/// roster they are, then [ImportScreen] as with photos chosen there. Leaving it, imported or
 /// not, deletes them; the app taking it away while it loads does not.
 class SharedImportScreen extends ConsumerStatefulWidget {
   const SharedImportScreen({super.key});
@@ -96,7 +96,7 @@ class _SharedImportScreenState extends ConsumerState<SharedImportScreen> {
       return instead(
         EmptyState(
           icon: Symbols.church_rounded,
-          message: l10n.sharedImportNoChurch,
+          message: batch.file == null ? l10n.sharedImportNoChurch : l10n.sharedImportNoChurchFile,
           actionLabel: l10n.sharedImportJoin,
           onAction: () => context.go('/welcome'),
         ),

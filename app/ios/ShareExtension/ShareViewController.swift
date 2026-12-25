@@ -2,7 +2,7 @@ import ImageIO
 import UIKit
 import UniformTypeIdentifiers
 
-/// 馬大別忙 in the share sheet: keeps the images shared (SharedImages.swift)
+/// 馬大別忙 in the share sheet: keeps what is shared (SharedImages.swift)
 /// and opens the app, which finds them there. Apple documents opening it for
 /// other kinds of extension only, and `extensionContext.open` does nothing
 /// here; `UIApplication.open`, found up the responder chain, does, as
@@ -13,6 +13,8 @@ final class ShareViewController: UIViewController {
   private let icon = UIImageView()
   private let spinner = UIActivityIndicatorView(style: .large)
   private let heading = UILabel()
+  /// What to do next, and under it what was left out.
+  private let step = UILabel()
   private let detail = UILabel()
   private let done = UIButton(type: .system)
 
@@ -23,7 +25,7 @@ final class ShareViewController: UIViewController {
 
   /// The page is up, not yet or no longer otherwise.
   private var onScreen = false
-  /// Set once the images are kept, until the app is asked to open: shows the
+  /// Set once what is shared is kept, until the app is asked to open: shows the
   /// page saying to open it, for when it does not.
   private var sayToOpen: (() -> Void)?
   private var ended = false
@@ -32,7 +34,7 @@ final class ShareViewController: UIViewController {
     super.viewDidLoad()
     view.backgroundColor = .systemBackground
     layOut()
-    show(heading: text("keeping"), detail: [], symbol: nil)
+    show(heading: text("keeping"), symbol: nil)
     Task { await keep() }
   }
 
@@ -51,12 +53,59 @@ final class ShareViewController: UIViewController {
     onScreen = false
   }
 
-  /// Reads the images, no more than are taken, and keeps them.
+  /// A file over any images with it, as one recognition reads one or the
+  /// other.
   private func keep() async {
-    let providers = (extensionContext?.inputItems ?? [])
+    let shared = (extensionContext?.inputItems ?? [])
       .compactMap { $0 as? NSExtensionItem }
       .flatMap { $0.attachments ?? [] }
-      .filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
+    for provider in shared {
+      if let kind = SharedFileKind.of(provider.hasItemConformingToTypeIdentifier) {
+        return await keep(provider, kind, extra: shared.filter(isFile).count - 1)
+      }
+    }
+    await keepImages(shared.filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) })
+  }
+
+  /// Not the link or words an app puts beside what is shared.
+  private func isFile(_ provider: NSItemProvider) -> Bool {
+    let has = provider.hasItemConformingToTypeIdentifier
+    if has(UTType.fileURL.identifier) || has(UTType.image.identifier) || SharedFileKind.of(has) != nil { return true }
+    return has(UTType.data.identifier) && !has(UTType.url.identifier) && !has(UTType.plainText.identifier)
+  }
+
+  /// Keeps the one file taken.
+  private func keep(_ provider: NSItemProvider, _ kind: SharedFileKind, extra: Int) async {
+    let suggested = provider.suggestedName
+    // Why not, or nil.
+    let failed: String? = await withCheckedContinuation { next in
+      // The file is there only until this returns.
+      provider.loadFileRepresentation(forTypeIdentifier: kind.type) { url, _ in
+        next.resume(returning: url.map { Self.keep($0, kind, suggested, extra: extra) } ?? "file_unreadable")
+      }
+    }
+    if let failed = failed {
+      return show(heading: text(failed), symbol: "exclamationmark.triangle")
+    }
+    finish(notes: extra > 0 ? [text("extra.file")] : [])
+  }
+
+  private static func keep(_ url: URL, _ kind: SharedFileKind, _ suggested: String?, extra: Int) -> String? {
+    do {
+      let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+      if size > kind.most { return kind == .pdf ? "pdf_too_large" : "office_too_large" }
+      let file = try FileHandle(forReadingFrom: url)
+      defer { try? file.close() }
+      guard kind.opens(try file.read(upToCount: SharedFileKind.headBytes) ?? Data()) else { return "file_unreadable" }
+      try SharedImages.put(url, name: kind.name(suggested, url.lastPathComponent), extra: extra)
+      return nil
+    } catch {
+      return "file_unreadable"
+    }
+  }
+
+  /// Reads the images, no more than are taken, and keeps them.
+  private func keepImages(_ providers: [NSItemProvider]) async {
     var images: [Data] = []
     var unreadable = 0
     for provider in providers {
@@ -80,21 +129,22 @@ final class ShareViewController: UIViewController {
       }
     }.value
     guard stored else {
-      show(heading: text("unreadable"), detail: [], symbol: "exclamationmark.triangle")
+      show(heading: text("unreadable"), symbol: "exclamationmark.triangle")
       return
     }
-    let count = images.count
+    finish(
+      notes: [
+        extra > 0 ? String(format: text("extra"), SharedImages.most) : nil,
+        unreadable == 1 ? text("left.one") : unreadable > 1 ? String(format: text("left.other"), unreadable) : nil,
+      ].compactMap { $0 })
+  }
+
+  /// Opens the app; should it not open, says to, with `notes` on what was
+  /// left out.
+  private func finish(notes: [String]) {
     sayToOpen = { [weak self] in
       guard let self = self else { return }
-      self.show(
-        heading: count == 1 ? self.text("kept.one") : String(format: self.text("kept.other"), count),
-        detail: [
-          self.text("open"),
-          extra > 0 ? String(format: self.text("extra"), SharedImages.most) : nil,
-          unreadable == 1
-            ? self.text("left.one") : unreadable > 1 ? String(format: self.text("left.other"), unreadable) : nil,
-        ].compactMap { $0 },
-        symbol: "checkmark.circle.fill")
+      self.show(heading: self.text("kept"), next: self.text("open"), detail: notes, symbol: "checkmark.circle.fill")
     }
     openApp()
   }
@@ -143,8 +193,10 @@ final class ShareViewController: UIViewController {
     }.value
   }
 
-  private func show(heading: String, detail: [String], symbol: String?) {
+  private func show(heading: String, next: String? = nil, detail: [String] = [], symbol: String?) {
     self.heading.text = heading
+    step.text = next
+    step.isHidden = next == nil
     self.detail.text = detail.joined(separator: "\n\n")
     self.detail.isHidden = detail.isEmpty
     done.isHidden = symbol == nil
@@ -182,7 +234,7 @@ final class ShareViewController: UIViewController {
     icon.contentMode = .scaleAspectFit
     icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 52)
     for (label, style, color) in [
-      (heading, UIFont.TextStyle.title2, UIColor.label), (detail, .body, .secondaryLabel),
+      (heading, UIFont.TextStyle.title2, UIColor.label), (step, .body, .label), (detail, .subheadline, .secondaryLabel),
     ] {
       label.font = .preferredFont(forTextStyle: style)
       label.adjustsFontForContentSizeCategory = true
@@ -204,7 +256,7 @@ final class ShareViewController: UIViewController {
     done.configuration = look
     done.addTarget(self, action: #selector(close), for: .touchUpInside)
 
-    let words = UIStackView(arrangedSubviews: [spinner, icon, heading, detail])
+    let words = UIStackView(arrangedSubviews: [spinner, icon, heading, step, detail])
     words.axis = .vertical
     words.spacing = 12
     // Large text: what does not fit scrolls, above the button.

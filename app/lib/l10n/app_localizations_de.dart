@@ -5653,7 +5653,7 @@ class L10nDe extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return 'Höchstens $max auf einmal. Die übrigen wurden nicht hinzugefügt.';
+    return 'Höchstens $max auf einmal. Die übrigen wurden nicht gesendet.';
   }
 
   @override
@@ -5661,11 +5661,15 @@ class L10nDe extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Bilder lassen sich nicht öffnen und wurden nicht hinzugefügt',
-      one: '1 Bild lässt sich nicht öffnen und wurde nicht hinzugefügt',
+      other: '$count Bilder lassen sich nicht öffnen und wurden nicht gesendet',
+      one: '1 Bild lässt sich nicht öffnen und wurde nicht gesendet',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sharedFileExtra =>
+      'Es lässt sich nur eine Datei auf einmal importieren. Die übrigen wurden nicht gesendet.';
 
   @override
   String get sharedImportFor => 'Für welchen Gottesdienst ist der Dienstplan?';
@@ -5677,12 +5681,19 @@ class L10nDe extends L10n {
   String get sharedImportSignIn => 'Melde dich an, um deine Bilder zu importieren';
 
   @override
+  String get sharedImportSignInFile => 'Melde dich an, um deine Datei zu importieren';
+
+  @override
   String get sharedImportCannot =>
       'Nur wer Dienste einteilt, kann einen Dienstplan importieren. Frag den Admin deiner Gemeinde.';
 
   @override
   String get sharedImportNoChurch =>
       'Tritt zuerst einer Gemeinde bei, um einen Dienstplan zu importieren. Teile die Bilder danach noch einmal.';
+
+  @override
+  String get sharedImportNoChurchFile =>
+      'Tritt zuerst einer Gemeinde bei, um einen Dienstplan zu importieren. Teile die Datei danach noch einmal.';
 
   @override
   String get sharedImportJoin => 'Gemeinde beitreten';
@@ -5738,6 +5749,12 @@ class L10nDe extends L10n {
 
   @override
   String get importPhoto => 'Foto';
+
+  @override
+  String get originalFile => 'Original';
+
+  @override
+  String get originalFileNoApp => 'Keine App gefunden, die diese Datei öffnen kann';
 
   @override
   String get importUnfinished => 'Import noch nicht abgeschlossen';

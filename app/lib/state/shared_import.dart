@@ -5,18 +5,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/backend.dart';
+import '../data/phone_files.dart';
 import '../domain/limits.dart';
 import '../domain/photo_type.dart';
+import '../domain/roster_file.dart';
 import 'providers.dart';
 
-/// Images shared to the app from another app's share sheet, to import into
-/// a roster (#222).
+/// Images (#222), or one PDF, Word or Excel file (#270), shared to the app
+/// from another app's share sheet, to import into a roster.
 @immutable
 class SharedBatch {
   const SharedBatch({
     required this.id,
     required this.at,
-    required this.images,
+    this.images = const [],
+    this.file,
     this.extra = 0,
     this.unreadable = 0,
   });
@@ -28,13 +31,40 @@ class SharedBatch {
   final DateTime at;
 
   /// At most [sharedImagesMost], each of a type and size the backend reads.
+  /// Empty with a [file].
   final List<PhotoInput> images;
+
+  /// The one file shared, taken over any images shared with it. Read only
+  /// once it is to be recognized.
+  final RosterFile? file;
 
   /// How many more were shared than are taken.
   final int extra;
 
   /// How many could not be read as an image.
   final int unreadable;
+
+  /// This, holding what is in [file] once it was read, for as long as the
+  /// batch is: another share takes its place on the phone meanwhile, and a
+  /// failed recognition is tried again.
+  SharedBatch keepingFile() {
+    final file = this.file;
+    if (file == null) return this;
+    Uint8List? kept;
+    return SharedBatch(
+      id: id,
+      at: at,
+      file: (
+        name: file.name,
+        length: () async => kept?.length ?? await file.length(),
+        read: () async => kept ??= await file.read(),
+        discard: file.discard,
+      ),
+      images: images,
+      extra: extra,
+      unreadable: unreadable,
+    );
+  }
 }
 
 /// The most images taken at once: as many as one recognition reads.
@@ -85,6 +115,26 @@ class PhoneSharedImages implements SharedImages {
     }
     if (found == null) return null;
     final id = found['at'] as int? ?? 0;
+    if (found['file'] case final Map<Object?, Object?> file) {
+      final path = file['path']! as String, name = file['name']! as String;
+      if (RosterFileKind.of(name) == null) {
+        await clear(id);
+        return null;
+      }
+      return SharedBatch(
+        id: id,
+        at: DateTime.fromMillisecondsSinceEpoch(id),
+        // Its path, not what is in it: 20 MB is a lot to pass over.
+        file: (
+          name: name,
+          length: () => phoneFileLength(path),
+          read: () => readPhoneFile(path),
+          // Waits for the import: [clear].
+          discard: null,
+        ),
+        extra: found['extra'] as int? ?? 0,
+      );
+    }
     final files = [for (final f in found['images'] as List<Object?>? ?? const []) ?f as Uint8List?];
     final images = [
       for (final bytes in files)
@@ -185,7 +235,7 @@ class SharedImport extends Notifier<SharedBatch?> {
     stillWanted();
     if (found == null || found.id == state?.id) return;
     if (_stale(found)) return _phone.clear(found.id);
-    if (!held) state = found;
+    if (!held) state = found.keepingFile();
   }
 
   /// Whether there are images to bring up. Those that waited too long, their

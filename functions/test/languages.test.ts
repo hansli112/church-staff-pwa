@@ -7,6 +7,7 @@ import { browserLanguage, LANGUAGES, languageOf, words, type Language } from '..
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 /** The rows app/test/app/languages_test.dart runs too: both sides must agree. */
 const shared = json('../../testdata/languages.json');
+const ARBS = { 'zh-Hant': 'app_zh.arb', 'zh-Hans': 'app_zh_Hans.arb', en: 'app_en.arb', ja: 'app_ja.arb', ko: 'app_ko.arb', it: 'app_it.arb', de: 'app_de.arb', es: 'app_es.arb', 'pt-PT': 'app_pt.arb' } as const;
 
 describe('which language', () => {
   test("a person's: the language their app shows; none, Traditional Chinese; one not known yet, English", () => {
@@ -59,10 +60,9 @@ describe('which language', () => {
 
 describe("words the app shows too", () => {
   test("are the app's, word for word", () => {
-    const arbs = { 'zh-Hant': 'app_zh.arb', 'zh-Hans': 'app_zh_Hans.arb', en: 'app_en.arb', ja: 'app_ja.arb', ko: 'app_ko.arb', it: 'app_it.arb', de: 'app_de.arb', es: 'app_es.arb', 'pt-PT': 'app_pt.arb' } as const;
-    assert.deepEqual(Object.keys(arbs), LANGUAGES);
+    assert.deepEqual(Object.keys(ARBS), LANGUAGES);
     for (const language of LANGUAGES) {
-      const arb = json(`../../app/lib/l10n/${arbs[language]}`);
+      const arb = json(`../../app/lib/l10n/${ARBS[language]}`);
       const w = words(language);
       assert.deepEqual(
         [w.appName, w.placeholder, w.inviteInvalid, w.inviteExpired],
@@ -188,7 +188,17 @@ describe("the app's name under its home-screen icon, in each language", () => {
     const english = keys(`${extension('en')}/Localizable.strings`);
     assert.ok(english.length > 0);
     for (const language of LANGUAGES) {
-      assert.match(read(`android/app/src/main/res/${android[language]}/strings.xml`), /<string name="share_unreadable">.+<\/string>/, language);
+      const app = JSON.parse(read(`lib/l10n/${ARBS[language]}`)) as Record<string, string>;
+      const phone = read(`android/app/src/main/res/${android[language]}/strings.xml`);
+      const shown = read(`${extension(ios[language])}/Localizable.strings`);
+      for (const key of ['share_unreadable', 'share_unsupported']) {
+        assert.match(phone, new RegExp(`<string name="${key}">.+</string>`), `${language} ${key}`);
+      }
+      // Of a file (#270), what the app itself says of one.
+      for (const [said, name] of [['fileUnreadable', 'file_unreadable'], ['filePdfTooLarge', 'pdf_too_large'], ['fileOfficeTooLarge', 'office_too_large']]) {
+        assert.ok(phone.includes(`<string name="share_${name}">${app[said]}</string>`), `${language} ${name}`);
+        assert.ok(shown.includes(`"${name}" = "${app[said]}";`), `${language} ${name}`);
+      }
       assert.deepEqual(keys(`${extension(ios[language])}/Localizable.strings`), english, language);
       assert.match(read(`${extension(ios[language])}/InfoPlist.strings`), new RegExp(`^"CFBundleDisplayName" = "${words(language).appName}";$`, 'm'), language);
     }

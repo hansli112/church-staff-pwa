@@ -46,9 +46,11 @@
             </intent-filter>
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
         </activity>
-        <!-- Images shared from another app, to import a roster from
-             (ShareActivity.kt says why this is not MainActivity). Its
-             label is the app's: one entry in the share sheet. -->
+        <!-- Images and PDF, Word and Excel files shared from another app, to
+             import a roster from (ShareActivity.kt says why this is not
+             MainActivity). Its label is the app's: one entry in the share
+             sheet. octet-stream is what an app says of a file it does not
+             know; what it is then is looked at (SharedFileKind.kt). -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
@@ -61,8 +63,25 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document"/>
+                <data android:mimeType="application/msword"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                <data android:mimeType="application/vnd.ms-excel"/>
+                <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <!-- The file a roster was read from, for the app it is opened in
+             (原檔, OriginalFile.kt). -->
+        <provider
+            android:name=".OriginalFileProvider"
+            android:authorities="${applicationId}.original_file"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/original_file"/>
+        </provider>
         <!-- Launcher entries, one per app icon. Exactly one is enabled;
              MainActivity.kt switches them for supporters and churches with
              their own (activity-alias is the only way to change an Android

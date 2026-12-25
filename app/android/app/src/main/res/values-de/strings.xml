@@ -4,4 +4,8 @@
     <string name="notification_channel">Dienste</string>
     <string name="notification_channel_description">Ein- und Austragungen im Dienst, Änderungen im Dienstplan und Erinnerungen</string>
     <string name="share_unreadable">Das Bild lässt sich nicht öffnen. Versuch es mit einem anderen.</string>
+    <string name="share_file_unreadable">Die Datei lässt sich nicht öffnen. Nimm eine andere oder Screenshots.</string>
+    <string name="share_pdf_too_large">Die PDF ist größer als 20 MB. Nimm stattdessen Screenshots.</string>
+    <string name="share_office_too_large">Die Word- oder Excel-Datei ist größer als 10 MB. Speichere sie als PDF.</string>
+    <string name="share_unsupported">Importieren lassen sich nur Bilder, PDF, Word und Excel</string>
 </resources>

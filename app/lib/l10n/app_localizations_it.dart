@@ -5639,7 +5639,7 @@ class L10nIt extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return 'Massimo $max alla volta. Le altre non sono state aggiunte.';
+    return 'Massimo $max alla volta. Le altre non sono state inviate.';
   }
 
   @override
@@ -5647,11 +5647,14 @@ class L10nIt extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count immagini non si aprono e non sono state aggiunte',
-      one: '1 immagine non si apre e non è stata aggiunta',
+      other: '$count immagini non si aprono e non sono state inviate',
+      one: '1 immagine non si apre e non è stata inviata',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sharedFileExtra => 'Si può importare un solo file alla volta. Gli altri non sono stati inviati.';
 
   @override
   String get sharedImportFor => 'Di quale culto sono i turni?';
@@ -5663,11 +5666,18 @@ class L10nIt extends L10n {
   String get sharedImportSignIn => 'Accedi per importare le tue immagini';
 
   @override
+  String get sharedImportSignInFile => 'Accedi per importare il tuo file';
+
+  @override
   String get sharedImportCannot => 'Solo chi organizza i turni può importarli. Chiedi all’admin della tua chiesa.';
 
   @override
   String get sharedImportNoChurch =>
       'Per importare i turni devi prima unirti a una chiesa. Poi condividi di nuovo le immagini.';
+
+  @override
+  String get sharedImportNoChurchFile =>
+      'Per importare i turni devi prima unirti a una chiesa. Poi condividi di nuovo il file.';
 
   @override
   String get sharedImportJoin => 'Unisciti a una chiesa';
@@ -5723,6 +5733,12 @@ class L10nIt extends L10n {
 
   @override
   String get importPhoto => 'Foto';
+
+  @override
+  String get originalFile => 'Originale';
+
+  @override
+  String get originalFileNoApp => 'Nessuna app trovata per aprire questo file';
 
   @override
   String get importUnfinished => 'Importazione non completata';

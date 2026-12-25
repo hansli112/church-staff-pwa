@@ -76,6 +76,18 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "martha/original_file").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "folder" -> result.success(OriginalFile.folder(this))
+                "open" -> try {
+                    result.success(OriginalFile.open(this, call.argument("path")!!, call.argument("type")))
+                } catch (_: RuntimeException) {
+                    // An app that opens such files but not for others.
+                    result.error("original_file", null, null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Images shared from another app (ShareActivity.kt), for the import
         // page. Reading them takes a moment: one after the other, off the
         // main thread.

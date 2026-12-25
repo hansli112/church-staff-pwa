@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// The files a roster can be read from (匯入服事表), by their extension.
 /// The sizes are functions/src/photo.ts's, checked before anything is sent.
 /// Not in [Limits]: its numbers must match functions/src/limits.ts one for one.
@@ -28,6 +30,19 @@ enum RosterFileKind {
 
   static RosterFileKind? ofMimeType(String mimeType) => values.where((k) => k.mimeType == mimeType).firstOrNull;
 }
+
+/// A file to read a roster from, not read yet: picked with 選檔案, or shared
+/// from another app. [discard] deletes the copy made for the app to read it
+/// from; null: there is none, or it is deleted elsewhere.
+typedef RosterFile = ({
+  String name,
+  Future<int?> Function() length,
+  Future<Uint8List> Function() read,
+  Future<void> Function()? discard,
+});
+
+/// What was in a file read, and its name, to look at again (原檔).
+typedef OriginalFile = ({String name, Uint8List bytes});
 
 /// A file over its [RosterFileKind.maxBytes], found on the phone: nothing was
 /// read or sent.

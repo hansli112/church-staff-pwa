@@ -8877,14 +8877,20 @@ abstract class L10n {
   /// More were shared than are taken at once.
   ///
   /// In zh, this message translates to:
-  /// **'一次最多 {max} 張，多的沒有放進來'**
+  /// **'一次最多 {max} 張，多的沒有傳過來'**
   String sharedImagesExtra(int max);
 
   /// Some of the shared files could not be read as images.
   ///
   /// In zh, this message translates to:
-  /// **'有 {count} 張圖片打不開，沒有放進來'**
+  /// **'有 {count} 張圖片打不開，沒有傳過來'**
   String sharedImagesUnreadable(int count);
+
+  /// On the page for a file shared from another app: more were shared with it, and only the first came.
+  ///
+  /// In zh, this message translates to:
+  /// **'一次只能匯入一個檔案，其他的沒有傳過來'**
+  String get sharedFileExtra;
 
   /// Header over the services, one to be picked for the shared images.
   ///
@@ -8904,6 +8910,12 @@ abstract class L10n {
   /// **'登入後就能匯入剛才的圖片'**
   String get sharedImportSignIn;
 
+  /// As sharedImportSignIn, a file having been shared.
+  ///
+  /// In zh, this message translates to:
+  /// **'登入後就能匯入剛才的檔案'**
+  String get sharedImportSignInFile;
+
   /// Images were shared by someone who arranges no roster.
   ///
   /// In zh, this message translates to:
@@ -8915,6 +8927,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'要先加入教會，才能匯入服事表。加入後再把圖片分享過來就好。'**
   String get sharedImportNoChurch;
+
+  /// As sharedImportNoChurch, a file having been shared.
+  ///
+  /// In zh, this message translates to:
+  /// **'要先加入教會，才能匯入服事表。加入後再把檔案分享過來就好。'**
+  String get sharedImportNoChurchFile;
 
   /// Button under sharedImportNoChurch, to the page for joining a church.
   ///
@@ -8993,6 +9011,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'照片'**
   String get importPhoto;
+
+  /// App bar button on the import preview: opens the PDF, Word or Excel file read; also the title it is shown under on an iPhone
+  ///
+  /// In zh, this message translates to:
+  /// **'原檔'**
+  String get originalFile;
+
+  /// Toast: no app on the phone opens such a file
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到可以開這個檔案的 App'**
+  String get originalFileNoApp;
 
   /// Toast after leaving an import not applied
   ///

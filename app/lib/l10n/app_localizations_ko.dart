@@ -5218,13 +5218,16 @@ class L10nKo extends L10n {
 
   @override
   String sharedImagesExtra(int max) {
-    return '한 번에 $max장까지예요. 나머지는 넣지 않았어요.';
+    return '한 번에 $max장까지예요. 나머지는 보내지 않았어요.';
   }
 
   @override
   String sharedImagesUnreadable(int count) {
-    return '열 수 없는 이미지 $count장은 넣지 않았어요';
+    return '열 수 없는 이미지 $count장은 보내지 않았어요';
   }
+
+  @override
+  String get sharedFileExtra => '파일은 한 번에 하나만 가져올 수 있어요. 나머지는 보내지 않았어요.';
 
   @override
   String get sharedImportFor => '어느 예배의 봉사표인가요?';
@@ -5236,10 +5239,16 @@ class L10nKo extends L10n {
   String get sharedImportSignIn => '로그인하면 방금 공유한 이미지를 가져올 수 있어요';
 
   @override
+  String get sharedImportSignInFile => '로그인하면 방금 공유한 파일을 가져올 수 있어요';
+
+  @override
   String get sharedImportCannot => '봉사를 배정할 수 있는 사람만 봉사표를 가져올 수 있어요. 교회 관리자에게 문의하세요.';
 
   @override
   String get sharedImportNoChurch => '먼저 교회에 가입해야 봉사표를 가져올 수 있어요. 가입한 뒤 이미지를 다시 공유하세요.';
+
+  @override
+  String get sharedImportNoChurchFile => '먼저 교회에 가입해야 봉사표를 가져올 수 있어요. 가입한 뒤 파일을 다시 공유하세요.';
 
   @override
   String get sharedImportJoin => '교회 가입';
@@ -5289,6 +5298,12 @@ class L10nKo extends L10n {
 
   @override
   String get importPhoto => '사진';
+
+  @override
+  String get originalFile => '원본 파일';
+
+  @override
+  String get originalFileNoApp => '이 파일을 열 수 있는 앱을 찾을 수 없어요';
 
   @override
   String get importUnfinished => '가져오기가 아직 안 끝났어요';
