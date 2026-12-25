@@ -14,6 +14,7 @@ function coldImports() {
       functions: Object.keys(functions),
       secrets: Object.fromEntries(Object.entries(functions).map(([name, f]) =>
         [name, (f.__endpoint?.secretEnvironmentVariables ?? []).map((s) => s.key).sort()])),
+      alone: Object.entries(functions).filter(([, f]) => f.__endpoint?.concurrency === 1).map(([name]) => name),
       retried: Object.entries(functions).filter(([, f]) => f.__endpoint?.eventTrigger?.retry === true).map(([name]) => name),
       apple: paths.some((path) => path.includes('/@apple/app-store-server-library/')),
       sharp: paths.some((path) => path.includes('/sharp/')),
@@ -30,7 +31,7 @@ function coldImports() {
     timeout: 15_000,
   });
   assert.equal(child.status, 0, child.stderr);
-  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; retried: string[]; apple: boolean; sharp: boolean };
+  return JSON.parse(child.stdout) as { functions: string[]; secrets: Record<string, string[]>; retried: string[]; alone: string[]; apple: boolean; sharp: boolean };
 }
 
 test('ordinary Functions do not load Apple payment verification on cold import', () => {
@@ -114,4 +115,10 @@ test('a warm-up call is answered at once, reading and checking nothing', () => {
   const { answers, refused } = JSON.parse(child.stdout.trim().split('\n').at(-1)!);
   for (const answer of Object.values(answers)) assert.deepEqual(answer, { warm: true });
   assert.equal(refused, true, 'anything else is an ordinary call, which needs a signed-in caller');
+});
+
+// Opening a PDF is held to a time and a memory budget (#270b), measured for
+// the instance: it must be answering one call.
+test('recognition has its instance to itself', () => {
+  assert.ok(coldImports().alone.includes('recognizeRoster'));
 });

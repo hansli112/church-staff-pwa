@@ -15,7 +15,7 @@ import {
   type Gemini,
   type GeminiImage,
 } from '../src/photo.js';
-import { compressedPdf, lockedPdf, pdf, restrictedPdf } from './pdfFixtures.js';
+import { bombPdf, compressedPdf, lockedPdf, pdf, restrictedPdf, slowPdf } from './pdfFixtures.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { caller, clearFirestore, db, deps, rejectsWith, seedChurch, setNow } from './support.js';
 
@@ -283,6 +283,57 @@ describe('a PDF roster', () => {
     await church();
     await recognize([file(restrictedPdf())]);
     assert.equal(await counted(), 1);
+  });
+
+  test('one that says it has fewer pages than it does is counted page by page', async () => {
+    await church();
+    for (const bytes of [pdf(200, '', 1), pdf(200, '', 5), compressedPdf(200, { count: 1 })]) {
+      const err = await rejectsWith(recognize([file(bytes)]), 'unknown');
+      assert.equal((err as { details: { detail: string } }).details.detail, 'tooManyPages');
+    }
+    assert.equal(await counted(), 0);
+  });
+
+  for (const [what, make] of [['takes too long', slowPdf], ['takes too much memory', bombPdf]] as const) {
+    test(`one that ${what} to open is given up on, and the instance goes on answering`, { timeout: 120_000 }, async () => {
+      await church();
+      const bad = file(make());
+      // The longest the instance was too busy to do anything else.
+      let longest = 0;
+      let last = performance.now();
+      const beat = setInterval(() => {
+        longest = Math.max(longest, performance.now() - last);
+        last = performance.now();
+      }, 10);
+      const from = performance.now();
+      try {
+        const err = await rejectsWith(recognize([bad]), 'unknown');
+        assert.equal((err as { details: { detail: string } }).details.detail, 'unopenable');
+      } finally {
+        clearInterval(beat);
+      }
+      assert.ok(performance.now() - from < 10_000, `answered after ${Math.round(performance.now() - from)} ms`);
+      assert.ok(longest < 1_000, `busy for ${Math.round(longest)} ms`);
+      assert.equal(await counted(), 0);
+      await recognize([file(pdf(1))]);
+      assert.equal(await counted(), 1);
+    });
+  }
+
+  test('a header a little way in is found, as PDF readers find it', async () => {
+    await church();
+    await recognize([file(Buffer.concat([Buffer.from('\r\n'), pdf(1)]))]);
+    assert.equal(await counted(), 1);
+  });
+
+  test('with the month used up or the platform off, the file is not looked at', async () => {
+    await church();
+    const broken = file(Buffer.from('jpeg'));
+    await db.doc('churches/C1/usage/2026-10').set({ photos: PHOTOS_PER_MONTH });
+    await rejectsWith(recognize([broken]), 'quotaExceeded');
+    await db.doc('churches/C1/usage/2026-10').set({ photos: 0 });
+    await db.doc('platform/photoBudget_2026-10').set({ costUsd: 100 });
+    await rejectsWith(recognize([broken]), 'quotaExceeded');
   });
 
   test('a PDF comes alone', async () => {

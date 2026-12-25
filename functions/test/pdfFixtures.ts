@@ -3,15 +3,15 @@ import { deflateSync } from 'node:zlib';
 
 /** Small PDFs made here, so what is in each one can be read. */
 
-const pageTree = (pages: number) => [
+const pageTree = (pages: number, count = pages) => [
   '<< /Type /Catalog /Pages 2 0 R >>',
-  `<< /Type /Pages /Count ${pages} /Kids [${Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(' ')}] >>`,
+  `<< /Type /Pages /Count ${count} /Kids [${Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(' ')}] >>`,
   ...Array.from({ length: pages }, () => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>'),
 ];
 
 /** A PDF of [pages] blank pages; [trailer] adds to its trailer. */
-export function pdf(pages: number, trailer = ''): Buffer {
-  const objects = pageTree(pages);
+export function pdf(pages: number, trailer = '', count = pages): Buffer {
+  const objects = pageTree(pages, count);
   let out = '%PDF-1.4\n';
   const offsets = objects.map((body, i) => {
     const at = out.length;
@@ -26,15 +26,16 @@ export function pdf(pages: number, trailer = ''): Buffer {
 }
 
 /** The same with its page tree compressed away (PDF 1.5, what Word and phones save). */
-export function compressedPdf(pages: number): Buffer {
-  const objects = pageTree(pages);
+export function compressedPdf(pages: number, { count = pages, padding = 0 } = {}): Buffer {
+  const objects = pageTree(pages, count);
   let at = 0;
   const index = objects.map((body, i) => {
     const entry = `${i + 1} ${at}`;
     at += body.length + 1;
     return entry;
   }).join(' ') + ' ';
-  const stream = deflateSync(Buffer.from(index + objects.join('\n'), 'latin1'));
+  const body = Buffer.from(index + objects.join('\n'), 'latin1');
+  const stream = deflateSync(Buffer.concat([body, Buffer.alloc(padding, ' ')]));
   const holder = objects.length + 1; // the object stream
   const table = holder + 1; // the cross-reference stream
   const head = Buffer.from('%PDF-1.5\n', 'latin1');
@@ -101,3 +102,9 @@ export const restrictedPdf = () => encrypted((key) => rc4(key, PAD));
 
 /** One that asks for a password: the empty one is not it. */
 export const lockedPdf = () => encrypted(() => Buffer.alloc(32, 0x22));
+
+/** 400 KB of objects opened and never closed: pdf.js takes over a minute on it. */
+export const slowPdf = () => Buffer.from(`%PDF-1.4\n${'9 0 obj <<'.repeat(40_000)}`, 'latin1');
+
+/** 300 KB that unpack to 300 MB, more than a function has to spare. */
+export const bombPdf = () => compressedPdf(1, { padding: 300 * 1024 * 1024 });

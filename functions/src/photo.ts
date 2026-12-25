@@ -1,10 +1,11 @@
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { churchAccess, type ChurchAccess } from './access.js';
 import { dateKeyUtc8, fail, type Caller, type Deps } from './common.js';
 import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
+import { pdfRefusal } from './pdfCheck.js';
 import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
@@ -270,24 +271,25 @@ function parseImages(raw: unknown): GeminiImage[] {
 
 /**
  * Refuses a PDF that asks for a password, one that cannot be opened (not one,
- * or broken) and one with more than MAX_PDF_PAGES. One that only restricts
- * printing or copying opens without a password, and is taken.
+ * broken, or too costly to open) and one with more than MAX_PDF_PAGES. One that
+ * only restricts printing or copying opens without a password, and is taken.
  */
 async function checkPdf(data: string) {
   const bytes = Buffer.from(data, 'base64');
-  if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-') fail('invalid-argument', 'unknown', 'unopenable');
-  // pdf.js, loaded only when a PDF arrives: a cold start need not carry it.
-  const { getDocumentProxy } = await import('unpdf');
-  let pages: number;
-  try {
-    // A copy, which pdf.js takes over. Verbosity 0: none of the file in the logs.
-    const document = await getDocumentProxy(new Uint8Array(bytes), { verbosity: 0 });
-    pages = document.numPages;
-    await document.loadingTask.destroy();
-  } catch (e) {
-    fail('invalid-argument', 'unknown', (e as Error)?.name === 'PasswordException' ? 'passwordProtected' : 'unopenable');
+  // Readers look for the header in the first 1024 bytes, not at the first one.
+  if (!bytes.subarray(0, 1024).includes('%PDF-')) fail('invalid-argument', 'unknown', 'unopenable');
+  const refusal = await pdfRefusal(bytes, MAX_PDF_PAGES);
+  if (refusal) fail('invalid-argument', 'unknown', refusal);
+}
+
+/** Refuses when the church's photos or the platform's budget for the month are used up. */
+function assertQuota(usage: DocumentSnapshot, budget: DocumentSnapshot) {
+  if (((budget.get('costUsd') as number | undefined) ?? 0) >= MONTHLY_BUDGET_USD) {
+    fail('resource-exhausted', 'quotaExceeded', 'platform');
   }
-  if (pages > MAX_PDF_PAGES) fail('invalid-argument', 'unknown', 'tooManyPages');
+  if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH) {
+    fail('resource-exhausted', 'quotaExceeded', 'church');
+  }
 }
 
 export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: Caller | null, data: unknown) {
@@ -295,22 +297,22 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   const timeZone = timeZoneOf(church);
   const images = parseImages((data as { images?: unknown })?.images);
   const pdf = images[0].mimeType === PDF_TYPE;
-  // Before a photo is counted: a file refused here costs the church nothing.
-  if (pdf) await checkPdf(images[0].data);
   const { db } = deps;
   const usageRef = db.doc(`churches/${cid}/usage/${monthKey(deps.now(), timeZone)}`);
   const budgetRef = db.doc(`platform/photoBudget_${platformMonth(deps.now())}`);
+
+  // Before a photo is counted: a file refused here costs the church nothing.
+  // And with nothing left, no file is opened for it.
+  if (pdf) {
+    assertQuota(...(await Promise.all([usageRef.get(), budgetRef.get()])));
+    await checkPdf(images[0].data);
+  }
 
   // Reserve one photo before calling, so two editors at once cannot both
   // take the last one. Refunded if Gemini fails.
   await db.runTransaction(async (tx) => {
     const [usage, budget] = await Promise.all([tx.get(usageRef), tx.get(budgetRef)]);
-    if (((budget.get('costUsd') as number | undefined) ?? 0) >= MONTHLY_BUDGET_USD) {
-      fail('resource-exhausted', 'quotaExceeded', 'platform');
-    }
-    if (((usage.get('photos') as number | undefined) ?? 0) >= PHOTOS_PER_MONTH) {
-      fail('resource-exhausted', 'quotaExceeded', 'church');
-    }
+    assertQuota(usage, budget);
     tx.set(usageRef, { photos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 

@@ -709,7 +709,9 @@ const vertex: photo.VertexConfig = {
 export const recognizeRoster = callable(
   photo.recognizeRoster,
   () => ({ ...deps(), gemini: photo.geminiClient(vertex, photo.geminiModels(process.env.GEMINI_MODELS)) }),
-  { timeoutSeconds: 180, memory: '512MiB' },
+  // One call an instance: opening a PDF is held to a memory budget measured
+  // for the whole process (pdfCheck.ts).
+  { timeoutSeconds: 180, memory: '512MiB', concurrency: 1 },
 );
 export const photoQuota = callable(photo.photoQuota);
 export const photoPrompt = callable(photo.photoPrompt);
