@@ -1418,7 +1418,7 @@
   "offeringTypeName": "種類の名前",
   "offeringCurrency": "通貨",
   "offeringWho": "閲覧できる人",
-  "offeringWhoSub": "管理者と牧師は金額を見られます。事務と会計は別に指定します",
+  "offeringWhoSub": "管理者と牧師は金額を見られます。事務と会計は別に指定します。",
   "offeringOfficeSees": "事務も金額を見られる",
   "offeringFinance": "会計",
   "offeringFillers": "入力する人",

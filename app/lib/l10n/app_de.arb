@@ -1455,7 +1455,7 @@
   "ministryOnceLeadsEvents": "Sobald jemand zugewiesen ist, kann die Leitung diese Termine hinzufügen und ändern und ihre Dienstpläne erstellen",
   "addAnotherSmallGroupLead": "Weitere Leitung hinzufügen",
   "offering": "Kollekten",
-  "offeringSub": "Erfasst die Gesamtsumme je Treffen, nicht je Person.",
+  "offeringSub": "Erfasst die Gesamtsumme je Treffen, nicht je Person",
   "offeringSettings": "Kollekten-Einstellungen",
   "offeringTypes": "Kollektenarten",
   "offeringAddType": "Art hinzufügen",

@@ -5279,7 +5279,7 @@ class L10nIt extends L10n {
   String get offering => 'Offerte';
 
   @override
-  String get offeringSub => 'Registra il totale dell\'offerta di ogni incontro, non per persona.';
+  String get offeringSub => 'Registra il totale dell\'offerta di ogni incontro, non per persona';
 
   @override
   String get offeringSettings => 'Impostazioni offerte';

@@ -1411,7 +1411,7 @@
   "ministryOnceLeadsEvents": "指派之后，负责人可以新增、修改这些活动，排它们的服事",
   "addAnotherSmallGroupLead": "再加一位小组长",
   "offering": "奉献统计",
-  "offeringSub": "记录每场聚会的奉献总额，不记个人。",
+  "offeringSub": "记录每场聚会的奉献总额，不记个人",
   "offeringSettings": "奉献设定",
   "offeringTypes": "奉献类型",
   "offeringAddType": "新增类型",

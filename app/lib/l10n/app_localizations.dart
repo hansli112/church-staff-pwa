@@ -8349,7 +8349,7 @@ abstract class L10n {
   /// Offering statistics (#135): offeringSub
   ///
   /// In zh, this message translates to:
-  /// **'記錄每場聚會的奉獻總額，不記個人。'**
+  /// **'記錄每場聚會的奉獻總額，不記個人'**
   String get offeringSub;
 
   /// Offering statistics (#135): offeringSettings
