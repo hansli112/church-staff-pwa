@@ -37,7 +37,7 @@ O Planning Center é uma empresa norte-americana de software para igrejas. O Ser
 O Martha, sit é uma app onde a equipa vê em que dias serve e os responsáveis montam a escala. É grátis e não tem funcionalidades pagas. A interface está em chinês tradicional, chinês simplificado, inglês, japonês, coreano, italiano, alemão, espanhol e português.
 
 - **Equipa:** ao abrir a app, o ecrã inicial mostra os seus próximos serviços. Recebe um aviso quando é escalado ou retirado, e um lembrete antes de servir. Se não puder ir, toque em **Não posso** e a app pergunta a quem está livre nesse dia na lista.
-- **Quem organiza:** várias semanas numa só tabela, e arrasta uma célula para trocar com outra semana. Antes de organizar, pode pedir à equipa que indique os dias em que não pode servir. Uma escala em papel ou em Excel importa-se com uma fotografia.
+- **Quem organiza:** várias semanas numa só tabela, e arrasta uma célula para trocar com outra semana. Antes de organizar, pode pedir à equipa que indique os dias em que não pode servir. Uma escala que já tenha importa-se com uma fotografia ou um ficheiro PDF, Word ou Excel.
 - **Também:** ligação ao Google Agenda da igreja, os líderes de pequenos grupos comunicam quantos estiveram presentes, e a equipa convida-se com uma ligação.
 - **Não tem:** biblioteca de cânticos, ordem do culto, escala automática, relatórios CCLI. Se precisar disso, o Planning Center é mais indicado.
 
@@ -55,7 +55,7 @@ O Martha, sit é uma app onde a equipa vê em que dias serve e os responsáveis 
 - Se precisa de planear todo o culto e os cânticos, e a igreja é de língua inglesa, veja o Planning Center.
 - Se quer que a equipa veja os seus serviços no telemóvel e receba avisos, e não quer pagar, experimente o Martha, sit.
 
-Se já usa o Excel ou as Folhas de cálculo Google, não precisa de voltar a escrever nada: tire uma captura de ecrã da tabela e importe-a no Martha, sit para experimentar. Veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
+Se já usa o Excel ou as Folhas de cálculo Google, não precisa de voltar a escrever nada: importe o ficheiro Excel ou uma captura de ecrã da tabela no Martha, sit para experimentar. Veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
 
 ## Ver também
 

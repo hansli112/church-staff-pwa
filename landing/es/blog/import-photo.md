@@ -1,25 +1,25 @@
 ---
 title: Importar desde una foto: trae una programación en papel o en Excel
 date: 2026-11-23
-updated: 2026-12-24
-description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Haz una foto o una captura, revisa la vista previa e impórtala en lugar de escribirla celda por celda.
+updated: 2026-12-25
+description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Sube una foto, una captura o un archivo, revisa la vista previa e impórtala en lugar de escribirla celda por celda.
 ---
 
-Si tu programación ya está en papel, en Excel o en Google Sheets, no tienes que escribirla en Martha, sit celda por celda. Haz una foto o una captura de pantalla y la app lee las fechas, las funciones y los nombres. Tú los revisas y luego importas.
+Si tu programación ya está en papel, en Excel o en Google Sheets, no tienes que escribirla en Martha, sit celda por celda. Haz una foto o una captura de pantalla, o elige un archivo PDF, Word o Excel, y la app lee las fechas, las funciones y los nombres. Tú los revisas y luego importas.
 
 Esta guía es para quien organiza la programación: administradores, secretaría y responsables de un culto o de una función.
 
 ## Por dónde empezar
 
-Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar foto**. Se importa un culto cada vez.
+Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar programación**. Se importa un culto cada vez.
 
-En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar desde una foto** debajo.
+En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar una programación** debajo.
 
 Si tienes la app en el teléfono, también puedes compartir las imágenes desde Fotos, Archivos o una app de mensajes: toca Compartir y elige Martha, sit. En iPhone, Martha, sit se abre sola; si no, ábrela tú. En Android se abre directamente la página de importación. Elige de qué culto es la programación y toca **Leer**. Las imágenes que pasan más de 30 minutos sin usarse se borran; en ese caso, compártelas otra vez.
 
-## Haz o elige una foto
+## Haz una foto, o elige una foto o un archivo
 
-Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3 a la vez, por ejemplo la programación de un trimestre en tres capturas. La primera vez se te pregunta por **Leer fotos con IA**. Toca **Aceptar y continuar**. La lectura tarda cerca de un minuto.
+Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3 a la vez, por ejemplo la programación de un trimestre en tres capturas. La primera vez se te pregunta por **Leer programaciones con IA**. Toca **Aceptar y continuar**. La lectura tarda cerca de un minuto.
 
 - Sirven tanto las fotos de una programación en papel como las capturas de Excel o Google Sheets. Las fechas, las funciones y los nombres tienen que poder leerse.
 - Dos personas en una celda, separadas por “/” o “+”, se leen como dos personas.
@@ -27,7 +27,9 @@ Toca **Hacer foto**, o toca **Elegir foto** para escoger de tu fototeca, hasta 3
 - Las ocasiones de la hoja, como la Cena del Señor o el Bautismo, también se leen.
 - Si la foto es demasiado grande, recórtala a solo la tabla y vuelve a intentarlo.
 
-La página muestra cuántas importaciones con foto quedan este mes. Se reinicia el día 1.
+Si tu programación es un archivo PDF, Word o Excel, toca **Elegir archivo** y súbelo directamente, uno cada vez. El PDF puede tener hasta 20 MB y 10 páginas; Word y Excel, hasta 10 MB. De los archivos de Word y Excel, la app solo lee las fechas de hoy en adelante; las anteriores no aparecen.
+
+La página muestra cuántas importaciones quedan este mes. Se reinicia el día 1.
 
 ## Asigna nombres y funciones
 
@@ -39,7 +41,7 @@ Los demás aparecen en **Nombres sin asignar**, uno por fila:
 - **Varias personas parecidas:** aparecen como sugerencias. Toca la fila para elegir.
 - **No se encontró:** nadie de tu iglesia tiene este nombre ni uno parecido.
 
-![La vista previa: los nombres sin asignar y, debajo, las funciones en blanco en la foto](shot:import-names)
+![La vista previa: los nombres sin asignar y, debajo, las funciones en blanco en la programación](shot:import-names)
 
 Toca una fila para abrir **¿Quién es “…”?**:
 
@@ -54,9 +56,9 @@ Si hay dos o más nombres que no se encontraron, puedes tocar **Añadir al equip
 
 Si la hoja llama a una función de otra manera que tu iglesia, aparece en **Funciones sin asignar**. Se te pregunta una vez por función, y la respuesta vale para toda la hoja. Puedes elegir una función de tu iglesia, añadirla solo estos días o no importarla. Un administrador también puede añadirla a las funciones del culto.
 
-## Celdas en blanco en la foto
+## Celdas en blanco en la programación
 
-Hay domingos en que una función no hace falta y otros en que todavía no hay nadie. La app no puede distinguirlo, así que no programa las celdas en blanco y las muestra en **Funciones en blanco en la foto**.
+Hay domingos en que una función no hace falta y otros en que todavía no hay nadie. La app no puede distinguirlo, así que no programa las celdas en blanco y las muestra en **Funciones en blanco en la programación**.
 
 Si la función hace falta y solo falta la persona, tócala y marca esos días: quedarán **Por definir**. Si en la app ya hay alguien programado ese día, se queda.
 
@@ -65,7 +67,7 @@ Si la función hace falta y solo falta la persona, tócala y marca esos días: q
 **Cambios que se aplicarán** tiene una fila por día, con cuántas funciones son nuevas y cuántas cambian. Abre un día para cambiar la fecha, las funciones o los nombres, o toca **Añadir función** o **Añadir ocasión** si falta algo. Un día que desmarques no se importa.
 
 - Solo cambian las funciones que están en la hoja. Las demás funciones de ese día se quedan como están.
-- Si en la foto hay una persona distinta de la que ya estaba programada, aparece en **Sustituye a quien estaba asignado**. Desmárcala para mantener a la actual.
+- Si en la hoja hay una persona distinta de la que ya estaba programada, aparece en **Sustituye a quien estaba asignado**. Desmárcala para mantener a la actual.
 - En un día cuya fecha no se pudo leer, el encabezado dice **Fecha poco clara**. Toca **Fecha** y elige el día.
 - Las fechas pasadas no se importan. Aparecen en **Fechas pasadas, no importadas**.
 
@@ -75,7 +77,7 @@ Si la hoja también tiene eventos del calendario, como un retiro o una reunión 
 
 Mientras el botón de abajo diga **2 cosas por corregir** o **2 elementos por confirmar**, al tocarlo vas a ese punto. Cuando todo está listo dice **Importar 8 días**, y al tocarlo se escribe en la programación. Aparece el mensaje **Se importaron 8 días**. Toca **Deshacer** enseguida para deshacer todos los cambios en la programación. Los eventos añadidos al calendario se quedan: si no los quieres, elimínalos en **Calendario**.
 
-Si sales de esta pantalla a medias y la app no se ha cerrado, vuelve a **Importar desde una foto** y toca **Continuar la última importación**. Si la app se cerró, empieza de nuevo eligiendo las fotos.
+Si sales de esta pantalla a medias y la app no se ha cerrado, vuelve a **Importar programación** y toca **Continuar la última importación**. Si la app se cerró, empieza de nuevo eligiendo las fotos o el archivo.
 
 ## Después de importar
 
@@ -85,7 +87,7 @@ Si sales de esta pantalla a medias y la app no se ha cerrado, vuelve a **Importa
 
 ## Sin importaciones o con la lectura fallida
 
-Toca **Avanzado** → **Copiar el prompt para la IA**. Envía el prompt y la foto a una IA que uses tú, pega toda su respuesta en el cuadro de abajo y toca **Vista previa**. A partir de ahí funciona igual que una importación con foto y no cuenta como importación del mes. El prompt incluye los nombres de las personas de tu equipo.
+Toca **Avanzado** → **Copiar el prompt para la IA**. Envía el prompt y la foto o el archivo a una IA que uses tú, pega toda su respuesta en el cuadro de abajo y toca **Vista previa**. A partir de ahí funciona igual que arriba y no cuenta como importación del mes. El prompt incluye los nombres de las personas de tu equipo.
 
 ## Relacionado
 

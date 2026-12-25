@@ -75,7 +75,7 @@ Posting the schedule in the group chat doesn't mean everyone will remember it. R
 
 Martha, sit is our free church volunteer scheduling app for iPhone, Android and the web. <span data-from-app="hide">Get it from the [App Store](https://apps.apple.com/app/id6823826952) or [Google Play](https://play.google.com/store/apps/details?id=app.marthasit&hl=en), or open the [web app](/home).</span>
 
-If you already filled in the template, take a screenshot and [import it](/en/blog/import-photo/) instead of typing it again. You see what was read before anything is saved, so check that both people on the welcome team are there.
+If you already filled in the template, take a screenshot or save it as Excel or PDF and [import it](/en/blog/import-photo/) instead of typing it again. You see what was read before anything is saved, so check that both people on the welcome team are there.
 
 Here is how the steps above work in the app:
 

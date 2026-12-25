@@ -59,7 +59,7 @@ Martha, sit es una app gratuita para organizar los turnos de servicio de la igle
 
 ![La tabla de Organizar turnos, una fila por semana, con varias semanas de Presentación ya rellenas](shot:plan-still)
 
-¿Ya tienes una programación en Excel o en papel? No hace falta volver a escribirla. Haz una foto o una captura e impórtala, mira [Importar desde una foto: trae una programación en papel o en Excel](/es/blog/import-photo/).
+¿Ya tienes una programación en Excel o en papel? No hace falta volver a escribirla. Haz una foto o una captura, o elige un archivo PDF, Word o Excel, e impórtala, mira [Importar desde una foto: trae una programación en papel o en Excel](/es/blog/import-photo/).
 
 ## Más información
 

@@ -59,7 +59,7 @@ Martha, sit è un'app gratuita per i turni di servizio della chiesa, per iPhone,
 
 ![La tabella di Pianifica turni, una riga per settimana, con alcune settimane di Conduzione già compilate](shot:plan-still)
 
-Hai già i turni in Excel o su carta? Non serve riscriverli. Fai una foto o uno screenshot e importali, vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
+Hai già i turni in Excel o su carta? Non serve riscriverli. Fai una foto o uno screenshot, o scegli un file PDF, Word o Excel, e importali, vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
 
 ## Leggi anche
 

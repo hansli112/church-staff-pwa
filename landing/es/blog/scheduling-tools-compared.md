@@ -37,7 +37,7 @@ Planning Center es una empresa estadounidense de software para iglesias. Service
 Martha, sit es una app para que el equipo vea qué días sirve y para que los responsables armen la programación. Es gratis y no tiene funciones de pago. La interfaz está en chino tradicional, chino simplificado, inglés, japonés, coreano, italiano, alemán, español y portugués.
 
 - **Equipo:** al abrir la app, la pantalla de inicio muestra tus próximos turnos. Recibes un aviso cuando te asignan o te quitan, y un recordatorio antes de servir. Si no puedes ir, pulsa **No puedo** y la app pregunta a quienes están libres ese día en la lista.
-- **Quien organiza:** varias semanas en una sola tabla, y arrastras una casilla para cambiarla con otra semana. Antes de organizar puedes pedir al equipo que anote los días en que no puede servir. Una programación en papel o en Excel se importa con una foto.
+- **Quien organiza:** varias semanas en una sola tabla, y arrastras una casilla para cambiarla con otra semana. Antes de organizar puedes pedir al equipo que anote los días en que no puede servir. Una programación que ya tengas se importa con una foto o un archivo PDF, Word o Excel.
 - **Además:** conexión con el Google Calendar de la iglesia, los líderes de grupos pequeños informan cuántos asistieron, y se invita al equipo con un enlace.
 - **No incluye:** biblioteca de canciones, orden del culto, asignación automática ni informes CCLI. Si necesitas eso, Planning Center te conviene más.
 
@@ -55,7 +55,7 @@ Martha, sit es una app para que el equipo vea qué días sirve y para que los re
 - Si necesitas planificar todo el culto y las canciones, y la iglesia es de habla inglesa, mira Planning Center.
 - Si quieres que el equipo vea sus turnos en el móvil y reciba avisos, y no quieres pagar, prueba Martha, sit.
 
-Si ya usas Excel u Hojas de cálculo de Google, no tienes que volver a escribir nada: haz una captura de la tabla e impórtala en Martha, sit para probar. Mira [Importar desde una foto: trae una programación en papel o en Excel](/es/blog/import-photo/).
+Si ya usas Excel u Hojas de cálculo de Google, no tienes que volver a escribir nada: importa el archivo de Excel o una captura de la tabla en Martha, sit para probar. Mira [Importar desde una foto: trae una programación en papel o en Excel](/es/blog/import-photo/).
 
 ## Más información
 
