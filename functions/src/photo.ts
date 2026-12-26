@@ -9,6 +9,7 @@ import { LANGUAGES, words } from './languages.js';
 import { LIMITS } from './limits.js';
 import { DOCX_TYPE, isOffice, officeRefusal, type OfficeRefusal } from './officeCheck.js';
 import { pdfRefusal, type PdfRefusal } from './pdfCheck.js';
+import { blankUnlisted } from './photoBlanks.js';
 import { tidyTimes } from './photoTimes.js';
 import { dateKeyIn, timeZoneOf, type ChurchTimeZone } from './timeZones.js';
 import { scrub } from './redact.js';
@@ -274,13 +275,14 @@ async function churchPrompt(
   ]);
   const service = ((settings.get('services') as Service[] | undefined) ?? []).find((s) => s.id === type);
   if (!service) fail('failed-precondition', 'unknown');
-  return buildPrompt({
+  const prompt = buildPrompt({
     service,
     names: members.docs.map((m) => m.get('name') as string).filter(Boolean),
     today: dateKeyIn(timeZoneOf(church), deps.now()),
     calendar,
     undecided,
   });
+  return { prompt, duties: service.duties ?? [] };
 }
 
 /**
@@ -292,7 +294,8 @@ export async function photoPrompt(deps: Deps, caller: Caller | null, data: unkno
   const { type, ...access } = await rosterEditorAccess(deps, caller, data);
   // Said by an app that reads ["待定"] as nobody yet.
   const undecided = (data as { undecided?: unknown }).undecided === true;
-  return { prompt: await churchPrompt(deps, access, type, { undecided }) };
+  const { prompt } = await churchPrompt(deps, access, type, { undecided });
+  return { prompt };
 }
 
 /** The most bytes a file that comes alone may have; null for a photo. */
@@ -455,14 +458,17 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   let tokens: Tokens = { inputTokens: 0, outputTokens: 0 };
   let answer;
   try {
-    let prompt = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    const service = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    let prompt = service.prompt;
     if (mimeType === PDF_TYPE) prompt = `${prompt}\n${PDF_PROMPT}`;
     if (isOffice(mimeType)) prompt = `${prompt}\n${officePrompt(dateKeyIn(timeZone, deps.now()))}`;
     const result = await deps.gemini(prompt, images);
     tokens = result;
     const usage = await usageRef.get();
+    const { rows, undecided } = splitUndecided(result.rows);
     answer = {
-      ...splitUndecided(result.rows),
+      rows: await blankUnlisted(rows, { db, cid, type, duties: service.duties }),
+      undecided,
       calendarEvents: (result.calendarEvents ?? []).map(tidyTimes),
       remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)),
     };
