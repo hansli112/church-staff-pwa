@@ -977,6 +977,133 @@ describe('a cell that says 待定 is not a blank one (#263)', () => {
   });
 });
 
+describe('a duty the sheet leaves out of a day is a blank one (#275)', () => {
+  beforeEach(clearFirestore);
+
+  const duty = (role: string, ...people: string[]) => ({ role, people });
+  /** The duties of each row the app gets back when the model read [rows]. */
+  const recognized = async (rows: unknown[], uid = 'editor', duties = ['司會', '司琴', '謝飯']) => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({ services: [{ id: 'sunday', name: '聚會', duties }], ids: ['sunday'] });
+    const gemini: Gemini = async () => ({ rows, inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller(uid), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    return (r.rows as { duties: { role: string; people: string[] }[] }[]).map((row) => row.duties);
+  };
+  const saturday = { date: '2026-11-07', duties: [duty('司會', '林同工'), duty('司琴', '李美玉'), duty('謝飯', '陳志豪')] };
+  const wednesday = { date: '2026-11-04', duties: [duty('司會', '林同工'), duty('司琴', '李美玉')] };
+
+  test('one somebody is on another day is added with nobody', async () => {
+    assert.deepEqual(await recognized([wednesday, saturday]), [[...wednesday.duties, duty('謝飯')], saturday.duties]);
+  });
+
+  test('a day with none of the duties filled, a special one or an empty one, is left alone', async () => {
+    const special = { date: '2026-11-11', duties: [duty('感恩見證主日', '王大華'), duty('司會')] };
+    const empty = { date: '2026-11-18', duties: [] };
+    const nobodyYet = { date: '2026-11-25', duties: [duty('司會', '待定')] };
+    assert.deepEqual((await recognized([saturday, special, empty, nobodyYet])).slice(1), [special.duties, empty.duties, [duty('司會')]]);
+  });
+
+  test('a duty nobody is on in the whole import, or one the service does not have, is not added', async () => {
+    const other = { date: '2026-11-07', duties: [duty('司會', '林同工'), duty('謝飯', '待定'), duty('招待', '陳志豪'), duty('司琴')] };
+    assert.deepEqual(await recognized([wednesday, other]), [wednesday.duties, [duty('司會', '林同工'), duty('謝飯'), duty('招待', '陳志豪'), duty('司琴')]]);
+  });
+
+  test('one the day has, blank or 待定, stays as read', async () => {
+    const days = [duty('謝飯'), duty('謝飯', '待定')].map((meal, i) => ({ date: `2026-11-0${4 + i}`, duties: [...wednesday.duties, meal] }));
+    assert.deepEqual(await recognized([...days, saturday]), [[...wednesday.duties, duty('謝飯')], [...wednesday.duties, duty('謝飯')], saturday.duties]);
+  });
+
+  test('a day on two rows is one day', async () => {
+    const meal = { date: '2026-11-04 ', duties: [duty('謝飯', '陳志豪')] };
+    const piano = { date: '2026-11-07', duties: [duty('司琴', '李美玉')] };
+    const host = { date: '2026-11-07', duties: [duty('司會', '林同工')] };
+    assert.deepEqual(await recognized([wednesday, meal, piano, host]), [
+      wednesday.duties,
+      meal.duties,
+      [...piano.duties, duty('謝飯')],
+      host.duties,
+    ]);
+  });
+
+  test('a duty written with other spaces, width or case is the one set', async () => {
+    const week = { date: '2026-11-07', duties: [duty('PPT ', '陳志豪'), duty('司 會', '林同工')] };
+    const next = { date: '2026-11-04', duties: [duty('司會', '林同工'), duty('ｐｐｔ')] };
+    const third = { date: '2026-11-05', duties: [duty('司會', '林同工')] };
+    assert.deepEqual(await recognized([week, next, third], 'editor', ['司會', 'ppt']), [
+      week.duties,
+      next.duties,
+      [duty('司會', '林同工'), duty('ppt')],
+    ]);
+  });
+
+  test('rows that are not as asked are passed on as they came', async () => {
+    const odd = [null, { date: 5, duties: [duty('司會', '林同工')] }, { date: '2026-11-18' }];
+    await church();
+    const gemini: Gemini = async () => ({ rows: [saturday, ...odd], inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    assert.deepEqual(r.rows.slice(1), odd);
+  });
+
+
+  // Apps before #263, and a 負責人 of only some duties, write a blank cell over what is saved.
+  test('on a day already saved, only a duty it has with nobody is added', async () => {
+    const days = ['2026-11-04', '2026-11-05', '2026-11-06'];
+    const saved = [[duty('謝飯', '陳志豪')], [duty('司會', '林同工')], [duty('謝飯')]];
+    await Promise.all(days.map((dateKey, i) => db.doc(`churches/C1/rosters/${dateKey}_sunday`).set({ type: 'sunday', dateKey, duties: saved[i] })));
+    const read = days.map((date) => ({ date, duties: wednesday.duties }));
+    assert.deepEqual(await recognized([...read, saturday]), [
+      wednesday.duties,
+      wednesday.duties,
+      [...wednesday.duties, duty('謝飯')],
+      saturday.duties,
+    ]);
+  });
+
+  // The app asks 「招待員 is 招待?」 only while no day has both.
+  test('not on a day with a name near it that the service does not have', async () => {
+    const other = { date: '2026-11-04', duties: [duty('司會', '林同工'), duty('招待員', '王大華')] };
+    const week = { date: '2026-11-07', duties: [duty('司會', '林同工'), duty('招待', '陳志豪')] };
+    assert.deepEqual(await recognized([other, week], 'editor', ['司會', '招待']), [other.duties, week.duties]);
+  });
+
+
+  test('a row whose date is not one is passed on as it came', async () => {
+    const odd = ['2026/11/04', '2026-02-30'].map((date) => ({ date, duties: wednesday.duties }));
+    assert.deepEqual((await recognized([saturday, ...odd])).slice(1), [wednesday.duties, wednesday.duties]);
+  });
+
+  test('a name one character off one the service has keeps that one off the day', async () => {
+    const other = { date: '2026-11-04', duties: [duty('司會', '林同工'), duty('接待', '王大華')] };
+    const week = { date: '2026-11-07', duties: [duty('司會', '林同工'), duty('招待', '陳志豪')] };
+    assert.deepEqual(await recognized([other, week], 'editor', ['司會', '招待']), [other.duties, week.duties]);
+  });
+
+  test('two duties of the service with names near each other are still two', async () => {
+    const first = { date: '2026-11-04', duties: [duty('音控', '林同工')] };
+    const second = { date: '2026-11-07', duties: [duty('音控二', '陳志豪')] };
+    assert.deepEqual(await recognized([first, second], 'editor', ['音控', '音控二']), [
+      [...first.duties, duty('音控二')],
+      [...second.duties, duty('音控')],
+    ]);
+  });
+
+  test('a blank one added is not listed as 待定', async () => {
+    await church();
+    const rows = [
+      { date: '2026-11-04', duties: [duty('司會', '林同工')] },
+      { date: '2026-11-07', duties: [duty('司會', '待定'), duty('司琴', '李美玉')] },
+    ];
+    const gemini: Gemini = async () => ({ rows, inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    assert.deepEqual((r.rows as { duties: unknown[] }[]).map((row) => row.duties), [
+      [duty('司會', '林同工'), duty('司琴')],
+      [duty('司會'), duty('司琴', '李美玉')],
+    ]);
+    assert.deepEqual(r.undecided, [{ date: '2026-11-07', role: '司會' }]);
+  });
+
+});
+
 describe('photoQuota', () => {
   beforeEach(clearFirestore);
   test('members see remaining photos; outsiders are refused', async () => {
