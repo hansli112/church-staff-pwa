@@ -576,7 +576,8 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 /// are explicitly reported and omitted.
 ///
 /// Merge replaces mentioned duties/events by name and keeps unmentioned
-/// arrangements. Explicit replacement keeps only the supplied duties/events.
+/// arrangements. Explicit replacement keeps only the supplied duties/events,
+/// and those someone is on that the sheet has blank.
 /// Palette colors are always the explicit imported values, never inferred.
 ///
 /// Each of [keep] stays as it is saved (merge: untouched; replace: put

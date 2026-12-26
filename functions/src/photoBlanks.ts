@@ -49,7 +49,7 @@ function daysOf(rows: unknown[], duties: string[]) {
 /**
  * Whether the saved roster of a day, if there is one, has [role] with
  * nobody. Apps before 1.0.15 write a blank cell over what is saved, for a
- * 負責人 of only some duties (before 1.0.14, for anyone): it must not take
+ * 負責人 of only some duties (without #263, for anyone): it must not take
  * anyone off, nor put back a duty the day was saved without.
  */
 function takesBlank(saved: unknown, role: string) {
