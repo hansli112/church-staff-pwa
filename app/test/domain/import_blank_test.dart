@@ -206,18 +206,51 @@ void main() {
     expect(people(p, d11, '鼓'), isEmpty);
   });
 
-  test('someone who arranges only some duties imports as before', () {
-    final p = plan(
-      sheet,
-      dropBlank: false,
-      saved: [
-        savedDay(d11, const [
-          Duty(role: '導播', people: ['林大華'], uids: {'林大華': 'u2'}),
-        ]),
-      ],
-    );
-    expect(people(p, d11, '導播'), isEmpty);
+  final theirs = savedDay(d11, const [
+    Duty(role: '導播', people: ['林大華'], uids: {'林大華': 'u2'}),
+  ]);
+
+  test('someone who arranges only some duties keeps who is on too, and takes no duty off', () {
+    final p = plan(sheet, dropBlank: false, saved: [theirs]);
+    expect(people(p, d11, '導播'), ['林大華']);
     expect(p.blanks, isEmpty);
+    final change = p.changes[Roster.idFor('sunday', d11)]!;
+    expect(importDiffRows(change.before, change.after).map((r) => r.item), isNot(contains(duty(d11, '導播'))));
+    expect(roles(plan(sheet, dropBlank: false), d11), ['司會', '司琴', '導播']);
+  });
+
+  // The 11th read as the 4th, then set right in the preview (#275).
+  test('a blank row dated onto a day with someone on the duty leaves them on', () {
+    final read = ImportRows.parse([
+      row(d4, {
+        '司會': ['陳小明'],
+        '導播': [],
+      }),
+    ]);
+    final p = planImport(
+      rows: read.withDate(0, d11),
+      read: read,
+      service: service,
+      members: members,
+      saved: [theirs],
+      order: StaffOrder(),
+      today: today,
+      dropBlank: false,
+    );
+    expect(people(p, d11, '導播'), ['林大華']);
+  });
+
+  test('replacing a day keeps who is on a duty the sheet leaves blank', () {
+    final p = planImport(
+      rows: ImportRows.parse(sheet),
+      service: service,
+      members: members,
+      saved: [theirs],
+      order: StaffOrder(),
+      today: today,
+      mode: ImportMode.replace,
+    );
+    expect(people(p, d11, '導播'), ['林大華']);
   });
 
   test('a word for nobody yet in any language stays apart from blank', () {

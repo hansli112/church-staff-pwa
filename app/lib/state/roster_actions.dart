@@ -617,8 +617,8 @@ class RosterActions {
       keep: keep,
       applyOff: applyOff,
       scheduled: scheduled,
-      // Someone who arranges only some duties imports as before: the
-      // backend refuses them a day without their own.
+      // Someone who arranges only some duties takes no duty off a day: the
+      // backend refuses them a new day without their own.
       dropBlank: get(arrangesProvider(type)).all,
       read: asRead,
     );

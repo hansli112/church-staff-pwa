@@ -1066,6 +1066,42 @@ describe('a duty the sheet leaves out of a day is a blank one (#275)', () => {
     assert.deepEqual(await recognized([other, week], 'editor', ['司會', '招待']), [other.duties, week.duties]);
   });
 
+
+  test('a row whose date is not one is passed on as it came', async () => {
+    const odd = ['2026/11/04', '2026-02-30'].map((date) => ({ date, duties: wednesday.duties }));
+    assert.deepEqual((await recognized([saturday, ...odd])).slice(1), [wednesday.duties, wednesday.duties]);
+  });
+
+  test('a name one character off one the service has keeps that one off the day', async () => {
+    const other = { date: '2026-11-04', duties: [duty('司會', '林同工'), duty('接待', '王大華')] };
+    const week = { date: '2026-11-07', duties: [duty('司會', '林同工'), duty('招待', '陳志豪')] };
+    assert.deepEqual(await recognized([other, week], 'editor', ['司會', '招待']), [other.duties, week.duties]);
+  });
+
+  test('two duties of the service with names near each other are still two', async () => {
+    const first = { date: '2026-11-04', duties: [duty('音控', '林同工')] };
+    const second = { date: '2026-11-07', duties: [duty('音控二', '陳志豪')] };
+    assert.deepEqual(await recognized([first, second], 'editor', ['音控', '音控二']), [
+      [...first.duties, duty('音控二')],
+      [...second.duties, duty('音控')],
+    ]);
+  });
+
+  test('a blank one added is not listed as 待定', async () => {
+    await church();
+    const rows = [
+      { date: '2026-11-04', duties: [duty('司會', '林同工')] },
+      { date: '2026-11-07', duties: [duty('司會', '待定'), duty('司琴', '李美玉')] },
+    ];
+    const gemini: Gemini = async () => ({ rows, inputTokens: 1, outputTokens: 1 });
+    const r = await recognizeRoster({ ...deps, gemini }, caller('editor'), { churchId: 'C1', serviceType: 'sunday', images: [image] });
+    assert.deepEqual((r.rows as { duties: unknown[] }[]).map((row) => row.duties), [
+      [duty('司會', '林同工'), duty('司琴')],
+      [duty('司會'), duty('司琴', '李美玉')],
+    ]);
+    assert.deepEqual(r.undecided, [{ date: '2026-11-07', role: '司會' }]);
+  });
+
 });
 
 describe('photoQuota', () => {

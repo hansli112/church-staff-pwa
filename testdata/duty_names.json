@@ -1,0 +1,29 @@
+{
+  "about": "How a duty name read off a sheet is compared with a service's. asSet: app/lib/domain/roster_import.dart dutyAsSet and functions/src/photoBlanks.ts, [role as written, the service's duties, the name it is taken for]. nearly: nearlyOneDuty there and here, [a, b, whether they are near enough to ask if they are one].",
+  "asSet": [
+    ["司會", ["司會", "司琴"], "司會"],
+    [" 司 會 ", ["司會"], "司會"],
+    ["ｐｐｔ", ["PPT"], "PPT"],
+    ["招待　組", ["招待組"], "招待組"],
+    ["ppt", ["PPT", "Ppt"], "ppt"],
+    ["PPT", ["ppt", "PPT"], "PPT"],
+    [" 招待員 ", ["招待"], "招待員"],
+    ["音控二", ["音控", "音控二"], "音控二"],
+    ["领唱", ["領唱"], "领唱"]
+  ],
+  "nearly": [
+    ["招待", "接待", true],
+    ["招待員", "招待", true],
+    ["招待", "新人招待", true],
+    ["音控", "音控二", true],
+    ["敬拜主領", "敬拜主理", true],
+    ["敬拜主領", "敬拜團員", false],
+    ["招待", "司琴", false],
+    ["招待員組", "招待", true],
+    ["新招待員", "招待", false],
+    ["鼓", "鼓手", false],
+    ["ＰＰＴ", "ppt", true],
+    ["Sound", "Sounds", true],
+    ["🙏禱告", "禱告", true]
+  ]
+}

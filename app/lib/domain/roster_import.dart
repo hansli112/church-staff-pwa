@@ -529,8 +529,9 @@ List<dynamic> dutiesAsSet(List<dynamic> rows, List<String> duties) => [
 
 /// Whether duties [a] and [b] are near enough to ask about: two characters
 /// or more each, and at the same length all but one the same, or one the
-/// head or tail of the other.
-bool _nearly(String a, String b) {
+/// head or tail of the other. The server compares the same way
+/// (testdata/duty_names.json).
+bool nearlyOneDuty(String a, String b) {
   final x = nameKey(a).characters.toList();
   final y = nameKey(b).characters.toList();
   if (x.length < 2 || y.length < 2) return false;
@@ -558,7 +559,7 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
       if (!duties.contains(role))
         if ([
               for (final d in duties)
-                if (_nearly(role, d) && !days.any((day) => day.contains(role) && day.contains(d))) d,
+                if (nearlyOneDuty(role, d) && !days.any((day) => day.contains(role) && day.contains(d))) d,
             ].take(3).toList()
             case final near when near.isNotEmpty)
           role: near,
@@ -582,10 +583,12 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 /// back): it is read, matched and learned from no more. A day with changes
 /// where all of them are kept is not written.
 ///
+/// A blank cell takes nobody off a duty someone is on already.
+///
 /// With [dropBlank] (someone who arranges the whole day), a duty of the
 /// service the sheet leaves blank on a day is not on that day, unless it is
 /// one of [scheduled]: then it is there with nobody yet, as one reading 待定
-/// is. Someone on it already stays. A day blank throughout, and a duty blank
+/// is. A day blank throughout, and a duty blank
 /// on every day, say nothing: they are written as any empty cell. Which those
 /// are is judged by [read], the rows as they were first read, row for row
 /// with [rows]: nothing edited since changes it.
@@ -682,9 +685,15 @@ ImportPlan planImport({
         if (keep.contains(ImportItem(day, ImportItemKind.duty, role))) continue;
         final peopleOnDuty = d.names;
         if (!service.duties.contains(role)) report.unknownDuties.add(role);
-        if (drops && d.isBlank) {
-          if (byDay[day]?.duties.any((old) => old.role == role && old.people.isNotEmpty) ?? false) continue;
-          if (says && filledColumns.contains(role) && service.duties.contains(role)) blank.add(role);
+        if (d.isBlank) {
+          // A blank cell takes nobody off, whoever imports.
+          final old = byDay[day]?.duties.where((old) => old.role == role && old.people.isNotEmpty).firstOrNull;
+          if (old != null) {
+            // Replacing starts without it.
+            if (mode == ImportMode.replace) roster = roster.copyWith(duties: [...roster.duties, old]);
+            continue;
+          }
+          if (drops && says && filledColumns.contains(role) && service.duties.contains(role)) blank.add(role);
         }
         final ids = <String, String>{};
         final names = <String>[];

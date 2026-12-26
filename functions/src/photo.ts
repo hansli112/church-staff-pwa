@@ -458,8 +458,8 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
   let tokens: Tokens = { inputTokens: 0, outputTokens: 0 };
   let answer;
   try {
-    const service = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
-    let prompt = service.prompt;
+    const promptAndDuties = await churchPrompt(deps, { cid, church }, type, { calendar: true, undecided: true });
+    let prompt = promptAndDuties.prompt;
     if (mimeType === PDF_TYPE) prompt = `${prompt}\n${PDF_PROMPT}`;
     if (isOffice(mimeType)) prompt = `${prompt}\n${officePrompt(dateKeyIn(timeZone, deps.now()))}`;
     const result = await deps.gemini(prompt, images);
@@ -467,7 +467,7 @@ export async function recognizeRoster(deps: Deps & { gemini: Gemini }, caller: C
     const usage = await usageRef.get();
     const { rows, undecided } = splitUndecided(result.rows);
     answer = {
-      rows: await blankUnlisted(rows, { db, cid, type, duties: service.duties }),
+      rows: await blankUnlisted(rows, { db, cid, type, duties: promptAndDuties.duties }),
       undecided,
       calendarEvents: (result.calendarEvents ?? []).map(tidyTimes),
       remaining: Math.max(0, PHOTOS_PER_MONTH - ((usage.get('photos') as number) ?? 0)),
