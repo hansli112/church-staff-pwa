@@ -423,6 +423,50 @@ void main() {
     });
   });
 
+  group('a phone’s browser opens the share sheet only right after a tap', () {
+    /// Time off the test's clock, for the picture to be drawn.
+    Future<void> drawn(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
+    }
+
+    Future<Saver> openPhoneBrowser(WidgetTester tester) async {
+      final saver = Saver();
+      await pumpApp(
+        tester,
+        seededChurch(as: staffHao),
+        overrides: [
+          fileSaverProvider.overrideWithValue(saver),
+          drawsBeforeTapProvider.overrideWithValue(true),
+        ],
+      );
+      await open(tester);
+      await drawn(tester);
+      return saver;
+    }
+
+    testWidgets('the picture is handed over in the tap itself', (tester) async {
+      final saver = await openPhoneBrowser(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '分享'));
+      expect(saver.files.single.$1, '主日崇拜 2026年10月.png');
+      await settle(tester);
+    });
+
+    testWidgets('the month turned to, not the one drawn first', (tester) async {
+      final saver = await openPhoneBrowser(tester);
+      final october = tester.widget<RosterImage>(find.byType(RosterImage).hitTestable()).title;
+      await tester.tap(find.byTooltip('下個月').last);
+      await settle(tester);
+      await drawn(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '分享'));
+      expect(saver.files.single.$1, isNot('$october.png'));
+      expect(saver.files.single.$1, contains('11月'));
+      await settle(tester);
+    });
+  });
+
   testWidgets('a month with nothing in it says so instead of an empty picture', (tester) async {
     final b = seededChurch(as: staffHao);
     await pumpApp(tester, b);
