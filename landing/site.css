@@ -226,7 +226,7 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 .amounts { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }
 .amounts legend { padding: 0; margin-bottom: 8px; font-size: 0.9375rem; color: var(--text2); }
 .amounts label {
-  position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px;
+  position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px; text-align: center;
   background: var(--surface); border: 1px solid var(--field-line); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .amounts input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
