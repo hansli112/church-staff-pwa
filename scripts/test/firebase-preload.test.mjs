@@ -81,6 +81,15 @@ test("the app's own firebase_core_web is read", () => {
   assert.equal(scriptHashes(join(root, 'app/.dart_tool/package_config.json')).length, 14);
 });
 
+test('every Firebase package the app has on the web is among the modules: one left out is refused by the page\'s policy, and does not load', () => {
+  const lock = readFileSync(join(root, 'app/pubspec.lock'), 'utf8');
+  const packages = [...lock.matchAll(/^  ((?:firebase_\w+|cloud_\w+))_web:$/gm)].map((m) => m[1]);
+  assert.ok(packages.includes('firebase_core') && packages.includes('cloud_firestore'), 'the lock file was read');
+  const named = { firebase_core: 'app', cloud_firestore: 'firestore-pipelines' };
+  const needed = packages.map((p) => named[p] ?? p.replace(/^(?:firebase|cloud)_/, '').replaceAll('_', '-'));
+  assert.deepEqual([...modules].sort(), needed.sort(), 'modules in scripts/firebase-preload.mjs does not match app/pubspec.lock: add or remove the module there (its name is the one in firebase-<name>.js; if the package names it otherwise, say so in `named` here)');
+});
+
 test('without the version, the build fails and the shell is left as it was', (t) => {
   const { web, config } = fixture(t, { version: 'next' });
   const before = readFileSync(join(web, 'app.html'), 'utf8');

@@ -32,7 +32,7 @@ async function liveRelease(origin, project) {
   } catch (error) {
     throw new Error(`cannot read ${url} (${error.cause?.code ?? error.message}), so cannot tell whether the release live there is archived. Deploy when it can be read.`);
   }
-  // Before any release, the `**` rewrite answers it with the app page.
+  // Before any release it is a 404 (until 2026-12-27, the app page).
   if (!response.ok || !/json/.test(response.headers.get('content-type') ?? '')) return null;
   const p = await response.json().catch(() => null);
   if (!p || !isReleaseId(p.id)) throw new Error(`${url} is not a release pointer`);

@@ -21,6 +21,7 @@ function deployment(t) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
+  copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
   const web = join(dir, 'app/build/web');
   mkdirSync(join(web, 'assets/fonts'), { recursive: true });

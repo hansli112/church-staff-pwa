@@ -42,7 +42,7 @@ describe('Content-Security-Policy', () => {
       for (const from of ['https://www.gstatic.com', 'https://apis.google.com', 'https://www.googletagmanager.com']) assert.ok(csp['script-src'].includes(from), from);
       // Firestore, Auth, Storage, Installations, FCM; the callables; the
       // SDK and fonts, fetched by the engine and the app's worker; GA4; picked photos.
-      for (const to of ["'self'", 'https://*.googleapis.com', 'https://www.gstatic.com', 'https://fonts.gstatic.com', 'https://*.google-analytics.com', 'blob:']) assert.ok(csp['connect-src'].includes(to), to);
+      for (const to of ["'self'", 'https://*.googleapis.com', 'https://www.gstatic.com', 'https://fonts.gstatic.com', 'https://*.google-analytics.com', 'https://analytics.google.com', 'blob:']) assert.ok(csp['connect-src'].includes(to), to);
       for (const project of ['marthasit', 'marthasit-dev']) {
         assert.ok(csp['connect-src'].includes(`https://asia-east1-${project}.cloudfunctions.net`), project);
         assert.ok(csp['frame-src'].includes(`https://${project}.firebaseapp.com`), 'the Auth iframe (/__/auth/iframe)');

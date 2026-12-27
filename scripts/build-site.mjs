@@ -445,6 +445,15 @@ export function speaks(tag) {
   return script === 'hans' || (!script && ['cn', 'sg', 'my'].indexOf(region) >= 0) ? 'zh-Hans' : 'zh-Hant';
 }
 
+/** The website's language for this browser: the first it asks for that the website has, else English. Runs in the page, with [speaks]. */
+function browserLanguage() {
+  var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for (var i = 0; i < langs.length; i++) if (speaks(langs[i])) return speaks(langs[i]);
+  return 'en';
+}
+/** Both, as a page's script has them. */
+const LANGUAGE_SCRIPT = [speaks, browserLanguage].map((f) => f.toString().replace(/\n/g, '\n  ')).join('\n  ');
+
 /**
  * Sends the visitor to [pages][their language]: the one they picked at the
  * foot of a page (or the app asked for with ?lang=), else their browser's,
@@ -454,7 +463,7 @@ export function speaks(tag) {
 function chooser(language, pages) {
   return `<script>
 (function () {
-  ${speaks.toString().replace(/\n/g, '\n  ')}
+  ${LANGUAGE_SCRIPT}
   var pages = ${JSON.stringify(pages)};
   var picked = null;
   try { picked = localStorage.getItem('siteLanguage'); } catch (e) {}
@@ -473,11 +482,7 @@ function chooser(language, pages) {
   });
   if (!pages[picked]) {
     if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
-    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
-    picked = 'en';
-    for (var i = 0; i < langs.length; i++) {
-      if (speaks(langs[i])) { picked = speaks(langs[i]); break; }
-    }
+    picked = browserLanguage();
   }
   if (picked !== ${JSON.stringify(language)} && pages[picked]) location.replace(pages[picked] + location.search + location.hash);
 })();
@@ -983,15 +988,11 @@ ${toOrigin}${FROM_APP}<meta charset="utf-8">
 
 <script>
 (function () {
-  ${speaks.toString().replace(/\n/g, '\n  ')}
+  ${LANGUAGE_SCRIPT}
   var words = ${JSON.stringify(words)};
   var tag = null;
   try { tag = localStorage.getItem('siteLanguage'); } catch (e) {}
-  if (!words[tag]) {
-    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
-    tag = 'en';
-    for (var i = 0; i < langs.length; i++) if (speaks(langs[i])) { tag = speaks(langs[i]); break; }
-  }
+  if (!words[tag]) tag = browserLanguage();
   var w = words[tag];
   document.documentElement.lang = tag;
   document.title = w[0];

@@ -531,7 +531,7 @@ test('search engines are asked not to list how to delete an account, nor the web
     assert.ok(!listed.includes(sitePath(tag, '/delete-account')), tag);
   }
   for (const path of listed) assert.doesNotMatch(built(path), /name="robots"/, path);
-  // /home and every path the website does not have are the app (firebase.json's "**").
+  // The app's page, at /home and the other paths firebase.json rewrites to it.
   assert.match(read('app/web/index.html'), /<meta name="robots" content="noindex">/);
 });
 

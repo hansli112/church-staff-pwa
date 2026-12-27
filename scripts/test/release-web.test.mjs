@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,4 +113,19 @@ test('the images the app draws are installed with the release, so one no longer 
   }
   // The rest of the bundle still waits for an update.
   assert.equal(manifest.files.find((f) => f.url.endsWith('/assets/NOTICES')).optional, true);
+});
+
+test("a deploy that changes only the headers is a new release: the app's worker keeps its page with the headers it came with", (t) => {
+  const { dir, web } = fixture(t);
+  mkdirSync(join(dir, 'scripts'));
+  for (const script of ['release-web.mjs', 'csp.mjs', 'web-archive.mjs']) copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
+  const deploy = (hosting) => {
+    writeFileSync(join(dir, 'firebase.json'), JSON.stringify({ hosting }));
+    execFileSync(process.execPath, [join(dir, 'scripts/release-web.mjs'), web, '--archive', join(dir, 'archive'), '--project', 'demo-martha']);
+    return JSON.parse(readFileSync(join(web, 'release.json'), 'utf8')).id;
+  };
+  const headers = (value) => [{ source: '**', headers: [{ key: 'Content-Security-Policy', value }] }];
+  const first = deploy({ headers: headers("default-src 'self'") });
+  assert.notEqual(deploy({ headers: headers("default-src 'none'") }), first);
+  assert.equal(deploy({ headers: headers("default-src 'self'"), ignore: ['**/*.map'] }), first, 'and nothing else in firebase.json is one');
 });

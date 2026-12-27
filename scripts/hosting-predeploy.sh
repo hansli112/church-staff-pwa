@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Puts the website (landing page, support page, blog, legal pages) into the
 # web build before a Hosting deploy. The landing page is the site's front
-# page (index.html), so the Flutter app shell moves to app.html, where every
-# other path is rewritten.
+# page (index.html), so the Flutter app shell moves to app.html, where
+# firebase.json rewrites the app's paths; any other is a 404 (404.html).
 set -euo pipefail
 : "${GCLOUD_PROJECT:?Firebase project id is required}"
 

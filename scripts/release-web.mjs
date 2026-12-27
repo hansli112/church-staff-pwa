@@ -77,7 +77,10 @@ function run() {
   ];
   // Identity includes the unbound inputs; binding a release URL into its own
   // HTML/bootstrap would otherwise make the content hash self-referential.
-  const identity = sha(JSON.stringify({ project, html, bootstrap, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), policy: sha(readFileSync(new URL('./csp.mjs', import.meta.url))), format: sha(readFileSync(fileURLToPath(new URL('./web-archive.mjs', import.meta.url)))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
+  // The headers too: the app's worker keeps the shell with the ones it came
+  // with, and fetches it again only for another release.
+  const { headers } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')).hosting;
+  const identity = sha(JSON.stringify({ project, html, bootstrap, headers, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), policy: sha(readFileSync(new URL('./csp.mjs', import.meta.url))), format: sha(readFileSync(fileURLToPath(new URL('./web-archive.mjs', import.meta.url)))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
   const id = identity.slice(0, 20);
   const { prefix, shell, bootstrap: bootstrapUrl, metadata: metadataUrl } = releasePaths(id);
   const metadata = { schema: 1, project, id, metadata: metadataUrl };

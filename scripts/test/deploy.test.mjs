@@ -21,6 +21,7 @@ function deployment(t) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
+  copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"test-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"test-prod"}');

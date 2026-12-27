@@ -224,8 +224,8 @@ test('an update downloads the engine this browser runs, not every engine and its
 test('a worker the browser has just started again serves the release from its cache, not Hosting\'s app page', async () => {
   // Browsers stop an idle worker and start it again for the next request;
   // what it knew of its releases is then only in its caches. Hosting
-  // answers a release no longer published with the app's HTML (the `**`
-  // rewrite), which the app took for its asset manifest.
+  // answered a release no longer published with the app's HTML (a 404 since
+  // 2026-12-27), which the app took for its asset manifest.
   const a = release('a');
   const first = worker(a);
   await first.message('INIT', { boot: a.pointer, used: [] });

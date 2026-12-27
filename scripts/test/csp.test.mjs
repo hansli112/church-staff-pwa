@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 import { buildSite } from '../build-site.mjs';
 import { APP_SCRIPTS, scriptPolicy } from '../csp.mjs';
-import { directives } from './hosting.mjs';
+import { directives, header } from './hosting.mjs';
 
 const sha = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 /** What [html]'s own policy (a meta) lets run, and that it comes before any script. */
@@ -28,6 +28,11 @@ test("the app's page also runs Firebase's and Google's, and the scripts it is to
   const sources = allowed(html);
   for (const s of ["'self'", 'https://www.gstatic.com', 'https://apis.google.com', 'https://www.googletagmanager.com', sha('one()'), sha('later()')]) assert.ok(sources.includes(s), s);
   assert.ok(!sources.includes("'unsafe-inline'"));
+});
+
+test("the app's page and its header allow scripts from the same places: a new one goes in both", () => {
+  const inHeader = directives(header('/home', 'content-security-policy'))['script-src'].filter((s) => !["'self'", "'unsafe-inline'"].includes(s));
+  assert.deepEqual([...APP_SCRIPTS].sort(), inHeader.sort(), "APP_SCRIPTS in scripts/csp.mjs, and the app's script-src in firebase.json");
 });
 
 test('a page with an event handler in its HTML is refused: no hash lets one run', () => {
