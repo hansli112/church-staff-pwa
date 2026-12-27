@@ -181,12 +181,12 @@ void main() {
       );
       expect(findShown('邀請你加入〈恩典堂〉'), findsOneWidget);
       expect(findShown('從 App Store 下載'), findsOneWidget);
-      expect(findShown('要用網頁版，請改用 Safari 打開'), findsOneWidget);
+      expect(findShown('要用網頁版，請改用 Safari 開啟'), findsOneWidget);
       expect(findShown('點右上角「⋯」'), findsOneWidget);
       expect(findShown('選「在外部瀏覽器開啟」'), findsOneWidget);
       expect(find.text('用網頁版'), findsNothing);
       expect(find.text('使用 Google 登入'), findsNothing);
-      expect(find.text('用 Chrome 打開'), findsNothing, reason: 'an iPhone');
+      expect(find.text('用 Chrome 開啟'), findsNothing, reason: 'an iPhone');
       expect(telemetry.named('in_app_browser'), [
         {'app': 'Instagram', 'os': 'ios'},
       ]);
@@ -198,7 +198,7 @@ void main() {
         {'method': 'copy'},
       ]);
 
-      await tapText(tester, '在這裡用 email 登入');
+      await tapText(tester, '在這裡使用電子郵件登入');
       expect(find.byType(TextFormField), findsNWidgets(2), reason: 'straight to the email form');
       expect(telemetry.named('use_web'), [
         {'via': 'email'},
@@ -208,17 +208,17 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await settle(tester);
       expect(find.text('使用 Google 登入'), findsNothing, reason: 'still in Instagram');
-      expect(findShown('要用網頁版，請改用 Safari 打開'), findsOneWidget);
+      expect(findShown('要用網頁版，請改用 Safari 開啟'), findsOneWidget);
       expect(telemetry.named('in_app_browser'), hasLength(1), reason: 'once a page load');
     });
 
-    testWidgets('on Android, 用 Chrome 打開 opens the invite in Chrome', (tester) async {
+    testWidgets('on Android, 用 Chrome 開啟 opens the invite in Chrome', (tester) async {
       final launches = captureLaunches();
       await open(tester, graceInviting(), facebook, '/c/grace/join/WELCOME26?openExternalBrowser=1');
       expect(findShown('從 Google Play 下載'), findsOneWidget);
-      expect(findShown('要用網頁版，請改用 Chrome 打開'), findsOneWidget);
+      expect(findShown('要用網頁版，請改用 Chrome 開啟'), findsOneWidget);
       expect(find.text('點右上角「⋯」'), findsNothing);
-      await tapText(tester, '用 Chrome 打開');
+      await tapText(tester, '用 Chrome 開啟');
       final opened = Uri.parse(launches.opened.single);
       expect(opened.scheme, 'intent');
       expect(launches.opened.single, contains('/c/grace/join/WELCOME26?openExternalBrowser=1#Intent;scheme=https;'));
@@ -234,9 +234,9 @@ void main() {
     testWidgets('the sign-in page offers the app and the way out, and email; not Google', (tester) async {
       await open(tester, MemoryBackend(clock: testClock), unnamedIos, '/home');
       expect(findShown('從 App Store 下載'), findsOneWidget);
-      expect(findShown('要用網頁版，請改用 Safari 打開'), findsOneWidget);
+      expect(findShown('要用網頁版，請改用 Safari 開啟'), findsOneWidget);
       expect(find.text('使用 Google 登入'), findsNothing);
-      expect(findShown('用 email 登入'), findsOneWidget);
+      expect(findShown('使用電子郵件登入'), findsOneWidget);
     });
 
     testWidgets('a 390-wide phone shows every word of it', (tester) async {

@@ -268,8 +268,8 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, MemoryBackend(clock: testClock));
-    await tapText(tester, '用 email 登入');
-    final note = findShownContaining('從舊版搬過來的同工：請用同一個 email 註冊新帳號');
+    await tapText(tester, '使用電子郵件登入');
+    final note = findShownContaining('從舊版搬過來的同工：請用同一個電子郵件註冊新帳號');
     expect(note, findsOneWidget);
     expect(
       tester.getRect(note).top,
@@ -282,7 +282,7 @@ void main() {
     await tester.enterText(fields.at(1), 'old-password');
     await tester.tap(find.widgetWithText(FilledButton, '登入'));
     await settle(tester);
-    final error = findShown('email 或密碼不對');
+    final error = findShown('電子郵件或密碼不對');
     expect(note, findsOneWidget, reason: 'moved, not repeated');
     expect(tester.getRect(note).top, greaterThan(tester.getRect(error).bottom));
     expect(
@@ -299,7 +299,7 @@ void main() {
     await go(tester, '/me/members');
     await tapText(tester, '舊同工');
     await tapText(tester, '刪除這筆資料');
-    expect(findShown('對方就不能用 email 認領了。服事表上的名字會保留。'), findsOneWidget);
+    expect(findShown('對方就不能用電子郵件認領了。服事表上的名字會保留。'), findsOneWidget);
     await tapText(tester, '刪除');
     expect(b.pendingMembers['grace'], isEmpty);
   });

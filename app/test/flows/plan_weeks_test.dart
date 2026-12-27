@@ -72,7 +72,7 @@ Finder cell(String role, int date) => find.byWidgetPredicate(
 
 /// The date at the start of October [day]'s row.
 Finder date(int day) => find.byWidgetPredicate(
-  (w) => w is Semantics && w.properties.label == '打開 10月$day日 週日',
+  (w) => w is Semantics && w.properties.label == '開啟 10月$day日 週日',
 );
 
 /// Picks [name] for [role] on October [day] in the table.
@@ -207,7 +207,7 @@ void main() {
     // Along its day's row from its first duty, level with its date.
     final (words, date) = (
       tester.getRect(find.text('沒有聚會・過年暫停')),
-      tester.getRect(find.bySemanticsLabel(RegExp('^打開.*10月11日'))),
+      tester.getRect(find.bySemanticsLabel(RegExp('^開啟.*10月11日'))),
     );
     expect(words.left, greaterThanOrEqualTo(date.right - 1));
     expect(words.top, inInclusiveRange(date.top, date.top + Space.m));
@@ -620,7 +620,7 @@ void main() {
     expect(find.text('李美玉'), findsWidgets);
   });
 
-  testWidgets('what it reads fails: says so with 重試, not an empty table', (tester) async {
+  testWidgets('what it reads fails: says so with 再試一次, not an empty table', (tester) async {
     final b = seededChurch();
     var fail = true;
     await pumpApp(
@@ -637,7 +637,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
     fail = false;
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(find.text('2026年10月'), findsOneWidget);
   });
@@ -715,7 +715,7 @@ void main() {
       ['sunday'],
     ]);
     expect(path(tester), '/rosters');
-    expect(find.text('重試'), findsNothing);
+    expect(find.text('再試一次'), findsNothing);
   });
 
   testWidgets('完成 with only myself changed asks nothing, and tells who oversees the day', (tester) async {
@@ -2037,7 +2037,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('2026年11月'), findsOneWidget);
       expect(
-        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日'),
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 11月1日 週日'),
         findsOneWidget,
       );
       expect(find.text('空 3 格'), findsWidgets, reason: 'November, nothing saved: three a day, while it slides');
@@ -2100,7 +2100,7 @@ void main() {
         final all = '空 ${duties.length} 格';
         var heads = 0;
         for (final d in [1, 8, 15, 22, 29]) {
-          final head = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+          final head = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 11月$d日 週日');
           if (head.evaluate().isEmpty || !whole(head)) continue;
           heads++;
           final text = find.descendant(of: head, matching: find.text(d == 8 ? '空 2 格' : all));
@@ -2240,7 +2240,7 @@ void main() {
 
     await tester.tap(find.byTooltip('下個月'));
     await settle(tester);
-    final november = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月1日 週日');
+    final november = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 11月1日 週日');
     expect(said(november), '1|週日|聖餐|+2|空 3 格', reason: 'past two, the first and how many more');
   });
 
@@ -2367,7 +2367,7 @@ void main() {
       await tester.tap(find.byTooltip('下個月'));
       await settle(tester);
 
-      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 11月$d日 週日');
       await tester.tap(head(8));
       await settle(tester);
       await tester.tap(find.text('主題'));
@@ -2436,7 +2436,7 @@ void main() {
       await settle(tester);
 
       bool whole(Finder f) => tester.getRect(f).right <= 390.5;
-      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 11月$d日 週日');
+      Finder head(int d) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 11月$d日 週日');
       final rect = tester.getRect(head(8));
       expect(rect.right, lessThanOrEqualTo(390.5), reason: '11/8 on the screen');
       for (final text in ['鹽和光：活出影響力', '聖餐', '空 2 格']) {
@@ -2667,7 +2667,7 @@ void main() {
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 
-  testWidgets('a failed 完成 says so on the page behind; 重試 tells them', (tester) async {
+  testWidgets('a failed 完成 says so on the page behind; 再試一次 tells them', (tester) async {
     final backend = NotifyingBackend()..error = const CloudException(CloudErrorCode.unavailable);
     final b = seededChurch(into: backend);
     await pumpApp(tester, b);
@@ -2678,7 +2678,7 @@ void main() {
     expect(waiting(b), {'mei'}, reason: 'nobody told');
     expect(path(tester), '/rosters');
     backend.error = null;
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(find.text('已通知 1 位同工'), findsOneWidget);
     expect(waiting(b), isEmpty);

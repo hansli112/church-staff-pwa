@@ -187,10 +187,10 @@ void main() {
       await pumpWidgetInApp(
         tester,
         const ListSection(
-          children: [ListRow(title: '語言', value: '跟隨系統')],
+          children: [ListRow(title: '語言', value: '系統預設')],
         ),
       );
-      expect(tester.getCenter(find.text('跟隨系統')).dy, tester.getCenter(find.text('語言')).dy);
+      expect(tester.getCenter(find.text('系統預設')).dy, tester.getCenter(find.text('語言')).dy);
     });
 
     testWidgets('a value too long for one line beside the title goes under it, whole, at any size', (tester) async {

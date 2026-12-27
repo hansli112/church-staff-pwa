@@ -84,7 +84,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     expect(find.text('2026年10月'), findsOneWidget);
     await tester.tap(
-      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 10月25日 週日'),
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 10月25日 週日'),
     );
     await settle(tester);
     expect(path(tester), '/rosters/sunday/2026-10-25');

@@ -269,7 +269,7 @@ void main() {
       await pumpApp(tester, _church(), overrides: [held]);
       await go(tester, '/me/offering/service/sunday');
       expect((row().onTap, row().chevron, row().value), (null, false, null), reason: why);
-      expect(find.text('重試'), why.contains('refused') ? findsOneWidget : findsNothing, reason: why);
+      expect(find.text('再試一次'), why.contains('refused') ? findsOneWidget : findsNothing, reason: why);
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
@@ -287,7 +287,7 @@ void main() {
     expect(b.offeringFillers['grace']![_sunday], ['mei', 'gone', 'editor']);
   });
 
-  testWidgets('負責回報 failing once read says so, and 重試 reads it again', (tester) async {
+  testWidgets('負責回報 failing once read says so, and 再試一次 reads it again', (tester) async {
     ListRow row() => tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
     for (final (why, failing) in [
       (
@@ -318,14 +318,14 @@ void main() {
       );
       await go(tester, '/me/offering/service/sunday');
       expect((row().value, row().onTap != null), ('李美玉、陳志豪', true), reason: why);
-      expect(find.text('重試'), findsNothing, reason: why);
+      expect(find.text('再試一次'), findsNothing, reason: why);
 
       first.addError(StateError('no'));
       await settle(tester);
       expect(row().onTap, isNull, reason: why);
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect((row().value, row().onTap != null), ('李美玉、陳志豪', true), reason: why);
-      expect(find.text('重試'), findsNothing, reason: why);
+      expect(find.text('再試一次'), findsNothing, reason: why);
       await tester.pumpWidget(const SizedBox.shrink());
       unawaited(first.close());
     }
@@ -434,7 +434,7 @@ void main() {
     });
   });
 
-  testWidgets('what is filled in cannot be read: said, with 重試, and nothing taken for 未填', (tester) async {
+  testWidgets('what is filled in cannot be read: said, with 再試一次, and nothing taken for 未填', (tester) async {
     var refuse = true;
     await pumpApp(
       tester,
@@ -448,7 +448,7 @@ void main() {
     await go(tester, '/me/offering');
     expect(find.text('未填'), findsNothing);
     refuse = false;
-    await tapText(tester, '重試');
+    await tapText(tester, '再試一次');
     expect(find.text('還有 1 個未填'), findsOneWidget);
   });
 

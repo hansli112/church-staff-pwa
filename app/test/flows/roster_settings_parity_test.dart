@@ -193,7 +193,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/groups/service/sunday/events');
     await tapText(tester, '聖餐');
-    expect(find.text('改名'), findsNothing, reason: 'its name, atop the menu, is tapped instead');
+    expect(find.text('重新命名'), findsNothing, reason: 'its name, atop the menu, is tapped instead');
     await tester.tap(find.bySemanticsLabel(RegExp('^聖餐')).last);
     await settle(tester);
     await tester.enterText(find.byType(TextField), '聖餐主日');

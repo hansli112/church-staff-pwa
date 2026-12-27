@@ -1167,7 +1167,7 @@ class EmptyState extends StatelessWidget {
 }
 
 /// A short message near the bottom; with [onUndo], an 「復原」 action, or
-/// with [onRetry] (a failed save), 「重試」. At most one action.
+/// with [onRetry] (a failed save), 「再試一次」. At most one action.
 ///
 /// [around] wraps the message shown, for what goes with the toast while it
 /// shows (showChurchToast).

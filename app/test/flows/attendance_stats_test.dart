@@ -47,7 +47,7 @@ void main() {
     await go(tester, '/me/attendance');
     await tapText(tester, '統計');
     expect(find.text('主日崇拜'), findsOneWidget);
-    expect(find.text('近 6 週'), findsOneWidget);
+    expect(find.text('最近 6 週'), findsOneWidget);
     expect(findShown('12月13日 – 12月19日'), findsOneWidget, reason: 'the latest told, not this week, 未填');
     expect(find.text('125 人'), findsOneWidget);
     expect(_row('平均每次', '122 人'), findsOneWidget, reason: '118 and 125, not 沒聚會 nor 未填');
@@ -78,7 +78,7 @@ void main() {
     await go(tester, '/me/attendance/stats');
     expect(reads, isEmpty, reason: 'the weeks are read already');
 
-    await tapText(tester, '近 6 週');
+    await tapText(tester, '最近 6 週');
     await tapText(tester, '依月');
     expect(reads, [(key: 'service:sunday', from: Day(2026, 1, 1))], reason: 'only the one shown');
     expect(find.text('2026年12月 · 平均每次'), findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
     for (final key in ['stats-group', 'stats-period']) {
       expect(tester.getSize(find.byKey(ValueKey(key))).height, greaterThanOrEqualTo(48), reason: key);
     }
-    await tapText(tester, '近 6 週');
+    await tapText(tester, '最近 6 週');
     await tapText(tester, '依月');
     await tapText(tester, '依月');
     Finder item(String text) =>
@@ -120,7 +120,7 @@ void main() {
       overrides: [attendanceSinceProvider.overrideWith((ref, a) => const Stream.empty())],
     );
     await go(tester, '/me/attendance/stats');
-    await tapText(tester, '近 6 週');
+    await tapText(tester, '最近 6 週');
     await tester.tap(find.text('依月').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -146,7 +146,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await pumpApp(tester, _church());
     await go(tester, '/me/attendance/stats');
-    for (final (from, to) in [('近 6 週', '依月'), ('依月', '依年')]) {
+    for (final (from, to) in [('最近 6 週', '依月'), ('依月', '依年')]) {
       await tapText(tester, from);
       await tapText(tester, to);
       expect(tester.takeException(), isNull);

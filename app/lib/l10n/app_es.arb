@@ -1407,6 +1407,7 @@
   "familyWaiting": "Esperando a que acepte",
   "familyFooter": "Lo que sirve tu familia aparece en tu inicio. Cuando se programa a familiares sin cuenta, a ti también te llega la notificación.",
   "familyMoveOutLabel": "Quitar a {name} de la familia",
+  "familyWithdraw": "Retirar",
   "familyWithdrawLabel": "Retirar la invitación a {name}",
   "familyMovedOut": "Se quitó a {name} de la familia",
   "familyMoveOutAsk": "¿Quitar a {name} de la familia?",

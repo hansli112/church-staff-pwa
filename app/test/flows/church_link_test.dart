@@ -113,7 +113,7 @@ void main() {
     );
     await go(tester, '/me/link');
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '重試'));
+    await tester.tap(find.widgetWithText(TextButton, '再試一次'));
     await settle(tester);
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsNothing);
     expect(find.text('教會官網'), findsWidgets);
@@ -149,7 +149,7 @@ void main() {
       expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
       expect(findShownContaining('對方網站'), findsNothing);
       expect(findShownContaining('沒有更新'), findsNothing);
-      expect(find.widgetWithText(TextButton, '重試'), findsNothing);
+      expect(find.widgetWithText(TextButton, '再試一次'), findsNothing);
     });
 
     testWidgets('until the content comes, the link as the admin set it shows, then today’s content replaces it', (
@@ -184,7 +184,7 @@ void main() {
       await settle(tester);
       expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
       expect(find.text('載入失敗，請檢查網路後再試一次'), findsNothing);
-      expect(find.widgetWithText(TextButton, '重試'), findsNothing);
+      expect(find.widgetWithText(TextButton, '再試一次'), findsNothing);
     });
 
     testWidgets('today’s content gives way at the church’s midnight', (tester) async {

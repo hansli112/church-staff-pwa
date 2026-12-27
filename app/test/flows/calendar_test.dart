@@ -71,7 +71,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/calendar');
     expect(inAgenda('19:30 – 21:00 · 副堂'), findsOneWidget);
-    expect(inAgenda('整天'), findsOneWidget);
+    expect(inAgenda('全天'), findsOneWidget);
     expect(find.text('19:30'), findsNothing, reason: 'no time on the right');
   });
 
@@ -104,7 +104,7 @@ void main() {
     }
   });
 
-  testWidgets('settings not read yet: no 連接 as if not connected; failing, 重試', (tester) async {
+  testWidgets('settings not read yet: no 連接 as if not connected; failing, 再試一次', (tester) async {
     final settings = StreamController<CalendarSettings>();
     addTearDown(settings.close);
     final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆');
@@ -115,7 +115,7 @@ void main() {
     settings.addError(const CloudException(CloudErrorCode.unavailable));
     await settle(tester);
     expect(find.text('連接 Google 日曆'), findsNothing);
-    expect(find.text('重試'), findsOneWidget);
+    expect(find.text('再試一次'), findsOneWidget);
     settings.add(b.calendars['grace']!);
     await settle(tester);
     expect(find.text('中斷連接'), findsOneWidget);
@@ -406,7 +406,7 @@ void main() {
     await openNewEvent(tester);
     await tester.enterText(find.byType(TextField).first, '秋季退修會');
     await tester.pump();
-    await tapText(tester, '整天');
+    await tapText(tester, '全天');
     await pickDay(tester, '10月1日 週四', 3, end: true);
     await tapText(tester, '儲存');
     final e = b.calendarEvents['grace']!.single;
@@ -531,7 +531,7 @@ void main() {
     final name = tester.getRect(find.byType(TextField).first);
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(3), reason: 'name, place, description');
-    final order = [name.top, top('整天'), top('開始'), top('結束'), tester.getRect(fields.at(1)).top];
+    final order = [name.top, top('全天'), top('開始'), top('結束'), tester.getRect(fields.at(1)).top];
     expect(order, orderedEquals([...order]..sort()), reason: 'name, then the times, then the place');
     expect(tester.getRect(fields.at(1)).top, lessThan(tester.getRect(fields.at(2)).top), reason: 'place, description');
     expect(tester.getRect(fields.at(2)).top, lessThan(top('屬於')), reason: 'description, then 屬於 and colors');
@@ -932,8 +932,8 @@ void main() {
 
     b.calendarEventsHeld!.completeError(StateError('offline'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('重試'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text('重試'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('再試一次'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('再試一次'), findsOneWidget);
     expect(find.byType(MonthGrid), findsOneWidget);
     b.calendarEventsHeld = null;
   });

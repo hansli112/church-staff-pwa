@@ -163,9 +163,9 @@ void main() {
     });
 
     test('a short step breaks after its comma', () {
-      const text = '點手機上的「恩典之家」圖示打開，再登入一次';
-      expect(linesAt(text, 180), ['點手機上的「恩典之家」圖示打開，再登', '入一次'], reason: 'the problem');
-      expect(linesAt(text, paragraph(text, 180)!), ['點手機上的「恩典之家」圖示打開，', '再登入一次']);
+      const text = '點手機上的「恩典之家」圖示開啟，再登入一次';
+      expect(linesAt(text, 180), ['點手機上的「恩典之家」圖示開啟，再登', '入一次'], reason: 'the problem');
+      expect(linesAt(text, paragraph(text, 180)!), ['點手機上的「恩典之家」圖示開啟，', '再登入一次']);
     });
 
     test('a note breaks at its comma even well short of the width, rather than inside a word', () {

@@ -4695,6 +4695,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get familyWithdraw => '取り下げる';
+
+  @override
   String familyWithdrawLabel(String name) {
     return '$nameへの招待を取り消す';
   }

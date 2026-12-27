@@ -28,10 +28,10 @@ const windows =
 const iosSteps = [
   '點「⋯」，再選「分享」',
   '點「加入主畫面」',
-  '點手機上的「恩典堂」圖示打開，再登入一次',
+  '點手機上的「恩典堂」圖示開啟，再登入一次',
 ];
 const androidMenu = '加到主畫面 → 安裝';
-const card = '一點就打開，也收得到服事通知';
+const card = '一點就開啟，也收得到服事通知';
 
 Future<void> tapText(WidgetTester tester, String text) async {
   if (findShown(text).evaluate().isEmpty) {
@@ -234,7 +234,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '加入主畫面'));
     await settle(tester);
     expect(offer.shown, 1);
-    expect(find.text('已加入，之後點手機上的「恩典堂」圖示打開'), findsOneWidget);
+    expect(find.text('已加入，之後點手機上的「恩典堂」圖示開啟'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text(card), findsNothing, reason: 'installed: nothing to remind of');
   });
@@ -293,7 +293,7 @@ void main() {
     );
     routerOf(tester).go('/add-to-home');
     await settle(tester);
-    expect(findShown('點手機上的「恩典堂」圖示打開，再登入一次'), findsOneWidget);
+    expect(findShown('點手機上的「恩典堂」圖示開啟，再登入一次'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

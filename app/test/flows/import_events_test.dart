@@ -66,7 +66,7 @@ MemoryBackend church({Member as = pastor, bool calendar = true, List<dynamic> ev
 Future<void> readPhoto(WidgetTester tester) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/rosters/import/sunday');
   await settle(tester);
-  await tester.tap(findShown('選照片').last);
+  await tester.tap(findShown('選擇照片').last);
   await settle(tester);
 }
 

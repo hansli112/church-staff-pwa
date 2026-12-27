@@ -171,7 +171,7 @@ abstract class L10n {
   /// No description provided for @retry.
   ///
   /// In zh, this message translates to:
-  /// **'重試'**
+  /// **'再試一次'**
   String get retry;
 
   /// No description provided for @search.
@@ -261,13 +261,13 @@ abstract class L10n {
   /// Apple’s own title for the Sign in with Apple button, as Apple localizes it
   ///
   /// In zh, this message translates to:
-  /// **'透過 Apple 登入'**
+  /// **'使用 Apple 登入'**
   String get signInWithApple;
 
   /// No description provided for @signInWithEmail.
   ///
   /// In zh, this message translates to:
-  /// **'用 email 登入'**
+  /// **'使用電子郵件登入'**
   String get signInWithEmail;
 
   /// No description provided for @copyPageUrl.
@@ -279,19 +279,19 @@ abstract class L10n {
   /// No description provided for @pageUrlCopied.
   ///
   /// In zh, this message translates to:
-  /// **'已複製連結，貼到 Safari 或 Chrome 打開'**
+  /// **'已複製連結，貼到 Safari 或 Chrome 開啟'**
   String get pageUrlCopied;
 
   /// No description provided for @openInSafariTitle.
   ///
   /// In zh, this message translates to:
-  /// **'要用網頁版，請改用 Safari 打開'**
+  /// **'要用網頁版，請改用 Safari 開啟'**
   String get openInSafariTitle;
 
   /// No description provided for @openInChromeTitle.
   ///
   /// In zh, this message translates to:
-  /// **'要用網頁版，請改用 Chrome 打開'**
+  /// **'要用網頁版，請改用 Chrome 開啟'**
   String get openInChromeTitle;
 
   /// Inside an app’s built-in browser (Instagram, Facebook, LINE…): the first step to open the page in the phone’s own browser
@@ -315,13 +315,13 @@ abstract class L10n {
   /// No description provided for @openInChrome.
   ///
   /// In zh, this message translates to:
-  /// **'用 Chrome 打開'**
+  /// **'用 Chrome 開啟'**
   String get openInChrome;
 
   /// No description provided for @signInWithEmailHere.
   ///
   /// In zh, this message translates to:
-  /// **'在這裡用 email 登入'**
+  /// **'在這裡使用電子郵件登入'**
   String get signInWithEmailHere;
 
   /// Under the download button on the sign-in page in a phone’s browser
@@ -387,7 +387,7 @@ abstract class L10n {
   /// No description provided for @email.
   ///
   /// In zh, this message translates to:
-  /// **'Email'**
+  /// **'電子郵件'**
   String get email;
 
   /// No description provided for @password.
@@ -405,7 +405,7 @@ abstract class L10n {
   /// Sign-up with email: the name field, asking for the full name the rosters will show
   ///
   /// In zh, this message translates to:
-  /// **'你的全名'**
+  /// **'姓名'**
   String get yourFullName;
 
   /// No description provided for @yourNameFooter.
@@ -453,31 +453,31 @@ abstract class L10n {
   /// No description provided for @errInvalidCredential.
   ///
   /// In zh, this message translates to:
-  /// **'email 或密碼不對'**
+  /// **'電子郵件或密碼不對'**
   String get errInvalidCredential;
 
   /// No description provided for @errEmailInUse.
   ///
   /// In zh, this message translates to:
-  /// **'這個 email 註冊過了，請直接登入或用 Google 登入'**
+  /// **'這個電子郵件註冊過了，請直接登入或用 Google 登入'**
   String get errEmailInUse;
 
   /// No description provided for @errWeakPassword.
   ///
   /// In zh, this message translates to:
-  /// **'密碼至少要 6 個字'**
+  /// **'密碼至少要 6 個字元'**
   String get errWeakPassword;
 
   /// No description provided for @errInvalidEmail.
   ///
   /// In zh, this message translates to:
-  /// **'email 格式不對'**
+  /// **'電子郵件格式不對'**
   String get errInvalidEmail;
 
   /// No description provided for @errNeedsLink.
   ///
   /// In zh, this message translates to:
-  /// **'這個 email 已經有帳號。請用原本的方式登入，登入後會自動連在一起。'**
+  /// **'這個電子郵件已經有帳號。請用原本的方式登入，登入後會自動連在一起。'**
   String get errNeedsLink;
 
   /// No description provided for @errTooMany.
@@ -501,7 +501,7 @@ abstract class L10n {
   /// No description provided for @errUnknown.
   ///
   /// In zh, this message translates to:
-  /// **'沒有成功，請再試一次'**
+  /// **'發生錯誤，請再試一次'**
   String get errUnknown;
 
   /// No description provided for @nameRequired.
@@ -513,7 +513,7 @@ abstract class L10n {
   /// No description provided for @emailRequired.
   ///
   /// In zh, this message translates to:
-  /// **'請輸入 email'**
+  /// **'請輸入電子郵件'**
   String get emailRequired;
 
   /// No description provided for @verifyEmailTitle.
@@ -567,7 +567,7 @@ abstract class L10n {
   /// No description provided for @switchAccount.
   ///
   /// In zh, this message translates to:
-  /// **'換個帳號登入'**
+  /// **'使用其他帳號登入'**
   String get switchAccount;
 
   /// No description provided for @createChurch.
@@ -591,7 +591,7 @@ abstract class L10n {
   /// No description provided for @createChurchVerifyFirst.
   ///
   /// In zh, this message translates to:
-  /// **'驗證 email 後才能建立教會'**
+  /// **'驗證電子郵件後才能建立教會'**
   String get createChurchVerifyFirst;
 
   /// No description provided for @create.
@@ -939,7 +939,7 @@ abstract class L10n {
   /// Button after a note's files, in the sheet editing it
   ///
   /// In zh, this message translates to:
-  /// **'加入檔案'**
+  /// **'附加檔案'**
   String get noteAddFile;
 
   /// Under the files in the sheet editing a day's note
@@ -1305,7 +1305,7 @@ abstract class L10n {
   /// No description provided for @languageSystem.
   ///
   /// In zh, this message translates to:
-  /// **'跟隨系統'**
+  /// **'系統預設'**
   String get languageSystem;
 
   /// No description provided for @churchInfo.
@@ -2031,7 +2031,7 @@ abstract class L10n {
   /// No description provided for @rename.
   ///
   /// In zh, this message translates to:
-  /// **'改名'**
+  /// **'重新命名'**
   String get rename;
 
   /// No description provided for @remove.
@@ -2175,7 +2175,7 @@ abstract class L10n {
   /// No description provided for @adminRename.
   ///
   /// In zh, this message translates to:
-  /// **'改名'**
+  /// **'重新命名'**
   String get adminRename;
 
   /// No description provided for @adminMakeAdmin.
@@ -2265,7 +2265,7 @@ abstract class L10n {
   /// Stats card: accounts that opened the app in the 7 days to the day shown
   ///
   /// In zh, this message translates to:
-  /// **'7 天內打開過的人'**
+  /// **'7 天內開啟過的人'**
   String get statsActiveUsers;
 
   /// Stats card: churches where someone (not the calendar sync) changed a roster in the 7 days to the day shown
@@ -2427,7 +2427,7 @@ abstract class L10n {
   /// No description provided for @notifPermissionOff.
   ///
   /// In zh, this message translates to:
-  /// **'通知被關掉了，請到系統設定打開'**
+  /// **'通知被關掉了，請到系統設定開啟'**
   String get notifPermissionOff;
 
   /// No description provided for @notifEnable.
@@ -2475,7 +2475,7 @@ abstract class L10n {
   /// No description provided for @notifRegisterFailed.
   ///
   /// In zh, this message translates to:
-  /// **'通知還沒設定好，下次打開 App 會再試'**
+  /// **'通知還沒設定好，下次開啟 App 會再試'**
   String get notifRegisterFailed;
 
   /// No description provided for @notifTroubleTitle.
@@ -2589,7 +2589,7 @@ abstract class L10n {
   /// No description provided for @addEventStaff.
   ///
   /// In zh, this message translates to:
-  /// **'加同工'**
+  /// **'加入同工'**
   String get addEventStaff;
 
   /// No description provided for @copyDuties.
@@ -2691,13 +2691,13 @@ abstract class L10n {
   /// No description provided for @photoPick.
   ///
   /// In zh, this message translates to:
-  /// **'選照片'**
+  /// **'選擇照片'**
   String get photoPick;
 
   /// 匯入服事表: pick a PDF, Word or Excel file
   ///
   /// In zh, this message translates to:
-  /// **'選檔案'**
+  /// **'選擇檔案'**
   String get photoPickFile;
 
   /// No description provided for @filePdfTooLarge.
@@ -3075,7 +3075,7 @@ abstract class L10n {
   /// Button: to Google again, to sign in with another account.
   ///
   /// In zh, this message translates to:
-  /// **'換一個帳號'**
+  /// **'使用其他帳號'**
   String get calOtherAccount;
 
   /// No description provided for @calTakenOver.
@@ -3153,7 +3153,7 @@ abstract class L10n {
   /// No description provided for @calConnectLater.
   ///
   /// In zh, this message translates to:
-  /// **'先不連接'**
+  /// **'稍後再說'**
   String get calConnectLater;
 
   /// No description provided for @googleCalendar.
@@ -3225,7 +3225,7 @@ abstract class L10n {
   /// No description provided for @calAllDay.
   ///
   /// In zh, this message translates to:
-  /// **'整天'**
+  /// **'全天'**
   String get calAllDay;
 
   /// A birthday or other event Google keeps its own rules for: the app cannot change it
@@ -3447,7 +3447,7 @@ abstract class L10n {
   /// No description provided for @supportRestore.
   ///
   /// In zh, this message translates to:
-  /// **'恢復購買'**
+  /// **'回復購買項目'**
   String get supportRestore;
 
   /// A row on the support page that opens the app's page in the App Store or Google Play to rate it, a way to support without paying
@@ -3597,13 +3597,13 @@ abstract class L10n {
   /// No description provided for @addToHomeDone.
   ///
   /// In zh, this message translates to:
-  /// **'已加入，之後點手機上的「{name}」圖示打開'**
+  /// **'已加入，之後點手機上的「{name}」圖示開啟'**
   String addToHomeDone(String name);
 
   /// No description provided for @addToHomeIntro.
   ///
   /// In zh, this message translates to:
-  /// **'下次點主畫面的圖示，就能打開服事表'**
+  /// **'下次點主畫面的圖示，就能開啟服事表'**
   String get addToHomeIntro;
 
   /// No description provided for @addToHomeBrowserGuide.
@@ -3819,7 +3819,7 @@ abstract class L10n {
   /// No description provided for @addToHomeNotificationsAfter.
   ///
   /// In zh, this message translates to:
-  /// **'從主畫面打開後，在「設定」開啟通知，就收得到服事通知'**
+  /// **'從主畫面進入後，在「設定」開啟通知，就收得到服事通知'**
   String get addToHomeNotificationsAfter;
 
   /// No description provided for @addToHomeIosShare.
@@ -3837,7 +3837,7 @@ abstract class L10n {
   /// No description provided for @addToHomeIosOpen.
   ///
   /// In zh, this message translates to:
-  /// **'點手機上的「{name}」圖示打開，再登入一次'**
+  /// **'點手機上的「{name}」圖示開啟，再登入一次'**
   String addToHomeIosOpen(String name);
 
   /// No description provided for @addToHomeAndroidAdd.
@@ -3855,13 +3855,13 @@ abstract class L10n {
   /// No description provided for @addToHomeAndroidOpen.
   ///
   /// In zh, this message translates to:
-  /// **'點手機上的「{name}」圖示打開'**
+  /// **'點手機上的「{name}」圖示開啟'**
   String addToHomeAndroidOpen(String name);
 
   /// No description provided for @addToHomeCardBody.
   ///
   /// In zh, this message translates to:
-  /// **'一點就打開，也收得到服事通知'**
+  /// **'一點就開啟，也收得到服事通知'**
   String get addToHomeCardBody;
 
   /// No description provided for @addToHomeCardHide.
@@ -3933,7 +3933,7 @@ abstract class L10n {
   /// No description provided for @churchLinkOpens.
   ///
   /// In zh, this message translates to:
-  /// **'用瀏覽器打開'**
+  /// **'用瀏覽器開啟'**
   String get churchLinkOpens;
 
   /// No description provided for @linkSource.
@@ -4119,16 +4119,16 @@ abstract class L10n {
   /// Row at the bottom of the 每週服事表 page: sends roster.weekly once now
   ///
   /// In zh, this message translates to:
-  /// **'立即發送'**
+  /// **'立即傳送'**
   String get webhookWeeklySendNow;
 
-  /// Under the 立即發送 row
+  /// Under the 立即傳送 row
   ///
   /// In zh, this message translates to:
   /// **'現在送一次接下來 7 天的服事表，每週的照常送'**
   String get webhookWeeklySendNowFooter;
 
-  /// Toast when 立即發送 is refused because one is still on its way (another admin pressed it)
+  /// Toast when 立即傳送 is refused because one is still on its way (another admin pressed it)
   ///
   /// In zh, this message translates to:
   /// **'已經在送了，等一下再按'**
@@ -4215,7 +4215,7 @@ abstract class L10n {
   /// No description provided for @webhookLast.
   ///
   /// In zh, this message translates to:
-  /// **'上次送出：{time} · {result}'**
+  /// **'上次傳送：{time} · {result}'**
   String webhookLast(String time, String result);
 
   /// No description provided for @webhookOk.
@@ -4245,13 +4245,13 @@ abstract class L10n {
   /// No description provided for @webhookRotate.
   ///
   /// In zh, this message translates to:
-  /// **'換新的密鑰'**
+  /// **'重設密鑰'**
   String get webhookRotate;
 
   /// No description provided for @webhookRotateTitle.
   ///
   /// In zh, this message translates to:
-  /// **'換新的密鑰？'**
+  /// **'重設密鑰？'**
   String get webhookRotateTitle;
 
   /// No description provided for @webhookRotateMessage.
@@ -4263,7 +4263,7 @@ abstract class L10n {
   /// No description provided for @webhookRotateAction.
   ///
   /// In zh, this message translates to:
-  /// **'換新的'**
+  /// **'重設'**
   String get webhookRotateAction;
 
   /// No description provided for @webhookSecretTitle.
@@ -4305,7 +4305,7 @@ abstract class L10n {
   /// No description provided for @webhookSecretChanged.
   ///
   /// In zh, this message translates to:
-  /// **'已換成新的密鑰'**
+  /// **'已重設密鑰'**
   String get webhookSecretChanged;
 
   /// No description provided for @webhookOff.
@@ -4557,7 +4557,7 @@ abstract class L10n {
   /// No description provided for @movedPasswordNote.
   ///
   /// In zh, this message translates to:
-  /// **'從舊版搬過來的同工：請用同一個 email 註冊新帳號\n原本用 Google 信箱的，也可以直接用 Google 登入'**
+  /// **'從舊版搬過來的同工：請用同一個電子郵件註冊新帳號\n原本用 Google 信箱的，也可以直接用 Google 登入'**
   String get movedPasswordNote;
 
   /// No description provided for @pendingDelete.
@@ -4575,7 +4575,7 @@ abstract class L10n {
   /// No description provided for @pendingDeleteBody.
   ///
   /// In zh, this message translates to:
-  /// **'對方就不能用 email 認領了。服事表上的名字會保留。'**
+  /// **'對方就不能用電子郵件認領了。服事表上的名字會保留。'**
   String get pendingDeleteBody;
 
   /// No description provided for @pendingDeleted.
@@ -4587,7 +4587,7 @@ abstract class L10n {
   /// Toast after an admin or 行政 renames one of the 同工, with or without an account
   ///
   /// In zh, this message translates to:
-  /// **'已改名'**
+  /// **'已重新命名'**
   String get pendingRenamed;
 
   /// 認領申請 (claimAsks)
@@ -6057,7 +6057,7 @@ abstract class L10n {
   /// No description provided for @signInMethodPassword.
   ///
   /// In zh, this message translates to:
-  /// **'Email 與密碼'**
+  /// **'電子郵件與密碼'**
   String get signInMethodPassword;
 
   /// No description provided for @linkGoogle.
@@ -6777,7 +6777,7 @@ abstract class L10n {
   /// No description provided for @joinVerifyFirst.
   ///
   /// In zh, this message translates to:
-  /// **'驗證 email 後才能申請加入'**
+  /// **'驗證電子郵件後才能申請加入'**
   String get joinVerifyFirst;
 
   /// No description provided for @joinRequestsCount.
@@ -6999,7 +6999,7 @@ abstract class L10n {
   /// No description provided for @planOpenDay.
   ///
   /// In zh, this message translates to:
-  /// **'打開 {day}'**
+  /// **'開啟 {day}'**
   String planOpenDay(String day);
 
   /// In the picker, under a name: the other services and events this month they serve at, any duty anywhere in the church; the one being arranged not counted
@@ -8058,10 +8058,16 @@ abstract class L10n {
   /// **'把{name}移出家人'**
   String familyMoveOutLabel(String name);
 
-  /// Screen reader label of 收回 on 家人
+  /// Button on 家人 beside someone asked who has not answered: cancels the invitation
   ///
   /// In zh, this message translates to:
-  /// **'收回給{name}的邀請'**
+  /// **'取消邀請'**
+  String get familyWithdraw;
+
+  /// Screen reader label of 取消邀請 on 家人
+  ///
+  /// In zh, this message translates to:
+  /// **'取消給{name}的邀請'**
   String familyWithdrawLabel(String name);
 
   /// Toast after 移出 on 家人, with 復原
@@ -8097,13 +8103,13 @@ abstract class L10n {
   /// 首頁: saying no to being family
   ///
   /// In zh, this message translates to:
-  /// **'不要'**
+  /// **'拒絕'**
   String get familyDecline;
 
-  /// Screen reader label of 不要
+  /// Screen reader label of 拒絕
   ///
   /// In zh, this message translates to:
-  /// **'不要和{name}成為家人'**
+  /// **'拒絕{name}的家人邀請'**
   String familyDeclineLabel(String name);
 
   /// Screen reader label of 接受
@@ -8517,7 +8523,7 @@ abstract class L10n {
   /// Header of the bars on 統計
   ///
   /// In zh, this message translates to:
-  /// **'近 {count} 週'**
+  /// **'最近 {count} 週'**
   String offeringStatsWeeks(int count);
 
   /// The exported offerings' file name; Excel opens it

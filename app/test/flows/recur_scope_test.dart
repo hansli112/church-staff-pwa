@@ -166,7 +166,7 @@ void main() {
     await _tap(tester, '刪除所有活動');
     expect(findShownContaining('行事曆剛有變動'), findsOneWidget);
     expect(findShownContaining('請檢查網路'), findsNothing, reason: 'it would fail the same');
-    expect(find.text('重試'), findsNothing);
+    expect(find.text('再試一次'), findsNothing);
     expect(_titles(b), hasLength(3));
   });
 

@@ -1363,6 +1363,7 @@
   "familyWaiting": "等对方接受",
   "familyFooter": "家人的服事会列在你的首页。没有账号的家人被排到服事时，也通知你。",
   "familyMoveOutLabel": "把{name}移出家人",
+  "familyWithdraw": "收回",
   "familyWithdrawLabel": "收回给{name}的邀请",
   "familyMovedOut": "已把{name}移出家人",
   "familyMoveOutAsk": "把{name}移出家人？",

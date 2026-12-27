@@ -39,7 +39,7 @@ class L10nZh extends L10n {
   String get refresh => '重新整理';
 
   @override
-  String get retry => '重試';
+  String get retry => '再試一次';
 
   @override
   String get search => '搜尋';
@@ -86,22 +86,22 @@ class L10nZh extends L10n {
   String get signInWithGoogle => '使用 Google 登入';
 
   @override
-  String get signInWithApple => '透過 Apple 登入';
+  String get signInWithApple => '使用 Apple 登入';
 
   @override
-  String get signInWithEmail => '用 email 登入';
+  String get signInWithEmail => '使用電子郵件登入';
 
   @override
   String get copyPageUrl => '複製連結';
 
   @override
-  String get pageUrlCopied => '已複製連結，貼到 Safari 或 Chrome 打開';
+  String get pageUrlCopied => '已複製連結，貼到 Safari 或 Chrome 開啟';
 
   @override
-  String get openInSafariTitle => '要用網頁版，請改用 Safari 打開';
+  String get openInSafariTitle => '要用網頁版，請改用 Safari 開啟';
 
   @override
-  String get openInChromeTitle => '要用網頁版，請改用 Chrome 打開';
+  String get openInChromeTitle => '要用網頁版，請改用 Chrome 開啟';
 
   @override
   String get openOutsideMenu => '點右上角「⋯」';
@@ -113,10 +113,10 @@ class L10nZh extends L10n {
   String get openOutsideNotFound => '找不到的話';
 
   @override
-  String get openInChrome => '用 Chrome 打開';
+  String get openInChrome => '用 Chrome 開啟';
 
   @override
-  String get signInWithEmailHere => '在這裡用 email 登入';
+  String get signInWithEmailHere => '在這裡使用電子郵件登入';
 
   @override
   String get getAppOnPhone => '手機上請用 App';
@@ -155,7 +155,7 @@ class L10nZh extends L10n {
   String get useWebVersion => '用網頁版';
 
   @override
-  String get email => 'Email';
+  String get email => '電子郵件';
 
   @override
   String get password => '密碼';
@@ -164,7 +164,7 @@ class L10nZh extends L10n {
   String get yourName => '你的名字';
 
   @override
-  String get yourFullName => '你的全名';
+  String get yourFullName => '姓名';
 
   @override
   String get yourNameFooter => '顯示在服事表上，建議用全名';
@@ -190,19 +190,19 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get errInvalidCredential => 'email 或密碼不對';
+  String get errInvalidCredential => '電子郵件或密碼不對';
 
   @override
-  String get errEmailInUse => '這個 email 註冊過了，請直接登入或用 Google 登入';
+  String get errEmailInUse => '這個電子郵件註冊過了，請直接登入或用 Google 登入';
 
   @override
-  String get errWeakPassword => '密碼至少要 6 個字';
+  String get errWeakPassword => '密碼至少要 6 個字元';
 
   @override
-  String get errInvalidEmail => 'email 格式不對';
+  String get errInvalidEmail => '電子郵件格式不對';
 
   @override
-  String get errNeedsLink => '這個 email 已經有帳號。請用原本的方式登入，登入後會自動連在一起。';
+  String get errNeedsLink => '這個電子郵件已經有帳號。請用原本的方式登入，登入後會自動連在一起。';
 
   @override
   String get errTooMany => '嘗試太多次，請稍後再試';
@@ -214,13 +214,13 @@ class L10nZh extends L10n {
   String get errNetwork => '連不上網路，請檢查後再試一次';
 
   @override
-  String get errUnknown => '沒有成功，請再試一次';
+  String get errUnknown => '發生錯誤，請再試一次';
 
   @override
   String get nameRequired => '請輸入名字';
 
   @override
-  String get emailRequired => '請輸入 email';
+  String get emailRequired => '請輸入電子郵件';
 
   @override
   String get verifyEmailTitle => '到信箱點驗證連結';
@@ -251,7 +251,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get switchAccount => '換個帳號登入';
+  String get switchAccount => '使用其他帳號登入';
 
   @override
   String get createChurch => '建立新教會';
@@ -263,7 +263,7 @@ class L10nZh extends L10n {
   String get churchName => '教會名稱';
 
   @override
-  String get createChurchVerifyFirst => '驗證 email 後才能建立教會';
+  String get createChurchVerifyFirst => '驗證電子郵件後才能建立教會';
 
   @override
   String get create => '建立';
@@ -453,7 +453,7 @@ class L10nZh extends L10n {
   String get rosterHasNote => '有備註';
 
   @override
-  String get noteAddFile => '加入檔案';
+  String get noteAddFile => '附加檔案';
 
   @override
   String get noteFilesFooter => '最多 5 個檔案，每個 20 MB 以內\n服事過後 30 天自動刪除';
@@ -666,7 +666,7 @@ class L10nZh extends L10n {
   String get language => '語言';
 
   @override
-  String get languageSystem => '跟隨系統';
+  String get languageSystem => '系統預設';
 
   @override
   String get churchInfo => '教會資訊';
@@ -1096,7 +1096,7 @@ class L10nZh extends L10n {
   String get commonEvents => '常用特別活動';
 
   @override
-  String get rename => '改名';
+  String get rename => '重新命名';
 
   @override
   String get remove => '移除';
@@ -1183,7 +1183,7 @@ class L10nZh extends L10n {
   String get adminChurches => '教會';
 
   @override
-  String get adminRename => '改名';
+  String get adminRename => '重新命名';
 
   @override
   String get adminMakeAdmin => '設為管理員';
@@ -1234,7 +1234,7 @@ class L10nZh extends L10n {
   String get statsMembers => '成員';
 
   @override
-  String get statsActiveUsers => '7 天內打開過的人';
+  String get statsActiveUsers => '7 天內開啟過的人';
 
   @override
   String get statsChurchesEditing => '7 天內改過服事表的教會';
@@ -1348,7 +1348,7 @@ class L10nZh extends L10n {
   String get notifThisChurch => '這間教會的通知';
 
   @override
-  String get notifPermissionOff => '通知被關掉了，請到系統設定打開';
+  String get notifPermissionOff => '通知被關掉了，請到系統設定開啟';
 
   @override
   String get notifEnable => '開啟通知';
@@ -1372,7 +1372,7 @@ class L10nZh extends L10n {
   String get notifNotAllowed => '通知還沒開。跳出詢問時，請點「允許」。';
 
   @override
-  String get notifRegisterFailed => '通知還沒設定好，下次打開 App 會再試';
+  String get notifRegisterFailed => '通知還沒設定好，下次開啟 App 會再試';
 
   @override
   String get notifTroubleTitle => '通知還沒開好';
@@ -1441,7 +1441,7 @@ class L10nZh extends L10n {
   String get eventRosterEmpty => '還沒有服事項目';
 
   @override
-  String get addEventStaff => '加同工';
+  String get addEventStaff => '加入同工';
 
   @override
   String get copyDuties => '沿用其他活動';
@@ -1500,10 +1500,10 @@ class L10nZh extends L10n {
   String get photoTake => '拍照';
 
   @override
-  String get photoPick => '選照片';
+  String get photoPick => '選擇照片';
 
   @override
-  String get photoPickFile => '選檔案';
+  String get photoPickFile => '選擇檔案';
 
   @override
   String get filePdfTooLarge => 'PDF 超過 20 MB，請改用截圖';
@@ -1724,7 +1724,7 @@ class L10nZh extends L10n {
   String get calStillSyncing => '日曆仍照常同步';
 
   @override
-  String get calOtherAccount => '換一個帳號';
+  String get calOtherAccount => '使用其他帳號';
 
   @override
   String get calTakenOver => 'Google 日曆已改由你連接';
@@ -1765,7 +1765,7 @@ class L10nZh extends L10n {
   String get calTryAgain => '再試一次';
 
   @override
-  String get calConnectLater => '先不連接';
+  String get calConnectLater => '稍後再說';
 
   @override
   String get googleCalendar => 'Google 日曆';
@@ -1803,7 +1803,7 @@ class L10nZh extends L10n {
   String get calNoEventsThatDay => '這天沒有活動';
 
   @override
-  String get calAllDay => '整天';
+  String get calAllDay => '全天';
 
   @override
   String get calGoogleOnly => '這個活動要到 Google 日曆修改';
@@ -1918,7 +1918,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get supportRestore => '恢復購買';
+  String get supportRestore => '回復購買項目';
 
   @override
   String get supportRate => '評分支持我們';
@@ -1998,11 +1998,11 @@ class L10nZh extends L10n {
 
   @override
   String addToHomeDone(String name) {
-    return '已加入，之後點手機上的「$name」圖示打開';
+    return '已加入，之後點手機上的「$name」圖示開啟';
   }
 
   @override
-  String get addToHomeIntro => '下次點主畫面的圖示，就能打開服事表';
+  String get addToHomeIntro => '下次點主畫面的圖示，就能開啟服事表';
 
   @override
   String addToHomeBrowserGuide(String device, String browser) {
@@ -2120,7 +2120,7 @@ class L10nZh extends L10n {
   String get addToHomePhoneOnly => '請用手機開啟教會網址，再加入主畫面';
 
   @override
-  String get addToHomeNotificationsAfter => '從主畫面打開後，在「設定」開啟通知，就收得到服事通知';
+  String get addToHomeNotificationsAfter => '從主畫面進入後，在「設定」開啟通知，就收得到服事通知';
 
   @override
   String get addToHomeIosShare => '分享';
@@ -2130,7 +2130,7 @@ class L10nZh extends L10n {
 
   @override
   String addToHomeIosOpen(String name) {
-    return '點手機上的「$name」圖示打開，再登入一次';
+    return '點手機上的「$name」圖示開啟，再登入一次';
   }
 
   @override
@@ -2141,11 +2141,11 @@ class L10nZh extends L10n {
 
   @override
   String addToHomeAndroidOpen(String name) {
-    return '點手機上的「$name」圖示打開';
+    return '點手機上的「$name」圖示開啟';
   }
 
   @override
-  String get addToHomeCardBody => '一點就打開，也收得到服事通知';
+  String get addToHomeCardBody => '一點就開啟，也收得到服事通知';
 
   @override
   String get addToHomeCardHide => '不再顯示';
@@ -2181,7 +2181,7 @@ class L10nZh extends L10n {
   String get churchLinkRemoved => '已移除首頁連結';
 
   @override
-  String get churchLinkOpens => '用瀏覽器打開';
+  String get churchLinkOpens => '用瀏覽器開啟';
 
   @override
   String get linkSource => '每天自動換內容（選填）';
@@ -2284,7 +2284,7 @@ class L10nZh extends L10n {
   String get webhookWeeklyFooter => '每週把接下來 7 天的服事表送到 Webhook 網址';
 
   @override
-  String get webhookWeeklySendNow => '立即發送';
+  String get webhookWeeklySendNow => '立即傳送';
 
   @override
   String get webhookWeeklySendNowFooter => '現在送一次接下來 7 天的服事表，每週的照常送';
@@ -2339,7 +2339,7 @@ class L10nZh extends L10n {
 
   @override
   String webhookLast(String time, String result) {
-    return '上次送出：$time · $result';
+    return '上次傳送：$time · $result';
   }
 
   @override
@@ -2357,16 +2357,16 @@ class L10nZh extends L10n {
   String get webhookNetwork => '連不上';
 
   @override
-  String get webhookRotate => '換新的密鑰';
+  String get webhookRotate => '重設密鑰';
 
   @override
-  String get webhookRotateTitle => '換新的密鑰？';
+  String get webhookRotateTitle => '重設密鑰？';
 
   @override
   String get webhookRotateMessage => '舊的密鑰會立刻失效，接收端要改用新的';
 
   @override
-  String get webhookRotateAction => '換新的';
+  String get webhookRotateAction => '重設';
 
   @override
   String get webhookSecretTitle => '簽章密鑰';
@@ -2387,7 +2387,7 @@ class L10nZh extends L10n {
   String get webhookSecretCopied => '已複製密鑰';
 
   @override
-  String get webhookSecretChanged => '已換成新的密鑰';
+  String get webhookSecretChanged => '已重設密鑰';
 
   @override
   String get webhookOff => '停止串接';
@@ -2533,7 +2533,7 @@ class L10nZh extends L10n {
   String get claimDecline => '不加入';
 
   @override
-  String get movedPasswordNote => '從舊版搬過來的同工：請用同一個 email 註冊新帳號\n原本用 Google 信箱的，也可以直接用 Google 登入';
+  String get movedPasswordNote => '從舊版搬過來的同工：請用同一個電子郵件註冊新帳號\n原本用 Google 信箱的，也可以直接用 Google 登入';
 
   @override
   String get pendingDelete => '刪除這筆資料';
@@ -2544,13 +2544,13 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get pendingDeleteBody => '對方就不能用 email 認領了。服事表上的名字會保留。';
+  String get pendingDeleteBody => '對方就不能用電子郵件認領了。服事表上的名字會保留。';
 
   @override
   String get pendingDeleted => '已刪除';
 
   @override
-  String get pendingRenamed => '已改名';
+  String get pendingRenamed => '已重新命名';
 
   @override
   String get claimAskEntry => '服事表上已經有你了嗎？';
@@ -3435,7 +3435,7 @@ class L10nZh extends L10n {
   String get signInMethods => '登入方式';
 
   @override
-  String get signInMethodPassword => 'Email 與密碼';
+  String get signInMethodPassword => '電子郵件與密碼';
 
   @override
   String get linkGoogle => '連結 Google 帳號';
@@ -3867,7 +3867,7 @@ class L10nZh extends L10n {
   String get askAgain => '再申請一次';
 
   @override
-  String get joinVerifyFirst => '驗證 email 後才能申請加入';
+  String get joinVerifyFirst => '驗證電子郵件後才能申請加入';
 
   @override
   String joinRequestsCount(int count) {
@@ -4007,7 +4007,7 @@ class L10nZh extends L10n {
 
   @override
   String planOpenDay(String day) {
-    return '打開 $day';
+    return '開啟 $day';
   }
 
   @override
@@ -4684,8 +4684,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get familyWithdraw => '取消邀請';
+
+  @override
   String familyWithdrawLabel(String name) {
-    return '收回給$name的邀請';
+    return '取消給$name的邀請';
   }
 
   @override
@@ -4714,11 +4717,11 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get familyDecline => '不要';
+  String get familyDecline => '拒絕';
 
   @override
   String familyDeclineLabel(String name) {
-    return '不要和$name成為家人';
+    return '拒絕$name的家人邀請';
   }
 
   @override
@@ -5002,7 +5005,7 @@ class L10nZh extends L10n {
 
   @override
   String offeringStatsWeeks(int count) {
-    return '近 $count 週';
+    return '最近 $count 週';
   }
 
   @override
@@ -10113,6 +10116,9 @@ class L10nZhHans extends L10nZh {
   String familyMoveOutLabel(String name) {
     return '把$name移出家人';
   }
+
+  @override
+  String get familyWithdraw => '收回';
 
   @override
   String familyWithdrawLabel(String name) {

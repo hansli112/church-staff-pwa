@@ -11,7 +11,7 @@ void main() {
   const link = ChurchLink(title: '固定標題', url: 'https://grace.example', source: source);
   const failed = LinkContent(source: source, error: LinkFetchError.notToday);
 
-  testWidgets('來源沒有今天的內容時首頁照管理員設定顯示，不出現原因和重試，抓到後換上', (tester) async {
+  testWidgets('來源沒有今天的內容時首頁照管理員設定顯示，不出現原因和再試一次，抓到後換上', (tester) async {
     final b = seededChurch()
       ..churchLinks['grace'] = const ChurchLink(
         title: '固定標題',
@@ -24,7 +24,7 @@ void main() {
     expect(find.text('固定標題'), findsOneWidget);
     expect(find.text('願神的話成為你每日的力量'), findsOneWidget);
     expect(findShownContaining('來源還沒有今天的內容'), findsNothing);
-    expect(find.widgetWithText(TextButton, '重試'), findsNothing);
+    expect(find.widgetWithText(TextButton, '再試一次'), findsNothing);
 
     b.linkContents['grace'] = LinkContent(
       source: source,
@@ -69,6 +69,6 @@ void main() {
     await pumpApp(tester, b);
     expect(find.text('固定標題'), findsOneWidget);
     expect(findShownContaining('來源還沒有今天的內容'), findsNothing);
-    expect(find.widgetWithText(TextButton, '重試'), findsNothing);
+    expect(find.widgetWithText(TextButton, '再試一次'), findsNothing);
   });
 }

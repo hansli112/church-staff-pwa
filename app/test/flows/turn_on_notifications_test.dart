@@ -277,7 +277,7 @@ void main() {
     );
 
     await tapText(tester, '到系統設定開啟通知');
-    expect(find.text('通知被關掉了，請到系統設定打開'), findsOneWidget);
+    expect(find.text('通知被關掉了，請到系統設定開啟'), findsOneWidget);
   });
 
   group('the card after ✕', () {
@@ -406,7 +406,7 @@ void main() {
       );
       await resume(tester);
       expect(telemetry.errors, isNotEmpty);
-      expect(find.text('通知還沒設定好，下次打開 App 會再試'), findsNothing);
+      expect(find.text('通知還沒設定好，下次開啟 App 會再試'), findsNothing);
     });
   });
 }

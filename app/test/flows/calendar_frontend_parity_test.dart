@@ -193,7 +193,7 @@ void main() {
         )
         .height;
     final row = rowOf('刪除活動');
-    expect(rowOf('整天'), row);
+    expect(rowOf('全天'), row);
     expect([rowOf('開始'), rowOf('結束')], [52, 52], reason: 'apart, a little taller than the others');
     final duplicate = tester.widget<ListRow>(
       find.ancestor(of: find.text('複製活動'), matching: find.byType(ListRow)).first,

@@ -22,7 +22,7 @@ void main() {
   testWidgets('without Apple set up for this build, sign-in has no Apple button', (tester) async {
     await pumpApp(tester, MemoryBackend(clock: testClock));
     expect(find.text('使用 Google 登入'), findsOneWidget);
-    expect(find.text('透過 Apple 登入'), findsNothing);
+    expect(find.text('使用 Apple 登入'), findsNothing);
   });
 
   group('the sign-in buttons', () {
@@ -33,17 +33,17 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {
         await pumpApp(tester, b);
-        expect(top(tester, '透過 Apple 登入'), lessThan(top(tester, '使用 Google 登入')));
+        expect(top(tester, '使用 Apple 登入'), lessThan(top(tester, '使用 Google 登入')));
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
       await pumpApp(tester, MemoryBackend(clock: testClock)..auth.offersApple = true);
-      expect(top(tester, '使用 Google 登入'), lessThan(top(tester, '透過 Apple 登入')));
+      expect(top(tester, '使用 Google 登入'), lessThan(top(tester, '使用 Apple 登入')));
     });
 
     testWidgets("are white with each one's own mark, Google's G in its colours", (tester) async {
       await pumpApp(tester, MemoryBackend(clock: testClock)..auth.offersApple = true);
-      for (final label in ['使用 Google 登入', '透過 Apple 登入']) {
+      for (final label in ['使用 Google 登入', '使用 Apple 登入']) {
         final button = tester.widget<ButtonStyleButton>(
           find.ancestor(of: findShown(label).last, matching: find.bySubtype<ButtonStyleButton>()).first,
         );
@@ -66,7 +66,7 @@ void main() {
       ..auth.appleName = '王小明';
     await pumpApp(tester, b);
 
-    await tapText(tester, '透過 Apple 登入');
+    await tapText(tester, '使用 Apple 登入');
     expect(find.text('加入你的教會'), findsOneWidget);
     expect(find.text('到信箱點驗證連結'), findsNothing, reason: 'Apple accounts count as verified');
     final user = b.users.values.single;
@@ -74,16 +74,16 @@ void main() {
     expect(user.name, '王小明');
   });
 
-  testWidgets('the welcome page says Apple signed in, and 換個帳號登入 signs out at once', (tester) async {
+  testWidgets('the welcome page says Apple signed in, and 使用其他帳號登入 signs out at once', (tester) async {
     final b = MemoryBackend(clock: testClock)
       ..auth.offersApple = true
       ..auth.appleAccount = 'x7f9d2@privaterelay.appleid.com';
     await pumpApp(tester, b);
-    await tapText(tester, '透過 Apple 登入');
+    await tapText(tester, '使用 Apple 登入');
     expect(find.text('加入你的教會'), findsOneWidget);
     expect(findShown('目前用 Apple 登入'), findsOneWidget);
 
-    await tapText(tester, '換個帳號登入');
+    await tapText(tester, '使用其他帳號登入');
     expect(b.auth.currentUser, isNull);
     expect(find.text('使用 Google 登入'), findsOneWidget, reason: 'back to sign-in, nothing asked');
   });
@@ -107,8 +107,8 @@ void main() {
       ..auth.offersApple = true
       ..auth.appleAccount = null;
     await pumpApp(tester, b);
-    await tapText(tester, '透過 Apple 登入');
-    expect(find.text('透過 Apple 登入'), findsOneWidget);
+    await tapText(tester, '使用 Apple 登入');
+    expect(find.text('使用 Apple 登入'), findsOneWidget);
     expect(b.auth.currentUser, isNull);
     expect(find.textContaining('請稍後再試'), findsNothing);
   });
@@ -121,11 +121,11 @@ void main() {
     b.auth.appleAccount = 'ming@example.com';
     await pumpApp(tester, b);
 
-    await tapText(tester, '透過 Apple 登入');
-    expect(findShownContaining('這個 email 已經有帳號'), findsOneWidget);
+    await tapText(tester, '使用 Apple 登入');
+    expect(findShownContaining('這個電子郵件已經有帳號'), findsOneWidget);
     expect(b.auth.currentUser, isNull);
 
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'ming@example.com');
     await tester.enterText(fields.at(1), 'secret123');
@@ -134,7 +134,7 @@ void main() {
 
     await b.auth.signOut();
     await settle(tester);
-    await tapText(tester, '透過 Apple 登入');
+    await tapText(tester, '使用 Apple 登入');
     expect(b.auth.currentUser!.uid, uid, reason: 'Apple now signs in to the same account');
   });
 

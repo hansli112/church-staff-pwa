@@ -19,11 +19,11 @@ import 'format.dart';
 /// after it succeeds. A slow SDK response is not treated as an offline save.
 ///
 /// A failure the user can try again (the network, offline, unknown) offers
-/// 「重試」, which sends the same change: what was picked is not lost. Not
+/// 「再試一次」, which sends the same change: what was picked is not lost. Not
 /// one that could never succeed ([CloudException.canRetry]).
 /// Both only in the church and account it was made in ([showChurchToast]).
 ///
-/// [write] is called again by 「重試」, when the page may be gone: it uses
+/// [write] is called again by 「再試一次」, when the page may be gone: it uses
 /// objects read before, never a page's `ref`. [saveWithUndo] reads them.
 /// [undoError] says why 復原 was refused, where 復原失敗 would not.
 Future<bool> runWithUndo(
@@ -63,7 +63,7 @@ Future<bool> runWithUndo(
 
 /// [runWithUndo] of a [write] that reads what it writes with through the
 /// `read` it is given, which still reads once the page is gone; the page's
-/// `ref` does not, and 「重試」 with it never saves.
+/// `ref` does not, and 「再試一次」 with it never saves.
 Future<bool> saveWithUndo(
   BuildContext context,
   String message,

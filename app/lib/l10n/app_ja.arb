@@ -1363,6 +1363,7 @@
   "familyWaiting": "相手の承認待ち",
   "familyFooter": "家族の奉仕もホームに表示されます。アカウントのない家族が奉仕に入ったときも通知します。",
   "familyMoveOutLabel": "{name}を家族から外す",
+  "familyWithdraw": "取り下げる",
   "familyWithdrawLabel": "{name}への招待を取り消す",
   "familyMovedOut": "{name}を家族から外しました",
   "familyMoveOutAsk": "{name}を家族から外しますか？",

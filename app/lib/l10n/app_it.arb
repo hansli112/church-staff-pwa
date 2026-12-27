@@ -1407,6 +1407,7 @@
   "familyWaiting": "In attesa che accetti",
   "familyFooter": "I turni della tua famiglia compaiono nella tua home. Quando familiari senza account vengono messi di turno, ricevi anche tu la notifica.",
   "familyMoveOutLabel": "Rimuovi {name} dalla famiglia",
+  "familyWithdraw": "Ritira",
   "familyWithdrawLabel": "Ritira l’invito a {name}",
   "familyMovedOut": "{name} rimosso dalla famiglia",
   "familyMoveOutAsk": "Rimuovere {name} dalla famiglia?",

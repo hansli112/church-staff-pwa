@@ -83,7 +83,7 @@ void main() {
     expect(find.text('匯入服事表'), findsOneWidget);
     expect(_said('AI 自動辨識照片、PDF、Word、Excel'), findsOneWidget);
 
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
 
     final sent = b.photosSent.single.single;
     expect(sent.mimeType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -97,7 +97,7 @@ void main() {
       final originals = FakeOriginalFiles();
       await _page(tester, _Picked('服事表.pdf'), originals: originals);
       expect(find.text('原檔'), findsNothing);
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       expect(originals.kept, isNull, reason: 'only once it is looked at');
       await tapText(tester, '原檔');
       expect(originals.opened, ['服事表.pdf']);
@@ -109,7 +109,7 @@ void main() {
     testWidgets('left: deleted; gone on with, it opens again', (tester) async {
       final originals = FakeOriginalFiles();
       await _page(tester, _Picked('服事表.pdf'), originals: originals);
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       await tapText(tester, '原檔');
       await back(tester);
       expect(originals.kept, isNull);
@@ -121,7 +121,7 @@ void main() {
     testWidgets('signed out: deleted', (tester) async {
       final originals = FakeOriginalFiles();
       final b = await _page(tester, _Picked('服事表.pdf'), originals: originals);
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       await tapText(tester, '原檔');
       await b.auth.signOut();
       await settle(tester);
@@ -130,14 +130,14 @@ void main() {
 
     testWidgets('no app opens such a file: said', (tester) async {
       await _page(tester, _Picked('服事表.xls'), originals: FakeOriginalFiles(app: false));
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       await tapText(tester, '原檔');
       expect(findShown('找不到可以開這個檔案的 App'), findsOneWidget);
     });
 
     testWidgets('not on the web, nor in a store version from before it', (tester) async {
       await _page(tester, _Picked('服事表.pdf'), originals: const NoOriginalFiles());
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       expect(find.text('預覽'), findsOneWidget);
       expect(find.text('原檔'), findsNothing);
     });
@@ -153,7 +153,7 @@ void main() {
     final gate = Completer<void>();
     final picked = _Picked('服事表.pdf');
     await _page(tester, picked, set: (b) => b.recognizing = gate.future);
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     expect(find.textContaining('辨識中'), findsOneWidget);
     expect(picked.copied, isFalse);
     gate.complete();
@@ -165,7 +165,7 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     final picked = _Picked('服事表.pdf', gone: true);
     await _page(tester, picked);
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     expect(_said('檔案打不開，請換一個或改用截圖'), findsOneWidget);
     expect(picked.copied, isFalse);
   });
@@ -174,7 +174,7 @@ void main() {
     final picked = _Picked('服事表.pdf');
     final chosen = Completer<void>();
     final b = await _page(tester, picked, choosing: chosen.future);
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     await go(tester, '/rosters');
     chosen.complete();
     await settle(tester);
@@ -185,7 +185,7 @@ void main() {
 
   testWidgets('the picker cancelled changes nothing', (tester) async {
     final b = await _page(tester, null);
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     expect(find.text('匯入服事表'), findsOneWidget);
     expect(b.photosSent, isEmpty);
     expect(b.photosUsed['grace'] ?? 0, 0);
@@ -197,7 +197,7 @@ void main() {
     final b = await _page(tester, _Picked(name), set: (b) => b.recognizing = gate.future);
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
 
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     expect(find.text(name), findsOneWidget);
     expect(find.byIcon(Symbols.description_rounded), findsOneWidget);
     expect(find.textContaining('辨識中'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
   testWidgets('a PDF being read shows the PDF icon', (tester) async {
     final gate = Completer<void>();
     await _page(tester, _Picked('服事表.pdf'), set: (b) => b.recognizing = gate.future);
-    await tapText(tester, '選檔案');
+    await tapText(tester, '選擇檔案');
     expect(find.byIcon(Symbols.picture_as_pdf_rounded), findsOneWidget);
     gate.complete();
     await settle(tester);
@@ -231,7 +231,7 @@ void main() {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       final picked = _Picked(name, size: size);
       final b = await _page(tester, picked);
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       expect(_said(message), findsOneWidget);
       expect(picked.reads, 0, reason: 'refused before it is read');
       expect(picked.copied, isFalse);
@@ -264,7 +264,7 @@ void main() {
     testWidgets('$name refused with $failure says: $message', (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       await _page(tester, _Picked(name), set: (b) => b.recognizeFailure = failure);
-      await tapText(tester, '選檔案');
+      await tapText(tester, '選擇檔案');
       expect(_said(message), findsOneWidget);
     });
   }

@@ -72,7 +72,7 @@ void main() {
     await settle(tester);
     expect(b.users['mei']!.locale, isNull);
     expect(b.users['mei']!.appLocale, 'zh-Hant');
-    expect(find.text('跟隨系統'), findsOneWidget);
+    expect(find.text('系統預設'), findsOneWidget);
   });
 
   testWidgets("Firebase's emails, and a new church's services, are in the app's language", (tester) async {

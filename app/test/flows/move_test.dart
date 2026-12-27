@@ -141,7 +141,7 @@ void main() {
     await tapText(tester, '建立教會並搬過來');
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
-    expect(find.text('沒有成功，請再試一次'), findsNothing);
+    expect(find.text('發生錯誤，請再試一次'), findsNothing);
     expect(b.churches.values.single.name, '恩典堂');
     expect(find.byType(NavigationBar), findsOneWidget);
   });

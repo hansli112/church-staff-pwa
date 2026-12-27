@@ -5071,6 +5071,9 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get familyWithdraw => 'Zurückziehen';
+
+  @override
   String familyWithdrawLabel(String name) {
     return 'Einladung an $name zurückziehen';
   }

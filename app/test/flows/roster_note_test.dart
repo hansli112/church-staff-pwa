@@ -45,7 +45,7 @@ void main() {
   setUp(() => next = []);
 
   testWidgets(
-    'notes not read yet: no 新增備註 that would write over one; failing, 重試',
+    'notes not read yet: no 新增備註 that would write over one; failing, 再試一次',
     (tester) async {
       final b = seededChurch(as: editor);
       final notes = StreamController<Map<String, RosterNote>>();
@@ -68,12 +68,12 @@ void main() {
       notes.addError(const CloudException(CloudErrorCode.unavailable));
       await settle(tester);
       expect(find.text('新增備註'), findsNothing);
-      expect(find.text('重試'), findsOneWidget);
+      expect(find.text('再試一次'), findsOneWidget);
 
       notes.add(const {_id: RosterNote(text: '歌單：奇異恩典')});
       await settle(tester);
       expect(find.text('歌單：奇異恩典'), findsOneWidget);
-      expect(find.text('重試'), findsNothing);
+      expect(find.text('再試一次'), findsNothing);
     },
   );
 
@@ -93,7 +93,7 @@ void main() {
         pdf('恩典夠我用.pdf'),
         (name: '練唱.m4a', type: 'audio/mp4', bytes: Uint8List(5)),
       ];
-      await tapText(tester, '加入檔案');
+      await tapText(tester, '附加檔案');
       expect(find.text('恩典夠我用.pdf'), findsOneWidget);
       expect(find.text('練唱.m4a'), findsOneWidget);
       expect(find.text('最多 5 個檔案，每個 20 MB 以內\n服事過後 30 天自動刪除'), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
       );
       await tester.tap(find.byType(RosterNoteSection));
       await settle(tester);
-      expect(find.text('加入檔案'), findsNothing, reason: 'she cannot change it');
+      expect(find.text('附加檔案'), findsNothing, reason: 'she cannot change it');
 
       // On the list, the day says it has a note.
       await go(tester, '/rosters');
@@ -181,7 +181,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [pdf('伴奏譜.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     await tapText(tester, '完成');
     expect([for (final f in b.rosterNotes['grace']![_id]!.files) f.name], ['伴奏譜.pdf']);
   });
@@ -206,7 +206,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [pdf('a.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     await tapText(tester, '完成');
     expect(b.rosterNotes['grace']![_id]!.files, hasLength(1));
 
@@ -218,7 +218,7 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.text('加入檔案'), findsOneWidget, reason: 'the sheet is open');
+    expect(find.text('附加檔案'), findsOneWidget, reason: 'the sheet is open');
     await tester.tap(
       find.descendant(
         of: find.byType(NoteSheet),
@@ -235,7 +235,7 @@ void main() {
     expect(find.text('新增備註'), findsOneWidget);
   });
 
-  testWidgets('at most 5 files, none over 20 MB; 加入檔案 goes at 5', (
+  testWidgets('at most 5 files, none over 20 MB; 附加檔案 goes at 5', (
     tester,
   ) async {
     final b = seededChurch(as: editor);
@@ -243,11 +243,11 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [pdf('big.pdf', 20971521)];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(find.text('「big.pdf」超過 20 MB'), findsOneWidget);
     expect(find.text('big.pdf'), findsNothing);
     next = [(name: 'video.mov', type: 'video/quicktime', bytes: null)];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(
       find.text('「video.mov」超過 20 MB'),
       findsOneWidget,
@@ -255,11 +255,11 @@ void main() {
     );
 
     next = [for (var i = 1; i <= 6; i++) pdf('$i.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(find.text('最多 5 個檔案'), findsOneWidget);
     expect(find.text('5.pdf'), findsOneWidget);
     expect(find.text('6.pdf'), findsNothing);
-    expect(find.text('加入檔案'), findsNothing);
+    expect(find.text('附加檔案'), findsNothing);
   });
 
   testWidgets('any kind of file goes on it: a Word file shows as a document', (
@@ -271,7 +271,7 @@ void main() {
     await tapText(tester, '新增備註');
     const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     next = [(name: '流程.docx', type: docx, bytes: Uint8List(4))];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     await tapText(tester, '完成');
     expect(b.rosterNotes['grace']![_id]!.files.single.type, docx);
     expect(find.byIcon(Symbols.description_rounded), findsOneWidget);
@@ -283,7 +283,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [pdf('a.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(b.noteUploads['grace'], hasLength(1));
     await tapText(tester, '取消');
     await tapText(tester, '放棄變更');
@@ -331,7 +331,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [(name: '座位圖.png', type: 'image/png', bytes: Uint8List(4))];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     await tapText(tester, '完成');
     expect(b.rosterNotes['grace']![_id]!.files.single.isImage, isTrue);
     final section = find.byType(RosterNoteSection);
@@ -354,7 +354,7 @@ void main() {
     await tapText(tester, '新增備註');
     b.failNextWrite = Exception('offline');
     next = [pdf('a.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(find.text('「a.pdf」沒有上傳成功'), findsOneWidget);
     expect(
       find.descendant(of: find.byType(NoteSheet), matching: find.text('a.pdf')),
@@ -370,7 +370,7 @@ void main() {
     await tapText(tester, '新增備註');
     b.writeDelay = const Duration(seconds: 2);
     next = [pdf('a.pdf')];
-    await tester.tap(find.text('加入檔案'));
+    await tester.tap(find.text('附加檔案'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(
       find.text('a.pdf'),
@@ -398,7 +398,7 @@ void main() {
     await tapText(tester, '新增備註');
     b.writeDelay = const Duration(seconds: 2);
     next = [pdf('a.pdf')];
-    await tester.tap(find.text('加入檔案'));
+    await tester.tap(find.text('附加檔案'));
     await tester.pump(const Duration(milliseconds: 500));
     await tapText(tester, '取消');
     await tapText(tester, '放棄變更');
@@ -417,7 +417,7 @@ void main() {
     await go(tester, '/rosters/sunday/2026-10-11');
     await tapText(tester, '新增備註');
     next = [pdf('a.pdf')];
-    await tapText(tester, '加入檔案');
+    await tapText(tester, '附加檔案');
     expect(b.noteUploads['grace'], hasLength(1));
     await tester.tap(
       find.descendant(
@@ -556,7 +556,7 @@ void main() {
     );
 
     testWidgets(
-      'a roster that does not save keeps no note, and says so, with 重試',
+      'a roster that does not save keeps no note, and says so, with 再試一次',
       (tester) async {
         final b = seededChurch(extra: const [office], as: office);
         b.connectCalendar('grace', calendarName: '教會行事曆');
@@ -570,7 +570,7 @@ void main() {
         expect(b.rosters['grace']!['ev_xmas'], isNull);
         expect(b.rosterNotes['grace']?['ev_xmas'], isNull);
 
-        await tapText(tester, '重試');
+        await tapText(tester, '再試一次');
         expect(b.rosters['grace']!['ev_xmas'], isNotNull);
         expect(b.rosterNotes['grace']!['ev_xmas']!.text, '6:00 彩排');
       },
@@ -611,7 +611,7 @@ void main() {
   });
 
   testWidgets(
-    '完成 closes at once, the note on the day while it is saved; one not saved says so, with 重試',
+    '完成 closes at once, the note on the day while it is saved; one not saved says so, with 再試一次',
     (tester) async {
       final b = seededChurch(as: editor);
       await pumpApp(tester, b, overrides: [picker]);
@@ -639,7 +639,7 @@ void main() {
         reason: 'back as the server has it',
       );
       b.writeHeld = null;
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(b.rosterNotes['grace']![_id]!.text, '記得帶傘');
       expect(find.text('記得帶傘'), findsOneWidget);
     },

@@ -104,7 +104,7 @@ void main() {
     await pumpApp(tester, seededChurch(as: staffHao));
     await go(tester, '/rosters/table/sunday');
     await tester.tap(
-      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '打開 10月4日 週日'),
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '開啟 10月4日 週日'),
     );
     await settle(tester);
     expect(path(tester), '/rosters/sunday/2026-10-04');

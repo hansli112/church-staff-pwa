@@ -1407,6 +1407,7 @@
   "familyWaiting": "A aguardar que aceite",
   "familyFooter": "As escalas da sua família aparecem no início. Quando familiares sem conta são escalados, também recebe a notificação.",
   "familyMoveOutLabel": "Remover {name} da família",
+  "familyWithdraw": "Retirar",
   "familyWithdrawLabel": "Retirar o convite a {name}",
   "familyMovedOut": "{name} removido da família",
   "familyMoveOutAsk": "Remover {name} da família?",
