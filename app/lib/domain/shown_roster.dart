@@ -34,10 +34,10 @@ enum RosterSurface {
   /// table.
   gone(),
 
-  /// 分享成圖片: the names alone, as a group chat reads them.
+  /// 分享服事表's 圖片: the names alone, as a group chat reads them.
   picture(),
 
-  /// 複製文字: the names alone, each day read by itself.
+  /// 分享服事表's 文字 and 表格: the names alone, each day read by itself.
   text(ownOrder: true);
 
   const RosterSurface({

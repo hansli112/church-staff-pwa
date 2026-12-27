@@ -39,15 +39,17 @@ Future<void> shareText(BuildContext context, String text, {required String copie
 }
 
 /// Copies [text] and says so with [copied]. When the browser refuses the
-/// clipboard, shows the text so it can be selected and copied by hand.
-Future<void> copyText(BuildContext context, String text, {required String copied}) async {
+/// clipboard, shows the text so it can be selected and copied by hand, and
+/// answers false.
+Future<bool> copyText(BuildContext context, String text, {required String copied}) async {
   try {
     await Clipboard.setData(ClipboardData(text: text));
   } catch (_) {
     if (context.mounted) await _copyByHand(context, text);
-    return;
+    return false;
   }
   if (context.mounted) showToast(context, copied);
+  return true;
 }
 
 Future<void> _copyByHand(BuildContext context, String text) {

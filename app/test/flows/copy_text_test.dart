@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
-import 'package:martha/features/rosters/copy_text_sheet.dart';
+import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/providers.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -32,11 +32,18 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
-/// Opens 表格 and its 複製文字.
+/// Opens 表格, its 分享服事表, then 文字.
 Future<void> openFromTable(WidgetTester tester) async {
   await go(tester, '/rosters/table/sunday');
-  await tester.tap(find.byTooltip('複製文字'));
+  await tester.tap(find.byTooltip('分享服事表'));
   await settle(tester);
+  await tapText(tester, '文字');
+}
+
+/// Picks [range] under 範圍.
+Future<void> pick(WidgetTester tester, String range) async {
+  await tapText(tester, '範圍');
+  await tapText(tester, range);
 }
 
 final preview = find.byKey(const ValueKey('copy-preview'));
@@ -65,18 +72,18 @@ void main() {
     final out = captureOutbox(tester);
     await pumpApp(tester, seededChurch(as: staffHao));
     await openFromTable(tester);
-    await tapText(tester, '這個月');
+    await pick(tester, '這個月');
     await tapText(tester, '複製');
     expect(out.copied, [
       copied([oct4, oct11, blank(18), blank(25)]),
     ]);
   });
 
-  testWidgets('選日期 copies the days picked, in order; with none picked it cannot', (tester) async {
+  testWidgets('自訂 copies the days picked, in order; with none picked it cannot', (tester) async {
     final out = captureOutbox(tester);
     await pumpApp(tester, seededChurch(as: staffHao));
     await openFromTable(tester);
-    await tapText(tester, '選日期');
+    await pick(tester, '自訂');
     expect(find.text('還沒選日期'), findsOneWidget);
     expect(copyButton(tester).onPressed, isNull);
     expect(find.text('9月27日'), findsNothing, reason: 'from today on');
@@ -118,7 +125,7 @@ void main() {
     rosters['2026-10-25_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 25), noService: true);
     await pumpApp(tester, b);
     await openFromTable(tester);
-    await tapText(tester, '這個月');
+    await pick(tester, '這個月');
     expect(
       previewText(tester),
       copied([
@@ -128,7 +135,7 @@ void main() {
         '10月25日 週日\n沒有聚會',
       ]),
     );
-    await tapText(tester, '選日期');
+    await pick(tester, '自訂');
     expect(
       find.descendant(of: find.byType(BottomSheet), matching: find.text('沒有聚會')),
       findsNWidgets(3),
@@ -151,9 +158,9 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(at('複製文字'), greaterThan(at('分享圖片')));
-    expect(at('複製文字'), lessThan(at('看整張服事表')));
-    await tapText(tester, '複製文字');
+    expect(at('分享服事表'), lessThan(at('看整張服事表')));
+    await tapText(tester, '分享服事表');
+    await tapText(tester, '文字');
     await tapText(tester, '複製');
     expect(out.copied, [
       copied(['10月4日 週日・聖餐\n司琴：李美玉']),
@@ -163,10 +170,10 @@ void main() {
   testWidgets('a month with no meeting left says so, and cannot be copied', (tester) async {
     await pumpApp(tester, seededChurch(as: staffHao, clock: () => DateTime.utc(2026, 10, 30, 4)));
     await openFromTable(tester);
-    await tapText(tester, '這個月');
+    await pick(tester, '這個月');
     expect(find.text('這個月沒有服事表'), findsOneWidget);
     expect(copyButton(tester).onPressed, isNull);
-    await tapText(tester, '下次');
+    await pick(tester, '下次');
     expect(previewText(tester), startsWith('主日崇拜服事表\n\n11月1日 週日'), reason: 'next month’s is next');
   });
 
@@ -228,7 +235,7 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     await settle(tester);
     await openFromTable(tester);
-    await tapText(tester, '這個月');
+    await pick(tester, '這個月');
     await tapText(tester, '複製');
     expect(tester.takeException(), isNull);
     final text = find.byType(SelectableText);
@@ -244,8 +251,16 @@ void main() {
       seededChurch(as: staffHao),
       overrides: [servicesProvider.overrideWith((ref) => Stream.error(StateError('offline')))],
     );
-    unawaited(showCopyText(tester.element(find.byType(Scaffold).last), serviceType: 'sunday', everyDuty: true));
+    unawaited(
+      showShareRoster(
+        tester.element(find.byType(Scaffold).last),
+        serviceType: 'sunday',
+        month: Day(2026, 10, 1),
+        everyDuty: true,
+      ),
+    );
     await settle(tester);
+    await tapText(tester, '文字');
     expect(find.descendant(of: preview, matching: find.text('載入失敗，請檢查網路後再試一次')), findsOneWidget);
     expect(copyButton(tester).onPressed, isNull);
   });
@@ -327,7 +342,7 @@ void main() {
       await openFromTable(tester);
       expect(previewText(tester), contains('兒童主日學老師與助教：${long.join('、')}'));
       expect(tester.getRect(preview).right, lessThanOrEqualTo(390));
-      await tapText(tester, '選日期');
+      await pick(tester, '自訂');
       await tapText(tester, '10月4日');
       expect(previewText(tester), contains('Christopher Alexander Anderson'));
       expect(tester.takeException(), isNull);

@@ -1,5 +1,5 @@
-/// 複製文字 (#278): a service's roster as text, the next meeting's, this
-/// month's or the days picked, shown as it will be pasted.
+/// 分享服事表's 文字 (複製文字, #278): a service's roster as text, the next
+/// meeting's, this month's or the days picked, shown as it will be pasted.
 library;
 
 import 'package:flutter/material.dart';
@@ -16,39 +16,30 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../church/links.dart';
 import 'roster_text.dart';
+import 'share_format.dart';
+import 'share_range.dart';
 
-/// Opens 複製文字 for [serviceType]: the duties I arrange, or with
-/// [everyDuty] (表格) all of them. 複製 closes it, then copies.
-Future<void> showCopyText(BuildContext context, {required String serviceType, bool everyDuty = false}) async {
-  final text = await showAppSheet<String>(
-    context,
-    expand: true,
-    builder: (_) => _CopyTextSheet(serviceType: serviceType, everyDuty: everyDuty),
-  );
-  if (text == null || !context.mounted) return;
-  await copyRosterText(context, text);
-}
-
-/// Puts a roster's [text] on the clipboard and says so.
-Future<void> copyRosterText(BuildContext context, String text) =>
+/// Puts a roster's [text] on the clipboard and says so; false when it was
+/// refused, the text then shown to copy by hand.
+Future<bool> copyRosterText(BuildContext context, String text) =>
     copyText(context, text, copied: L10n.of(context).copyTextDone);
 
 enum _Range { next, thisMonth, picked }
 
-class _CopyTextSheet extends ConsumerStatefulWidget {
-  const _CopyTextSheet({required this.serviceType, required this.everyDuty});
+class RosterTextPane extends ConsumerStatefulWidget {
+  const RosterTextPane({super.key, required this.serviceType, required this.everyDuty});
 
   final String serviceType;
   final bool everyDuty;
 
   @override
-  ConsumerState<_CopyTextSheet> createState() => _CopyTextSheetState();
+  ConsumerState<RosterTextPane> createState() => _RosterTextPaneState();
 }
 
-class _CopyTextSheetState extends ConsumerState<_CopyTextSheet> {
+class _RosterTextPaneState extends ConsumerState<RosterTextPane> {
   var _range = _Range.next;
 
-  /// The days ticked under 選日期.
+  /// The days ticked under 自訂.
   final _picked = <Day>{};
 
   @override
@@ -91,71 +82,63 @@ class _CopyTextSheetState extends ConsumerState<_CopyTextSheet> {
       _ when _range == _Range.picked && days.isNotEmpty => l10n.copyTextNothingPicked,
       _ => l10n.copyTextNone,
     };
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetBar(
-            title: l10n.rosterCopyText,
-            cancel: false,
-            actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context))],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.m),
-            child: SegmentedButton<_Range>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: _Range.next, label: Text(l10n.copyTextNext)),
-                ButtonSegment(value: _Range.thisMonth, label: Text(l10n.calThisMonth)),
-                ButtonSegment(value: _Range.picked, label: Text(l10n.copyTextPickDates)),
-              ],
-              selected: {_range},
-              onSelectionChanged: (v) => setState(() => _range = v.first),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // No taller than its days, and half the room at most.
-                if (_range == _Range.picked && days != null && days.isNotEmpty) Flexible(child: _dayList(days, today)),
-                Expanded(
-                  child: Container(
-                    key: const ValueKey('copy-preview'),
-                    margin: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
-                    decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(12)),
-                    child: text == null
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(Space.m),
-                              child: BalancedText(empty, style: AppText.body.copyWith(color: c.secondaryLabel)),
-                            ),
-                          )
-                        : SingleChildScrollView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ShareRange<_Range>(
+          value: _range,
+          options: _Range.values,
+          label: (r) => switch (r) {
+            _Range.next => l10n.copyTextNext,
+            _Range.thisMonth => l10n.calThisMonth,
+            _Range.picked => l10n.copyTextPickDates,
+          },
+          onChanged: (r) => setState(() => _range = r),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // No taller than its days, and half the room at most.
+              if (_range == _Range.picked && days != null && days.isNotEmpty) Flexible(child: _dayList(days, today)),
+              Expanded(
+                child: Container(
+                  key: const ValueKey('copy-preview'),
+                  margin: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, 0),
+                  decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(12)),
+                  child: text == null
+                      ? Center(
+                          child: Padding(
                             padding: const EdgeInsets.all(Space.m),
-                            child: Align(
-                              alignment: AlignmentDirectional.topStart,
-                              child: Text(text, style: AppText.subheadline),
-                            ),
+                            child: BalancedText(empty, style: AppText.body.copyWith(color: c.secondaryLabel)),
                           ),
-                  ),
+                        )
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.all(Space.m),
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: Text(text, style: AppText.subheadline),
+                          ),
+                        ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(Space.m),
-            child: PrimaryButton(
-              label: l10n.copyTextButton,
-              onPressed: text == null ? null : () => Navigator.pop(context, text),
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: PrimaryButton(
+            label: l10n.copyTextButton,
+            onPressed: text == null
+                ? null
+                : () => Navigator.pop<CopiedRoster>(context, (format: ShareFormat.text, text: text)),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  /// 選日期's days, each ticked or not.
+  /// 自訂's days, each ticked or not.
   Widget _dayList(List<Roster> days, Day today) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);

@@ -1,5 +1,5 @@
-/// 分享成圖片 (2026-11-19): a month of a service's roster as a picture to
-/// send to a group chat, from 安排服事's ⋯. One row a duty and one column a
+/// 分享成圖片 (2026-11-19), 分享服事表's 圖片: a month of a service's roster
+/// as a picture to send to a group chat. One row a duty and one column a
 /// day, so it is tall like a phone; only the names arranged, nothing of
 /// who cannot serve. Shared again, it marks who changed since the month's
 /// picture last went out (2026-11-28, domain/share_changes.dart).
@@ -29,19 +29,7 @@ import '../../state/export.dart';
 import '../../state/providers.dart';
 import '../common/errors.dart';
 import 'no_service.dart';
-
-/// Opens the picture of [serviceType]'s roster in [month] (its first day),
-/// the months around it a tap away, to share: the duties I arrange, or
-/// with [everyDuty] (表格) all of them.
-Future<void> showRosterImage(
-  BuildContext context, {
-  required String serviceType,
-  required Day month,
-  bool everyDuty = false,
-}) => showAppSheet<void>(
-  context,
-  builder: (_) => _RosterImageSheet(serviceType: serviceType, month: month, everyDuty: everyDuty),
-);
+import 'share_format.dart';
 
 /// A month's picture, and what sharing it keeps.
 typedef _Picture = ({
@@ -53,6 +41,8 @@ typedef _Picture = ({
   AsyncValue<ShareSnapshot?> lastShared,
   ShareChanges? changes,
   String since,
+  bool empty,
+  bool failed,
   Widget image,
 });
 
@@ -78,18 +68,20 @@ final _lastSharedProvider = FutureProvider.autoDispose.family<ShareSnapshot?, (S
   }
 });
 
-class _RosterImageSheet extends ConsumerStatefulWidget {
-  const _RosterImageSheet({required this.serviceType, required this.month, required this.everyDuty});
+/// The month's picture as it will be shared, [month] (its first day) at
+/// first, the months around it a tap away, and 分享.
+class RosterImagePane extends ConsumerStatefulWidget {
+  const RosterImagePane({super.key, required this.serviceType, required this.month, required this.everyDuty});
 
   final String serviceType;
   final Day month;
   final bool everyDuty;
 
   @override
-  ConsumerState<_RosterImageSheet> createState() => _RosterImageSheetState();
+  ConsumerState<RosterImagePane> createState() => _RosterImagePaneState();
 }
 
-class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
+class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
   late Day _month = widget.month;
   final _picture = GlobalKey();
   bool _sharing = false;
@@ -109,8 +101,11 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (png == null || !mounted) return;
+      final prefs = ref.read(prefsProvider);
       final saved = await ref.read(fileSaverProvider).save('$name.png', png.buffer.asUint8List(), 'image/png');
-      if (!saved || !mounted) return;
+      if (!saved) return;
+      await keepShareFormat(prefs, ShareFormat.image);
+      if (!mounted) return;
       final church = ref.read(churchDataProvider);
       if (church == null || !ref.read(arrangesProvider(shown.service)).any) return;
       unawaited(
@@ -129,8 +124,10 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
   /// the month shown, and the one beside it as it turns.
   _Picture _pictureOf(WidgetRef ref, Day month) {
     final l10n = L10n.of(context);
-    final service = ref.watch(servicesProvider).value?.byId(widget.serviceType);
-    final upcoming = ref.watch(savedRostersProvider).value;
+    final services = ref.watch(servicesProvider);
+    final service = services.value?.byId(widget.serviceType);
+    final read = ref.watch(savedRostersProvider);
+    final upcoming = read.value;
     final past = ref.watch(_pastInMonthProvider(month));
     // Its past weeks too, once read; without them if they cannot be.
     final saved = upcoming == null || past.isLoading ? null : [...?past.value, ...upcoming];
@@ -170,6 +167,11 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
       lastShared: lastShared,
       changes: changes,
       since: since,
+      empty: service != null && saved != null && days.isEmpty,
+      // No day to show for want of reading, not for there being none.
+      failed:
+          days.isEmpty &&
+          (past.hasError || (upcoming == null && read.hasError) || (service == null && services.hasError)),
       image: RosterImage(
         church: ref.watch(churchProvider).value?.name ?? '',
         title: title,
@@ -188,92 +190,90 @@ class _RosterImageSheetState extends ConsumerState<_RosterImageSheet> {
     final shown = _pictureOf(ref, _month);
     final service = shown.service;
     final last = shown.lastShared.value;
-    // As tall as the picture: 分享 right under it, not at the screen's foot.
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetBar(
-            title: l10n.rosterShareImage,
-            cancel: false,
-            actions: [SecondaryButton(label: l10n.done, onPressed: () => Navigator.pop(context))],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: l10n.calPrevMonth,
-                icon: const Icon(Symbols.chevron_left_rounded),
-                onPressed: () => setState(() => _month = addMonths(_month, -1)),
-              ),
-              SizedBox(
-                width: 160,
-                child: Text(shown.monthName, textAlign: TextAlign.center, style: AppText.headline),
-              ),
-              IconButton(
-                tooltip: l10n.calNextMonth,
-                icon: const Icon(Symbols.chevron_right_rounded),
-                onPressed: () => setState(() => _month = addMonths(_month, 1)),
-              ),
-            ],
-          ),
-          Flexible(
-            child: Container(
-              color: c.background,
-              // Swiped sideways, the next month's picture follows the
-              // finger in; ‹ › slide it too.
-              child: SwipePager<Day>(
-                page: _month,
-                step: addMonths,
-                onChanged: (month) => setState(() => _month = month),
-                builder: (context, month) => Padding(
-                  padding: const EdgeInsets.all(Space.m),
-                  // The whole picture, made smaller to fit; shared at full size.
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    heightFactor: 1,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: RepaintBoundary(
-                        key: month == _month ? _picture : null,
-                        // Its own Consumer: the month beside, as it turns, read here.
-                        child: Consumer(builder: (context, ref, _) => _pictureOf(ref, month).image),
-                      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: l10n.calPrevMonth,
+              icon: const Icon(Symbols.chevron_left_rounded),
+              onPressed: () => setState(() => _month = addMonths(_month, -1)),
+            ),
+            SizedBox(
+              width: 160,
+              child: Text(shown.monthName, textAlign: TextAlign.center, style: AppText.headline),
+            ),
+            IconButton(
+              tooltip: l10n.calNextMonth,
+              icon: const Icon(Symbols.chevron_right_rounded),
+              onPressed: () => setState(() => _month = addMonths(_month, 1)),
+            ),
+          ],
+        ),
+        Expanded(
+          child: Container(
+            color: c.background,
+            // Swiped sideways, the next month's picture follows the
+            // finger in; ‹ › slide it too.
+            child: SwipePager<Day>(
+              page: _month,
+              step: addMonths,
+              onChanged: (month) => setState(() => _month = month),
+              // Its own Consumer: the month beside, as it turns, read here.
+              builder: (context, month) => Consumer(
+                builder: (context, ref, _) {
+                  final picture = _pictureOf(ref, month);
+                  return Padding(
+                    padding: const EdgeInsets.all(Space.m),
+                    child: Center(
+                      child: picture.empty || picture.failed
+                          ? BalancedText(
+                              picture.failed ? l10n.loadFailed : l10n.copyTextNoneThisMonth,
+                              style: AppText.body.copyWith(color: c.secondaryLabel),
+                            )
+                          // The whole picture, made smaller to fit; shared
+                          // at full size.
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: RepaintBoundary(key: month == _month ? _picture : null, child: picture.image),
+                            ),
                     ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        if (shown.changes?.marks ?? false)
+          SwitchRow(
+            title: l10n.rosterImageMarkChanges(shown.since),
+            value: _marking,
+            onChanged: (on) => setState(() => _marking = on),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: PrimaryButton(
+            label: l10n.share,
+            busy: _sharing,
+            // Not before the last one is read: shared unmarked, what
+            // changed since would never be marked.
+            onPressed: shown.days.isEmpty || service == null || shown.lastShared.isLoading
+                ? null
+                : () => _share(
+                    shown.title,
+                    SharedMonth.of(
+                      service: service.id,
+                      month: _month,
+                      duties: shown.duties,
+                      days: shown.days,
+                    ).over(last?.month),
                   ),
-                ),
-              ),
-            ),
           ),
-          if (shown.changes?.marks ?? false)
-            SwitchRow(
-              title: l10n.rosterImageMarkChanges(shown.since),
-              value: _marking,
-              onChanged: (on) => setState(() => _marking = on),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(Space.m),
-            child: PrimaryButton(
-              label: l10n.share,
-              busy: _sharing,
-              // Not before the last one is read: shared unmarked, what
-              // changed since would never be marked.
-              onPressed: shown.days.isEmpty || service == null || shown.lastShared.isLoading
-                  ? null
-                  : () => _share(
-                      shown.title,
-                      SharedMonth.of(
-                        service: service.id,
-                        month: _month,
-                        duties: shown.duties,
-                        days: shown.days,
-                      ).over(last?.month),
-                    ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

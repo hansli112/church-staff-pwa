@@ -35,7 +35,6 @@ import '../../state/roster_day.dart';
 import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/saving_indicator.dart';
-import 'copy_text_sheet.dart';
 import 'duty_picking.dart';
 import 'duty_removal.dart';
 import 'empty_slot.dart';
@@ -43,7 +42,7 @@ import 'format.dart';
 import 'future_changes.dart';
 import 'no_service.dart';
 import 'plan_layout.dart';
-import 'roster_image.dart';
+import 'share_roster_sheet.dart';
 import 'serve_counts_sheet.dart';
 import 'unavailable_overview.dart';
 
@@ -618,8 +617,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// 不能服事的日子 (#91), whose
   /// 通知同工填 asks from [from], the first month being arranged; 排了幾次
   /// from the month [shown] (showServeCounts); photo
-  /// import, for a roster already on paper; 分享成圖片, once arranged, of
-  /// the month [shown]; 複製文字. Below a divider, for who arranges some duties only,
+  /// import, for a roster already on paper; 分享服事表, once arranged, its
+  /// picture of the month [shown]. Below a divider, for who arranges some duties only,
   /// the whole roster to look at (表格). Each has an icon and says only what
   /// it does; dividers set apart telling, what to look at before arranging,
   /// and import and sharing.
@@ -639,8 +638,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         'photo' => _saveFirst().then((ok) {
           if (ok && mounted) context.push('/rosters/import/$type');
         }),
-        'image' => showRosterImage(context, serviceType: type, month: shown),
-        'text' => showCopyText(context, serviceType: type),
+        'share' => showShareRoster(context, serviceType: type, month: shown),
         'table' => context.push('/rosters/table/$type'),
         'remove' => _removeDuty(),
         _ => null,
@@ -654,8 +652,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         _menuItem('counts', Symbols.bar_chart_rounded, l10n.serveCountsTitle),
         const PopupMenuDivider(),
         _menuItem('photo', Symbols.photo_camera_rounded, l10n.photoImportAction),
-        _menuItem('image', Symbols.ios_share_rounded, l10n.rosterShareImage),
-        _menuItem('text', Symbols.content_copy_rounded, l10n.rosterCopyText),
+        _menuItem('share', Symbols.ios_share_rounded, l10n.shareRosterTitle),
         if (some) ...[
           const PopupMenuDivider(),
           _menuItem('table', Symbols.table_rows_rounded, l10n.planWholeTable),
@@ -1016,15 +1013,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
                     ? [
                         if (service != null) ...[
                           IconButton(
-                            tooltip: l10n.rosterCopyText,
-                            icon: const Icon(Symbols.content_copy_rounded),
-                            onPressed: () => showCopyText(context, serviceType: _type, everyDuty: true),
-                          ),
-                          IconButton(
-                            tooltip: l10n.rosterShareImage,
+                            tooltip: l10n.shareRosterTitle,
                             icon: const Icon(Symbols.ios_share_rounded),
                             onPressed: () =>
-                                showRosterImage(context, serviceType: _type, month: shown, everyDuty: true),
+                                showShareRoster(context, serviceType: _type, month: shown, everyDuty: true),
                           ),
                         ],
                       ]

@@ -4295,9 +4295,6 @@ class L10nKo extends L10n {
   String get planAskUnavailable => '봉사할 수 없는 날 입력 요청';
 
   @override
-  String get rosterShareImage => '이미지 공유';
-
-  @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
   }
@@ -5382,7 +5379,7 @@ class L10nKo extends L10n {
   String get copyTextNext => '다음';
 
   @override
-  String get copyTextPickDates => '날짜 선택';
+  String get copyTextPickDates => '사용자화';
 
   @override
   String get copyTextButton => '복사';
@@ -5398,4 +5395,44 @@ class L10nKo extends L10n {
 
   @override
   String get copyTextNothingPicked => '선택한 날짜가 없어요';
+
+  @override
+  String get shareRosterTitle => '봉사표 공유';
+
+  @override
+  String get shareRosterImage => '이미지';
+
+  @override
+  String get shareRosterText => '텍스트';
+
+  @override
+  String get shareRosterTable => '표';
+
+  @override
+  String get shareRosterRange => '기간';
+
+  @override
+  String shareRosterUntil(String month) {
+    return '$month까지';
+  }
+
+  @override
+  String get shareRosterPasteHint => 'Excel이나 Google 스프레드시트에 붙여 넣을 수 있어요';
+
+  @override
+  String get shareRosterSaveCsv => 'CSV로 저장';
+
+  @override
+  String get rosterTableDate => '날짜';
+
+  @override
+  String get rosterTableWeekday => '요일';
+
+  @override
+  String get rosterTableTopic => '주제·특별 순서';
+
+  @override
+  String shareRosterFileRange(String from, String to) {
+    return '$from~$to';
+  }
 }
