@@ -141,6 +141,7 @@ sequenceDiagram
 | `landing/` | 網站：landing page、支持頁、教學文章（`blog/*.md`）、法律文件草稿 |
 | `tools/e2e/` | 瀏覽器 smoke test、截圖、效能量測 |
 | `scripts/` | `check.sh`（全部檢查）、`firebase-project.sh`（建立專案） |
+| [`docs/insights/`](docs/insights/README.md) | 使用者分析：目前的結論、每期指標、怎麼重跑 |
 
 ## 開發
 

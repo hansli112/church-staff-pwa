@@ -1,5 +1,7 @@
 # 使用者分析：怎麼重跑
 
+回到[主分析](../README.md)。
+
 | 檔案 | 內容 |
 |---|---|
 | [`../README.md`](../README.md) | 完整分析，永遠是目前的結論 |
@@ -12,9 +14,14 @@
 ## 每個月做一次
 
 ```sh
-docs/insights/scripts/run.sh                       # 統計到昨天，在 metrics.csv 寫一列
-docs/insights/scripts/run.sh 2027-01-31            # 統計到指定的那天（含，UTC+8）
-docs/insights/scripts/run.sh 2027-01-31 --detail   # 另外印出寫分析用的細表
+# 統計到昨天，在 metrics.csv 寫一列
+docs/insights/scripts/run.sh
+
+# 統計到指定的那天（含，UTC+8）
+docs/insights/scripts/run.sh 2027-01-31
+
+# 另外印出寫分析用的細表
+docs/insights/scripts/run.sh 2027-01-31 --detail
 ```
 
 1. 選月底隔天跑，太晚會補不回來（見「已知誤差」）。同一個日期重跑，會蓋掉那一列。
@@ -27,15 +34,13 @@ docs/insights/scripts/run.sh 2027-01-31 --detail   # 另外印出寫分析用的
 
 需要 Node、Python 3、gcloud，並登入有權限的帳號。把 `env.example.sh` 複製成 `../private/env.sh` 再填值，或直接設環境變數：
 
-| 變數 | 內容 |
-|---|---|
-| `MARTHA_REPO` | 可不填，預設是這個 repo。用它的 `scripts/as-owner.sh` 和 `functions/node_modules` |
-| `MARTHA_PROJECT` | Firebase 專案 |
-| `MARTHA_GCLOUD_CONFIG` | gcloud 設定名稱 |
-| `GA_PROPERTY` | GA4 資源編號 |
-| `GA_IMPERSONATE` | 讀 GA4 時借用的唯讀服務帳號 |
-| `OWN_EMAIL_RE` | 開發者自己的 email（正規表示式），他們建立的教會不算 |
-| `OWN_CHURCH_RE` | 開發者自己的教會名稱（正規表示式） |
+- `MARTHA_REPO`：可不填，預設是這個 repo。用它的 `scripts/as-owner.sh` 和 `functions/node_modules`
+- `MARTHA_PROJECT`：Firebase 專案
+- `MARTHA_GCLOUD_CONFIG`：gcloud 設定名稱
+- `GA_PROPERTY`：GA4 資源編號
+- `GA_IMPERSONATE`：讀 GA4 時借用的唯讀服務帳號
+- `OWN_EMAIL_RE`：開發者自己的 email（正規表示式），他們建立的教會不算
+- `OWN_CHURCH_RE`：開發者自己的教會名稱（正規表示式）
 
 ## 口徑
 
@@ -48,7 +53,7 @@ docs/insights/scripts/run.sh 2027-01-31 --detail   # 另外印出寫分析用的
 - **排到的人**：多人教會在統計日之後的服事表。同一間教會同名算一人；排「整個小組」的不算；有家人代收通知的不算。
 - **看過通知**：App 只記「看過的最新一則」的時間，比它早的都算看過，所以是上限。
 - **一般同工**：不是管理員、行政、牧者，也不負責任何聚會、事工、小組或服事項目。
-- 10 個指標的定義和分母在[主分析](../README.md)第 8 節。第 1–3 項各取最近 8 週份的新教會；現在每週只新增二十幾間，取太短會少到不能寫。相鄰兩期會有重疊，要看新教會有沒有變好，用細表的「按建立週」。
+- 10 個指標的定義和分母在[主分析第 8 節](../README.md#8-下次要看的-10-個指標)。第 1–3 項各取最近 8 週份的新教會；現在每週只新增二十幾間，取太短會少到不能寫。相鄰兩期會有重疊，要看新教會有沒有變好，用細表的「按建立週」。
 
 ## 已知誤差
 
@@ -64,13 +69,11 @@ docs/insights/scripts/run.sh 2027-01-31 --detail   # 另外印出寫分析用的
 
 ## 第一期怎麼核對
 
-| 核對 | 結果 |
-|---|---|
-| 同一天連跑兩次 | `metrics.csv` 和細表完全相同 |
-| 近 28 天有人改服事表的多人教會 | 合併 114 間；只用 GA4 或只用 Firestore 算，都少不到 5 間 |
-| 12/14 那週打開 App 的多人教會成員 | 使用紀錄 757 人，GA4 活躍使用者 823 人；GA4 會把同一人的手機和電腦算成兩人。兩邊都是 116 間教會 |
-| 有第二個人的教會 | Firestore 141 間。GA4 加入事件只看到 113 間，會漏記，所以採用 Firestore |
-| 排到的人有沒有帳號（12/27） | 抽 25 間改用姓名重新比對，沒帳號的 418 人，原算法 424 人 |
+- **同一天連跑兩次**：`metrics.csv` 和細表完全相同
+- **近 28 天有人改服事表的多人教會**：合併 114 間；只用 GA4 或只用 Firestore 算，都少不到 5 間
+- **12/14 那週打開 App 的多人教會成員**：使用紀錄 757 人，GA4 活躍使用者 823 人；GA4 會把同一人的手機和電腦算成兩人。兩邊都是 116 間教會
+- **有第二個人的教會**：Firestore 141 間。GA4 加入事件只看到 113 間，會漏記，所以採用 Firestore
+- **排到的人有沒有帳號（12/27）**：抽 25 間改用姓名重新比對，沒帳號的 418 人，原算法 424 人
 
 ## 公開之前要檢查
 
