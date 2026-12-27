@@ -5357,4 +5357,43 @@ class L10nJa extends L10n {
   String importNameChanged(String from, String to) {
     return '「$from」を「$to」にしました';
   }
+
+  @override
+  String get rosterCopyText => 'テキストをコピー';
+
+  @override
+  String copyTextTitle(String name) {
+    return '$name 奉仕表';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date・$tag';
+  }
+
+  @override
+  String get copyTextNext => '次回';
+
+  @override
+  String get copyTextPickDates => '日付を選択';
+
+  @override
+  String get copyTextButton => 'コピー';
+
+  @override
+  String get copyTextDone => '奉仕表をコピーしました';
+
+  @override
+  String get copyTextNoneThisMonth => '今月の奉仕表はありません';
+
+  @override
+  String get copyTextNone => '今後の奉仕表はありません';
+
+  @override
+  String get copyTextNothingPicked => '日付が選ばれていません';
 }

@@ -5356,4 +5356,43 @@ class L10nKo extends L10n {
   String importNameChanged(String from, String to) {
     return '‘$from’을(를) ‘$to’(으)로 바꿨어요';
   }
+
+  @override
+  String get rosterCopyText => '텍스트 복사';
+
+  @override
+  String copyTextTitle(String name) {
+    return '$name 봉사표';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date · $tag';
+  }
+
+  @override
+  String get copyTextNext => '다음';
+
+  @override
+  String get copyTextPickDates => '날짜 선택';
+
+  @override
+  String get copyTextButton => '복사';
+
+  @override
+  String get copyTextDone => '봉사표를 복사했어요';
+
+  @override
+  String get copyTextNoneThisMonth => '이번 달 봉사표가 없어요';
+
+  @override
+  String get copyTextNone => '예정된 봉사표가 없어요';
+
+  @override
+  String get copyTextNothingPicked => '선택한 날짜가 없어요';
 }

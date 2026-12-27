@@ -5825,4 +5825,43 @@ class L10nDe extends L10n {
   String importNameChanged(String from, String to) {
     return '„$from“ in „$to“ geändert';
   }
+
+  @override
+  String get rosterCopyText => 'Als Text kopieren';
+
+  @override
+  String copyTextTitle(String name) {
+    return 'Dienstplan $name';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date · $tag';
+  }
+
+  @override
+  String get copyTextNext => 'Nächstes Mal';
+
+  @override
+  String get copyTextPickDates => 'Tage wählen';
+
+  @override
+  String get copyTextButton => 'Kopieren';
+
+  @override
+  String get copyTextDone => 'Dienstplan kopiert';
+
+  @override
+  String get copyTextNoneThisMonth => 'Kein Dienstplan in diesem Monat';
+
+  @override
+  String get copyTextNone => 'Kein kommender Dienstplan';
+
+  @override
+  String get copyTextNothingPicked => 'Noch kein Tag gewählt';
 }

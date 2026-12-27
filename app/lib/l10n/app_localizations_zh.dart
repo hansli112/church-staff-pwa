@@ -5354,6 +5354,45 @@ class L10nZh extends L10n {
   String importNameChanged(String from, String to) {
     return '已把「$from」改成「$to」';
   }
+
+  @override
+  String get rosterCopyText => '複製文字';
+
+  @override
+  String copyTextTitle(String name) {
+    return '$name服事表';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date・$tag';
+  }
+
+  @override
+  String get copyTextNext => '下次';
+
+  @override
+  String get copyTextPickDates => '選日期';
+
+  @override
+  String get copyTextButton => '複製';
+
+  @override
+  String get copyTextDone => '已複製服事表';
+
+  @override
+  String get copyTextNoneThisMonth => '這個月沒有服事表';
+
+  @override
+  String get copyTextNone => '接下來沒有服事表';
+
+  @override
+  String get copyTextNothingPicked => '還沒選日期';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10706,4 +10745,43 @@ class L10nZhHans extends L10nZh {
   String importNameChanged(String from, String to) {
     return '已把“$from”改成“$to”';
   }
+
+  @override
+  String get rosterCopyText => '复制文字';
+
+  @override
+  String copyTextTitle(String name) {
+    return '$name服事表';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label：$value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date・$tag';
+  }
+
+  @override
+  String get copyTextNext => '下次';
+
+  @override
+  String get copyTextPickDates => '选日期';
+
+  @override
+  String get copyTextButton => '复制';
+
+  @override
+  String get copyTextDone => '已复制服事表';
+
+  @override
+  String get copyTextNoneThisMonth => '这个月没有服事表';
+
+  @override
+  String get copyTextNone => '接下来没有服事表';
+
+  @override
+  String get copyTextNothingPicked => '还没选日期';
 }

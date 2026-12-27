@@ -17,6 +17,7 @@ import 'models.dart';
 /// | [table] | | ✓ | | |
 /// | [gone] | | | | |
 /// | [picture] | | | | |
+/// | [text] | | | | |
 enum RosterSurface {
   /// The 服事表 tab's card, a day's page and an event's (活動的服事表):
   /// a 小組 given a duty has its icon, my own name stands out.
@@ -34,7 +35,10 @@ enum RosterSurface {
   gone(),
 
   /// 分享成圖片: the names alone, as a group chat reads them.
-  picture();
+  picture(),
+
+  /// 複製文字: the names alone, each day read by itself.
+  text(ownOrder: true);
 
   const RosterSurface({
     this.smallGroup = false,

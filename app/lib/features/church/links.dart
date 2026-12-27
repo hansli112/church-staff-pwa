@@ -61,7 +61,10 @@ Future<void> _copyByHand(BuildContext context, String text) {
         children: [
           Text(L10n.of(context).copyByHand, style: AppText.headline),
           const SizedBox(height: Space.m),
-          SelectableText(text, style: AppText.body),
+          // A month of a roster is longer than the screen.
+          Flexible(
+            child: SingleChildScrollView(child: SelectableText(text, style: AppText.body)),
+          ),
         ],
       ),
     ),

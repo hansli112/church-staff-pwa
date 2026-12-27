@@ -5806,4 +5806,43 @@ class L10nPt extends L10n {
   String importNameChanged(String from, String to) {
     return '“$from” mudado para “$to”';
   }
+
+  @override
+  String get rosterCopyText => 'Copiar como texto';
+
+  @override
+  String copyTextTitle(String name) {
+    return 'Escala de $name';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date · $tag';
+  }
+
+  @override
+  String get copyTextNext => 'Próximo';
+
+  @override
+  String get copyTextPickDates => 'Escolher datas';
+
+  @override
+  String get copyTextButton => 'Copiar';
+
+  @override
+  String get copyTextDone => 'Escala copiada';
+
+  @override
+  String get copyTextNoneThisMonth => 'Não há escala este mês';
+
+  @override
+  String get copyTextNone => 'Não há escalas próximas';
+
+  @override
+  String get copyTextNothingPicked => 'Ainda não escolheu datas';
 }
