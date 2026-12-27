@@ -47,7 +47,8 @@ run_rules() {
 
 # The contract tests (app/test/contract) on FirebaseBackend: all four
 # emulators with the built functions, the app's tests in Chrome. The same
-# cases run on MemoryBackend in `app`.
+# cases run on MemoryBackend in `app`. The browser-only connectivity test
+# goes with them: `app` skips it.
 run_contract() {
   cd "$root/functions"
   [ -d node_modules ] || npm ci
@@ -69,7 +70,7 @@ run_contract() {
   fi
   cd "$root"
   npx --prefix functions firebase emulators:exec --only auth,firestore,functions,storage --project demo-martha \
-    "cd app && flutter test --no-pub --platform chrome --concurrency=1 test/contract/firebase_contract_test.dart"
+    "cd app && flutter test --no-pub --platform chrome --concurrency=1 test/contract/firebase_contract_test.dart test/data/connectivity_browser_test.dart"
 }
 
 case "$what" in

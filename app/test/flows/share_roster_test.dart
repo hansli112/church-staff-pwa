@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/share_changes.dart';
 import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/export.dart';
@@ -432,11 +433,11 @@ void main() {
       }
     }
 
-    Future<Saver> openPhoneBrowser(WidgetTester tester) async {
-      final saver = Saver();
+    Future<Saver> openPhoneBrowser(WidgetTester tester, {MemoryBackend? backend, bool done = true}) async {
+      final saver = Saver(done: done);
       await pumpApp(
         tester,
-        seededChurch(as: staffHao),
+        backend ?? seededChurch(as: staffHao),
         overrides: [
           fileSaverProvider.overrideWithValue(saver),
           drawsBeforeTapProvider.overrideWithValue(true),
@@ -447,6 +448,15 @@ void main() {
       return saver;
     }
 
+    /// Taps 分享: the picture handed over in the tap.
+    Future<Uint8List> tapShare(WidgetTester tester, Saver saver) async {
+      final before = saver.files.length;
+      await tester.tap(find.widgetWithText(FilledButton, '分享'));
+      expect(saver.files, hasLength(before + 1));
+      await settle(tester);
+      return saver.files.last.$2;
+    }
+
     testWidgets('the picture is handed over in the tap itself', (tester) async {
       final saver = await openPhoneBrowser(tester);
       await tester.tap(find.widgetWithText(FilledButton, '分享'));
@@ -455,15 +465,55 @@ void main() {
     });
 
     testWidgets('the month turned to, not the one drawn first', (tester) async {
-      final saver = await openPhoneBrowser(tester);
-      final october = tester.widget<RosterImage>(find.byType(RosterImage).hitTestable()).title;
+      // Closed unused, so nothing is kept to mark the next by.
+      final saver = await openPhoneBrowser(tester, done: false);
+      final october = await tapShare(tester, saver);
       await tester.tap(find.byTooltip('下個月').last);
       await settle(tester);
       await drawn(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '分享'));
-      expect(saver.files.single.$1, isNot('$october.png'));
-      expect(saver.files.single.$1, contains('11月'));
+      final november = await tapShare(tester, saver);
+      expect(saver.files.last.$1, '主日崇拜 2026年11月.png');
+      expect(november, isNot(october));
+      await tester.tap(find.byTooltip('上個月').last);
       await settle(tester);
+      await drawn(tester);
+      expect(await tapShare(tester, saver), october);
+    });
+
+    testWidgets('as 標出異動 is now, not as it was drawn first', (tester) async {
+      // Who may arrange it: nothing is marked for anyone else.
+      final b = seededChurch();
+      final fourth = b.rosters['grace']!['2026-10-04_sunday']!;
+      b.shareSnapshots['grace'] = {
+        'sunday_2026-10': ShareSnapshot(
+          month: SharedMonth.of(
+            service: 'sunday',
+            month: Day(2026, 10, 1),
+            duties: const ['司會', '司琴', '招待'],
+            days: [fourth],
+          ),
+          at: DateTime.utc(2026, 9, 20, 4),
+          by: 'editor',
+        ),
+      };
+      b.rosters['grace']![fourth.id] = fourth.copyWith(
+        duties: [
+          for (final d in fourth.duties)
+            d.role == '司會' ? const Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}) : d,
+        ],
+      );
+      final saver = await openPhoneBrowser(tester, backend: b, done: false);
+      Future<void> toggle() async {
+        await tester.tap(find.text('標出 9月20日分享後的異動'));
+        await settle(tester);
+        await drawn(tester);
+      }
+
+      final marked = await tapShare(tester, saver);
+      await toggle();
+      expect(await tapShare(tester, saver), isNot(marked));
+      await toggle();
+      expect(await tapShare(tester, saver), marked);
     });
   });
 

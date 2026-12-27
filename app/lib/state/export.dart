@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/where_it_opens.dart';
 import '../data/backend.dart';
 import '../domain/export.dart';
 import 'attendance.dart';
@@ -18,15 +19,9 @@ abstract interface class FileSaver {
   Future<bool> save(String name, Uint8List bytes, String mimeType);
 }
 
-/// Whether this is a phone's or tablet's browser, where a picture goes to the
-/// share sheet. Safari only opens it right after a tap, so the picture is
-/// drawn before.
-bool isPhoneBrowser({required bool web, required TargetPlatform platform}) =>
-    web && (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
-
 /// Whether the picture to share is drawn before 分享 is tapped, to be handed
 /// over in the tap itself. Overridden in tests.
-final drawsBeforeTapProvider = Provider<bool>((ref) => isPhoneBrowser(web: kIsWeb, platform: defaultTargetPlatform));
+final drawsBeforeTapProvider = Provider<bool>((ref) => isPhoneBrowser(defaultTargetPlatform, web: kIsWeb));
 
 class PlatformFileSaver implements FileSaver {
   const PlatformFileSaver({this.web = kIsWeb, this.platform, this.share, this.download = _download});
@@ -46,7 +41,7 @@ class PlatformFileSaver implements FileSaver {
   @override
   Future<bool> save(String name, Uint8List bytes, String mimeType) async {
     final file = XFile.fromData(bytes, name: name, mimeType: mimeType);
-    final phoneBrowser = isPhoneBrowser(web: web, platform: platform ?? defaultTargetPlatform);
+    final phoneBrowser = isPhoneBrowser(platform ?? defaultTargetPlatform, web: web);
     // In a browser only pictures go to the share sheet.
     if (web && !(phoneBrowser && mimeType.startsWith('image/'))) {
       await download(file, name);
