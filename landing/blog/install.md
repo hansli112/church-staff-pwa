@@ -20,7 +20,7 @@ description: 馬大別忙在 App Store 和 Google Play 都能免費下載，電�
 
 ## 登入
 
-打開之後選「使用 Google 登入」。iPhone 也可以「透過 Apple 登入」。沒有 Google 帳號的話，選「用 email 登入」，再註冊一個。
+打開之後選「使用 Google 登入」。iPhone 也可以「使用 Apple 登入」。沒有 Google 帳號的話，選「使用電子郵件登入」，再註冊一個。
 
 ## 加入教會
 
@@ -32,7 +32,7 @@ description: 馬大別忙在 App Store 和 Google Play 都能免費下載，電�
 手機也可以不裝 App，用網頁版。用手機點邀請連結時選「用網頁版」，接著畫面會教你「加入主畫面」：
 
 - **iPhone：** 用 Safari 打開，點分享圖示，再點「加入主畫面」。之後要從主畫面的圖示打開，第一次要再登入一次。
-- **Android：** 用 Chrome 打開，點選單的「加到主畫面」，再點「安裝」。
+- **Android：** 用 Chrome 打開，點選單的「安裝並建立捷徑 → 安裝」。舊版 Chrome 的選單叫「加到主畫面」。
 
 在 iPhone 上，網頁版一定要從主畫面的圖示打開，才收得到通知。
 

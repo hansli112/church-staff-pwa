@@ -59,6 +59,13 @@ for n in 1 2 3 4; do
       xcrun simctl terminate "$S" app.marthasit 2>/dev/null || true
       xcrun simctl spawn "$S" defaults write app.marthasit AppleLanguages -array "$lang"
       xcrun simctl spawn "$S" defaults write app.marthasit AppleLocale "$region"
+      # The demo church keeps Taiwan's holidays (by its time zone): in other
+      # languages its 開國紀念日 shows in English, or as 中华民国, so the
+      # calendar's 國定假日 is off there (play-shots.mjs does the same).
+      # In the app's own container: its saved settings are not read from the
+      # domain the two above are written to.
+      prefs=$(xcrun simctl get_app_container "$S" app.marthasit data)/Library/Preferences/app.marthasit
+      xcrun simctl spawn "$S" defaults write "$prefs" flutter.calendar_national_holidays -bool $([ $loc = zh-Hant ] && echo true || echo false)
       xcrun simctl launch "$S" app.marthasit >/dev/null
       # The first launch after an install takes longer.
       if [ $first = 1 ]; then sleep 20; first=0; else sleep 12; fi

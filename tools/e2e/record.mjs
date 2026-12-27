@@ -687,6 +687,11 @@ for (const language of languages) {
       permissions: ['clipboard-read', 'clipboard-write'],
     });
     await context.addInitScript(FINGER);
+    // The demo church keeps Taiwan's holidays (by its time zone): in other
+    // languages its 開國紀念日 shows in English, or as 中华民国, so the
+    // calendar's 國定假日 is off there.
+    const holidaysOff = () => localStorage.setItem('flutter.calendar_national_holidays', 'false');
+    if (language !== 'zh-Hant') await context.addInitScript(holidaysOff);
     // The church's logo is at WEB_ORIGIN, which sends no CORS header: the web
     // build could not draw it (as play-shots.mjs has it).
     await context.route('**/demo-church-logo.png', (r) =>

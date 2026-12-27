@@ -26,7 +26,7 @@ Martha, sit only reads and writes the calendar you chose. To switch, come back t
 
 The **Calendar** tab has the month at the top and this month’s events below. Swipe the month sideways, or tap the arrows beside its name, to change months.
 
-![The Calendar tab with this month’s team meeting, youth retreat, and Thanksgiving potluck](shot:calendar-still)
+![The Calendar tab with this month’s team meeting, youth retreat, church potluck, and choir practice](shot:calendar-still)
 
 - Tap a day on the month to list only that day’s events. Tap it again to go back to the whole month.
 - For just the list, tap **List only** at the top right to fold the month away.
@@ -52,7 +52,7 @@ An event can have a schedule of its own, separate from any service. A retreat ov
 2. Tap **Add one** and pick one of the church’s roles, or type a name and tap **Add**. You can also tap **Copy from another event** to bring in the roles of an earlier event, without the people.
 3. Tap a role to pick people, just like on a service’s schedule.
 
-![Edit event for Christmas Choir Practice, with Arrange serving above Starts and Ends](shot:calendar-event)
+![Edit event for Choir Practice, with an Arrange serving row](shot:calendar-event)
 
 Once it’s arranged, the event’s **Schedule** row shows how many people are on it, and everyone can see it by tapping the event.
 

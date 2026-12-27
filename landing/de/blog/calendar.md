@@ -26,7 +26,7 @@ Martha, sit liest und schreibt nur den Kalender, den du gewählt hast. Zum Wechs
 
 Der Tab „Kalender“ zeigt oben den Monat und darunter die Termine dieses Monats. Wische den Monat zur Seite oder tippe auf die Pfeile neben seinem Namen, um den Monat zu wechseln.
 
-![Der Tab Kalender mit der Teambesprechung, der Jugendfreizeit und dem Erntedank-Essen dieses Monats](shot:calendar-still)
+![Der Tab Kalender mit der Teambesprechung, der Jugendfreizeit, dem Gemeindeessen und der Chorprobe dieses Monats](shot:calendar-still)
 
 - Tippe im Monat auf einen Tag, um nur die Termine dieses Tages aufzulisten. Tippe noch einmal darauf, um wieder den ganzen Monat zu sehen.
 - Willst du nur die Liste, tippe oben rechts auf „Nur Liste“, dann klappt der Monat zu.
@@ -52,7 +52,7 @@ Ein Termin kann einen eigenen Dienstplan haben, getrennt von den Gottesdiensten.
 2. Tippe auf „Einen hinzufügen“ und wähle einen der Dienste der Gemeinde, oder tippe einen Namen ein und tippe auf „Hinzufügen“. Mit „Von anderem Termin kopieren“ übernimmst du außerdem die Dienste eines früheren Termins, ohne die Personen.
 3. Tippe auf einen Dienst, um Personen zu wählen, genau wie im Dienstplan eines Gottesdienstes.
 
-![Termin bearbeiten für die Weihnachtschor-Probe, mit Dienste einteilen über Beginn und Ende](shot:calendar-event)
+![Termin bearbeiten für die Chorprobe, mit der Zeile Dienste einteilen](shot:calendar-event)
 
 Ist alles eingeteilt, zeigt die Zeile „Dienstplan“ des Termins, wie viele Personen eingeteilt sind, und alle sehen ihn, wenn sie auf den Termin tippen.
 

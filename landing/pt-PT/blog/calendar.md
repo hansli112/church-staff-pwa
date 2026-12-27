@@ -26,7 +26,7 @@ O Martha, sit só lê e escreve no calendário escolhido. Para mudar, volte a es
 
 O separador «Calendário» tem o mês em cima e os eventos deste mês por baixo. Deslize o mês para o lado, ou toque nas setas junto ao nome, para mudar de mês.
 
-![O separador Calendário com a reunião de equipa, o retiro de jovens e o almoço de Ação de Graças deste mês](shot:calendar-still)
+![O separador Calendário com a reunião de equipa, o retiro de jovens, o almoço da igreja e o ensaio do coro deste mês](shot:calendar-still)
 
 - Toque num dia do mês para ver só os eventos desse dia. Toque de novo para voltar ao mês todo.
 - Se quiser só a lista, toque em «Só a lista» em cima à direita para fechar o mês.
@@ -52,7 +52,7 @@ Um evento pode ter uma escala própria, separada da dos cultos. Um retiro de vá
 2. Toque em «Adicionar uma» e escolha uma das funções da igreja, ou escreva um nome e toque em «Adicionar». Pode também tocar em «Copiar de outro evento» para trazer as funções de um evento anterior, sem as pessoas.
 3. Toque numa função para escolher as pessoas, tal como na escala de um culto.
 
-![Editar evento para o ensaio do coro de Natal, com Organizar a escala por cima de Início e Fim](shot:calendar-event)
+![Editar evento para o ensaio do coro, com a linha Organizar escala](shot:calendar-event)
 
 Depois de organizada, a linha «Escala» do evento mostra quantas pessoas há, e todos a podem ver ao tocar no evento.
 

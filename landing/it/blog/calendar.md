@@ -26,7 +26,7 @@ Martha, sit legge e scrive solo il calendario che hai scelto. Per cambiarlo, tor
 
 La scheda “Calendario” ha il mese in alto e gli eventi del mese sotto. Scorri il mese di lato, o tocca le frecce accanto al nome, per cambiare mese.
 
-![La scheda Calendario con la riunione del team, il ritiro dei giovani e il pranzo del Ringraziamento di questo mese](shot:calendar-still)
+![La scheda Calendario con la riunione del team, il ritiro dei giovani, il pranzo della chiesa e le prove del coro di questo mese](shot:calendar-still)
 
 - Tocca un giorno del mese per vedere solo gli eventi di quel giorno. Toccalo di nuovo per tornare a tutto il mese.
 - Se ti serve solo l’elenco, tocca “Solo elenco” in alto a destra per ripiegare il mese.
@@ -52,7 +52,7 @@ Un evento può avere un piano di turni tutto suo, separato da quello dei culti. 
 2. Tocca “Aggiungine uno” e scegli uno dei ruoli della chiesa, oppure scrivi un nome e tocca “Aggiungi”. Puoi anche toccare “Copia da un altro evento” per riprendere i ruoli di un evento precedente, senza le persone.
 3. Tocca un ruolo per scegliere le persone, come nei turni di un culto.
 
-![Modifica evento per le prove del coro di Natale, con Pianifica i turni sopra Inizio e Fine](shot:calendar-event)
+![Modifica evento per le prove del coro, con la riga Pianifica i turni](shot:calendar-event)
 
 Quando è pianificato, la riga “Turni” dell’evento mostra quante persone ci sono, e tutti possono vederlo toccando l’evento.
 
