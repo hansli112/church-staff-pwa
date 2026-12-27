@@ -236,12 +236,12 @@ class SettingsScreen extends ConsumerWidget {
               ListRow(
                 leading: const IconTile(Symbols.forum_rounded, color: TileColors.line),
                 title: l10n.lineCommunity,
-                onTap: () => openLink(lineCommunity, mode: LaunchMode.externalApplication),
+                onTap: () => _openCommunity(context, ref, lineCommunity, 'line'),
               ),
               ListRow(
                 leading: const IconTile(Symbols.forum_rounded, color: TileColors.whatsApp),
                 title: l10n.whatsAppGroup,
-                onTap: () => openLink(whatsAppGroup, mode: LaunchMode.externalApplication),
+                onTap: () => _openCommunity(context, ref, whatsAppGroup, 'whatsapp'),
               ),
               if (chinese)
                 ListRow(
@@ -278,6 +278,17 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The LINE community or the WhatsApp group, counted with the language the
+/// app is shown in (GA4's own is the device's). Opened first: counting
+/// cannot hold it back.
+void _openCommunity(BuildContext context, WidgetRef ref, Uri url, String network) {
+  openLink(url, mode: LaunchMode.externalApplication);
+  ref.read(telemetryProvider).logEvent('community_open', {
+    'network': network,
+    'app_language': AppLanguage.shownIn(context).tag,
+  });
 }
 
 /// 追蹤我們: our accounts in a sheet, the picked one opened in its app or
