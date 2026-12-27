@@ -55,9 +55,9 @@ Martha, sit è un'app gratuita per i turni di servizio della chiesa, per iPhone,
 - **Avvisare il team:** Tocca **Fine**, poi **Avvisa N persone**. Chi è stato aggiunto o tolto riceve una notifica. Se ti sfugge, lo trovi anche in **⋯**. C'è un altro promemoria ogni lunedì o qualche giorno prima.
 - **Qualcuno non può esserci:** La persona in turno tocca **Non posso esserci** nei turni di quel giorno. L'app lo chiede a chi è nell'elenco e libero quel giorno. Chi tocca per primo **Ci penso io** subentra, e i turni si aggiornano da soli.
 - **Come li vedono tutti:** I membri del team aprono l'app e vedono i prossimi turni nella schermata iniziale. Per vedere tutti i turni apri **Turni** e tocca **Tabella** in alto a destra.
-- **Continuare a pubblicarli nel gruppo di chat:** In ⋯ di **Pianifica turni** tocca **Condividi come immagine**. Un mese di turni diventa un'immagine da mandare al gruppo. La volta dopo, l'immagine segna chi è cambiato rispetto all'ultima.
+- **Continuare a pubblicarli nel gruppo di chat:** In ⋯ di **Pianifica turni** tocca **Condividi turni** e scegli **Immagine**. Un mese di turni diventa un'immagine da mandare al gruppo. La volta dopo, l'immagine segna chi è cambiato rispetto all'ultima.
 
-![La tabella di Pianifica turni, una riga per settimana, con alcune settimane di Conduzione già compilate](shot:plan-still)
+![La tabella di Pianifica turni, una colonna per settimana, con alcune settimane di Conduzione già compilate](shot:plan-still)
 
 Hai già i turni in Excel o su carta? Non serve riscriverli. Fai una foto o uno screenshot, o scegli un file PDF, Word o Excel, e importali, vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
 

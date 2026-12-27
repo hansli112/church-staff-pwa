@@ -26,7 +26,7 @@ Martha, sit solo lee y escribe en el calendario que elegiste. Para cambiarlo, vu
 
 La pestaña «Calendario» tiene el mes arriba y los eventos de este mes debajo. Desliza el mes hacia un lado, o toca las flechas junto a su nombre, para cambiar de mes.
 
-![La pestaña Calendario con la reunión de equipo, el retiro de jóvenes y la comida de Acción de Gracias de este mes](shot:calendar-still)
+![La pestaña Calendario con la reunión de equipo, el retiro de jóvenes, la comida de la iglesia y el ensayo del coro de este mes](shot:calendar-still)
 
 - Toca un día del mes para ver solo los eventos de ese día. Tócalo otra vez para volver a todo el mes.
 - Si solo quieres la lista, toca «Solo lista» arriba a la derecha para plegar el mes.
@@ -52,7 +52,7 @@ Un evento puede tener su propia programación, aparte de la de los cultos. Un re
 2. Toca «Añade una» y elige una de las funciones de la iglesia, o escribe un nombre y toca «Añadir». También puedes tocar «Copiar de otro evento» para traer las funciones de un evento anterior, sin las personas.
 3. Toca una función para elegir a las personas, igual que en la programación de un culto.
 
-![Editar evento para el ensayo del coro de Navidad, con Organizar la programación encima de Inicio y Fin](shot:calendar-event)
+![Editar evento para el ensayo del coro, con la fila Organizar la programación](shot:calendar-event)
 
 Cuando está organizada, la fila «Programación» del evento muestra cuántas personas hay, y todos pueden verla al tocar el evento.
 

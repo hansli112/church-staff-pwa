@@ -55,9 +55,9 @@ Martha, sit es una app gratuita para organizar los turnos de servicio de la igle
 - **Avisar al equipo:** Toca **Listo** y luego **Avisar a N**. Quien se añadió o se quitó recibe su notificación. Si se te pasa, también está en **⋯**. Hay otro recordatorio cada lunes o unos días antes.
 - **Alguien no puede venir:** La persona asignada toca **No puedo** en la programación de ese día. La app se lo pregunta a las personas de la lista que están libres ese día. Quien toque primero **Yo me encargo** se queda con el turno, y la programación se actualiza sola.
 - **Cómo la ve cada uno:** Los miembros del equipo abren la app y ven sus próximos turnos en la pantalla de inicio. Para ver toda la programación, abre **Programación** y toca **Tabla** arriba a la derecha.
-- **Seguir publicándola en el grupo de chat:** En ⋯ de **Organizar turnos**, toca **Compartir imagen**. Un mes de programación se convierte en una imagen para el grupo. La próxima vez que la compartas, la imagen marca quién ha cambiado desde la anterior.
+- **Seguir publicándola en el grupo de chat:** En ⋯ de **Organizar turnos**, toca **Compartir programación** y elige **Imagen**. Un mes de programación se convierte en una imagen para el grupo. La próxima vez que la compartas, la imagen marca quién ha cambiado desde la anterior.
 
-![La tabla de Organizar turnos, una fila por semana, con varias semanas de Presentación ya rellenas](shot:plan-still)
+![La tabla de Organizar turnos, una columna por semana, con varias semanas de Presentación ya rellenas](shot:plan-still)
 
 ¿Ya tienes una programación en Excel o en papel? No hace falta volver a escribirla. Haz una foto o una captura, o elige un archivo PDF, Word o Excel, e impórtala, mira [Importar desde una foto: trae una programación en papel o en Excel](/es/blog/import-photo/).
 

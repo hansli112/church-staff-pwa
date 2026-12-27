@@ -55,9 +55,9 @@ Martha, sit ist eine kostenlose App für den Dienstplan der Gemeinde, für iPhon
 - **Das Team benachrichtigen:** Tippe auf **Fertig** und dann auf **N informieren**. Wer neu eingeteilt oder entfernt wurde, bekommt jeweils eine Benachrichtigung. Verpasst? Du findest es auch unter **⋯**. Dazu kommt jeden Montag oder ein paar Tage vorher eine Erinnerung.
 - **Jemand kann nicht:** Die eingeteilte Person tippt am jeweiligen Tag im Dienstplan auf **Ich kann nicht**. Die App fragt die Leute auf der Liste, die an dem Tag frei sind. Wer zuerst **Ich übernehme** tippt, springt ein, und der Dienstplan aktualisiert sich selbst.
 - **Wie alle den Plan sehen:** Im Team öffnet man die App und sieht auf dem Startbildschirm den nächsten eigenen Dienst. Den ganzen Plan gibt es unter **Dienstplan** mit **Tabelle** oben rechts.
-- **Trotzdem in die Gruppe posten:** Tippe in ⋯ bei **Dienste planen** auf **Als Bild teilen**. Ein Monat wird zu einem Bild für die Gruppe. Beim nächsten Teilen markiert das Bild, wer sich seit dem letzten Mal geändert hat.
+- **Trotzdem in die Gruppe posten:** Tippe in ⋯ bei **Dienste planen** auf **Dienstplan teilen** und wähle **Bild**. Ein Monat wird zu einem Bild für die Gruppe. Beim nächsten Teilen markiert das Bild, wer sich seit dem letzten Mal geändert hat.
 
-![Die Tabelle bei „Dienste planen“, eine Zeile pro Woche, die Moderation für mehrere Wochen ist schon eingetragen](shot:plan-still)
+![Die Tabelle bei „Dienste planen“, eine Spalte pro Woche, die Moderation für mehrere Wochen ist schon eingetragen](shot:plan-still)
 
 Du hast schon einen Plan in Excel oder auf Papier? Du musst nichts abtippen. Mit einem Foto, einem Screenshot oder einer PDF-, Word- oder Excel-Datei kannst du ihn importieren, siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
 

@@ -86,9 +86,9 @@ Here is how the steps above work in the app:
 - **Notify the team:** Tap **Done**, then **Notify N People**. People who were added or removed each get a notification. If you miss it, it’s also under **⋯**. There is another reminder every Monday or a few days before.
 - **Someone can't make it:** The person scheduled taps **I can't make it** on that day's schedule. The app asks the people on the list who are free that day. Whoever taps **I'll do it** first takes over, and the schedule updates itself.
 - **How everyone sees it:** Team members open the app and see their upcoming serving on the home screen. For the whole schedule, open **Schedule** and tap **Table** at the top right.
-- **Still posting to the group chat:** In ⋯ on **Arrange serving**, tap **Share image**. A month of the schedule becomes one picture for your group chat. The next time you share, the picture marks who changed since the last one.
+- **Still posting to the group chat:** In ⋯ on **Arrange serving**, tap **Share schedule** and choose **Image**. A month of the schedule becomes one picture for your group chat. The next time you share, the picture marks who changed since the last one.
 
-![The Arrange serving table, one row per week, with a few weeks of Host already filled in](shot:plan-still)
+![The Arrange serving table, one column per week, with a few weeks of Host already filled in](shot:plan-still)
 
 ## Related
 

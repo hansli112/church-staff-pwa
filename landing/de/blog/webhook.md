@@ -299,7 +299,7 @@ Der Body hat immer `source` (immer `martha`), `churchId`, `churchName` und `time
 - `services` ist nach Datum geordnet, mit einem Eintrag für jeden Tag, an dem ein angehakter Gottesdienst stattfindet. Findet ein Gottesdienst an dem Tag nicht statt, ist `noService` gleich `true`, mit `noServiceReason`, wenn ein Grund eingetragen wurde.
 - `theme` ist das Thema des Tages oder `null`, wenn es keins gibt. `specialEvents` sind die Anlässe des Tages. `events` listet beides zusammen auf, das Thema zuerst, für Integrationen, die darauf aufbauen; nimm für neue `theme` und `specialEvents`.
 - Ein leeres `people` heißt offen. `uid` ist das Martha, sit-Konto der Person; bei Mitarbeitenden ohne Konto, Kleingruppen und eingetippten Namen ist es `null`.
-- `changed: true` heißt, dass seit dem letzten Teilen des Dienstplans dieses Monats mit Als Bild teilen jemand in diesem Dienst ersetzt oder herausgenommen wurde. Wurde der Monat noch nicht geteilt, wird nichts markiert.
+- `changed: true` heißt, dass seit der Dienstplan dieses Monats zuletzt als Bild geteilt wurde, jemand in diesem Dienst ersetzt oder herausgenommen wurde. Wurde der Monat noch nicht geteilt, wird nichts markiert.
 - `calendar` listet die Termine des Kalenders in diesen 7 Tagen auf, mit denselben Feldern wie die Kalenderänderungen, ohne `actorUid` und `actorName`.
 
 ## Fragen

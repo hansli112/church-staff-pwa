@@ -55,9 +55,9 @@ O Martha, sit é uma aplicação gratuita para a escala de serviço da igreja, p
 - **Avisar a equipa:** Toque em **Concluído** e depois em **Avisar N pessoas**. Quem foi acrescentado ou retirado recebe uma notificação. Se passar, também está em **⋯**. Há outro lembrete todas as segundas-feiras ou uns dias antes.
 - **Alguém não pode vir:** A pessoa escalada toca em **Não posso** na escala desse dia. A aplicação pergunta às pessoas da lista que estão livres nesse dia. Quem tocar primeiro em **Eu fico com isso** fica com o turno, e a escala atualiza-se sozinha.
 - **Como cada um a vê:** Os membros da equipa abrem a aplicação e veem os próximos turnos no ecrã inicial. Para ver a escala toda, abra **Escala** e toque em **Tabela** no canto superior direito.
-- **Continuar a publicá-la no grupo de conversa:** Em ⋯ de **Organizar escala**, toque em **Partilhar imagem**. Um mês de escala torna-se uma imagem para o grupo. Da próxima vez que a partilhar, a imagem assinala quem mudou desde a anterior.
+- **Continuar a publicá-la no grupo de conversa:** Em ⋯ de **Organizar escala**, toque em **Partilhar escala** e escolha **Imagem**. Um mês de escala torna-se uma imagem para o grupo. Da próxima vez que a partilhar, a imagem assinala quem mudou desde a anterior.
 
-![A tabela de Organizar escala, uma linha por semana, com algumas semanas de Apresentação já preenchidas](shot:plan-still)
+![A tabela de Organizar escala, uma coluna por semana, com algumas semanas de Apresentação já preenchidas](shot:plan-still)
 
 Já tem a escala em Excel ou em papel? Não precisa de a escrever de novo. Tire uma fotografia ou uma captura de ecrã, ou escolha um ficheiro PDF, Word ou Excel, e importe, veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
 

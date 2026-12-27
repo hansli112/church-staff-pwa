@@ -299,7 +299,7 @@ El cuerpo siempre tiene `source` (siempre `martha`), `churchId`, `churchName` y 
 - `services` va en orden de fecha, con una entrada por cada día en que se reúne un culto marcado. Si un culto no se celebra ese día, `noService` es `true`, con `noServiceReason` cuando se escribió un motivo.
 - `theme` es el tema de ese día, o `null` si no hay. `specialEvents` son las ocasiones de ese día. `events` enumera ambos juntos, con el tema primero, para las integraciones construidas sobre él; para las nuevas usa `theme` y `specialEvents`.
 - Un `people` vacío significa pendiente. `uid` es la cuenta de Martha, sit de la persona; es `null` para las personas del equipo sin cuenta, los grupos pequeños y los nombres escritos a mano.
-- `changed: true` significa que alguien de esa función fue sustituido o retirado desde la última vez que se compartió la programación del mes con Compartir imagen. Si ese mes aún no se ha compartido, no se marca nada.
+- `changed: true` significa que alguien de esa función fue sustituido o retirado desde la última vez que se compartió la programación del mes como imagen. Si ese mes aún no se ha compartido, no se marca nada.
 - `calendar` enumera los eventos del calendario en esos 7 días, con los mismos campos que los cambios en el calendario, menos `actorUid` y `actorName`.
 
 ## Preguntas

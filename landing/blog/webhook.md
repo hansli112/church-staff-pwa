@@ -98,7 +98,7 @@ function fromMartha(headers, rawBody, secret) {
 
 ## 4. 傳送測試
 
-回到馬大別忙，按「傳送測試」。馬大別忙會送一則 `ping` 通知，下面一行寫出上次送出的時間和結果。
+回到馬大別忙，按「傳送測試」。馬大別忙會送一則 `ping` 通知，下面一行寫出上次傳送的時間和結果。
 
 ![傳送測試成功](shot:webhook-test)
 
@@ -161,9 +161,9 @@ return [{ json: { text } }];
 
 ## 6. 換密鑰、停止串接
 
-密鑰外流，或經手的人換了，就按「換新的密鑰」。舊的密鑰會立刻失效，記得把新的貼到 n8n 的 Crypto 憑證，不然之後的通知都過不了簽章檢查。
+密鑰外流，或經手的人換了，就按「重設密鑰」。舊的密鑰會立刻失效，記得把新的貼到 n8n 的 Crypto 憑證，不然之後的通知都過不了簽章檢查。
 
-![換新的密鑰前會先確認](shot:webhook-rotate)
+![重設密鑰前會先確認](shot:webhook-rotate)
 
 不用了就按「停止串接」。網址和密鑰都會刪除，之後要用得重新設定。
 
@@ -299,7 +299,7 @@ body 一定有 `source`（固定是 `martha`）、`churchId`、`churchName`、`t
 - `services` 照日期排，勾了的聚會每個聚會日一筆。那天沒有聚會時，`noService` 是 `true`；寫了原因的，另有 `noServiceReason`。改到別天的，原本那天另有 `movedTo`（新的那天），新的那天另有 `movedFrom`（原本那天）。
 - `theme` 是那天的主題，沒有就是 `null`。`specialEvents` 是那天的特別活動。`events` 把兩者併在一起（主題排第一），給舊的串接用，新的串接請用 `theme` 和 `specialEvents`。
 - `people` 是空的就是待定。`uid` 是馬大別忙的帳號；沒有帳號的同工、小組和手打的名字是 `null`。
-- `changed: true` 表示這一項跟那個月最近一次「分享圖片」的名單比，有人被換掉或拿掉。那個月還沒分享過就不標。
+- `changed: true` 表示這一項跟那個月最近一次分享的服事表圖片比，有人被換掉或拿掉。那個月還沒分享過就不標。
 - `calendar` 是這 7 天行事曆上的活動，欄位和行事曆異動一樣，只是沒有 `actorUid`、`actorName`。
 
 ## 常見問題
