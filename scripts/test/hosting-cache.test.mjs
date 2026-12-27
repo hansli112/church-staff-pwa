@@ -4,22 +4,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
+import { header, rewrite } from './hosting.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
-function cacheControl(path, rules) {
-  let value;
-  for (const rule of rules) {
-    const pattern = rule.regex ?? rule.source
-      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-      .replaceAll('**', '\u0000').replaceAll('*', '[^/]*').replaceAll('\u0000', '.*');
-    const input = rule.regex || rule.source.startsWith('/') ? path : path.slice(1);
-    if (!new RegExp(rule.regex ? pattern : `^${pattern}$`).test(input)) continue;
-    for (const header of rule.headers) {
-      if (header.key.toLowerCase() === 'cache-control') value = header.value;
-    }
-  }
-  return value;
-}
+const cacheControl = (path, rules) => header(path, 'cache-control', rules);
 
 test('only content-named compiled JS and wasm override no-cache with immutable long caching', () => {
   const { hosting } = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
@@ -55,9 +44,7 @@ test('release-bound asset bundles are immutable but stable manifests and unrelat
 
 test('服事加到手機日曆 (/ical/) goes to its function, and only the phone keeps it', () => {
   const { hosting } = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
-  const at = (source) => hosting.rewrites.findIndex((r) => r.source === source);
-  assert.deepEqual(hosting.rewrites[at('/ical/**')]?.function, { functionId: 'calendarFeed', region: 'asia-east1' });
-  assert.ok(at('/ical/**') < at('**'), 'before the app page takes everything');
+  assert.deepEqual(rewrite('/ical/token.ics')?.function, { functionId: 'calendarFeed', region: 'asia-east1' });
   // Hosting's header wins over the function's (FEED_CACHE in calendarFeed.ts).
   assert.equal(cacheControl('/ical/token.ics', hosting.headers), 'private, max-age=3600');
 });

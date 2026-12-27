@@ -17,7 +17,7 @@ function deployment(t) {
   const dir = mkdtempSync(join(tmpdir(), 'martha-hosting-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'scripts'));
-  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs']) {
+  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -67,6 +67,36 @@ test('Hosting CLI packages stable HTML/bootstrap with versioned JS and fonts, in
   predeploy(dir);
   assert.equal(readFileSync(join(web, 'app.html'), 'utf8'), packagedHtml);
   assert.equal(readFileSync(join(web, 'flutter_bootstrap.js'), 'utf8'), bootstrap);
+});
+
+test("the app's page has a policy for its scripts, the same page in the release's shell, and so has Google Calendar's last page", (t) => {
+  const { dir, web } = deployment(t);
+  copyFileSync(join(root, 'app/web/calendar-done.html'), join(web, 'calendar-done.html'));
+  predeploy(dir);
+  const allowed = (html) => /<head><meta http-equiv="Content-Security-Policy" content="script-src ([^"]*)">/.exec(html)?.[1] ?? '';
+  const sha = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
+  const inline = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const app = readFileSync(join(web, 'app.html'), 'utf8');
+  assert.ok(inline(app).some((script) => script.includes('marthaBootRelease')));
+  for (const script of inline(app)) assert.ok(allowed(app).includes(sha(script)), script);
+  assert.match(allowed(app), /https:\/\/apis\.google\.com/);
+  const { id } = JSON.parse(readFileSync(join(web, 'release.json'), 'utf8'));
+  assert.equal(readFileSync(join(web, `releases/${id}/app.html`), 'utf8'), app);
+  const done = readFileSync(join(web, 'calendar-done.html'), 'utf8');
+  for (const script of inline(done)) assert.ok(allowed(done).includes(sha(script)));
+  predeploy(dir);
+  assert.equal(readFileSync(join(web, 'calendar-done.html'), 'utf8'), done, 'a predeploy run again');
+});
+
+test('security.txt says whom to tell, for less than a year from the deploy', (t) => {
+  const { dir, web } = deployment(t);
+  predeploy(dir);
+  const text = readFileSync(join(web, '.well-known/security.txt'), 'utf8');
+  assert.match(text, /^Contact: mailto:support@marthasit\.com$/m);
+  assert.match(text, /^Canonical: https:\/\/test-martha-dev\.web\.app\/\.well-known\/security\.txt$/m);
+  const expires = Date.parse(/^Expires: (\S+)$/m.exec(text)[1]);
+  const days = (expires - Date.now()) / 86400e3;
+  assert.ok(days > 300 && days < 365, String(days));
 });
 
 test('Hosting CLI without a Firebase project fails before altering the build', (t) => {

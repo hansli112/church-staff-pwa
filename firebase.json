@@ -26,12 +26,13 @@
     "ignore": [
       "firebase.json",
       "**/.!(well-known)",
-      "**/.!(well-known)/**"
+      "**/.!(well-known)/**",
+      "**/*.map"
     ],
     "redirects": [
       {
-        "source": "/support/",
-        "destination": "/support",
+        "regex": "^/((?:(?:zh-Hans|en|ja|ko|it|de|es|pt-PT)/)?(?:features|support|privacy|terms|delete-account))/$",
+        "destination": "/:1",
         "type": 301
       },
       {
@@ -295,11 +296,49 @@
         }
       },
       {
-        "source": "**",
+        "regex": "^/(?:home|rosters|calendar|me|login|get-app|verify|welcome|loading|closed|import|add-to-home|turn-on-notifications|account|admin|dev|join|create|app)(?:/.*)?$",
         "destination": "/app.html"
       }
     ],
     "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://apis.google.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://*.googleapis.com https://asia-east1-marthasit.cloudfunctions.net https://asia-east1-marthasit-dev.cloudfunctions.net https://www.gstatic.com https://fonts.gstatic.com https://apis.google.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://marthasit.firebaseapp.com https://marthasit-dev.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=()"
+          },
+          {
+            "key": "Cross-Origin-Opener-Policy",
+            "value": "same-origin-allow-popups"
+          }
+        ]
+      },
+      {
+        "regex": "^/(?:(?:zh-Hans|en|ja|ko|it|de|es|pt-PT)/)?(?:(?:index|features|support|privacy|terms|delete-account)(?:\\.html)?|blog(?:/.*)?)?$",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self' data: https://i.ytimg.com; connect-src 'self' https://firestore.googleapis.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment-stage.ecpay.com.tw https://payment.ecpay.com.tw; frame-ancestors 'none'"
+          }
+        ]
+      },
       {
         "regex": "^/(?:[^c].*|c[^/].*|c)?$",
         "headers": [

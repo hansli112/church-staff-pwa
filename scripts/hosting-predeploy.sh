@@ -76,6 +76,16 @@ else
   rm -f "$web/sitemap.xml"
 fi
 
+# The one page of the app's that is not its shell: a policy for its scripts,
+# as the website's pages and the shell have theirs (scripts/csp.mjs).
+if [ -f "$web/calendar-done.html" ]; then node "$root/scripts/csp.mjs" "$web/calendar-done.html"; fi
+
+# Whom to tell about a security problem (RFC 9116, which wants it renewed
+# within a year: each deploy does).
+mkdir -p "$web/.well-known"
+printf 'Contact: mailto:support@marthasit.com\nExpires: %s\nPreferred-Languages: zh-TW, en\nCanonical: %s/.well-known/security.txt\n' \
+  "$(node -p 'new Date(Date.now() + 360 * 86400e3).toISOString().slice(0, 10) + "T00:00:00Z"')" "$origin" > "$web/.well-known/security.txt"
+
 # Freeze this boot's shell/engine/runtime and strict hashes. Initial offline
 # install leaves deferred modules optional; only an explicit update stages
 # the complete release. Old published releases stay in the archive until pruned above.

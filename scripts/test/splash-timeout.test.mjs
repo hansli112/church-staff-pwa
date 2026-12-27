@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
+import { rewrite } from './hosting.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const html = readFileSync(join(root, 'app/web/index.html'), 'utf8');
 // The page's own script for it, as the browser runs it.
@@ -151,9 +153,5 @@ test('a tab in the background waits until it is looked at', () => {
 });
 
 test('this site hands /client-error to logClientError, ahead of the app page', () => {
-  const { hosting } = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
-  const i = hosting.rewrites.findIndex((r) => r.source === '/client-error');
-  assert.ok(i >= 0);
-  assert.deepEqual(hosting.rewrites[i].function, { functionId: 'logClientError', region: 'asia-east1' });
-  assert.ok(i < hosting.rewrites.findIndex((r) => r.source === '**'));
+  assert.deepEqual(rewrite('/client-error')?.function, { functionId: 'logClientError', region: 'asia-east1' });
 });

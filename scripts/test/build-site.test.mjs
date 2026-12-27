@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
 import { LANGUAGES, SOCIAL, appStoreCampaign, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
+import { rewrite } from './hosting.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -379,7 +380,7 @@ test("firebase.json serves every page at its path", () => {
   assert.ok(!hosting.redirects.some((r) => translations.some((tag) => r.source?.startsWith(`/${tag}`))), 'no glob redirects for a language');
   for (const path of listed.filter((p) => !p.endsWith('/'))) {
     assert.equal(rewrites.get(path), `${path}.html`, `${path}: a rewrite to its file`);
-    assert.ok(hosting.rewrites.findIndex((r) => r.source === path) < hosting.rewrites.findIndex((r) => r.source === '**'), `${path}: before the app's`);
+    assert.equal(rewrite(path).source, path, `${path}: before any other`);
   }
   for (const tag of translations) assert.equal(redirects.get(`^/${tag}$`), `/${tag}/`, `/${tag} to its front page`);
   assert.deepEqual(relative(out, fileOf('/en/')), 'en/index.html');
