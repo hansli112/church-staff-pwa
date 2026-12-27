@@ -32,7 +32,7 @@ Martha, sit ist kostenlos und hat keine kostenpflichtigen Funktionen. Auf dem Ha
 Du kannst die Web-App auch auf dem Handy nutzen, ohne etwas zu installieren. Wenn du einen Einladungslink auf dem Handy öffnest, wähle „Web-Version nutzen“. Auf der nächsten Seite siehst du, wie du sie zum Home-Bildschirm hinzufügst:
 
 - **iPhone:** Öffne sie in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“. Öffne sie danach über das Symbol auf dem Home-Bildschirm. Beim ersten Mal musst du dich noch einmal anmelden.
-- **Android:** Öffne sie in Chrome, tippe auf das Menü, wähle „Installieren und Verknüpfung erstellen“ und tippe auf „Installieren“. In älteren Chrome-Versionen heißt der Punkt „Zum Startbildschirm hinzufügen“.
+- **Android:** Öffne sie in Chrome, tippe auf das Menü, wähle „Installieren und Verknüpfung erstellen → Installieren“. In älteren Chrome-Versionen heißt der Punkt „Zum Startbildschirm hinzufügen“.
 
 Auf dem iPhone sendet die Web-App nur Benachrichtigungen, wenn du sie über das Symbol auf dem Home-Bildschirm öffnest.
 

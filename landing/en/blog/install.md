@@ -32,7 +32,7 @@ Open the app and choose **Sign in with Google**. On iPhone you can also choose *
 You can use the web app on your phone without installing anything. When you open an invite link on your phone, choose **Use the web version**, and the next screen shows you how to add it to your Home Screen:
 
 - **iPhone:** open it in Safari, tap the Share icon, then tap **Add to Home Screen**. From then on, open it from the icon on your Home Screen. You'll need to sign in once more the first time.
-- **Android:** open it in Chrome, tap the menu, choose **Install and create shortcut**, then tap **Install**. Older versions of Chrome call it **Add to Home screen**.
+- **Android:** open it in Chrome, tap the menu, choose **Install and create shortcut → Install**. Older versions of Chrome call it **Add to Home screen**.
 
 On iPhone, the web app only sends notifications when you open it from the Home Screen icon.
 

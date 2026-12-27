@@ -32,7 +32,7 @@ Abre la app y elige «Iniciar sesión con Google». En iPhone también puedes el
 Puedes usar la app web en el móvil sin instalar nada. Cuando abras un enlace de invitación en el móvil, elige «Usar la versión web» y la pantalla siguiente te explica cómo añadirla a la pantalla de inicio:
 
 - **iPhone:** ábrela en Safari, pulsa el icono de compartir y luego «Añadir a la pantalla de inicio». A partir de ahí, ábrela desde ese icono. La primera vez tendrás que iniciar sesión otra vez.
-- **Android:** ábrela en Chrome, pulsa el menú, elige «Instalar y crear acceso directo» y pulsa «Instalar». En versiones anteriores de Chrome se llama «Añadir a pantalla de inicio».
+- **Android:** ábrela en Chrome, pulsa el menú, elige «Instalar y crear acceso directo → Instalar». En versiones anteriores de Chrome se llama «Añadir a pantalla de inicio».
 
 En iPhone, la app web solo envía notificaciones si la abres desde el icono de la pantalla de inicio.
 
