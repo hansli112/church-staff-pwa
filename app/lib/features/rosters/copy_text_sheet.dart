@@ -56,7 +56,8 @@ class _CopyTextSheetState extends ConsumerState<_CopyTextSheet> {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final today = ref.watch(todayProvider);
-    final service = ref.watch(servicesProvider).value?.byId(widget.serviceType);
+    final services = ref.watch(servicesProvider);
+    final service = services.value?.byId(widget.serviceType);
     final saved = ref.watch(savedRostersProvider);
     final arranges = widget.everyDuty ? const Arranges.all() : ref.watch(arrangesProvider(widget.serviceType));
     // Null until both are read.
@@ -84,7 +85,7 @@ class _CopyTextSheetState extends ConsumerState<_CopyTextSheet> {
             template: service.duties,
           );
     final empty = switch (days) {
-      null when saved.hasError => l10n.loadFailed,
+      null when saved.hasError || services.hasError => l10n.loadFailed,
       null => '',
       _ when _range == _Range.thisMonth => l10n.copyTextNoneThisMonth,
       _ when _range == _Range.picked && days.isNotEmpty => l10n.copyTextNothingPicked,

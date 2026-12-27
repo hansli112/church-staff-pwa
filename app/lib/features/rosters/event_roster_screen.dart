@@ -147,8 +147,9 @@ class EventRosterScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(roster?.forEvent?.title ?? ''),
         actions: savingActions([
-          // 複製文字: the whole of it, for whoever can look.
-          if (roster != null && !roster.noService && roster.duties.isNotEmpty)
+          // 複製文字: the whole of it, for whoever can look. Not before what
+          // is saved is read: the draft meanwhile has nobody on it.
+          if (rosters.hasValue && roster != null && !roster.noService && roster.duties.isNotEmpty)
             IconButton(
               tooltip: l10n.rosterCopyText,
               icon: const Icon(Symbols.content_copy_rounded),
