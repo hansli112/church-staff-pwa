@@ -509,9 +509,13 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return true;
   }
 
-  /// 完成 in words, or a tick where the words are too wide to leave the
-  /// title room; and how wide it is.
-  (Widget, double) _doneButton(L10n l10n, {required VoidCallback? onPressed}) {
+  /// 完成 in words, or a tick where the words are too wide or [cuts] the
+  /// title short; and how wide it is.
+  (Widget, double) _doneButton(
+    L10n l10n, {
+    required bool Function(double width) cuts,
+    required VoidCallback? onPressed,
+  }) {
     var style = TextButtonTheme.of(context).style?.textStyle?.resolve(const {});
     if (MediaQuery.boldTextOf(context)) style = style?.copyWith(fontWeight: FontWeight.bold);
     final word = TextPainter(
@@ -522,7 +526,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // With the button's padding either side.
     final wide = math.max(kMinInteractiveDimension, word.width + _donePadding);
     word.dispose();
-    if (wide > _doneMaxWidth) {
+    if (wide > _doneMaxWidth || cuts(wide)) {
       final tick = IconButton(tooltip: l10n.done, icon: const Icon(Symbols.check_rounded), onPressed: onPressed);
       return (tick, kMinInteractiveDimension);
     }
@@ -531,6 +535,21 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       child: TextButton(onPressed: onPressed, child: Text(l10n.done)),
     );
     return (button, wide);
+  }
+
+  /// How wide [title] is, drawn as the app bar draws it.
+  double _titleWidth(String title) {
+    var style = Theme.of(context).appBarTheme.titleTextStyle;
+    if (MediaQuery.boldTextOf(context)) style = style?.copyWith(fontWeight: FontWeight.bold);
+    final words = TextPainter(
+      text: TextSpan(text: title, style: style),
+      // AppBar's own limit on its title.
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34),
+      textDirection: Directionality.of(context),
+    )..layout();
+    final width = words.width;
+    words.dispose();
+    return width;
   }
 
   static const _doneMaxScale = 1.5;
@@ -947,14 +966,23 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     }
 
     final arranging = !view && service != null && arranges.any;
-    final (done, doneWidth) = view ? (null, 0.0) : _doneButton(l10n, onPressed: saving ? null : _finish);
+    // One duty: named here, in place of a column's name.
+    final title = switch (duties) {
+      _ when view => l10n.tabRosters,
+      [final one] => l10n.planWeeksTitleOne(one),
+      _ => l10n.planWeeksTitle,
+    };
     // Either side of the title as wide as the other, so it stands in the
     // middle of the screen however long it is: room for two buttons, or
     // ⋯ and 完成 where wider.
-    final side = math.max(
-      2 * kMinInteractiveDimension,
-      (arranging ? kMinInteractiveDimension : 0) + doneWidth,
-    );
+    double sideFor(double done) =>
+        math.max(2 * kMinInteractiveDimension, (arranging ? kMinInteractiveDimension : 0) + done);
+    final screen = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal;
+    // Words wider than the tick's room cut a title that needs theirs.
+    bool cuts(double done) =>
+        sideFor(done) > sideFor(kMinInteractiveDimension) && _titleWidth(title) > screen - 2 * sideFor(done);
+    final (done, doneWidth) = view ? (null, 0.0) : _doneButton(l10n, cuts: cuts, onPressed: saving ? null : _finish);
+    final side = sideFor(doneWidth);
 
     return PopScope(
       // Changed and not saved: asked before going.
@@ -968,7 +996,8 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         appBar: AppBar(
           backgroundColor: c.surface,
           centerTitle: true,
-          titleSpacing: Space.xs,
+          // None: the buttons have their own room inside, and the title all it can.
+          titleSpacing: 0,
           leadingWidth: side,
           automaticallyImplyLeading: false,
           leading: Row(
@@ -977,12 +1006,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               if (arranging) _undoButton(l10n, enabled: canUndo),
             ],
           ),
-          // One duty: named here, in place of a column's name.
-          title: Text(switch (duties) {
-            _ when view => l10n.tabRosters,
-            [final one] => l10n.planWeeksTitleOne(one),
-            _ => l10n.planWeeksTitle,
-          }, textAlign: TextAlign.center), // cut short, centred still
+          title: Text(title, textAlign: TextAlign.center), // cut short, centred still
           actions: [
             SizedBox(
               width: side,

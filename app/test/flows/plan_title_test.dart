@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -114,11 +115,23 @@ void main() {
     expect(inBar(find.widgetWithText(TextButton, '完成')), findsOneWidget);
   }, variant: both);
 
+  // German at 1.5: too wide in the phone's own font too, not only the
+  // wider one tests draw.
   testWidgets('a tick for a 完成 too wide, named for what it does, and it leaves', (tester) async {
-    await open(tester, '/rosters/plan/sunday', width: 390, language: const Locale('en'));
+    await open(tester, '/rosters/plan/sunday', width: 390, language: const Locale('de'), textScale: 1.5);
     expect(inBar(find.byType(TextButton)), findsNothing);
-    await tester.tap(inBar(find.byTooltip('Done')));
+    await tester.tap(inBar(find.byTooltip('Fertig')));
     await settle(tester);
     expect(GoRouter.of(tester.element(find.byType(Scaffold).last)).state.uri.path, '/rosters');
+  }, variant: both);
+
+  testWidgets('a tick too where the title would be cut beside 完成 in words', (tester) async {
+    // Fits between two ticks' room, not beside the words.
+    const duty = '敬拜團音控彩排預備';
+    await open(tester, '/rosters/plan/sunday', width: 390, oneDuty: duty);
+    expect(inBar(find.byTooltip('完成')), findsOneWidget);
+    final title = inBar(find.text('安排$duty'));
+    expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse, reason: 'whole, not cut short');
+    expectCentred(tester, '安排$duty', 390);
   }, variant: both);
 }
