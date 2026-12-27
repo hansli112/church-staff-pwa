@@ -5809,4 +5809,43 @@ class L10nIt extends L10n {
   String importNameChanged(String from, String to) {
     return '“$from” cambiato in “$to”';
   }
+
+  @override
+  String get rosterCopyText => 'Copia come testo';
+
+  @override
+  String copyTextTitle(String name) {
+    return 'Turni di $name';
+  }
+
+  @override
+  String copyTextLine(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String copyTextTagged(String date, String tag) {
+    return '$date · $tag';
+  }
+
+  @override
+  String get copyTextNext => 'Prossimo';
+
+  @override
+  String get copyTextPickDates => 'Scegli date';
+
+  @override
+  String get copyTextButton => 'Copia';
+
+  @override
+  String get copyTextDone => 'Turni copiati';
+
+  @override
+  String get copyTextNoneThisMonth => 'Nessun turno questo mese';
+
+  @override
+  String get copyTextNone => 'Nessun turno in programma';
+
+  @override
+  String get copyTextNothingPicked => 'Nessuna data scelta';
 }

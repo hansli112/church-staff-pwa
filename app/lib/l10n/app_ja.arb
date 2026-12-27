@@ -1539,5 +1539,16 @@
   "importPickFor": "「{from}」に{to}を選ぶ",
   "@importPickFor": {"description": "Screen reader label of that button: what the photo says and what is picked", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "importNameChanged": "「{from}」を「{to}」にしました",
-  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}}
+  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "rosterCopyText": "テキストをコピー",
+  "copyTextTitle": "{name} 奉仕表",
+  "copyTextLine": "{label}：{value}",
+  "copyTextTagged": "{date}・{tag}",
+  "copyTextNext": "次回",
+  "copyTextPickDates": "日付を選択",
+  "copyTextButton": "コピー",
+  "copyTextDone": "奉仕表をコピーしました",
+  "copyTextNoneThisMonth": "今月の奉仕表はありません",
+  "copyTextNone": "今後の奉仕表はありません",
+  "copyTextNothingPicked": "日付が選ばれていません"
 }

@@ -1539,5 +1539,16 @@
   "importPickFor": "“{from}”选{to}",
   "@importPickFor": {"description": "Screen reader label of that button: what the photo says and what is picked", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "importNameChanged": "已把“{from}”改成“{to}”",
-  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}}
+  "@importNameChanged": {"description": "Toast, with 復原: a name on the photo is now this person", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "rosterCopyText": "复制文字",
+  "copyTextTitle": "{name}服事表",
+  "copyTextLine": "{label}：{value}",
+  "copyTextTagged": "{date}・{tag}",
+  "copyTextNext": "下次",
+  "copyTextPickDates": "选日期",
+  "copyTextButton": "复制",
+  "copyTextDone": "已复制服事表",
+  "copyTextNoneThisMonth": "这个月没有服事表",
+  "copyTextNone": "接下来没有服事表",
+  "copyTextNothingPicked": "还没选日期"
 }

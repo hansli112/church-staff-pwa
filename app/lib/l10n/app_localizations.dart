@@ -9095,6 +9095,72 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已把「{from}」改成「{to}」'**
   String importNameChanged(String from, String to);
+
+  /// Menu on 安排服事 and button on 表格 and an event's roster: the roster as plain text on the clipboard; also the sheet's title
+  ///
+  /// In zh, this message translates to:
+  /// **'複製文字'**
+  String get rosterCopyText;
+
+  /// First line of the copied text: the service's or event's name
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}服事表'**
+  String copyTextTitle(String name);
+
+  /// A line of the copied text: a duty and who serves it, 主題 and the theme, 沒有聚會 and why
+  ///
+  /// In zh, this message translates to:
+  /// **'{label}：{value}'**
+  String copyTextLine(String label, String value);
+
+  /// A date line of the copied text with a 特別活動 after it; again for each further one
+  ///
+  /// In zh, this message translates to:
+  /// **'{date}・{tag}'**
+  String copyTextTagged(String date, String tag);
+
+  /// 複製文字: the next meeting only
+  ///
+  /// In zh, this message translates to:
+  /// **'下次'**
+  String get copyTextNext;
+
+  /// 複製文字: pick which days
+  ///
+  /// In zh, this message translates to:
+  /// **'選日期'**
+  String get copyTextPickDates;
+
+  /// 複製文字 sheet's button
+  ///
+  /// In zh, this message translates to:
+  /// **'複製'**
+  String get copyTextButton;
+
+  /// Toast once the roster's text is on the clipboard
+  ///
+  /// In zh, this message translates to:
+  /// **'已複製服事表'**
+  String get copyTextDone;
+
+  /// 複製文字 preview: nothing this month
+  ///
+  /// In zh, this message translates to:
+  /// **'這個月沒有服事表'**
+  String get copyTextNoneThisMonth;
+
+  /// 複製文字 preview: no day from today on
+  ///
+  /// In zh, this message translates to:
+  /// **'接下來沒有服事表'**
+  String get copyTextNone;
+
+  /// 複製文字 preview under 選日期 with no day picked
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒選日期'**
+  String get copyTextNothingPicked;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

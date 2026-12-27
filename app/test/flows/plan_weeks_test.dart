@@ -330,12 +330,13 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     final items = find.byType(PopupMenuItem<String>);
-    expect(items, findsNWidgets(5));
+    expect(items, findsNWidgets(6));
     final expected = [
       (Symbols.event_busy_rounded, '不能服事的日子'),
       (Symbols.bar_chart_rounded, '排了幾次'),
       (Symbols.photo_camera_rounded, '匯入服事表'),
       (Symbols.ios_share_rounded, '分享圖片'),
+      (Symbols.content_copy_rounded, '複製文字'),
       (Symbols.delete_rounded, '移除服事項目'),
     ];
     for (var i = 0; i < expected.length; i++) {

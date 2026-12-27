@@ -14,6 +14,7 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../calendar/calendar_screen.dart';
 import '../common/errors.dart';
+import 'copy_text_sheet.dart';
 import 'duty_picking.dart';
 import 'editable_roster.dart';
 import 'event_staff.dart';
@@ -22,6 +23,7 @@ import 'future_changes.dart';
 import 'roster_card.dart';
 import '../common/saving_indicator.dart';
 import 'roster_note.dart';
+import 'roster_text.dart';
 
 /// The days an event's roster is on, as its heading says them.
 String eventDaysLabel(L10n l10n, Roster r, Day today) => r.lastDay == r.day
@@ -144,7 +146,24 @@ class EventRosterScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(roster?.forEvent?.title ?? ''),
-        actions: savingActions(const []),
+        actions: savingActions([
+          // 複製文字: the whole of it, for whoever can look.
+          if (roster != null && !roster.noService && roster.duties.isNotEmpty)
+            IconButton(
+              tooltip: l10n.rosterCopyText,
+              icon: const Icon(Symbols.content_copy_rounded),
+              onPressed: () => copyRosterText(
+                context,
+                rosterText(
+                  l10n,
+                  name: roster.forEvent!.title,
+                  days: [roster],
+                  arranges: const Arranges.all(),
+                  today: today,
+                ),
+              ),
+            ),
+        ]),
       ),
       body: switch (rosters) {
         AsyncValue(hasError: true, hasValue: false) => ErrorRetry(
