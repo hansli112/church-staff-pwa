@@ -124,6 +124,28 @@ void main() {
     });
   }
 
+  testWidgets('the language counted is the one chosen in the app, not the device’s', (tester) async {
+    final launches = captureLaunches();
+    final telemetry = RecordingTelemetry();
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      deviceLocales: const [Locale('zh', 'TW')],
+      overrides: [telemetryProvider.overrideWithValue(telemetry)],
+    );
+    await go(tester, '/me/language');
+    await tester.tap(find.text('日本語'));
+    await settle(tester);
+    await go(tester, '/me');
+    await tester.scrollUntilVisible(find.text('WhatsApp グループ'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('WhatsApp グループ'));
+    await settle(tester);
+    expect(launches.opened.single, startsWith('https://chat.whatsapp.com/'));
+    expect(telemetry.named('community_open'), [
+      {'network': 'whatsapp', 'app_language': 'ja'},
+    ]);
+  });
+
   testWidgets('the community opens even when counting it fails', (tester) async {
     final launches = captureLaunches();
     await pumpApp(
