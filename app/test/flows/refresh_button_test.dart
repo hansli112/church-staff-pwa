@@ -7,8 +7,8 @@ import 'package:martha/features/common/refresh_button.dart';
 import 'package:martha/l10n/app_localizations.dart';
 import 'package:martha/state/providers.dart';
 
-Widget _app(Future<void> Function() onRefresh, {bool web = true}) => ProviderScope(
-  overrides: [isWebProvider.overrideWithValue(web)],
+Widget _app(Future<void> Function() onRefresh, {bool web = true, bool hidden = false}) => ProviderScope(
+  overrides: [isWebProvider.overrideWithValue(web), hideRefreshProvider.overrideWithValue(hidden)],
   child: MaterialApp(
     locale: const Locale('zh'),
     localizationsDelegates: L10n.localizationsDelegates,
@@ -43,6 +43,11 @@ void main() {
 
   testWidgets('not in the app', (tester) async {
     await tester.pumpWidget(_app(() async {}, web: false));
+    expect(find.byType(IconButton), findsNothing);
+  });
+
+  testWidgets('nor on a web build taking the Android screenshots', (tester) async {
+    await tester.pumpWidget(_app(() async {}, hidden: true));
     expect(find.byType(IconButton), findsNothing);
   });
 }

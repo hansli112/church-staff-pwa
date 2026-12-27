@@ -31,7 +31,7 @@ class _RefreshButtonState extends ConsumerState<RefreshButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!ref.watch(isWebProvider)) return const SizedBox.shrink();
+    if (!ref.watch(isWebProvider) || ref.watch(hideRefreshProvider)) return const SizedBox.shrink();
     return IconButton(
       tooltip: L10n.of(context).refresh,
       icon: const Icon(Symbols.refresh_rounded),

@@ -25,6 +25,16 @@ Set<String> churchText(MemoryBackend b) => {
       for (final d in r.duties) ...[d.role, ...d.people],
 };
 
+/// The demo's clock under `--dart-define=DEMO_TODAY=YYYY-MM-DD`: that day
+/// at 9:41 (the time on the screenshots' status bar), running from there,
+/// so the store and website pictures come out the same whichever day they
+/// are taken (tools/e2e/demo-today). Null, the real clock, without one.
+DateTime Function()? demoClock(String today, {DateTime Function() now = DateTime.now}) {
+  if (today.isEmpty) return null;
+  final ahead = DateTime.parse('$today 09:41:00').difference(now());
+  return () => now().add(ahead);
+}
+
 /// Sample church used by the offline demo and the performance baseline:
 /// [memberCount] members, three services, a year of rosters. What the
 /// church typed itself (its name, services, people) is in [language], as
@@ -453,7 +463,7 @@ final _zhHant = _DemoWords(
   duties: [for (final s in demoServices) s.duties],
   events: [for (final e in demoServices.first.events) e.name],
   smallGroups: ['喜樂小組', '以馬內利小組'],
-  calendar: ['教會行事曆', '同工會', '青年退修會', '感恩節愛宴', '聖誕詩歌練唱'],
+  calendar: ['教會行事曆', '同工會', '青年退修會', '愛宴', '詩班練唱'],
   name: _chineseNames(
     '陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余趙盧梁顏柯孫魏翁戴范宋方',
     '志明美玲雅婷家豪俊傑淑芬怡君宗翰佳穎建宏欣怡冠宇思妤承恩惠如柏翰詩涵子軒心怡育誠文華',
@@ -483,7 +493,7 @@ final _zhHans = _DemoWords(
   ],
   events: ['圣餐', '浸礼', '特会'],
   smallGroups: ['喜乐小组', '以马内利小组'],
-  calendar: ['教会行事历', '同工会', '青年退修会', '感恩节爱宴', '圣诞诗歌练唱'],
+  calendar: ['教会行事历', '同工会', '青年退修会', '爱宴', '诗班练唱'],
   name: _chineseNames(
     '陈林黄张李王吴刘蔡杨许郑谢郭洪曾邱廖赖徐周叶苏庄吕江何萧罗高潘简朱钟彭游詹胡施沈余赵卢梁颜柯孙魏翁戴范宋方',
     '志明美玲雅婷家豪俊杰淑芬怡君宗翰佳颖建宏欣怡冠宇思妤承恩惠如柏翰诗涵子轩心怡育诚文华',
@@ -527,7 +537,7 @@ final _en = _DemoWords(
   events: ['Communion', 'Baptism', 'Conference'],
   // Every first name with every surname once in 30 × 30.
   smallGroups: ['Joy Group', 'Emmanuel Group'],
-  calendar: ['Church Calendar', 'Team Meeting', 'Youth Retreat', 'Thanksgiving Potluck', 'Christmas Choir Practice'],
+  calendar: ['Church Calendar', 'Team Meeting', 'Youth Retreat', 'Church Potluck', 'Choir Practice'],
   name: (i) => '${_enFirst[i % _enFirst.length]} ${_enLast[(i ~/ _enFirst.length + i) % _enLast.length]}',
 );
 
@@ -566,7 +576,7 @@ final _ja = _DemoWords(
   events: ['聖餐式', '洗礼式', '特別集会'],
   // Every surname with every given name once in 30 × 30.
   smallGroups: ['喜びの小グループ', 'インマヌエル小グループ'],
-  calendar: ['教会カレンダー', '奉仕者会', '青年リトリート', '収穫感謝の愛餐会', 'クリスマス聖歌隊練習'],
+  calendar: ['教会カレンダー', '奉仕者会', '青年リトリート', '愛餐会', '聖歌隊練習'],
   name: (i) => '${_jaLast[i % _jaLast.length]} ${_jaFirst[(i ~/ _jaLast.length + i) % _jaFirst.length]}',
 );
 
@@ -601,7 +611,7 @@ final _ko = _DemoWords(
   events: ['성찬', '세례', '특별집회'],
   // No two the same for up to 160 people: 21 × 1–7 is never a multiple of 30.
   smallGroups: ['기쁨 소그룹', '임마누엘 소그룹'],
-  calendar: ['교회 일정', '봉사자 모임', '청년 수련회', '추수감사 애찬', '성탄 찬양 연습'],
+  calendar: ['교회 일정', '봉사자 모임', '청년 수련회', '애찬', '찬양 연습'],
   name: (i) => _koLast[i % _koLast.length] + _koFirst[(i ~/ _koLast.length + i) % _koFirst.length],
 );
 
@@ -644,8 +654,8 @@ final _it = _DemoWords(
     'Calendario della chiesa',
     'Riunione del team',
     'Ritiro giovani',
-    'Cena del Ringraziamento',
-    'Prove del coro di Natale',
+    'Pranzo comunitario',
+    'Prove del coro',
   ],
   name: (i) => '${_itFirst[i % _itFirst.length]} ${_itLast[(i ~/ _itFirst.length + i) % _itLast.length]}',
 );
@@ -685,7 +695,7 @@ final _de = _DemoWords(
   ],
   events: ['Abendmahl', 'Taufe', 'Konferenz'],
   smallGroups: ['Gruppe Freude', 'Gruppe Immanuel'],
-  calendar: ['Gemeindekalender', 'Mitarbeitertreffen', 'Jugendfreizeit', 'Erntedank-Essen', 'Chorprobe zu Weihnachten'],
+  calendar: ['Gemeindekalender', 'Mitarbeitertreffen', 'Jugendfreizeit', 'Gemeindeessen', 'Chorprobe'],
   name: (i) => '${_deFirst[i % _deFirst.length]} ${_deLast[(i ~/ _deFirst.length + i) % _deLast.length]}',
 );
 
@@ -728,8 +738,8 @@ final _es = _DemoWords(
     'Calendario de la iglesia',
     'Reunión del equipo',
     'Retiro de jóvenes',
-    'Cena de Acción de Gracias',
-    'Ensayo del coro de Navidad',
+    'Comida de la iglesia',
+    'Ensayo del coro',
   ],
   name: (i) => '${_esFirst[i % _esFirst.length]} ${_esLast[(i ~/ _esFirst.length + i) % _esLast.length]}',
 );
@@ -773,8 +783,8 @@ final _ptPt = _DemoWords(
     'Calendário da igreja',
     'Reunião da equipa',
     'Retiro de jovens',
-    'Jantar de Ação de Graças',
-    'Ensaio do coro de Natal',
+    'Almoço da igreja',
+    'Ensaio do coro',
   ],
   name: (i) => '${_ptFirst[i % _ptFirst.length]} ${_ptLast[(i ~/ _ptFirst.length + i) % _ptLast.length]}',
 );
