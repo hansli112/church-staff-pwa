@@ -4,17 +4,27 @@
 # simulator, the same four pages as Google Play (play-shots.mjs) and the
 # website's homepage, in nine languages (or the ones given, by App Store
 # locale, e.g. de-DE,it). DEMO_ROUTE opens the demo on each
-# page, so nothing is tapped. The church's logo comes from
+# page, so nothing is tapped. The demo's day and the status bar's are
+# demo-today's (beside this), and 首頁 must show 近期活動 (read off the
+# picture, ocr-has.swift), or the script fails. OUT=<folder> puts the
+# pictures somewhere else. The church's logo comes from
 # marthasit-dev.web.app, so the simulators need the network.
 #
-#   tools/e2e/ios-shots.sh <iPhone 6.9" simulator> <iPad 13" simulator> <next Sunday, 2026-12-06> [page numbers, e.g. 1,3] [languages, e.g. de-DE,it]
+#   tools/e2e/ios-shots.sh <iPhone 6.9" simulator> <iPad 13" simulator> [page numbers, e.g. 1,3] [languages, e.g. de-DE,it]
 #
 # flutter run builds one architecture: `flutter build ios --simulator`
 # fails on Xcode 27 (Flutter.framework "does not contain architectures").
 set -euo pipefail
-IPHONE=$1 IPAD=$2 SUNDAY=$3 ONLY=${4:-1,2,3,4} LANGS_ONLY=${5:-}
+IPHONE=$1 IPAD=$2 ONLY=${3:-1,2,3,4} LANGS_ONLY=${4:-}
+# Or an old command's Sunday here would take nothing and say nothing.
+[[ $ONLY =~ ^[1-4](,[1-4])*$ ]] || { echo "page numbers are 1 to 4, e.g. 1,3; got: $ONLY" >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-OUT=$ROOT/store/ios
+OUT=${OUT:-$ROOT/store/ios}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)  # flutter runs from app/
+TODAY=$(cat "$ROOT/tools/e2e/demo-today")
+SUNDAY=$(date -j -v+1d -v+sun -f %Y-%m-%d "$TODAY" +%Y-%m-%d)  # the first after that day
+OFFSET=$(date -j -f %Y-%m-%d "$TODAY" +%z)
 FLUTTER=${FLUTTER:-$HOME/development/flutter/bin/flutter}
 ROUTES=(/home "/rosters/sunday/$SUNDAY" /calendar /rosters/plan/sunday)
 LANGS=(zh-Hant:zh-Hant-TW:zh_TW zh-Hans:zh-Hans-CN:zh_CN en-US:en-US:en_US ja:ja-JP:ja_JP ko:ko-KR:ko_KR
@@ -22,8 +32,12 @@ LANGS=(zh-Hant:zh-Hant-TW:zh_TW zh-Hans:zh-Hans-CN:zh_CN en-US:en-US:en_US ja:ja
 
 for S in "$IPHONE" "$IPAD"; do
   xcrun simctl boot "$S" 2>/dev/null || true
-  xcrun simctl status_bar "$S" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+  xcrun simctl bootstatus "$S" >/dev/null
+  xcrun simctl status_bar "$S" override --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+  # The date on its own: given with the others, the iPad showed another day's
+  # weekday (Tue Jan 4 for Monday 2027-01-04, Xcode 27).
+  xcrun simctl status_bar "$S" override --time "${TODAY}T09:41:00.000${OFFSET:0:3}:${OFFSET:3}"
 done
 
 cd "$ROOT/app"
@@ -31,7 +45,7 @@ for n in 1 2 3 4; do
   [[ ",$ONLY," == *",$n,"* ]] || continue
   route=${ROUTES[$((n - 1))]}
   "$FLUTTER" run -d "$IPHONE" --debug --no-resident --dart-define=MARTHA_ENV=demo \
-    --dart-define=DEMO_SHOWCASE=true --dart-define=DEMO_ROUTE="$route" </dev/null | tail -2 || true
+    --dart-define=DEMO_SHOWCASE=true --dart-define=DEMO_ROUTE="$route" --dart-define=DEMO_TODAY="$TODAY" </dev/null | tail -2 || true
   # It may end with an error once the app is built and launched: only the build matters.
   [ -d build/ios/iphonesimulator/Runner.app ]
   for dev in "iphone:$IPHONE" "ipad:$IPAD"; do
@@ -58,6 +72,14 @@ for n in 1 2 3 4; do
         sleep 10
       done
       echo "$OUT/$loc-$name-$n.png"
+      if [ $n = 1 ]; then
+        arb=$ROOT/app/lib/l10n/app_$(case $loc in (zh-Hant) echo zh ;; (zh-Hans) echo zh_Hans ;; (*) echo "${loc%%-*}" ;; esac).arb
+        swift "$ROOT/tools/e2e/ocr-has.swift" "$OUT/$loc-$name-$n.png" \
+          "$(plutil -extract homeUpcomingEvents raw -o - "$arb")" || {
+          echo "首頁 shows no 近期活動 (no demo calendar event ahead of demo-today?): $OUT/$loc-$name-$n.png" >&2
+          exit 1
+        }
+      fi
     done
   done
 done

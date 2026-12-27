@@ -85,6 +85,7 @@ Future<void> main() async {
                   newUser: const bool.fromEnvironment('DEMO_NEW_USER'),
                   showcase: const bool.fromEnvironment('DEMO_SHOWCASE'),
                   language: AppLanguage.resolve(PlatformDispatcher.instance.locales),
+                  clock: demoClock(const String.fromEnvironment('DEMO_TODAY')),
                 ),
           ),
     env == Env.demo ? Future<AppBuild?>.value() : AppBuild.read(),
@@ -143,6 +144,8 @@ Future<void> main() async {
         supportStoreProvider.overrideWithValue(store),
         appIconSwitcherProvider.overrideWithValue(icons),
         appBuildProvider.overrideWithValue(build),
+        if (env == Env.demo && const bool.fromEnvironment('DEMO_NO_REFRESH'))
+          hideRefreshProvider.overrideWithValue(true),
         if (fontsReady != null) ...[
           fontsReadyProvider.overrideWithValue(fontsReady),
           onFirstPageDrawnProvider.overrideWithValue(() {

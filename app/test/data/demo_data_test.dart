@@ -5,6 +5,35 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 
 void main() {
+  test('DEMO_TODAY starts the demo at 9:41 that day and runs from there; none leaves the real clock', () {
+    expect(demoClock(''), isNull);
+    var real = DateTime(2030, 6, 30, 23);
+    final clock = demoClock('2027-01-04', now: () => real)!;
+    expect(clock(), DateTime(2027, 1, 4, 9, 41));
+    real = real.add(const Duration(minutes: 2));
+    expect(clock(), DateTime(2027, 1, 4, 9, 43));
+  });
+
+  test("the calendar's meal and choir practice are named for no month, in every language", () {
+    final names = {
+      for (final language in AppLanguage.values)
+        language: [
+          for (final e in demoBackend(showcase: true, language: language).calendarEvents['demo']!.skip(2)) e.title,
+        ],
+    };
+    expect(names, {
+      AppLanguage.zhHant: ['愛宴', '詩班練唱'],
+      AppLanguage.zhHans: ['爱宴', '诗班练唱'],
+      AppLanguage.en: ['Church Potluck', 'Choir Practice'],
+      AppLanguage.ja: ['愛餐会', '聖歌隊練習'],
+      AppLanguage.ko: ['애찬', '찬양 연습'],
+      AppLanguage.de: ['Gemeindeessen', 'Chorprobe'],
+      AppLanguage.es: ['Comida de la iglesia', 'Ensayo del coro'],
+      AppLanguage.it: ['Pranzo comunitario', 'Prove del coro'],
+      AppLanguage.ptPt: ['Almoço da igreja', 'Ensaio do coro'],
+    });
+  });
+
   test("the demo's rosters start four weeks before the church's today, wherever the phone is", () {
     // Saturday evening in UTC is already Sunday in Taipei, where the demo
     // church is.

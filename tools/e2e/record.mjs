@@ -7,7 +7,8 @@
 // makes no video.
 //
 //   cd app && flutter build web --wasm --dart-define=MARTHA_ENV=demo \
-//     --dart-define=DEMO_SHOWCASE=true --dart-define=E2E=true -o build/web-showcase
+//     --dart-define=DEMO_SHOWCASE=true --dart-define=E2E=true \
+//     --dart-define=DEMO_NO_REFRESH=true -o build/web-showcase
 //   cd tools/e2e && node record.mjs ../../app/build/web-showcase ../../landing/media [--only=plan,swap] [--lang=en] [--stills] [--new-user=../../app/build/web-new]
 //
 // The clips of a church just made (newUser: true) need --new-user, a build
@@ -17,6 +18,8 @@
 // the website's.
 //
 // With --stills, only the stills are taken; the videos stay as they are.
+// The browser's clock is at demo-today (a clip's `day`: that day of its
+// month), so the pictures come out the same whichever day they are taken.
 //
 // Each clip finds what it taps by what the app says, in the language it
 // records (the app's ARB files), and the demo church's own words by their
@@ -27,6 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
+import { DEMO_NOW } from './demo-today.mjs';
 
 const [webdir, outdir, ...flags] = process.argv.slice(2);
 const flag = (name) => flags.find((f) => f.startsWith(`--${name}=`))?.split('=')[1]?.split(',');
@@ -145,9 +149,9 @@ function session(page, words, stillPath) {
       const names = await page.evaluate(() => [...document.querySelectorAll('flt-semantics[role]')].filter((e) => !e.querySelector('flt-semantics')).map((e) => `${e.getAttribute('role')}|${e.textContent.replace(/\n/g, ' ')}`));
       console.log(names.join('\n'));
     },
-    async scroll(dy, at = [196, 500]) {
+    async scroll(dy, at = [196, 500], dx = 0) {
       await page.mouse.move(...at);
-      await page.mouse.wheel(0, dy);
+      await page.mouse.wheel(dx, dy);
       await wait(500);
     },
   };
@@ -184,14 +188,28 @@ async function screencast(page, dir) {
   };
 }
 
-/** A 司會 for each of the month's last two weeks, not arranged yet. */
+/**
+ * A 司會 for each week of the month not arranged yet: all after the first
+ * two, with the clock at the 1st.
+ */
 async function fillWeeks(s, duties) {
-  for (const week of [2, 3]) {
-    await s.tap(s.nodes(`${duties[0]}, `).nth(week));
+  const cells = s.nodes(`${duties[0]}, `);
+  // A fifth column is not built until the table is scrolled to it (English's
+  // columns are wider).
+  await s.scroll(0, [300, 500], 400);
+  for (let week = 2; week < (await cells.count()); week++) {
+    await s.tap(cells.nth(week));
     await s.wait(900);
+    // The picker's buttons: the scrim, 關閉, 編輯 and 完成, then the people.
     await s.tap(s.nodes('').nth(4 + week));
     await s.wait(900);
   }
+  await s.scroll(0, [300, 500], -400);
+}
+
+/** The nearest of my days on 首頁: the first row naming a service (人數統計's reminder and the church's link are buttons too). */
+async function openNextServing(s, services) {
+  await s.tap(s.nodes('').filter({ hasText: new RegExp(services.slice(0, 2).join('|')) }).first());
 }
 
 /** 安排服事's ⋯ (its name is Flutter's, not the app's: tapped where it is), then its [item]. */
@@ -207,26 +225,20 @@ const CLIPS = {
   home: {
     stills: true,
     route: '/home',
-    async play(s) {
+    async play(s, { services }) {
       await s.wait(1500);
       await s.still();
-      // The first button is the bell; then the days, nearest first.
-      await s.tap(s.nodes('').nth(1));
+      await openNextServing(s, services);
       await s.wait(2500);
     },
   },
   // 安排服事: the weeks not arranged yet, a 司會 each, then 完成, which tells them.
   plan: {
+    day: 1,
     route: '/rosters/plan/sunday',
     async play(s, { duties }) {
       await s.wait(1200);
-      for (const week of [2, 3]) {
-        await s.tap(s.nodes(`${duties[0]}, `).nth(week));
-        await s.wait(900);
-        // The picker's buttons: the scrim, 關閉, 編輯 and 完成, then the people.
-        await s.tap(s.nodes('').nth(4 + week));
-        await s.wait(900);
-      }
+      await fillWeeks(s, duties);
       await s.still();
       await s.tap(s.node(s.t('done')));
       await s.wait(2200);
@@ -418,34 +430,35 @@ const CLIPS = {
   staffDay: {
     stills: true,
     route: '/home',
-    async play(s) {
+    async play(s, { services }) {
       await s.wait(1500);
-      // The buttons: the bell, 人數統計's reminder, then my days, nearest
-      // first; not today's, which may be over.
-      const today = await s.nodes('').nth(2).filter({ hasText: s.t('today') }).count();
-      await s.tap(s.nodes('').nth(today ? 3 : 2));
+      // Not today's, which may be over: demo-today is a Monday, with none.
+      await openNextServing(s, services);
       await s.wait(2500);
       await s.still('staff-day');
     },
   },
-  // 同工: 不能服事的日子, a day I serve on and a few more marked.
+  // 同工: 不能服事的日子, a day and a few more marked. None I serve on: tapping
+  // one of those asks to find a cover instead of marking it.
   staffUnavailable: {
     stills: true,
     route: '/me/unavailable',
     async play(s) {
       await s.wait(1500);
       // The buttons: 返回, 上個月, 下個月, then this month's days from today.
-      const day = (n) => s.nodes('').nth(3 + n);
-      await s.tap(day(6));
+      const day = (after) => s.nodes('').nth(3 + after);
+      // A Sunday past the two weeks the demo has arranged, then next week's
+      // Tuesday to Thursday, free (demo-today is a Monday).
+      await s.tap(day(20));
       await s.wait(800);
-      await s.drag(day(2), day(4), { hold: 150 });
+      await s.drag(day(8), day(10), { hold: 150 });
       await s.wait(1500);
       await s.still('staff-unavailable');
     },
   },
   // 行事曆: an event that has not ended, opened, with 安排服事 on it. The
   // demo's events are on days of this month up to the 28th: the clock is
-  // set to the 20th, before the last.
+  // at the 20th, before the last.
   calendarEvent: {
     stills: true,
     day: 20,
@@ -493,6 +506,9 @@ const CLIPS = {
       await s.still('webhook-secret');
       await s.tap(s.node(s.t('webhookSecretHide')));
       await s.wait(600);
+      // Its row is behind the tab bar till scrolled up (tapped there, English
+      // went to 行事曆).
+      await s.scroll(300);
       await s.tap(s.node(`^${s.t('webhookTest')}`));
       await s.wait(900);
       await s.still('webhook-test');
@@ -505,6 +521,8 @@ const CLIPS = {
       await s.still('webhook-rotate');
       await s.tap(s.node(s.t('cancel')));
       await s.wait(800);
+      // At the foot of the page, out of sight until scrolled to.
+      await s.scroll(3000);
       await s.tap(s.node(s.t('webhookOff')));
       await s.wait(1000);
       await s.tap(s.node(s.t('webhookOffAction')));
@@ -578,7 +596,7 @@ const CLIPS = {
       await s.tap(s.node(s.t('importAdvanced')));
       await s.wait(1000);
       // A Sunday after the demo's arranged weeks.
-      const day = new Date();
+      const day = new Date(DEMO_NOW);
       day.setDate(day.getDate() + 21 + ((7 - day.getDay()) % 7));
       const sunday = (week) => {
         const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7 * week);
@@ -625,6 +643,15 @@ const DUTIES = {
   ko: ['사회', '찬양 인도', '반주', '드럼', '음향', '자막', '안내', '헌금'],
 };
 
+/** The demo church's services in each language (demo_data.dart), for finding my days. */
+const SERVICES = {
+  'zh-Hant': ['主日崇拜', '青年崇拜'],
+  'zh-Hans': ['主日崇拜', '青年崇拜'],
+  en: ['Sunday Service', 'Youth Service'],
+  ja: ['主日礼拝', '青年礼拝'],
+  ko: ['주일예배', '청년예배'],
+};
+
 /** A church just made, in each language: its name, the admin's, and someone typed in before joining. */
 const START = {
   'zh-Hant': { church: '以琳教會', admin: '林思恩', typed: '王以撒' },
@@ -635,7 +662,7 @@ const START = {
 };
 
 /** The demo's last calendar event, which has not ended (demo_data.dart's calendar). */
-const CHOIR = { 'zh-Hant': '聖誕詩歌練唱', 'zh-Hans': '圣诞诗歌练唱', en: 'Christmas Choir Practice', ja: 'クリスマス聖歌隊練習', ko: '성탄 찬양 연습' };
+const CHOIR = { 'zh-Hant': '詩班練唱', 'zh-Hans': '诗班练唱', en: 'Choir Practice', ja: '聖歌隊練習', ko: '찬양 연습' };
 
 /** Names on a pasted table: m1's name (demo_data.dart) one character off, then two nobody has. */
 const IMPORT_NAMES = { 'zh-Hant': ['林豪嘉', '小芳', 'Amy'], 'zh-Hans': ['林豪嘉', '小芳', 'Amy'], en: ['Daniel Chan', 'Becky', 'Tom'], ja: ['鈴木 大介', 'みき', 'Amy'], ko: ['이서영', '민지', 'Amy'] };
@@ -651,7 +678,7 @@ for (const language of languages) {
       continue;
     }
     const base = served.base;
-    const given = { duties: DUTIES[language], otherChurch: OTHER_CHURCH[language], choirPractice: CHOIR[language], importNames: IMPORT_NAMES[language], ...START[language] };
+    const given = { services: SERVICES[language], duties: DUTIES[language], otherChurch: OTHER_CHURCH[language], choirPractice: CHOIR[language], importNames: IMPORT_NAMES[language], ...START[language] };
     const context = await browser.newContext({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: 2,
@@ -660,13 +687,15 @@ for (const language of languages) {
       permissions: ['clipboard-read', 'clipboard-write'],
     });
     await context.addInitScript(FINGER);
+    // The church's logo is at WEB_ORIGIN, which sends no CORS header: the web
+    // build could not draw it (as play-shots.mjs has it).
+    await context.route('**/demo-church-logo.png', (r) =>
+      r.fulfill({ path: path.join(webdir, 'demo-church-logo.png'), headers: { 'access-control-allow-origin': '*' } }),
+    );
     const page = await context.newPage();
-    if (clip.day) {
-      const at = new Date();
-      at.setDate(clip.day);
-      at.setHours(10, 0, 0, 0);
-      await page.clock.setFixedTime(at);
-    }
+    const at = new Date(DEMO_NOW);
+    if (clip.day) at.setDate(clip.day);
+    await page.clock.setFixedTime(at);
     page.on('pageerror', (e) => console.error(`${language}/${name} pageerror: ${e.message}`));
     // A font file asked for while recording: a character showed as a box
     // until it came.

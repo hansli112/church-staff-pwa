@@ -764,6 +764,11 @@ final appStageProvider = Provider<AppStage>((ref) {
 /// The web build (PWA) rather than a store app. Overridden in tests.
 final isWebProvider = Provider<bool>((ref) => kIsWeb);
 
+/// The demo's web build stands in for the Android app on Google Play's
+/// screenshots: DEMO_NO_REFRESH leaves out 重新整理, which the app has not
+/// (main.dart).
+final hideRefreshProvider = Provider<bool>((ref) => false);
+
 /// Whether I am the platform operator (custom claim, checked again by every
 /// back-office function).
 final isOperatorProvider = FutureProvider<bool>((ref) async {
