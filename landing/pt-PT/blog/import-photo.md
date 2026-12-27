@@ -1,7 +1,7 @@
 ---
 title: Importar de uma foto: traga uma escala em papel ou em Excel
 date: 2026-11-23
-updated: 2026-12-25
+updated: 2026-12-28
 description: Já tem a escala em papel ou numa folha de cálculo? Carregue uma fotografia, uma captura de ecrã ou um ficheiro, veja a pré-visualização e importe-a, em vez de a escrever célula a célula.
 ---
 
@@ -15,7 +15,7 @@ Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se t
 
 Num culto em que ainda ninguém está escalado, o topo de **Escala** diz **Ainda ninguém foi escalado**, e também pode tocar em **Importar uma escala** por baixo.
 
-Se tiver a aplicação no telemóvel, também pode partilhar as imagens a partir de Fotografias, Ficheiros ou de uma aplicação de mensagens: toque em Partilhar e escolha Martha, sit. No iPhone, o Martha, sit abre sozinho; se não abrir, abra-o. No Android, a página de importação abre logo. Escolha de que culto é a escala e toque em **Ler**. As imagens que fiquem mais de 30 minutos por usar são eliminadas; nesse caso, partilhe-as de novo.
+Se tiver a aplicação no telemóvel, também pode partilhar imagens, ou um ficheiro PDF, Word ou Excel, a partir de Fotografias, Ficheiros ou de uma aplicação de mensagens: toque em Partilhar e escolha Martha, sit. Pode partilhar até 3 imagens ou 1 ficheiro de cada vez. Se partilhar as duas coisas em conjunto, só o ficheiro é enviado. No iPhone, o Martha, sit abre sozinho; se não abrir, abra-o. No Android, a página de importação abre logo. Escolha de que culto é a escala e toque em **Ler**. As imagens e os ficheiros que fiquem mais de 30 minutos por usar são eliminados; nesse caso, partilhe-os de novo.
 
 ## Tire uma foto, ou escolha uma foto ou um ficheiro
 

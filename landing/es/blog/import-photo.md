@@ -1,7 +1,7 @@
 ---
 title: Importar desde una foto: trae una programación en papel o en Excel
 date: 2026-11-23
-updated: 2026-12-25
+updated: 2026-12-28
 description: ¿Ya tienes la programación en papel o en una hoja de cálculo? Sube una foto, una captura o un archivo, revisa la vista previa e impórtala en lugar de escribirla celda por celda.
 ---
 
@@ -15,7 +15,7 @@ Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tiene
 
 En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar una programación** debajo.
 
-Si tienes la app en el teléfono, también puedes compartir las imágenes desde Fotos, Archivos o una app de mensajes: toca Compartir y elige Martha, sit. En iPhone, Martha, sit se abre sola; si no, ábrela tú. En Android se abre directamente la página de importación. Elige de qué culto es la programación y toca **Leer**. Las imágenes que pasan más de 30 minutos sin usarse se borran; en ese caso, compártelas otra vez.
+Si tienes la app en el teléfono, también puedes compartir imágenes, o un archivo PDF, Word o Excel, desde Fotos, Archivos o una app de mensajes: toca Compartir y elige Martha, sit. Puedes compartir hasta 3 imágenes o 1 archivo a la vez. Si compartes las dos cosas juntas, solo se envía el archivo. En iPhone, Martha, sit se abre sola; si no, ábrela tú. En Android se abre directamente la página de importación. Elige de qué culto es la programación y toca **Leer**. Las imágenes y los archivos que pasan más de 30 minutos sin usarse se borran; en ese caso, compártelos otra vez.
 
 ## Haz una foto, o elige una foto o un archivo
 

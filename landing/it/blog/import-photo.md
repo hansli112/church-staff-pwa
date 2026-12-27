@@ -1,7 +1,7 @@
 ---
 title: Importa da una foto: porta dentro i turni da carta o da Excel
 date: 2026-11-23
-updated: 2026-12-25
+updated: 2026-12-28
 description: Hai già i turni su carta o in un foglio di calcolo? Carica una foto, uno screenshot o un file, controlla l’anteprima e importali, invece di scriverli cella per cella.
 ---
 
@@ -15,7 +15,7 @@ Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti
 
 Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa i turni** sotto.
 
-Se hai l’app sul telefono, puoi anche condividere le immagini da Foto, File o da un’app di messaggi: tocca Condividi e scegli Martha, sit. Su iPhone Martha, sit si apre da sola; se non succede, aprila tu. Su Android si apre subito la pagina di importazione. Scegli di quale culto sono i turni e tocca **Leggi**. Le immagini lasciate lì per più di 30 minuti vengono eliminate: in quel caso condividile di nuovo.
+Se hai l’app sul telefono, puoi anche condividere immagini, o un file PDF, Word o Excel, da Foto, File o da un’app di messaggi: tocca Condividi e scegli Martha, sit. Puoi condividere fino a 3 immagini o 1 file alla volta. Se condividi le due cose insieme, viene inviato solo il file. Su iPhone Martha, sit si apre da sola; se non succede, aprila tu. Su Android si apre subito la pagina di importazione. Scegli di quale culto sono i turni e tocca **Leggi**. Immagini e file lasciati lì per più di 30 minuti vengono eliminati: in quel caso condividili di nuovo.
 
 ## Scatta una foto, o scegli una foto o un file
 

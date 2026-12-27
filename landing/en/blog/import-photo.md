@@ -1,7 +1,7 @@
 ---
 title: Import from a photo: bring in a paper or Excel schedule
 date: 2026-11-23
-updated: 2026-12-25
+updated: 2026-12-28
 description: Already have your schedule on paper or in a spreadsheet? Upload a photo, screenshot, or file, check the preview, and import it instead of typing it in cell by cell.
 ---
 
@@ -15,7 +15,7 @@ Go to **Schedule** and tap **Arrange serving** at the top right. If you have sev
 
 For a service where no one is scheduled yet, the top of **Schedule** says **No one is scheduled yet**, and you can also tap **Import a schedule** below it.
 
-With the app on your phone, you can also share the images from Photos, Files, or a chat app: tap Share and pick Martha, sit. On iPhone, Martha, sit opens by itself; if it doesn’t, open it yourself. On Android, the import page opens right away. Pick the service the schedule is for and tap **Read**. Images you leave for more than 30 minutes are deleted, and you’ll need to share them again.
+With the app on your phone, you can also share images, or a PDF, Word, or Excel file, from Photos, Files, or a chat app: tap Share and pick Martha, sit. You can share up to 3 images or 1 file at a time. If you share both together, only the file is sent. On iPhone, Martha, sit opens by itself; if it doesn’t, open it yourself. On Android, the import page opens right away. Pick the service the schedule is for and tap **Read**. Images and files you leave for more than 30 minutes are deleted, and you’ll need to share them again.
 
 ## Take a photo, or choose a photo or file
 
