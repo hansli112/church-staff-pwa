@@ -22,24 +22,27 @@ const SHORT = 631;
  * starts and at the visual viewport's resize, not while typing.
  */
 function page({ navigator = IPHONE, bare = false } = {}) {
-  const size = { client: TALL, visual: TALL, scale: 1 };
+  const size = { client: TALL, visual: TALL, clientWidth: 390, visualWidth: 390, scale: 1 };
   const flutter = { height: null, typing: false, asked: 0 };
   const timers = [];
   const on = { window: {}, visual: {} };
   const add = (where) => (name, fn) => (on[where][name] ??= []).push(fn);
   const fire = (where, name, event) => { for (const fn of on[where][name] ?? []) fn(event); };
-  const measure = () => (size.scale === 1 && size.visual - size.client >= 1 ? size.visual : size.client);
+  const measure = () => {
+    const sameOrientation = Math.abs(visualViewport.width - size.clientWidth) < 1;
+    return sameOrientation && visualViewport.height - size.client >= 1 ? visualViewport.height : size.client;
+  };
   let observed = null;
   let observer = null;
   const visualViewport = {
     get height() { return size.visual / size.scale; },
-    get width() { return 390 / size.scale; },
+    get width() { return size.visualWidth / size.scale; },
     get scale() { return size.scale; },
     addEventListener: add('visual'),
     dispatchEvent(event) { flutter.asked++; assert.ok(flutter.asked < 50, 'asks over and over'); fire('visual', event.type, event); return true; },
   };
   const body = {};
-  const documentElement = { get clientHeight() { return size.client; }, clientWidth: 390 };
+  const documentElement = { get clientHeight() { return size.client; }, get clientWidth() { return size.clientWidth; } };
   const window = {
     addEventListener: add('window'),
     visualViewport: bare ? undefined : visualViewport,
@@ -63,9 +66,9 @@ function page({ navigator = IPHONE, bare = false } = {}) {
     start() { flutter.height = measure(); add('visual')('resize', () => { if (!flutter.typing) flutter.height = measure(); }); },
     draw() { fire('window', 'flutter-first-frame', {}); },
     /** Safari lays the page out: <body>, which Flutter fixes to it, follows; <html>, around nothing, does not. */
-    layout(height) { size.client = height; if (observed === body) observer([]); },
+    layout(height, width = size.clientWidth) { Object.assign(size, { client: height, clientWidth: width }); if (observed === body) observer([]); },
     /** The part that shows; Safari says so, or as on the iPhone that got stuck, not. */
-    visual(height, { said = true } = {}) { size.visual = height; if (said) fire('visual', 'resize', { type: 'resize', isTrusted: true }); },
+    visual(height, { said = true, width = size.visualWidth } = {}) { Object.assign(size, { visual: height, visualWidth: width }); if (said) fire('visual', 'resize', { type: 'resize', isTrusted: true }); },
     zoom(scale) { size.scale = scale; fire('visual', 'resize', { type: 'resize', isTrusted: true }); },
     /** Time goes by until nothing is left to do. */
     settle() {
@@ -131,17 +134,53 @@ test('the keyboard is not a shorter page', () => {
   assert.equal(p.flutter.asked, 0);
 });
 
-test('a banner while typing: asked a few times at most, and put right once the keyboard is gone', () => {
+test('a banner while typing: put right once the keyboard is gone', () => {
   const p = drawn();
   p.flutter.typing = true;
   p.visual(428); p.settle();
   p.layout(SHORT); p.settle();
   assert.equal(p.flutter.height, TALL, 'Flutter keeps its height while typing');
-  assert.ok(p.flutter.asked <= 2, `asked ${p.flutter.asked} times`);
+  assert.equal(p.flutter.asked, 0);
   p.visual(SHORT); // the keyboard goes before Flutter knows it is not typing
   p.flutter.typing = false;
   p.settle();
   assert.equal(p.flutter.height, SHORT);
+});
+
+test('the toolbar out of the way, then the keyboard: Flutter keeps the taller height, and is not asked', () => {
+  const p = drawn();
+  p.visual(739); p.settle();
+  p.flutter.typing = true;
+  p.visual(428); p.settle();
+  assert.equal(p.flutter.height, 739);
+  assert.equal(p.flutter.asked, 0);
+  // It closes with the toolbar back, before Flutter knows it is not typing.
+  p.visual(TALL);
+  p.flutter.typing = false;
+  p.settle();
+  assert.equal(p.flutter.height, TALL);
+  assert.equal(p.flutter.asked, 1);
+});
+
+test('only the bar of a hardware keyboard, too low to tell: asked a few times at most', () => {
+  const p = drawn();
+  p.flutter.typing = true;
+  p.layout(SHORT); p.visual(SHORT - 55); p.settle();
+  assert.equal(p.flutter.height, TALL);
+  assert.ok(p.flutter.asked <= 2, `asked ${p.flutter.asked} times`);
+});
+
+test('turned, with the width and height of the page and of the visual viewport coming one after the other', () => {
+  const p = drawn();
+  for (const [height, width] of [[280, 750], [TALL, 390]]) {
+    p.layout(height); p.layout(height, width);
+    // The visual viewport may say so with the size it had before the turn.
+    p.visual(p.size.visual); p.settle();
+    assert.equal(p.flutter.height, height);
+    p.visual(height); p.visual(height, { width }); p.settle();
+    assert.equal(p.flutter.height, height);
+  }
+  assert.equal(p.flutter.asked, 0);
 });
 
 test('zoomed in, it waits until zoomed out', () => {

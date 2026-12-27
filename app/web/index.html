@@ -371,9 +371,13 @@
         var view = document.querySelector('flutter-view');
         // Zoomed in, the visual viewport is a part of the page.
         if (!view || Math.abs(viewport.scale - 1) > 0.01) return;
-        // As Flutter has it (full_page_dimensions_provider.dart): the
-        // keyboard makes only the visual viewport shorter, not the app.
         var page = document.documentElement;
+        // The keyboard makes only the visual viewport shorter, not the app;
+        // its going is another change. 100: more than the App Store banner
+        // (68px), should Safari take it off one before the other, and less
+        // than a keyboard.
+        if (page.clientHeight - viewport.height > 100) return;
+        // As Flutter has it (full_page_dimensions_provider.dart).
         var height = page.clientHeight;
         if (Math.abs(viewport.width - page.clientWidth) < 1) height = Math.max(height, viewport.height);
         if (Math.abs(view.getBoundingClientRect().height - height) > 1) viewport.dispatchEvent(new Event('resize'));
