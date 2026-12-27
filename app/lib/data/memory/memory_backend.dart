@@ -428,6 +428,10 @@ class MemoryBackend implements Backend {
   /// Simulated latency for every write.
   Duration writeDelay = Duration.zero;
 
+  /// Scripted: how long what is listened to from now on takes to first
+  /// deliver, as another church's does over a network.
+  Duration readDelay = Duration.zero;
+
   final _changes = StreamController<void>.broadcast(sync: true);
 
   void notify() => _changes.add(null);
@@ -439,6 +443,7 @@ class MemoryBackend implements Backend {
     StreamSubscription<void>? sub;
     var hasLast = false;
     T? last;
+    Timer? first;
     void emit() {
       try {
         final value = read();
@@ -455,12 +460,21 @@ class MemoryBackend implements Backend {
 
     controller = StreamController<T>(
       onListen: () {
-        scheduleMicrotask(emit);
-        sub = _changes.stream.listen((_) => emit());
+        void listen() => sub = _changes.stream.listen((_) => emit());
+        if (readDelay == Duration.zero) {
+          scheduleMicrotask(emit);
+          listen();
+        } else {
+          first = Timer(readDelay, () {
+            emit();
+            listen();
+          });
+        }
       },
       // Not awaited: `first` would wait on it, and fake-async tests never
       // finish that future.
       onCancel: () {
+        first?.cancel();
         sub?.cancel();
       },
     );

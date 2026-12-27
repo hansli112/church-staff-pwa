@@ -54,6 +54,7 @@ void main() {
   moreTests();
   layoutTests();
   pauseTests();
+  churchSwitchTests();
   testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (tester) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
@@ -960,7 +961,62 @@ void pauseTests() {
     await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
     expect(find.byType(TextField), findsNothing);
     expect(find.text('奉獻統計'), findsWidgets);
+    // Not left in the address: that day freed later, no sheet comes up by itself.
+    b.offeringDays['grace']!['service:sunday']!.remove(Day(2026, 10, 4));
+    b.notify();
+    await settle(tester);
+    expect(find.byType(TextField), findsNothing);
     await go(tester, '/me/offering?fill=service:nowhere&day=bad');
     expect(find.byType(TextField), findsNothing);
   });
+}
+
+/// 恩典堂 ([threeSundays], 10/4 filled with 9,000) and 希望堂, whose service
+/// has the same id, with its own type and money; the one signed in is its
+/// [role] there, who fills that service's in.
+MemoryBackend twoChurches(Role role) {
+  final b = threeSundays();
+  b.offeringDays['grace'] = {
+    'service:sunday': {
+      Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 900000}), 'mei'),
+    },
+  };
+  b.addChurch('希望堂', id: 'hope');
+  b.churches['hope'] = b.churches['hope']!.copyWith(offeringSince: () => Day(2026, 9, 1));
+  b.addMember('hope', Member(uid: 'pastor', name: '王牧師', role: role));
+  b.setServices('hope', const [
+    Service(id: 'sunday', name: '主日聚會', weekdays: [7]),
+  ]);
+  b.offeringSettings['hope'] = const OfferingSettings(
+    categories: [OfferingCategory(id: 'thanks', name: '感恩奉獻')],
+    currency: OfferingCurrency.jpy,
+  );
+  b.offeringFillers['hope'] = {
+    'service:sunday': ['pastor'],
+  };
+  return b;
+}
+
+void churchSwitchTests() {
+  final link = '/c/hope?to=${Uri.encodeComponent('/me/offering?fill=service:sunday&day=2026-10-04')}';
+  for (final from in ['/home', '/me/offering']) {
+    for (final role in [Role.staff, Role.admin]) {
+      testWidgets("another church's reminder, from $from, to its ${role.name}: the sheet is all that church's", (
+        tester,
+      ) async {
+        final b = twoChurches(role);
+        await pumpApp(tester, b);
+        await go(tester, from);
+        b.readDelay = const Duration(milliseconds: 200);
+        await go(tester, link);
+        await settle(tester);
+        await settle(tester);
+        expect(findShownContaining('沒有權限'), findsNothing);
+        expect(findShown('主日聚會 · 今天 · 10月4日 週日'), findsOneWidget);
+        expect(find.widgetWithText(TextField, '十一奉獻'), findsNothing);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, '感恩奉獻')).controller!.text, '');
+        expect(find.text('¥'), findsWidgets, reason: "希望堂's currency");
+      });
+    }
+  }
 }

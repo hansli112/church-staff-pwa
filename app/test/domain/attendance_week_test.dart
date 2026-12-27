@@ -154,7 +154,7 @@ void main() {
       expect(attendanceDays(small(joy), since: since, record: off, today: day), [Day(2026, 10, 2)]);
       expect(attendanceMissing(small(joy), since: since, record: off, today: day), isEmpty);
 
-      final on = pausesTurned(off, on: true, today: day);
+      final on = pausesTurned(off.pauses, on: true, today: day);
       expect(on, [AttendancePause(from: Day(2026, 10, 9), until: day)]);
       expect(
         attendanceDays(
@@ -169,12 +169,12 @@ void main() {
         ],
       );
 
-      expect(pausesTurned(AttendanceRecord(pauses: on), on: false, today: day).last, AttendancePause.off(day));
+      expect(pausesTurned(on, on: false, today: day).last, AttendancePause.off(day));
     });
 
     test('turned off and on the same day, the pause goes', () {
       final record = AttendanceRecord(pauses: [AttendancePause.off(today)]);
-      expect(pausesTurned(record, on: true, today: today), isEmpty);
+      expect(pausesTurned(record.pauses, on: true, today: today), isEmpty);
     });
   });
 
