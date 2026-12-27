@@ -50,6 +50,10 @@ for (const locale of LOCALES) {
     await context.route('**/demo-church-logo.png', (r) =>
       r.fulfill({ path: path.join(webdir, 'demo-church-logo.png'), headers: { 'access-control-allow-origin': '*' } }),
     );
+    // The demo church keeps Taiwan's holidays (by its time zone): in other
+    // languages its 開國紀念日 shows in English, or as 中华民国, so the
+    // calendar's 國定假日 is off there.
+    if (locale !== 'zh-TW') await context.addInitScript(() => localStorage.setItem('flutter.calendar_national_holidays', 'false'));
     await context.clock.setFixedTime(DEMO_NOW);
     const page = await context.newPage();
     page.on('pageerror', (e) => console.error(`${locale} ${route}: ${e.message}`));
