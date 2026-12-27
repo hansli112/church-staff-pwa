@@ -53,6 +53,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 void main() {
   moreTests();
   layoutTests();
+  pauseTests();
   testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (tester) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
@@ -828,3 +829,138 @@ Finder inRow(String title, String text) => find.descendant(
   of: find.ancestor(of: findShown(title), matching: find.byType(ListRow)),
   matching: findShown(text),
 );
+
+// 各聚會的奉獻統計開關 (#282). Sunday 10/4, with 9/20 and 9/27 met too.
+
+MemoryBackend threeSundays({Member as = pastor, List<Member> extra = const [], List<String> finance = const []}) {
+  final b = withOffering(seededChurch(as: as, extra: extra, clock: sundayEvening()));
+  b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 1));
+  b.offeringSettings['grace'] = OfferingSettings(
+    categories: const [tithe],
+    currency: OfferingCurrency.twd,
+    access: OfferingAccess(finance: finance),
+  );
+  for (final day in [Day(2026, 9, 20), Day(2026, 9, 27)]) {
+    b.rosters['grace']![Roster.idFor('sunday', day)] = Roster(type: 'sunday', day: day, duties: const []);
+  }
+  return b;
+}
+
+final _offSwitch = find.descendant(of: find.widgetWithText(SwitchRow, '奉獻統計'), matching: find.byType(Switch));
+final _offFrom104 = [AttendancePause.off(Day(2026, 10, 4))];
+
+void pauseTests() {
+  testWidgets("a meeting's own 奉獻統計 goes off at once, back if it cannot be saved; its days from today drop", (
+    tester,
+  ) async {
+    final b = threeSundays();
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/service/sunday');
+    expect(tester.widget<Switch>(_offSwitch).value, isTrue, reason: 'on until turned off');
+    expect(findShown('今天 · 10月4日 週日'), findsOneWidget);
+
+    b.writeHeld = Completer();
+    await tester.tap(_offSwitch);
+    await settle(tester);
+    expect(tester.widget<Switch>(_offSwitch).value, isFalse, reason: 'at once');
+    expect(findShown('今天 · 10月4日 週日'), findsNothing);
+    b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
+    await settle(tester);
+    expect(tester.widget<Switch>(_offSwitch).value, isTrue);
+    expect(findShown('今天 · 10月4日 週日'), findsOneWidget);
+    expect(findShownContaining('連不上網路'), findsOneWidget);
+
+    b.writeHeld = null;
+    await tester.tap(_offSwitch);
+    await settle(tester);
+    expect(b.offeringPauses['grace']!['service:sunday'], _offFrom104);
+    expect(findShown('9月27日 週日'), findsOneWidget, reason: 'before it was off, still asked');
+    expect(findShown('負責回報'), findsOneWidget);
+    await go(tester, '/me/offering');
+    expect(findShown('9月27日 – 10月3日'), findsOneWidget, reason: "today's is not listed, so it opens the week before");
+  });
+
+  testWidgets('首頁 asks nothing of a filler for a meeting whose 奉獻統計 is off', (tester) async {
+    final b = threeSundays(as: staffMei);
+    b.offeringPauses['grace'] = {'service:sunday': _offFrom104};
+    await pumpApp(tester, b);
+    await go(tester, '/home');
+    expect(find.text('填寫奉獻'), findsNothing);
+    await go(tester, '/me/offering');
+    expect(find.text('主日崇拜'), findsNothing);
+  });
+
+  testWidgets('財務 sees the page with no 奉獻統計 switch on it', (tester) async {
+    final b = threeSundays(as: staffHao, finance: ['hao']);
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering/service/sunday');
+    expect(findShown('負責回報'), findsOneWidget);
+    expect(find.widgetWithText(SwitchRow, '奉獻統計'), findsNothing);
+  });
+
+  testWidgets("a 聚會's page has a 奉獻 row for who see its amounts: the latest meeting, or 未開啟", (tester) async {
+    final b = threeSundays();
+    b.offeringDays['grace'] = {
+      'service:sunday': {
+        Day(2026, 9, 27): (const OfferingDay(amounts: {'tithe': 555500}), 'mei'),
+      },
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday');
+    await tester.scrollUntilVisible(find.text('奉獻'), 200, scrollable: find.byType(Scrollable).last);
+    expect(inRow('奉獻', 'NT\$5,555'), findsOneWidget, reason: "today's is not yet 未填");
+    expect(inRow('奉獻', '9月27日 週日'), findsOneWidget);
+    await tapText(tester, '奉獻');
+    expect(find.text('主日崇拜的奉獻'), findsOneWidget);
+    await tester.tap(_offSwitch);
+    await settle(tester);
+    await go(tester, '/me/groups/service/sunday');
+    await tester.scrollUntilVisible(find.text('奉獻'), 200, scrollable: find.byType(Scrollable).last);
+    expect(inRow('奉獻', '未開啟'), findsOneWidget);
+    await tapText(tester, '奉獻');
+    expect(tester.widget<Switch>(_offSwitch).value, isFalse, reason: 'the way back to turn it on');
+  });
+
+  testWidgets('its 聚會負責人, who sees no amount, has no 奉獻 row', (tester) async {
+    final b = threeSundays(as: editor);
+    await pumpApp(tester, b);
+    await go(tester, '/me/groups/service/sunday');
+    expect(find.text('服事項目'), findsOneWidget);
+    expect(find.text('奉獻'), findsNothing);
+  });
+
+  testWidgets("a reminder's link opens that meeting's 填寫奉獻, and the same link opens it again", (tester) async {
+    final b = threeSundays(as: staffMei);
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
+    expect(findShown('主日崇拜 · 今天 · 10月4日 週日'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '80');
+    await tester.pump();
+    await tapText(tester, '儲存');
+    expect(b.offeringDays['grace']!['service:sunday']![Day(2026, 10, 4)]!.$1.amounts, {'tithe': 8000});
+    await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
+    expect(tester.widget<TextField>(find.widgetWithText(TextField, '十一奉獻')).controller!.text, '80');
+  });
+
+  testWidgets('who sees the amounts is opened a day further back by its link', (tester) async {
+    final b = threeSundays();
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering?fill=service:sunday&day=2026-09-20');
+    expect(findShown('主日崇拜 · 9月20日 週日'), findsOneWidget);
+  });
+
+  testWidgets('a link for a day another filled, or for who fills in nothing, only shows the page', (tester) async {
+    final b = threeSundays(as: staffMei);
+    b.offeringDays['grace'] = {
+      'service:sunday': {
+        Day(2026, 10, 4): (const OfferingDay(amounts: {'tithe': 1}), 'editor'),
+      },
+    };
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('奉獻統計'), findsWidgets);
+    await go(tester, '/me/offering?fill=service:nowhere&day=bad');
+    expect(find.byType(TextField), findsNothing);
+  });
+}

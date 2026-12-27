@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../core/languages.dart';
+import '../../domain/attendance_week.dart' show pausesTurned;
 import '../../domain/day.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
@@ -36,6 +38,108 @@ String? offeringValue(
   return amounts != null && amounts.isLoading ? null : l10n.offeringFilled;
 }
 
+/// Whether a service's own 奉獻統計, off for [pauses], is on [today].
+bool _on(List<AttendancePause> pauses, Day today) => !pauses.any((p) => p.covers(today));
+
+/// 奉獻 on a 聚會's page (#282), for who see its amounts: its latest
+/// meeting's (today's once filled in), or 未開啟 while its own 奉獻統計 is
+/// off, opening its page, where it is turned on again. None with 奉獻統計
+/// off, or until read.
+ListRow? serviceOfferingRow(BuildContext context, WidgetRef ref, Service service) {
+  final l10n = L10n.of(context);
+  final on = ref.watch(churchProvider.select((c) => c.value?.offeringSince != null));
+  if (!on || !ref.watch(seesOfferingOfProvider(service.id))) return null;
+  final pauses = ref.watch(offeringPausesProvider(ServiceGroup(service.id).key)).value;
+  final days = ref.watch(offeringMeetingsProvider(service.id));
+  if (pauses == null || days == null) return null;
+  final today = ref.watch(todayProvider);
+  final filled = ref.watch(offeringFilledDaysProvider(service.id)).value ?? const {};
+  final asked = _on(pauses, today);
+  final latest = asked ? days.where((d) => d != today || filled.containsKey(d)).firstOrNull : null;
+  return ListRow(
+    title: l10n.offeringRow,
+    value: !asked
+        ? l10n.attendanceOff
+        : latest == null
+        ? null
+        : offeringValue(
+            l10n,
+            filled[latest],
+            amounts: ref.watch(offeringAmountsProvider(service.id)),
+            day: latest,
+            currency:
+                ref.watch(offeringSettingsProvider).value?.currency ??
+                OfferingCurrency.forLanguage(AppLanguage.shownIn(context)),
+          ),
+    subtitle: latest == null ? null : dayLabel(l10n, latest, today),
+    onTap: () => context.push('/me/offering/service/${service.id}'),
+  );
+}
+
+/// Opens 填寫奉獻 for [fill]'s meeting on [day], from a reminder's link
+/// (`/me/offering?fill=service:sunday&day=2026-11-01`, functions/src/offering.ts
+/// offeringLink), once it is read; for who may fill that day in.
+class OfferingFillFromLink extends ConsumerStatefulWidget {
+  const OfferingFillFromLink({super.key, required this.fill, required this.day, required this.child});
+
+  final String? fill;
+  final String? day;
+  final Widget child;
+
+  @override
+  ConsumerState<OfferingFillFromLink> createState() => _OfferingFillFromLinkState();
+}
+
+class _OfferingFillFromLinkState extends ConsumerState<OfferingFillFromLink> {
+  /// The link last opened, so a rebuild opens it once.
+  String? _opened;
+
+  @override
+  Widget build(BuildContext context) {
+    final group = ChurchGroup.parse(widget.fill ?? '');
+    final day = Day.tryParse(widget.day);
+    final link = '${widget.fill} ${widget.day}';
+    if (group is! ServiceGroup || day == null) {
+      _opened = null;
+    } else if (_opened != link) {
+      final service = _mayFill(group.id, day);
+      if (service != null) {
+        _opened = link;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) return;
+          await fillOffering(context, ref, service, day);
+          // The same link again, from another reminder, opens it again.
+          if (context.mounted) context.go('/me/offering');
+        });
+      }
+    }
+    return widget.child;
+  }
+
+  /// Service [id], once all 填寫奉獻 takes is read and I may fill [day] in;
+  /// else null.
+  Service? _mayFill(String id, Day day) {
+    final on = ref.watch(churchProvider.select((c) => c.value?.offeringSince != null));
+    final service = ref.watch(servicesProvider).value?.byId(id);
+    final settings = ref.watch(offeringSettingsProvider).value;
+    final me = ref.watch(meProvider).value;
+    final fillers = ref.watch(offeringFillersProvider(ServiceGroup(id).key)).value;
+    if (!on || service == null || settings == null || me == null || fillers == null) return null;
+    if (ref.watch(seesOfferingOfProvider(id))) return service;
+    if (!me.writesOffering(settings.access, id, fillers)) return null;
+    final filled = ref.watch(offeringFilledDaysProvider(id)).value;
+    if (filled == null) return null;
+    final may = mayChangeOffering(
+      sees: false,
+      today: ref.watch(todayProvider),
+      day: day,
+      wasBy: filled[day]?.by,
+      uid: me.uid,
+    );
+    return may ? service : null;
+  }
+}
+
 /// 主日崇拜的奉獻, from the ⓘ of 奉獻統計's row, for who see its amounts, as a
 /// group's 人數 page is of its 人數: who fills it in, its meetings of the
 /// last 12 weeks, newest first, and a day further back (補填).
@@ -59,11 +163,13 @@ class ServiceOfferingScreen extends ConsumerWidget {
       return unreadPage(
         context,
         ref,
-        [offeringFilledProvider((key, from))],
+        [offeringFilledProvider((key, from)), offeringPausesProvider(key)],
         title: Text(l10n.offeringOf(service.name)),
       );
     }
     final today = ref.watch(todayProvider);
+    // Read, or [days] would be null.
+    final pauses = ref.watch(offeringPausesProvider(key)).value!;
     final filled = ref.watch(offeringFilledDaysProvider(serviceId)).value ?? const {};
     final amounts = ref.watch(offeringAmountsProvider(serviceId));
     final currency =
@@ -86,6 +192,24 @@ class ServiceOfferingScreen extends ConsumerWidget {
         children: [
           ListSection(
             children: [
+              // This meeting's own (#282), as a group's 人數統計 is turned:
+              // off, it asks for nothing; its days can still be filled in.
+              if (ref.watch(switchesOfferingProvider(serviceId)))
+                SwitchRow(
+                  title: l10n.offering,
+                  value: _on(pauses, today),
+                  onChanged: (on) => savedOrSaid(
+                    context,
+                    ref.churchData.offering.savePauses(
+                      key,
+                      pausesTurned(
+                        AttendanceRecord(pauses: pauses),
+                        on: on,
+                        today: today,
+                      ),
+                    ),
+                  ),
+                ),
               ListRow(
                 title: l10n.attendanceFillers,
                 value: switch ((uids, fillers)) {

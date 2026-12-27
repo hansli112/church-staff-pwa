@@ -3037,6 +3037,8 @@
   "@notifOfferingSub": {"description": "Under the 奉獻提醒 switch"},
   "offeringStats": "統計",
   "@offeringStats": {"description": "Row on 奉獻統計: the last weeks as bars, and each type's share"},
+  "offeringRow": "奉獻",
+  "@offeringRow": {"description": "The 奉獻 row on a 聚會's page (#282): its latest meeting's amount, or 未開啟"},
   "offeringOf": "{name}的奉獻",
   "@offeringOf": {"description": "Title of one service's 奉獻 page: its last 12 weeks", "placeholders": {"name": {"type": "String", "example": "主日崇拜"}}},
   "statsAverage": "平均每次",

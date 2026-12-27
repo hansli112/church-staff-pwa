@@ -218,6 +218,9 @@ void main() {
     final list = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(find.text('新增一次聚會'), 100, scrollable: list);
     expect(find.text('10月4日 週日'), findsOneWidget);
+    // Clear of the tab bar, to be tapped.
+    await tester.ensureVisible(find.text('新增一次聚會'));
+    await settle(tester);
     expect(find.text('9月27日 週日'), findsNothing, reason: '12 weeks');
 
     // 8/30 has 1,234 told, before what the page reads: there to change, not blank.

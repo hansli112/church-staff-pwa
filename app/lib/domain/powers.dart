@@ -152,6 +152,12 @@ extension MemberPowers on Member {
   /// whoever the church named 財務, and 行政 once the church turned that on.
   bool seesOffering(OfferingAccess config, String service) => pastorOf(service) || _seesEveryOffering(config);
 
+  /// Whether this member turns service [service]'s 奉獻統計 off and on: one
+  /// who sets up its 人數 ([writesAttendance]) and sees its amounts, so
+  /// neither 財務 alone nor its 聚會負責人 (firestore.rules says the same).
+  bool switchesOffering(OfferingAccess config, String service) =>
+      writesAttendance(ServiceGroup(service)) && seesOffering(config, service);
+
   /// Whether this member sees the amounts of any of [current], the
   /// services the church has now.
   bool seesAnyOffering(OfferingAccess config, Iterable<String> current) =>

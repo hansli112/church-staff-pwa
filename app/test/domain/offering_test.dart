@@ -251,8 +251,10 @@ void main() {
       bool oversees = false,
       Day? from,
       Map<Day, OfferingFilled> filled = const {},
+      List<AttendancePause> pauses = const [],
     }) => offeringAsked(
       meetsOn: meetsOn,
+      pauses: pauses,
       since: from ?? since,
       today: today,
       oversees: oversees,
@@ -286,6 +288,22 @@ void main() {
       final days = asked(sundays, oversees: true);
       expect(days, hasLength(12));
       expect(offeringDueDays(days, today: today, filled: {}), [Day(2026, 10, 4)]);
+    });
+
+    test('這個聚會的奉獻統計關掉的期間不列，再打開也不補列；那段時間補填過的照列', () {
+      final off = [AttendancePause(from: Day(2026, 9, 13), until: Day(2026, 9, 27))];
+      expect(asked(sundays, oversees: true, pauses: off).take(4), [
+        Day(2026, 10, 4),
+        Day(2026, 9, 27),
+        Day(2026, 9, 6),
+        Day(2026, 8, 30),
+      ]);
+      expect(
+        asked(sundays, oversees: true, pauses: off, filled: {Day(2026, 9, 13): by(Day(2026, 9, 13), 'other')}),
+        contains(Day(2026, 9, 13)),
+      );
+      // Off since 10/4: that day too, and only what was before it.
+      expect(asked(weekly, pauses: [AttendancePause.off(Day(2026, 10, 4))]), [Day(2026, 10, 3)]);
     });
 
     test('奉獻統計開始前的日子、沒有聚會的日子不列', () {

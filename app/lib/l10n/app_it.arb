@@ -1477,6 +1477,7 @@
   "notifOffering": "Promemoria delle offerte",
   "notifOfferingSub": "Alle 21 del giorno dell’incontro e il giorno dopo, se nessuno l’ha inserita",
   "offeringStats": "Statistiche",
+  "offeringRow": "Offerte",
   "offeringOf": "Offerte di {name}",
   "statsAverage": "Media per incontro",
   "statsNoData": "Nessun dato",

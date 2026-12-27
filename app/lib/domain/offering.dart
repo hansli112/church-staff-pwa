@@ -348,7 +348,8 @@ List<Day> offeringDueDays(List<Day> listed, {required Day today, required Map<Da
 
 /// The days a service that meets as [meetsOn] says is asked for its 奉獻,
 /// latest first, [today] the church's: those it met on, as the reminder
-/// asks (attendanceDue, since 奉獻統計 came on, no pauses). For one who
+/// asks (attendanceDue, since 奉獻統計 came on, not while its own 奉獻統計
+/// was off, [pauses]). For one who
 /// [oversees] it (sees the amounts, or 行政), of the last [attendanceWeeks]
 /// weeks, with those [filled] in on another day; for one who merely fills
 /// in, of the last [offeringFillerDays] days, only those [me] may change
@@ -360,10 +361,12 @@ List<Day> offeringAsked({
   required bool oversees,
   required String me,
   required Map<Day, OfferingFilled> filled,
+  List<AttendancePause> pauses = const [],
 }) => [
   for (var i = 0; i < (oversees ? attendanceWeeks * 7 : offeringFillerDays); i++)
     if (today.addDays(-i) case final day
-        when (attendanceDue(meetsOn(day), since: since, day: day) || oversees && filled.containsKey(day)) &&
+        when (attendanceDue(meetsOn(day), since: since, pauses: pauses, day: day) ||
+                oversees && filled.containsKey(day)) &&
             mayChangeOffering(sees: oversees, today: today, day: day, wasBy: filled[day]?.by, uid: me))
       day,
 ];

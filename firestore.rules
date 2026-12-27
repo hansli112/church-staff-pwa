@@ -795,16 +795,24 @@ service cloud.firestore {
       // (`fillers`, uids, 負責填寫), set by those who see the amounts and read by every 同工. Each
       // meeting's amounts (days/{day}) are read by them alone, and what a
       // filler sees is whether it is filled in (filled/{day}); none of
-      // these is written from the app: fillOffering is.
+      // these is written from the app: fillOffering is. Its own 奉獻統計 off
+      // for a while (`pauses`, as attendance/{key}'s, #282) is set by those
+      // of them who set up its 人數 too (powers.dart switchesOffering); an
+      // older app's merge of `fillers` leaves it as it is.
       match /offerings/{key} {
         // Every 同工 reads who fills it in (uids, no amount): one named a
         // filler later then sees it without opening the screen again, a
         // refused listener never being heard from.
         allow read: if key.matches('service:[A-Za-z0-9_-]{1,64}') && isMember(cid);
         allow create, update: if key.matches('service:[A-Za-z0-9_-]{1,64}') && seesOffering(cid, key)
-          && request.resource.data.keys().hasOnly(['fillers', 'updatedAt'])
-          && request.resource.data.fillers is list
-          && request.resource.data.fillers.size() <= 20;
+          && request.resource.data.keys().hasOnly(['fillers', 'pauses', 'updatedAt'])
+          && request.resource.data.keys().hasAny(['fillers', 'pauses'])
+          && request.resource.data.get('fillers', []) is list
+          && request.resource.data.get('fillers', []).size() <= 20
+          && request.resource.data.get('pauses', []) is list
+          && request.resource.data.get('pauses', []).size() <= 50
+          && (writesAttendance(cid, key)
+            || !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['pauses']));
 
         match /days/{day} {
           allow read: if seesOffering(cid, key);

@@ -197,12 +197,15 @@ describe('奉獻提醒', () => {
     await db.doc('churches/C1/rosters/2026-10-18_sunday').set({ type: 'sunday', dateKey: '2026-10-18', duties: [] });
   }
 
+  // 奉獻統計 at that meeting's 填寫; an older app lands on the page itself.
+  const opens = `/c/C1?to=${encodeURIComponent('/me/offering?fill=service:sunday&day=2026-10-18')}`;
+
   test('at 21:00 those who fill a service that met today are asked, once, and the link opens 奉獻統計', async () => {
     await remindable();
     const { sent, messaging } = fakePush();
     assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 1);
     assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
-      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻記了多少？', '/c/C1?to=%2Fme%2Foffering'],
+      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻記了多少？', opens],
     ]);
     assert.equal(await sendOfferingReminders({ db, messaging, now: () => new Date('2026-10-18T22:00:00+08:00'), appUrl }), 0);
   });
@@ -218,6 +221,22 @@ describe('奉獻提醒', () => {
     await db.doc(`churches/C1/offerings/${key}`).set({ fillers: ['filler'] });
     await db.doc('churches/C1').update({ offeringSince: FieldValue.delete() });
     assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+  });
+
+  test('not while the service has its own 奉獻統計 off, on the day or the day after; its 人數統計 is its own', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    const nextDay = () => new Date('2026-10-19T21:00:00+08:00');
+    await db.doc(`churches/C1/attendance/${key}`).set({ pauses: [{ from: '2026-10-01', until: '9999-12-31' }] });
+    await db.doc(`churches/C1/offerings/${key}`).set({ pauses: [{ from: today, until: '9999-12-31' }] }, { merge: true });
+    assert.equal(await sendOfferingReminders({ db, messaging, now: sundayEvening, appUrl }), 0);
+    assert.equal(await sendOfferingReminders({ db, messaging, now: nextDay, appUrl }), 0);
+    // On again the day after: the Sunday it was off stays unasked.
+    await db.doc(`churches/C1/offerings/${key}`).set({ pauses: [{ from: today, until: '2026-10-19' }] }, { merge: true });
+    assert.equal(await sendOfferingReminders({ db, messaging, now: nextDay, appUrl }), 0);
+    await db.doc(`churches/C1/offerings/${key}`).set({ pauses: [] }, { merge: true });
+    assert.equal(await sendOfferingReminders({ db, messaging, now: nextDay, appUrl }), 1);
+    assert.equal(sent.length, 1);
   });
 
   test('the day after, still unfilled, once more; and not on a day it did not meet', async () => {
@@ -249,7 +268,7 @@ describe('奉獻提醒', () => {
     const { sent, messaging } = fakePush();
     assert.deepEqual(await remind(messaging as never, 'pastor'), { people: 1 });
     assert.deepEqual(sent.map((s) => [s.tokens, s.title, s.body, s.link]), [
-      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻還沒填', '/c/C1?to=%2Fme%2Foffering'],
+      [['tok-filler'], '填寫奉獻', '「主日崇拜」10/18（週日）的奉獻還沒填', opens],
     ]);
     const again = await rejectsWith(remind(messaging as never, 'office', { iso: '2026-10-20T18:00:00+08:00' }), 'unknown');
     assert.equal((again as { details: { detail: string } }).details.detail, 'remindedToday');
@@ -305,6 +324,16 @@ describe('奉獻提醒', () => {
     const { sent, messaging } = fakePush();
     assert.deepEqual(await remind(messaging as never, 'pastor', { iso: '2026-10-25T09:00:00+08:00' }), { people: 2 });
     assert.deepEqual(sent.flatMap((s) => s.tokens).sort(), ['tok-money', 'tok-plain']);
+  });
+
+  test('提醒: not for a day the service had its own 奉獻統計 off; what was missed may still be filled in', async () => {
+    await remindable();
+    const { sent, messaging } = fakePush();
+    await db.doc(`churches/C1/offerings/${key}`).set({ pauses: [{ from: today, until: '9999-12-31' }] }, { merge: true });
+    await rejectsWith(remind(messaging as never, 'pastor'), 'conflict');
+    assert.equal(sent.length, 0);
+    await fill('filler');
+    assert.equal((await db.doc(`churches/C1/offerings/${key}/filled/${today}`).get()).exists, true);
   });
 
   test('提醒: not once filled in, nor a day it did not meet or yet to come, nor with 奉獻統計 off', async () => {

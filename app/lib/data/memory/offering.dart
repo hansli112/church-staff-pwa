@@ -12,6 +12,8 @@ class _MemoryOffering implements OfferingData {
 
   Map<String, List<String>> get _fillers => _c._b.offeringFillers.putIfAbsent(_c.churchId, () => {});
 
+  Map<String, List<AttendancePause>> get _pauses => _c._b.offeringPauses.putIfAbsent(_c.churchId, () => {});
+
   Map<Day, (OfferingDay, String)> _days(String key) =>
       (_c._b.offeringDays.putIfAbsent(_c.churchId, () => {})).putIfAbsent(key, () => {});
 
@@ -75,6 +77,23 @@ class _MemoryOffering implements OfferingData {
       throw _denied;
     }
     await _c._b.write(() => _fillers[key] = List.of(fillers));
+  }
+
+  @override
+  Stream<List<AttendancePause>> pauses(String key) => _c._b.watch(() {
+    _requireService(key);
+    _c._b.requireMember(_c.churchId);
+    return List<AttendancePause>.of(_pauses[key] ?? const []);
+  }, equals: listEquals);
+
+  @override
+  Future<void> savePauses(String key, List<AttendancePause> pauses) async {
+    _requireService(key);
+    if (!_c._b.requireMember(_c.churchId).switchesOffering(_access, _serviceOf(key)) ||
+        pauses.length > Limits.attendancePauses) {
+      throw _denied;
+    }
+    await _c._b.write(() => _pauses[key] = List.of(pauses));
   }
 
   @override
@@ -165,7 +184,9 @@ class _MemoryOffering implements OfferingData {
     final since = church.offeringSince;
     if (since == null || day.isAfter(today)) throw const CloudException(CloudErrorCode.unknown);
     final meets = _c._serviceMeetsOn(_serviceOf(key), day);
-    if (meets == null || _days(key).containsKey(day) || !attendanceDue(meets, since: since, day: day)) {
+    if (meets == null ||
+        _days(key).containsKey(day) ||
+        !attendanceDue(meets, since: since, pauses: _pauses[key] ?? const [], day: day)) {
       throw const CloudException(CloudErrorCode.conflict);
     }
     final others = [

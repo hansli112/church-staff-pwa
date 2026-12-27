@@ -45,11 +45,13 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   "request.resource.data.get('note', '')": { text: 'attendanceNote' },
   // rosters/{id}.noServiceReason: why a day has no meeting.
   "request.resource.data.get('noServiceReason', '')": { text: 'noServiceReason' },
-  // attendance/{key}.pauses: a group's pauses, kept once over (#85).
+  // attendance/{key}.pauses: a group's pauses, kept once over (#85);
+  // offerings/{key}.pauses, a service's own 奉獻統計 off, as many.
   "request.resource.data.get('pauses', [])": { other: 'attendancePauses' },
   // attendance/{key}.moves: a 小組's, 其他聚會's or 事工's meetings moved (改到別天, #93).
   "request.resource.data.get('moves', {})": { other: 'attendanceMoves' },
-  // attendance/{key}.fillers: who else fills them in (負責回報).
+  // attendance/{key}.fillers: who else fills them in (負責回報);
+  // offerings/{key}.fillers, who fills in a service's 奉獻 (offeringFillers, as many).
   "request.resource.data.get('fillers', [])": { other: 'attendanceFillers' },
   "request.resource.data.get('fillerDuties', [])": { other: 'attendanceFillerDuties' },
   "request.resource.data.get('leadsOff', [])": { other: 'attendanceLeadsOff' },
@@ -59,8 +61,6 @@ const RULES_FIELDS: Record<string, { text?: keyof typeof TEXT_LIMITS; other?: ke
   // (Those taken away stay in it, so it holds more than the church counts: offeringCategories.)
   'data.categories': { other: 'offeringCategoriesKept' },
   "data.get('finance', [])": { other: 'offeringFinance' },
-  // offerings/{key}.fillers: who fills in a service's 奉獻.
-  'request.resource.data.fillers': { other: 'offeringFillers' },
   // Where an event roster's event is, copied from Google: abuse guards only.
   "roster.get('calendarId', '')": { rulesOnly: 1024 },
   "roster.get('recurringEventId', '')": { rulesOnly: 1024 },
@@ -121,6 +121,11 @@ describe('limits', () => {
     assert.ok(rulesSizes.length > 0, 'found the size() bounds');
     for (const { field } of rulesSizes) assert.ok(RULES_FIELDS[field], `unknown size() bound on ${field}`);
     assert.doesNotMatch(rules, /\.size\(\) <(?!=)/, 'bounds are written as size() <= n');
+  });
+
+  // One rules expression bounds both lists, so their limits are one number.
+  test("offerings/{key}.fillers is bounded as attendance's is", () => {
+    assert.equal(LIMITS.offeringFillers, LIMITS.attendanceFillers);
   });
 
   test('firestore.rules allows text limit × 4 UTF-16 units and other limits as they are', () => {

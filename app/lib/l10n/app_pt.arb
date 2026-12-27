@@ -1477,6 +1477,7 @@
   "notifOffering": "Lembretes de oferta",
   "notifOfferingSub": "Às 21h00 do dia da reunião e no dia seguinte, se ninguém a tiver registrado",
   "offeringStats": "Estatísticas",
+  "offeringRow": "Ofertas",
   "offeringOf": "Ofertas de {name}",
   "statsAverage": "Média por reunião",
   "statsNoData": "Sem dados",

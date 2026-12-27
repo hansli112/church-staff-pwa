@@ -4987,6 +4987,9 @@ class L10nKo extends L10n {
   String get offeringStats => '통계';
 
   @override
+  String get offeringRow => '헌금';
+
+  @override
   String offeringOf(String name) {
     return '$name 헌금';
   }

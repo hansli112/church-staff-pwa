@@ -5379,6 +5379,9 @@ class L10nDe extends L10n {
   String get offeringStats => 'Statistik';
 
   @override
+  String get offeringRow => 'Kollekten';
+
+  @override
   String offeringOf(String name) {
     return 'Kollekten von $name';
   }

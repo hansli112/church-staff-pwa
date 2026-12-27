@@ -1434,6 +1434,7 @@
   "notifOffering": "Offering reminders",
   "notifOfferingSub": "At 9 PM on a meeting day and the day after, when nobody has filled it in",
   "offeringStats": "Statistics",
+  "offeringRow": "Offerings",
   "offeringOf": "{name} offerings",
   "statsAverage": "Average per meeting",
   "statsNoData": "No data",

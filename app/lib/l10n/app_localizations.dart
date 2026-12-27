@@ -8478,6 +8478,12 @@ abstract class L10n {
   /// **'統計'**
   String get offeringStats;
 
+  /// The 奉獻 row on a 聚會's page (#282): its latest meeting's amount, or 未開啟
+  ///
+  /// In zh, this message translates to:
+  /// **'奉獻'**
+  String get offeringRow;
+
   /// Title of one service's 奉獻 page: its last 12 weeks
   ///
   /// In zh, this message translates to:

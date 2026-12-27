@@ -531,6 +531,7 @@ void main() {
         final config = OfferingAccess(finance: [if (r['finance'] == true) m.uid], officeSees: r['officeSees'] == true);
         expect(m.seesOffering(config, 'sunday'), r['sees'], reason: 'sees');
         expect(m.writesOffering(config, 'sunday', [if (r['filler'] == true) m.uid]), r['writes'], reason: 'writes');
+        expect(m.switchesOffering(config, 'sunday'), r['switches'], reason: 'switches its 奉獻統計');
       });
     }
   });

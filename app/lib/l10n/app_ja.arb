@@ -1433,6 +1433,7 @@
   "notifOffering": "献金のお知らせ",
   "notifOfferingSub": "集まりの日と翌日の21時に、まだ誰も入力していないとき",
   "offeringStats": "統計",
+  "offeringRow": "献金",
   "offeringOf": "{name}の献金",
   "statsAverage": "1回の平均",
   "statsNoData": "データなし",
