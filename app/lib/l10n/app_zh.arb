@@ -1267,7 +1267,7 @@
     "placeholders": { "browser": { "type": "String" } }
   },
   "addToHomePhoneOnly": "請用手機開啟教會網址，再加入主畫面",
-  "addToHomeNotificationsAfter": "從主畫面開啟後，在「設定」開啟通知，就收得到服事通知",
+  "addToHomeNotificationsAfter": "從主畫面進入後，在「設定」開啟通知，就收得到服事通知",
   "addToHomeIosShare": "分享",
   "addToHomeIosAdd": "加入",
   "addToHomeIosOpen": "點手機上的「{name}」圖示開啟，再登入一次",

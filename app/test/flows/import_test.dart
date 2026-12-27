@@ -154,7 +154,7 @@ void main() {
     expect(b.photosUsed['other'] ?? 0, 0);
   });
 
-  testWidgets('while the picker is open, 拍照 and 選照片 wait for it', (tester) async {
+  testWidgets('while the picker is open, 拍照 and 選擇照片 wait for it', (tester) async {
     final selection = Completer<List<XFile>>();
     final oldPicker = ImagePickerPlatform.instance;
     ImagePickerPlatform.instance = PhotoPickerFake(pending: selection.future);

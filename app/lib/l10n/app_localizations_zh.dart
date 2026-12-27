@@ -2120,7 +2120,7 @@ class L10nZh extends L10n {
   String get addToHomePhoneOnly => '請用手機開啟教會網址，再加入主畫面';
 
   @override
-  String get addToHomeNotificationsAfter => '從主畫面開啟後，在「設定」開啟通知，就收得到服事通知';
+  String get addToHomeNotificationsAfter => '從主畫面進入後，在「設定」開啟通知，就收得到服事通知';
 
   @override
   String get addToHomeIosShare => '分享';

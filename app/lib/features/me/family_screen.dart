@@ -20,7 +20,7 @@ final _familyShown = NotifierProvider<ShownChanges<FamilyPerson?>, Map<String, F
 
 /// 「設定 → 家人」: my family in this church. 加入家人 picks anyone in the
 /// church: one without an account is in at once, one with an account is
-/// asked and shows 等對方接受 until they accept (收回 takes it back). 移出
+/// asked and shows 等對方接受 until they accept (取消邀請 takes it back). 移出
 /// one without an account can be undone; one with an account is asked
 /// first, as they would have to accept again. Each shows at once, the
 /// backend taking seconds (2026-11-23).

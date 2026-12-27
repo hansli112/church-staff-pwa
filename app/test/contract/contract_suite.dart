@@ -2740,7 +2740,7 @@ void contractTests(Future<ContractWorld> Function() open) {
       }
     });
 
-    test('立即發送: only with 每週服事表 on; how it went is the last delivery', () async {
+    test('立即傳送: only with 每週服事表 on; how it went is the last delivery', () async {
       final g = await Grace.open(w);
       const url = 'https://127.0.0.1:9/hook';
       await expectLater(g.church.webhook.sendWeekly(), fails(CloudErrorCode.unknown), reason: 'nothing set up');

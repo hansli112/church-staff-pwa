@@ -238,7 +238,7 @@ void main() {
     expect(tester.getTopLeft(find.text('安排服事')).dy, greaterThan(tester.getTopLeft(find.text('開始')).dy));
   });
 
-  testWidgets('加同工 picks several at once and keeps them as one duty, 同工', (tester) async {
+  testWidgets('加入同工 picks several at once and keeps them as one duty, 同工', (tester) async {
     final b = church(as: office);
     await pumpApp(tester, b);
     await go(tester, '/calendar');

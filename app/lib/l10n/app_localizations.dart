@@ -3819,7 +3819,7 @@ abstract class L10n {
   /// No description provided for @addToHomeNotificationsAfter.
   ///
   /// In zh, this message translates to:
-  /// **'從主畫面開啟後，在「設定」開啟通知，就收得到服事通知'**
+  /// **'從主畫面進入後，在「設定」開啟通知，就收得到服事通知'**
   String get addToHomeNotificationsAfter;
 
   /// No description provided for @addToHomeIosShare.
