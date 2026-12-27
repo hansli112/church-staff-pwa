@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -89,20 +90,50 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
   /// 標出異動: on until turned off.
   bool _marking = true;
 
+  /// The picture as last painted, drawn for [drawsBeforeTapProvider]; null
+  /// until it is, and again as soon as it paints differently.
+  Uint8List? _drawn;
+
+  /// Counts the paints: a drawing overtaken by one is dropped.
+  int _paints = 0;
+
+  void _painted() {
+    _drawn = null;
+    final paint = ++_paints;
+    if (!ref.read(drawsBeforeTapProvider)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || paint != _paints) return;
+      try {
+        final png = await _draw();
+        if (paint == _paints) _drawn = png;
+      } catch (_) {
+        // Drawn again at the tap, which says what went wrong.
+      }
+    });
+  }
+
+  /// The month shown, as a PNG.
+  Future<Uint8List?> _draw() async {
+    final boundary = _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return png?.buffer.asUint8List();
+  }
+
   /// Shares the picture as [name], then keeps [shown] as the month's last
   /// shared: the next marks what changes after it. Not kept, the next
   /// marks from the one before; the picture went out either way.
   Future<void> _share(String name, SharedMonth shown) async {
-    final boundary = _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null || _sharing) return;
+    if (_sharing) return;
     setState(() => _sharing = true);
     try {
-      final image = await boundary.toImage(pixelRatio: 3);
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
+      // Drawn already, nothing is waited for between the tap and save.
+      final png = _drawn ?? await _draw();
       if (png == null || !mounted) return;
       final prefs = ref.read(prefsProvider);
-      final saved = await ref.read(fileSaverProvider).save('$name.png', png.buffer.asUint8List(), 'image/png');
+      final saved = await ref.read(fileSaverProvider).save('$name.png', png, 'image/png');
       if (!saved) return;
       await keepShareFormat(prefs, ShareFormat.image);
       if (!mounted) return;
@@ -238,7 +269,9 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
                           // at full size.
                           : FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: RepaintBoundary(key: month == _month ? _picture : null, child: picture.image),
+                              child: month == _month
+                                  ? _PaintedBoundary(key: _picture, onPaint: _painted, child: picture.image)
+                                  : RepaintBoundary(child: picture.image),
                             ),
                     ),
                   );
@@ -275,6 +308,29 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
         ),
       ],
     );
+  }
+}
+
+/// A [RepaintBoundary] that says each time what is inside is painted anew:
+/// a name changed, another month, a font come in late.
+class _PaintedBoundary extends SingleChildRenderObjectWidget {
+  const _PaintedBoundary({super.key, required this.onPaint, super.child});
+
+  final VoidCallback onPaint;
+
+  @override
+  RenderRepaintBoundary createRenderObject(BuildContext context) => _RenderPaintedBoundary(onPaint);
+}
+
+class _RenderPaintedBoundary extends RenderRepaintBoundary {
+  _RenderPaintedBoundary(this.onPaint);
+
+  final VoidCallback onPaint;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    onPaint();
+    super.paint(context, offset);
   }
 }
 

@@ -4,31 +4,68 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/where_it_opens.dart';
 import '../data/backend.dart';
 import '../domain/export.dart';
 import 'attendance.dart';
 import 'providers.dart';
 
-/// Hands a file to the person: a download on the web, the share sheet on
-/// phones (save to Files, send by mail…). Overridden in tests.
+/// Hands a file to the person: the share sheet on phones, the app or a
+/// browser (save to Files, send to a chat…), a download on a computer's
+/// browser. Overridden in tests.
 abstract interface class FileSaver {
-  /// False when the person closed the share sheet without using it.
+  /// False when the person closed the share sheet without using it. A
+  /// download is true: the browser does not say what became of it.
   Future<bool> save(String name, Uint8List bytes, String mimeType);
 }
 
+/// Whether the picture to share is drawn before 分享 is tapped, to be handed
+/// over in the tap itself. Overridden in tests.
+final drawsBeforeTapProvider = Provider<bool>((ref) => isPhoneBrowser(defaultTargetPlatform, web: kIsWeb));
+
 class PlatformFileSaver implements FileSaver {
-  const PlatformFileSaver();
+  const PlatformFileSaver({this.web = kIsWeb, this.platform, this.share, this.download = _download});
+
+  final bool web;
+
+  /// Null for [defaultTargetPlatform]: in a browser, the phone's or computer's.
+  final TargetPlatform? platform;
+
+  /// Null for [SharePlus.instance].
+  final Future<ShareResult> Function(ShareParams params)? share;
+
+  final Future<void> Function(XFile file, String name) download;
+
+  static Future<void> _download(XFile file, String name) => file.saveTo(name);
 
   @override
   Future<bool> save(String name, Uint8List bytes, String mimeType) async {
     final file = XFile.fromData(bytes, name: name, mimeType: mimeType);
-    if (kIsWeb) {
-      await file.saveTo(name);
+    final phoneBrowser = isPhoneBrowser(platform ?? defaultTargetPlatform, web: web);
+    // In a browser only pictures go to the share sheet.
+    if (web && !(phoneBrowser && mimeType.startsWith('image/'))) {
+      await download(file, name);
       return true;
     }
-    // The title is what the share sheet shows above the file.
-    final result = await SharePlus.instance.share(ShareParams(files: [file], fileNameOverrides: [name], title: name));
-    return result.status != ShareResultStatus.dismissed;
+    try {
+      final result = await (share ?? SharePlus.instance.share)(
+        ShareParams(
+          files: [file],
+          fileNameOverrides: [name],
+          // The app's share sheet shows it above the file; a browser's would
+          // share it too, as a text beside the picture.
+          title: web ? null : name,
+          // Ours below, which also covers a browser with no canShare.
+          downloadFallbackEnabled: !web,
+        ),
+      );
+      return result.status != ShareResultStatus.dismissed;
+    } catch (_) {
+      if (!web) rethrow;
+      // The browser cannot share files, or too long after the tap.
+      await download(file, name);
+      return true;
+    }
   }
 }
 

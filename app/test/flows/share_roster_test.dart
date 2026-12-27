@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/share_changes.dart';
 import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/export.dart';
@@ -420,6 +421,99 @@ void main() {
       );
       await openPicture(tester);
       await expectFailed(tester);
+    });
+  });
+
+  group('a phone’s browser opens the share sheet only right after a tap', () {
+    /// Time off the test's clock, for the picture to be drawn.
+    Future<void> drawn(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
+    }
+
+    Future<Saver> openPhoneBrowser(WidgetTester tester, {MemoryBackend? backend, bool done = true}) async {
+      final saver = Saver(done: done);
+      await pumpApp(
+        tester,
+        backend ?? seededChurch(as: staffHao),
+        overrides: [
+          fileSaverProvider.overrideWithValue(saver),
+          drawsBeforeTapProvider.overrideWithValue(true),
+        ],
+      );
+      await open(tester);
+      await drawn(tester);
+      return saver;
+    }
+
+    /// Taps 分享: the picture handed over in the tap.
+    Future<Uint8List> tapShare(WidgetTester tester, Saver saver) async {
+      final before = saver.files.length;
+      await tester.tap(find.widgetWithText(FilledButton, '分享'));
+      expect(saver.files, hasLength(before + 1));
+      await settle(tester);
+      return saver.files.last.$2;
+    }
+
+    testWidgets('the picture is handed over in the tap itself', (tester) async {
+      final saver = await openPhoneBrowser(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '分享'));
+      expect(saver.files.single.$1, '主日崇拜 2026年10月.png');
+      await settle(tester);
+    });
+
+    testWidgets('the month turned to, not the one drawn first', (tester) async {
+      // Closed unused, so nothing is kept to mark the next by.
+      final saver = await openPhoneBrowser(tester, done: false);
+      final october = await tapShare(tester, saver);
+      await tester.tap(find.byTooltip('下個月').last);
+      await settle(tester);
+      await drawn(tester);
+      final november = await tapShare(tester, saver);
+      expect(saver.files.last.$1, '主日崇拜 2026年11月.png');
+      expect(november, isNot(october));
+      await tester.tap(find.byTooltip('上個月').last);
+      await settle(tester);
+      await drawn(tester);
+      expect(await tapShare(tester, saver), october);
+    });
+
+    testWidgets('as 標出異動 is now, not as it was drawn first', (tester) async {
+      // Who may arrange it: nothing is marked for anyone else.
+      final b = seededChurch();
+      final fourth = b.rosters['grace']!['2026-10-04_sunday']!;
+      b.shareSnapshots['grace'] = {
+        'sunday_2026-10': ShareSnapshot(
+          month: SharedMonth.of(
+            service: 'sunday',
+            month: Day(2026, 10, 1),
+            duties: const ['司會', '司琴', '招待'],
+            days: [fourth],
+          ),
+          at: DateTime.utc(2026, 9, 20, 4),
+          by: 'editor',
+        ),
+      };
+      b.rosters['grace']![fourth.id] = fourth.copyWith(
+        duties: [
+          for (final d in fourth.duties)
+            d.role == '司會' ? const Duty(role: '司會', people: ['王牧師'], uids: {'王牧師': 'pastor'}) : d,
+        ],
+      );
+      final saver = await openPhoneBrowser(tester, backend: b, done: false);
+      Future<void> toggle() async {
+        await tester.tap(find.text('標出 9月20日分享後的異動'));
+        await settle(tester);
+        await drawn(tester);
+      }
+
+      final marked = await tapShare(tester, saver);
+      await toggle();
+      expect(await tapShare(tester, saver), isNot(marked));
+      await toggle();
+      expect(await tapShare(tester, saver), marked);
     });
   });
 

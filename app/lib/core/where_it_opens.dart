@@ -23,6 +23,12 @@ bool isApplePlatform(TargetPlatform platform, {required bool web}) =>
 /// Whether the app runs as the Android app, not in a browser.
 bool isAndroidApp(TargetPlatform platform, {required bool web}) => !web && platform == TargetPlatform.android;
 
+/// Whether this is a phone's or tablet's browser, where a picture goes to the
+/// share sheet. Safari only opens it right after a tap, so the picture is
+/// drawn before.
+bool isPhoneBrowser(TargetPlatform platform, {required bool web}) =>
+    web && (platform == TargetPlatform.iOS || platform == TargetPlatform.android);
+
 /// This app is the iOS or macOS app, which signs in with Apple natively.
 bool get runsOnApple => isApplePlatform(defaultTargetPlatform, web: kIsWeb);
 
