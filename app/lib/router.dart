@@ -354,7 +354,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   page(
                     'offering',
-                    (_) => const WarmUpOnOpen(WarmUp.offeringRemind, child: OfferingScreen()),
+                    // A 奉獻 reminder opens its meeting's 填寫奉獻 (#282).
+                    (s) => OfferingFillFromLink(
+                      fill: s.uri.queryParameters['fill'],
+                      day: s.uri.queryParameters['day'],
+                      child: const WarmUpOnOpen(WarmUp.offeringRemind, child: OfferingScreen()),
+                    ),
                     routes: [
                       page('settings', (_) => const OfferingSettingsScreen()),
                       page('stats', (_) => const OfferingStatsScreen()),

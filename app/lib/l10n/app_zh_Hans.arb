@@ -1433,6 +1433,7 @@
   "notifOffering": "奉献提醒",
   "notifOfferingSub": "聚会当天和隔天 21:00 还没人填时",
   "offeringStats": "统计",
+  "offeringRow": "奉献",
   "offeringOf": "{name}的奉献",
   "statsAverage": "平均每次",
   "statsNoData": "没有数据",

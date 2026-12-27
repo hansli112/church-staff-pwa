@@ -1477,6 +1477,7 @@
   "notifOffering": "Kollekten-Erinnerungen",
   "notifOfferingSub": "Am Tag des Treffens um 21 Uhr und am Tag danach, wenn sie niemand eingetragen hat",
   "offeringStats": "Statistik",
+  "offeringRow": "Kollekten",
   "offeringOf": "Kollekten von {name}",
   "statsAverage": "Durchschnitt pro Treffen",
   "statsNoData": "Keine Daten",

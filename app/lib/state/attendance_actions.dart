@@ -152,7 +152,7 @@ class AttendanceActions {
       await _ref.read(meetingTimesProvider).set(group, picked);
       if (record.pauseOn(today) == null) return;
     }
-    await attendance.savePauses(group.key, pausesTurned(record, on: on, today: today));
+    await attendance.savePauses(group.key, pausesTurned(record.pauses, on: on, today: today));
   }
 
   /// Sets who else fills in [group]'s 人數, and for a service the 服事項目

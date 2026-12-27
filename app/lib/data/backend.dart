@@ -692,6 +692,14 @@ abstract interface class OfferingData {
   /// (Member.seesOffering).
   Future<void> saveFillers(String key, List<String> fillers);
 
+  /// When service [key]'s own 奉獻統計 was off, read by every member; none
+  /// while it never was.
+  Stream<List<AttendancePause>> pauses(String key);
+
+  /// Turns service [key]'s 奉獻統計 off or on ([pausesTurned]), by who may
+  /// (Member.switchesOffering). Leaves who fills it in as it is.
+  Future<void> savePauses(String key, List<AttendancePause> pauses);
+
   /// The days of service [key] filled in, from [from] on, with no amount: for
   /// those who see them and its fillers.
   Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from});

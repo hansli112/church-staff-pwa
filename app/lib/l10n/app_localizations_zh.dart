@@ -4979,6 +4979,9 @@ class L10nZh extends L10n {
   String get offeringStats => '統計';
 
   @override
+  String get offeringRow => '奉獻';
+
+  @override
   String offeringOf(String name) {
     return '$name的奉獻';
   }
@@ -10368,6 +10371,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get offeringStats => '统计';
+
+  @override
+  String get offeringRow => '奉献';
 
   @override
   String offeringOf(String name) {

@@ -37,6 +37,12 @@ final offeringFillersProvider = StreamProvider.autoDispose.family<List<String>, 
   (ref, key) => openChurch(ref).offering.fillers(key),
 );
 
+/// When service [key]'s own 奉獻統計 was off (#282). Not read is never taken
+/// for never off: its days would be asked again, its switch written over.
+final offeringPausesProvider = StreamProvider.autoDispose.family<List<AttendancePause>, String>(
+  (ref, key) => openChurch(ref).offering.pauses(key),
+);
+
 /// The days of service [key] filled in, from [from] on, with no amount.
 final offeringFilledProvider = StreamProvider.autoDispose.family<Map<Day, OfferingFilled>, (String, Day)>(
   (ref, a) => openChurch(ref).offering.filled(a.$1, from: a.$2),
@@ -62,6 +68,14 @@ final offeringServicesProvider = Provider.autoDispose<List<Service>>((ref) {
           (ref.watch(offeringFillersProvider(ServiceGroup(s.id).key)).value?.contains(me) ?? false))
         s,
   ];
+});
+
+/// Whether I turn service [serviceId]'s 奉獻統計 off and on
+/// (Member.switchesOffering).
+final switchesOfferingProvider = Provider.autoDispose.family<bool, String>((ref, serviceId) {
+  final me = ref.watch(meProvider).value;
+  final access = ref.watch(offeringSettingsProvider.select((s) => s.value?.access)) ?? const OfferingAccess();
+  return me != null && me.switchesOffering(access, serviceId);
 });
 
 /// Whether I oversee service [serviceId]'s 奉獻: see its amounts, or am an
@@ -96,9 +110,10 @@ final offeringAmountsProvider = Provider.autoDispose.family<AsyncValue<Map<Day, 
 
 /// The days service [serviceId] met, from today back as far as I may see
 /// them, latest first, and so asked for its 奉獻 ([offeringAsked]). None
-/// while 奉獻統計 is off. Null until what it is made of is read: the groups
-/// and the time it meets, who sees the amounts, and what is filled in; null
-/// too when that cannot be read, not to take what is filled in for 未填.
+/// while 奉獻統計 is off, and none from when its own was ([offeringPausesProvider]).
+/// Null until what it is made of is read: the groups and the time it meets,
+/// who sees the amounts, when it was off and what is filled in; null too
+/// when those cannot be read, not to take what is filled in for 未填.
 final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>((ref, serviceId) {
   final church = ref.watch(churchProvider);
   final since = church.value?.offeringSince;
@@ -111,7 +126,8 @@ final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>
   if (!isRead(meState) || !isRead(settings) || groups == null) return null;
   final group = groups.where((g) => g.group == ServiceGroup(serviceId)).firstOrNull;
   if (group == null) return const [];
-  if (!isRead(time) || !filled.hasValue || filled.isReloading) return null;
+  final pauses = ref.watch(offeringPausesProvider(ServiceGroup(serviceId).key));
+  if (!isRead(time) || !filled.hasValue || filled.isReloading || !pauses.hasValue || pauses.isReloading) return null;
   return offeringAsked(
     meetsOn: (day) => group.meetsOn(day, time: time.value?.time),
     since: since,
@@ -119,8 +135,15 @@ final offeringMeetingsProvider = Provider.autoDispose.family<List<Day>?, String>
     oversees: ref.watch(offeringOverseesProvider(serviceId)),
     me: ref.watch(uidProvider) ?? '',
     filled: filled.value!,
+    pauses: pauses.value!,
   );
 });
+
+final _pausesOf = Provider.autoDispose.family<AsyncValue<List<AttendancePause>>, String>(
+  (ref, serviceId) => ref.watch(offeringPausesProvider(ServiceGroup(serviceId).key)),
+);
+
+bool _unreadable(AsyncValue<Object?> v) => v.hasError && !v.hasValue;
 
 /// The services 奉獻統計 lists for me ([offeringServicesProvider]) with
 /// their days. Null until all are read; one that cannot be read is left
@@ -139,7 +162,7 @@ final _offeringRecordsProvider = Provider.autoDispose<List<OfferingOf>?>((ref) {
         filled: filled.value ?? const {},
         oversees: ref.watch(offeringOverseesProvider(s.id)),
       ));
-    } else if (!filled.hasError || filled.hasValue) {
+    } else if ((!filled.hasError || filled.hasValue) && !_unreadable(ref.watch(_pausesOf(s.id)))) {
       pending = true;
     }
   }
@@ -237,7 +260,9 @@ final offeringDueProvider = Provider.autoDispose<List<OfferingDue>?>((ref) {
     final filled = ref.watch(offeringFilledDaysProvider(s.id));
     final listed = ref.watch(offeringMeetingsProvider(s.id));
     // One that cannot be read does not hold it up.
-    if (!isRead(filled) || listed == null && filled.hasValue) pending = true;
+    if (!isRead(filled) || listed == null && filled.hasValue && !_unreadable(ref.watch(_pausesOf(s.id)))) {
+      pending = true;
+    }
     // Not until what is filled is known: no flash of what is done.
     if (filled.value case final done? when listed != null) {
       for (final day in offeringDueDays(listed, today: today, filled: done)) {

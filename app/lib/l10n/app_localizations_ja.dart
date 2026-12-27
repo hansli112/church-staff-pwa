@@ -4988,6 +4988,9 @@ class L10nJa extends L10n {
   String get offeringStats => '統計';
 
   @override
+  String get offeringRow => '献金';
+
+  @override
   String offeringOf(String name) {
     return '$nameの献金';
   }

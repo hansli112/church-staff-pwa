@@ -903,6 +903,7 @@ class _EchoingOffering implements OfferingData {
   _EchoingOffering(this._d);
 
   static (String, String) _fillersAt(String key) => ('offeringFillers', key);
+  static (String, String) _pausesAt(String key) => ('offeringPauses', key);
   static (String, String) _daysAt(String key) => ('offeringDays', key);
   static (String, String) _filledAt(String key) => ('offeringFilled', key);
 
@@ -938,6 +939,15 @@ class _EchoingOffering implements OfferingData {
   Future<void> saveFillers(String key, List<String> fillers) => _d._send(
     _Echo(at: {_fillersAt(key): _Change<List<String>>((_) => fillers, (s) => listEquals(s, fillers))}),
     () => _inner.saveFillers(key, fillers),
+  );
+
+  @override
+  Stream<List<AttendancePause>> pauses(String key) => _d._echoedAt(_inner.pauses(key), _pausesAt(key));
+
+  @override
+  Future<void> savePauses(String key, List<AttendancePause> pauses) => _d._send(
+    _Echo(at: {_pausesAt(key): _Change<List<AttendancePause>>((_) => pauses, (s) => listEquals(s, pauses))}),
+    () => _inner.savePauses(key, pauses),
   );
 
   @override

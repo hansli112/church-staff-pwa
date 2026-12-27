@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { attendanceDue, dueOn } from './attendance.js';
+import { attendanceDue, dueOn, pausesOf } from './attendance.js';
 import { churchAccess, isChurchOpen } from './access.js';
 import { fail, isDateKey, record, type Caller, type Deps } from './common.js';
 import { LIMITS, TEXT_LIMITS, withinTextLimit } from './limits.js';
@@ -48,7 +48,7 @@ async function offeringAccess(deps: Deps, caller: Caller | null, data: unknown, 
   const config = { finance: stringsOf(settings.get('finance')), officeSees: settings.get('officeSees') === true };
   const service = key.slice('service:'.length);
   if (!access.powers.writesOffering(config, service, stringsOf(state.get('fillers')))) fail('permission-denied', 'permissionDenied');
-  return { ...access, settings, config, fillers: stringsOf(state.get('fillers')), sees: access.powers.seesOffering(config, service), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
+  return { ...access, settings, config, fillers: stringsOf(state.get('fillers')), pauses: pausesOf(state), sees: access.powers.seesOffering(config, service), today: dateKeyIn(timeZoneOf(access.church), deps.now()) };
 }
 
 export async function fillOffering(deps: Deps, caller: Caller | null, data: unknown) {
@@ -139,14 +139,15 @@ export async function remindOffering(deps: Deps & PushDeps, caller: Caller | nul
   const { key, day } = input;
   if (typeof key !== 'string' || !SERVICE.test(key) || !isDateKey(day)
       || Object.keys(input).some((k) => !['churchId', 'key', 'day'].includes(k))) fail('invalid-argument', 'unknown');
-  const { cid, church, powers, member, config, sees, today, fillers } = await offeringAccess(deps, caller, data, key);
+  const { cid, church, powers, member, config, sees, today, fillers, pauses } = await offeringAccess(deps, caller, data, key);
   if (!sees && !powers.overseesAttendance) fail('permission-denied', 'permissionDenied');
   if (day > today) fail('failed-precondition', 'unknown');
   const since = church.get('offeringSince') as string;
   const g = (await dueOn(deps, cid, day)).find((d) => d.key === key);
   const filled = await deps.db.doc(`churches/${cid}/offerings/${key}/filled/${day}`).get();
-  // Filled in, or not meeting that day: the page someone looks at is behind.
-  if (!g || filled.exists || !attendanceDue(g.meets, { since, pauses: [] }, day)) fail('failed-precondition', 'conflict');
+  // Filled in, not meeting that day, or its 奉獻統計 off then: the page someone
+  // looks at is behind.
+  if (!g || filled.exists || !attendanceDue(g.meets, { since, pauses }, day)) fail('failed-precondition', 'conflict');
   // Not who pressed it. With nobody else to remind, the day's 提醒 is not used up.
   const others = (await membersOf(deps, cid, fillers)).filter((m) => m.id !== member.id);
   if (others.length === 0) return { people: 0 };
@@ -161,7 +162,7 @@ export async function remindOffering(deps: Deps & PushDeps, caller: Caller | nul
     if ((await tx.get(asked)).get('on') === today) fail('failed-precondition', 'unknown', 'remindedToday');
     tx.set(asked, { on: today, day, by: member.id, at: FieldValue.serverTimestamp() });
   });
-  await askToFill(deps, cid, told, g.name, day, true);
+  await askToFill(deps, cid, told, key, g.name, day, true);
   return { people: told.length };
 }
 
@@ -173,15 +174,19 @@ async function membersOf(deps: { db: Deps['db'] }, cid: string, uids: string[]) 
 }
 
 /** One push asking [uids] for [name]'s 奉獻 of [day], or [again]. */
-const askToFill = (deps: PushDeps, cid: string, uids: string[], name: string, day: string, again: boolean) =>
+const askToFill = (deps: PushDeps, cid: string, uids: string[], key: string, name: string, day: string, again: boolean) =>
   notifyMembers(deps, cid, uids, 'offering', (w) => ({
     title: w.offeringTitle,
     body: (again ? w.offeringAgainBody : w.offeringBody)(name, w.dateWithWeekday(day)),
-    link: OFFERING_LINK,
+    link: offeringLink(key, day),
   }));
 
-/** Where a reminder takes who fills in a service's 奉獻. */
-export const OFFERING_LINK = '/me/offering';
+/**
+ * Where a reminder takes who fills in service [key]'s 奉獻: 奉獻統計, opening
+ * the 填寫 of [day] (the app's OfferingFillFromLink). An app from before
+ * that ignores the query and shows the page.
+ */
+export const offeringLink = (key: string, day: string) => `/me/offering?fill=${key}&day=${day}`;
 
 /**
  * Run every hour on the hour: in the churches with 奉獻統計 on whose clock
@@ -203,15 +208,16 @@ export async function sendOfferingReminders(deps: PushDeps & { now: () => Date }
     const since = church.get('offeringSince') as string;
     for (const [day, again] of [[today, false], [yesterday, true]] as const) {
       for (const g of await dueOn(deps, cid, day)) {
-        if (!g.key.startsWith('service:') || !attendanceDue(g.meets, { since, pauses: [] }, day)) continue;
+        if (!g.key.startsWith('service:')) continue;
         const [state, filled] = await deps.db.getAll(
           deps.db.doc(`churches/${cid}/offerings/${g.key}`),
           deps.db.doc(`churches/${cid}/offerings/${g.key}/filled/${day}`),
         );
-        if (filled.exists) continue;
+        // Not while its own 奉獻統計 is off; 人數統計's pauses are not its.
+        if (filled.exists || !attendanceDue(g.meets, { since, pauses: pausesOf(state) }, day)) continue;
         const uids = (await membersOf(deps, cid, stringsOf(state.get('fillers')))).map((m) => m.id);
         if (uids.length === 0) continue;
-        sent += await askToFill(deps, cid, uids, g.name, day, again);
+        sent += await askToFill(deps, cid, uids, g.key, g.name, day, again);
       }
     }
   }

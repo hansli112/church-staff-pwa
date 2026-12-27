@@ -1842,6 +1842,22 @@ class _FirestoreOffering implements OfferingData {
   }
 
   @override
+  Stream<List<AttendancePause>> pauses(String key) =>
+      _state(key).live().map((s) => attendancePausesFromJson(s.data())).distinct(listEquals).translated();
+
+  @override
+  Future<void> savePauses(String key, List<AttendancePause> pauses) {
+    final ref = _state(key);
+    return _c._write(
+      ref,
+      (tx) => tx.set(ref, {
+        ...attendancePausesToJson(pauses),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)),
+    );
+  }
+
+  @override
   Stream<Map<Day, OfferingFilled>> filled(String key, {Day? from}) => _days(key, 'filled', from)
       .live()
       .map((snap) {

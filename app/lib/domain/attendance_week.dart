@@ -105,14 +105,14 @@ Day? nextAttendanceDay(
   return null;
 }
 
-/// [record]'s pauses with its 人數統計 turned on ([on]) or off from
-/// [today]: off, a pause from today on; on, the one covering today ends
+/// [pauses] with what they pause (人數統計, a service's 奉獻統計) turned on
+/// ([on]) or off from [today]: off, a pause from today on; on, the one covering today ends
 /// today, or goes, begun today. The weeks it was off stay asked for
 /// nothing; those ended before any page looks ([attendanceWeeks]) go,
 /// so turning it off and on never fills the list.
-List<AttendancePause> pausesTurned(AttendanceRecord record, {required bool on, required Day today}) {
+List<AttendancePause> pausesTurned(List<AttendancePause> pauses, {required bool on, required Day today}) {
   final kept = [
-    for (final p in record.pauses)
+    for (final p in pauses)
       if (!p.until.isBefore(today.addDays(-7 * (attendanceWeeks + 1)))) p,
   ];
   return on

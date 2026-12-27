@@ -1433,6 +1433,7 @@
   "notifOffering": "헌금 알림",
   "notifOfferingSub": "모임 당일과 다음 날 오후 9시까지 아무도 입력하지 않았을 때",
   "offeringStats": "통계",
+  "offeringRow": "헌금",
   "offeringOf": "{name} 헌금",
   "statsAverage": "회당 평균",
   "statsNoData": "데이터 없음",

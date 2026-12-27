@@ -822,6 +822,10 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
       // 誰來填：看得到的人設。
       const set = setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday`), { fillers: [uid, 'someone'] });
       await (r.sees ? assertSucceeds(set) : assertFails(set));
+      // 這個聚會的奉獻統計開關（pauses，#282）：能設人數又看得到金額的人。
+      const at = doc(as(uid), `churches/${A}/offerings/service:sunday`);
+      const off = setDoc(at, { pauses: [{ from: '2030-11-03', until: '9999-12-31' }] }, { merge: true });
+      await (r.switches ? assertSucceeds(off) : assertFails(off));
       // 客戶端不直接寫金額和有沒有填，連管理員也一樣。
       await assertFails(setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday/days/2030-11-10`), { amounts: { tithe: 1 }, by: uid }));
       await assertFails(setDoc(doc(as(uid), `churches/${A}/offerings/service:sunday/filled/2030-11-10`), { by: uid }));
@@ -856,11 +860,32 @@ describe('offeringAccess (testdata/church_rules.json)', () => {
     await assertFails(setDoc(doc(as(ADMIN_A), `churches/${A}/settings/offering`), { ...cfg, categories: kinds(101) }));
   });
 
-  it('誰來填最多 20 個，而且一定要有 fillers', async () => {
+  it('誰來填最多 20 個；一份要有 fillers 或 pauses', async () => {
     const at = doc(as(ADMIN_A), `churches/${A}/offerings/service:sunday`);
     await assertSucceeds(setDoc(at, { fillers: Array.from({ length: 20 }, (_, i) => `u${i}`) }));
     await assertFails(setDoc(at, { fillers: Array.from({ length: 21 }, (_, i) => `u${i}`) }));
     await assertFails(setDoc(at, { updatedAt: 1 }));
+  });
+
+  it('開關關過以後，看得到金額的人（財務）照舊版的寫法改負責回報，pauses 留著；改不到 pauses', async () => {
+    await seed(`churches/${A}/settings/offering`, { categories: [], currency: 'TWD', finance: [MEMBER_A] });
+    const pauses = [{ from: '2030-11-03', until: '9999-12-31' }];
+    await seed(`churches/${A}/offerings/service:sunday`, { fillers: [], pauses });
+    const at = doc(as(MEMBER_A), `churches/${A}/offerings/service:sunday`);
+    await assertSucceeds(setDoc(at, { fillers: [MEMBER_A], updatedAt: serverTimestamp() }, { merge: true }));
+    assert.deepEqual((await getDoc(at)).data().pauses, pauses);
+    await assertFails(setDoc(at, { pauses: [] }, { merge: true }));
+    await assertFails(setDoc(at, { fillers: [], pauses: [] }, { merge: true }));
+    // 整份覆寫會把 pauses 拿掉，也是改開關。
+    await assertFails(setDoc(at, { fillers: [] }));
+  });
+
+  it('pauses 是清單，最多 50 段；還沒指定負責回報也能先按開關', async () => {
+    const at = doc(as(ADMIN_A), `churches/${A}/offerings/service:sunday`);
+    const spans = (n) => Array.from({ length: n }, () => ({ from: '2030-11-03', until: '2030-11-10' }));
+    await assertSucceeds(setDoc(at, { pauses: spans(50) }, { merge: true }));
+    await assertFails(setDoc(at, { pauses: spans(51) }, { merge: true }));
+    await assertFails(setDoc(at, { pauses: 'off' }, { merge: true }));
   });
 
   it('「提醒」按過的紀錄（offeringAsks）只給後端，管理員也讀寫不到', async () => {

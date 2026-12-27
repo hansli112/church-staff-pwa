@@ -5361,6 +5361,9 @@ class L10nPt extends L10n {
   String get offeringStats => 'Estatísticas';
 
   @override
+  String get offeringRow => 'Ofertas';
+
+  @override
   String offeringOf(String name) {
     return 'Ofertas de $name';
   }

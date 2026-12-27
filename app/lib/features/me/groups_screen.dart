@@ -30,6 +30,7 @@ import '../rosters/format.dart';
 import '../rosters/future_changes.dart';
 import 'attendance.dart';
 import 'attendance_overview.dart' show addGathering;
+import 'service_offering.dart' show serviceOfferingRow;
 import 'service_settings.dart';
 import 'service_staff.dart';
 import 'staff_picker.dart';
@@ -682,6 +683,7 @@ class GroupScreen extends ConsumerWidget {
                     onTap: () => context.push(groupStaffPage(group)),
                   ),
                   if (attendance != null) ?groupAttendanceRow(context, ref, attendance),
+                  ?serviceOfferingRow(context, ref, service),
                 ],
               ),
             )

@@ -555,15 +555,17 @@
     { "why": "a 同工 who leads nothing, nothing", "member": {}, "group": "ministry:media", "writes": false, "reads": false }
   ],
   "offeringAccess": [
-    { "why": "an admin sees every service's 奉獻 and may fill it in", "member": {"role": "admin"}, "sees": true, "writes": true },
-    { "why": "a whole church's 牧者 sees them by default", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "sees": true, "writes": true },
-    { "why": "行政 fills in without seeing the amounts, the switch being off", "member": {"groups": ["roster-editors", "calendar-editors"]}, "sees": false, "writes": true },
-    { "why": "行政 does once the church turns the switch on", "member": {"groups": ["roster-editors", "calendar-editors"]}, "officeSees": true, "sees": true, "writes": true },
-    { "why": "the switch is 行政's alone: it gives a plain 同工 nothing", "member": {}, "officeSees": true, "sees": false, "writes": false },
-    { "why": "nor a 負責人 of a service", "member": {"leadTypes": ["sunday"]}, "officeSees": true, "sees": false, "writes": false },
-    { "why": "a 同工 the church named 財務 sees them whoever else they are", "member": {}, "finance": true, "sees": true, "writes": true },
-    { "why": "a 同工 asked to fill a service's in fills it in and sees none", "member": {}, "filler": true, "sees": false, "writes": true },
-    { "why": "an ordinary 同工 neither", "member": {}, "sees": false, "writes": false }
+    { "why": "an admin sees every service's 奉獻 and may fill it in", "member": {"role": "admin"}, "sees": true, "writes": true, "switches": true },
+    { "why": "a whole church's 牧者 sees them by default", "member": {"groups": ["pastors"], "identities": [{"kind": "pastor"}]}, "sees": true, "writes": true, "switches": true },
+    { "why": "行政 fills in without seeing the amounts, the switch being off", "member": {"groups": ["roster-editors", "calendar-editors"]}, "sees": false, "writes": true, "switches": false },
+    { "why": "行政 does once the church turns the switch on", "member": {"groups": ["roster-editors", "calendar-editors"]}, "officeSees": true, "sees": true, "writes": true, "switches": true },
+    { "why": "the switch is 行政's alone: it gives a plain 同工 nothing", "member": {}, "officeSees": true, "sees": false, "writes": false, "switches": false },
+    { "why": "nor a 負責人 of a service", "member": {"leadTypes": ["sunday"]}, "officeSees": true, "sees": false, "writes": false, "switches": false },
+    { "why": "a 同工 the church named 財務 sees them whoever else they are", "member": {}, "finance": true, "sees": true, "writes": true, "switches": false },
+    { "why": "a 同工 asked to fill a service's in fills it in and sees none", "member": {}, "filler": true, "sees": false, "writes": true, "switches": false },
+    { "why": "an ordinary 同工 neither", "member": {}, "sees": false, "writes": false, "switches": false },
+    { "why": "財務 who is also a 負責人 of it sees the amounts and may turn its 奉獻統計 off", "member": {"leadTypes": ["sunday"]}, "finance": true, "sees": true, "writes": true, "switches": true },
+    { "why": "行政 named 財務 may too, the 行政 switch off", "member": {"groups": ["roster-editors", "calendar-editors"]}, "finance": true, "sees": true, "writes": true, "switches": true }
   ],
   "offeringChange": [
     { "why": "a filler fills a day of this week nobody filled", "sees": false, "today": "2026-10-18", "day": "2026-10-18", "wasBy": null, "uid": "u", "ok": true },

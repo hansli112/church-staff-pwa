@@ -689,6 +689,37 @@ void contractTests(Future<ContractWorld> Function() open) {
       ]);
     });
 
+    test("a service's 奉獻統計 is off for a while: its 牧者 sets the pauses, every 同工 reads them; "
+        'saving 負責回報 keeps them', () async {
+      final (g, today) = await opened();
+      final off = [AttendancePause.off(today)];
+      expect(await g.church.offering.pauses('service:sunday').first, isEmpty, reason: 'on until turned off');
+      // Before anyone was named: the doc is not there yet.
+      await g.church.offering.savePauses('service:sunday', off);
+      expect(await g.church.offering.pauses('service:sunday').firstWhere((p) => p.isNotEmpty), off);
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      expect(await g.church.offering.fillers('service:sunday').firstWhere((f) => f.isNotEmpty), [g.mei]);
+      expect(await g.church.offering.pauses('service:sunday').first, off);
+      await w.signIn(Grace.meiEmail);
+      expect(await g.church.offering.pauses('service:sunday').first, off);
+      await expectLater(g.church.offering.savePauses('service:sunday', const []), denied(), reason: 'a filler');
+      // Off, what is missed may still be filled in.
+      await g.church.offering.save('service:sunday', today, const OfferingDay(amounts: {'tithe': 1}));
+      await w.signIn(Grace.editorEmail);
+      await expectLater(g.church.offering.savePauses('service:sunday', const []), denied(), reason: 'a 負責人');
+    });
+
+    test('財務 sets who fills it in and never its 奉獻統計 off', () async {
+      final (g, _) = await opened();
+      await g.church.offering.saveSettings(settings.copyWith(access: OfferingAccess(finance: [g.mei])));
+      await w.signIn(Grace.meiEmail);
+      await g.church.offering.saveFillers('service:sunday', [g.mei]);
+      await expectLater(
+        g.church.offering.savePauses('service:sunday', [AttendancePause.off(Day(2026, 10, 4))]),
+        denied(),
+      );
+    });
+
     test('a filler never changes or reads a day another filled: not its amounts, not none, not clear', () async {
       final (g, today) = await opened();
       await g.church.offering.saveFillers('service:sunday', [g.mei]);

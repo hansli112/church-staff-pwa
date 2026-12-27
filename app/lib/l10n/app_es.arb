@@ -1477,6 +1477,7 @@
   "notifOffering": "Recordatorios de ofrenda",
   "notifOfferingSub": "A las 21:00 del día de la reunión y al día siguiente, si nadie la ha registrado",
   "offeringStats": "Estadísticas",
+  "offeringRow": "Ofrendas",
   "offeringOf": "Ofrendas de {name}",
   "statsAverage": "Media por reunión",
   "statsNoData": "Sin datos",

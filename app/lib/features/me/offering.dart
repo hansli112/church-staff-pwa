@@ -81,6 +81,7 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
     for (final s in ref.watch(offeringServicesProvider))
       if ((ServiceGroup(s.id).key, ref.watch(offeringFromProvider(s.id))) case final of) ...[
         ?failedRead(ref, [offeringFilledProvider(of)]),
+        ?failedRead(ref, [offeringPausesProvider(of.$1)]),
         if (ref.watch(seesOfferingOfProvider(s.id))) ?failedRead(ref, [offeringDaysProvider(of)]),
       ],
   ];
