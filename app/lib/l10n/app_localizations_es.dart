@@ -2225,11 +2225,11 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => 'Añadir a la pantalla de inicio → Instalar';
+  String get addToHomeChromeInstall => 'Instalar y crear acceso directo → Instalar';
 
   @override
   String get addToHomeChromeInstallHint =>
-      'En versiones anteriores puede decir «Instalar app». Elige Instalar, no Crear acceso directo.';
+      'En versiones anteriores puede decir «Añadir a pantalla de inicio» o «Instalar aplicación». Elige Instalar, no Crear acceso directo.';
 
   @override
   String get addToHomeFirefoxInstallHint =>

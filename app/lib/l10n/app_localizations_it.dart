@@ -2223,11 +2223,11 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => 'Aggiungi alla schermata Home → Installa';
+  String get addToHomeChromeInstall => 'Installa e crea scorciatoia → Installa';
 
   @override
   String get addToHomeChromeInstallHint =>
-      'Nelle versioni meno recenti può esserci scritto “Installa app”. Scegli Installa, non Crea scorciatoia.';
+      'Nelle versioni meno recenti può esserci scritto “Aggiungi a schermata Home” o “Installa app”. Scegli Installa, non Crea scorciatoia.';
 
   @override
   String get addToHomeFirefoxInstallHint =>

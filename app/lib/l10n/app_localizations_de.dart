@@ -2229,11 +2229,11 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => 'Zum Startbildschirm hinzufügen → Installieren';
+  String get addToHomeChromeInstall => 'Installieren und Verknüpfung erstellen → Installieren';
 
   @override
   String get addToHomeChromeInstallHint =>
-      'Bei älteren Versionen steht dort „App installieren“. Wähle Installieren, nicht Verknüpfung erstellen.';
+      'Bei älteren Versionen steht dort „Zum Startbildschirm hinzufügen“ oder „App installieren“. Wähle Installieren, nicht Verknüpfung erstellen.';
 
   @override
   String get addToHomeFirefoxInstallHint =>

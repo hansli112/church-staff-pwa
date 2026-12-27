@@ -2083,10 +2083,10 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => '홈 화면에 추가 → 설치';
+  String get addToHomeChromeInstall => '설치 및 바로가기 만들기 → 설치';
 
   @override
-  String get addToHomeChromeInstallHint => '이전 버전에서는 ‘앱 설치’라고 표시될 수 있어요. ‘바로가기 만들기’가 아니라 ‘설치’를 선택해 주세요.';
+  String get addToHomeChromeInstallHint => '이전 버전에서는 ‘홈 화면에 추가’ 또는 ‘앱 설치’라고 표시될 수 있어요. ‘바로가기 만들기’가 아니라 ‘설치’를 선택해 주세요.';
 
   @override
   String get addToHomeFirefoxInstallHint => '이어서 휴대폰 안내에 따라 추가해 주세요. ‘홈 화면에 추가’만 보이면 브라우저 바로가기만 만들어질 수 있어요.';
