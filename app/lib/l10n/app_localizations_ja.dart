@@ -4296,9 +4296,6 @@ class L10nJa extends L10n {
   String get planAskUnavailable => '奉仕できない日の入力を依頼';
 
   @override
-  String get rosterShareImage => '画像を共有';
-
-  @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
   }
@@ -5383,7 +5380,7 @@ class L10nJa extends L10n {
   String get copyTextNext => '次回';
 
   @override
-  String get copyTextPickDates => '日付を選択';
+  String get copyTextPickDates => 'カスタム';
 
   @override
   String get copyTextButton => 'コピー';
@@ -5399,4 +5396,44 @@ class L10nJa extends L10n {
 
   @override
   String get copyTextNothingPicked => '日付が選ばれていません';
+
+  @override
+  String get shareRosterTitle => '奉仕表を共有';
+
+  @override
+  String get shareRosterImage => '画像';
+
+  @override
+  String get shareRosterText => 'テキスト';
+
+  @override
+  String get shareRosterTable => '表';
+
+  @override
+  String get shareRosterRange => '期間';
+
+  @override
+  String shareRosterUntil(String month) {
+    return '$monthまで';
+  }
+
+  @override
+  String get shareRosterPasteHint => 'Excel や Google スプレッドシートに貼り付けられます';
+
+  @override
+  String get shareRosterSaveCsv => 'CSV で保存';
+
+  @override
+  String get rosterTableDate => '日付';
+
+  @override
+  String get rosterTableWeekday => '曜日';
+
+  @override
+  String get rosterTableTopic => 'テーマ・特別行事';
+
+  @override
+  String shareRosterFileRange(String from, String to) {
+    return '$from～$to';
+  }
 }

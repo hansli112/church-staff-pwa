@@ -556,7 +556,7 @@ const CLIPS = {
     async play(s, { duties }) {
       await s.wait(1500);
       await fillWeeks(s, duties);
-      await openMenu(s, s.t('rosterShareImage'));
+      await openMenu(s, s.t('shareRosterTitle'));
       await s.wait(2000);
       await s.tap(s.node(s.t('share')));
       await s.wait(2500);
@@ -569,7 +569,7 @@ const CLIPS = {
         await s.tap(s.nodes('').nth(person));
         await s.wait(900);
       }
-      await openMenu(s, s.t('rosterShareImage'));
+      await openMenu(s, s.t('shareRosterTitle'));
       await s.wait(2500);
       await s.still();
     },

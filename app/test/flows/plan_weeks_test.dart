@@ -219,7 +219,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享圖片'));
+    await tester.tap(find.text('分享服事表'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(
@@ -330,13 +330,12 @@ void main() {
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
     final items = find.byType(PopupMenuItem<String>);
-    expect(items, findsNWidgets(6));
+    expect(items, findsNWidgets(5));
     final expected = [
       (Symbols.event_busy_rounded, '不能服事的日子'),
       (Symbols.bar_chart_rounded, '排了幾次'),
       (Symbols.photo_camera_rounded, '匯入服事表'),
-      (Symbols.ios_share_rounded, '分享圖片'),
-      (Symbols.content_copy_rounded, '複製文字'),
+      (Symbols.ios_share_rounded, '分享服事表'),
       (Symbols.delete_rounded, '移除服事項目'),
     ];
     for (var i = 0; i < expected.length; i++) {
@@ -352,17 +351,17 @@ void main() {
     expect(dividers, findsNWidgets(2), reason: 'between 排了幾次 and 匯入服事表, and before 移除服事項目');
     expect(tester.getTopLeft(dividers.first).dy, greaterThan(tester.getTopLeft(find.text('排了幾次')).dy));
     expect(tester.getTopLeft(dividers.first).dy, lessThan(tester.getTopLeft(find.text('匯入服事表')).dy));
-    expect(tester.getTopLeft(dividers.last).dy, greaterThan(tester.getTopLeft(find.text('分享圖片')).dy));
+    expect(tester.getTopLeft(dividers.last).dy, greaterThan(tester.getTopLeft(find.text('分享服事表')).dy));
   });
 
-  testWidgets('⋯ 分享圖片: a month of the roster as a picture, the months around it a tap away', (tester) async {
+  testWidgets('⋯ 分享服事表: a month of the roster as a picture, the months around it a tap away', (tester) async {
     final saver = _Saver();
     final b = seededChurch();
     await pumpApp(tester, b, overrides: [fileSaverProvider.overrideWithValue(saver)]);
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享圖片'));
+    await tester.tap(find.text('分享服事表'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
@@ -427,7 +426,7 @@ void main() {
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
       await settle(tester);
-      await tester.tap(find.text('分享圖片'));
+      await tester.tap(find.text('分享服事表'));
       await settle(tester);
       return find.byType(RosterImage);
     }
@@ -513,7 +512,7 @@ void main() {
     await go(tester, '/rosters/plan/sunday');
     await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
     await settle(tester);
-    await tester.tap(find.text('分享圖片'));
+    await tester.tap(find.text('分享服事表'));
     await settle(tester);
     final picture = find.byType(RosterImage);
     expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
@@ -2317,7 +2316,7 @@ void main() {
       await go(tester, '/rosters/plan/sunday');
       await tester.tap(find.byIcon(Symbols.more_horiz_rounded));
       await settle(tester);
-      await tester.tap(find.text('分享圖片'));
+      await tester.tap(find.text('分享服事表'));
       await settle(tester);
       final picture = find.byType(RosterImage);
       final shown = find.descendant(of: picture, matching: find.text('恩典夠用'));

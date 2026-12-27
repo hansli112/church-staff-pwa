@@ -7458,12 +7458,6 @@ abstract class L10n {
   /// **'請同工填不能服事日'**
   String get planAskUnavailable;
 
-  /// Menu on 安排服事: a month of the service's roster as a picture to send to a group chat
-  ///
-  /// In zh, this message translates to:
-  /// **'分享圖片'**
-  String get rosterShareImage;
-
   /// Title on the roster picture: the service's name and the month
   ///
   /// In zh, this message translates to:
@@ -9135,7 +9129,7 @@ abstract class L10n {
   /// 複製文字: pick which days
   ///
   /// In zh, this message translates to:
-  /// **'選日期'**
+  /// **'自訂'**
   String get copyTextPickDates;
 
   /// 複製文字 sheet's button
@@ -9162,11 +9156,83 @@ abstract class L10n {
   /// **'接下來沒有服事表'**
   String get copyTextNone;
 
-  /// 複製文字 preview under 選日期 with no day picked
+  /// 複製文字 preview under 自訂 with no day picked
   ///
   /// In zh, this message translates to:
   /// **'還沒選日期'**
   String get copyTextNothingPicked;
+
+  /// Title of the sheet (and the menu item and button that open it) that shares a roster as a picture, text or table
+  ///
+  /// In zh, this message translates to:
+  /// **'分享服事表'**
+  String get shareRosterTitle;
+
+  /// 分享服事表: the picture format
+  ///
+  /// In zh, this message translates to:
+  /// **'圖片'**
+  String get shareRosterImage;
+
+  /// 分享服事表: the text format
+  ///
+  /// In zh, this message translates to:
+  /// **'文字'**
+  String get shareRosterText;
+
+  /// 分享服事表: the spreadsheet table format
+  ///
+  /// In zh, this message translates to:
+  /// **'表格'**
+  String get shareRosterTable;
+
+  /// 分享服事表: the row that picks which days
+  ///
+  /// In zh, this message translates to:
+  /// **'範圍'**
+  String get shareRosterRange;
+
+  /// 分享服事表 表格: from today through this month
+  ///
+  /// In zh, this message translates to:
+  /// **'到{month}'**
+  String shareRosterUntil(String month);
+
+  /// Under the table preview
+  ///
+  /// In zh, this message translates to:
+  /// **'可以貼到 Excel 或 Google 試算表'**
+  String get shareRosterPasteHint;
+
+  /// 分享服事表 表格: save the table as a CSV file
+  ///
+  /// In zh, this message translates to:
+  /// **'存成 CSV 檔'**
+  String get shareRosterSaveCsv;
+
+  /// Table column: the date
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get rosterTableDate;
+
+  /// Table column: the weekday
+  ///
+  /// In zh, this message translates to:
+  /// **'星期'**
+  String get rosterTableWeekday;
+
+  /// Table column: the 主題 and 特別活動, or why there is no meeting
+  ///
+  /// In zh, this message translates to:
+  /// **'主題、活動'**
+  String get rosterTableTopic;
+
+  /// The months of a CSV file name
+  ///
+  /// In zh, this message translates to:
+  /// **'{from}到{to}'**
+  String shareRosterFileRange(String from, String to);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -213,14 +213,14 @@ String _csvField(String v) => v.contains(RegExp('[",\r\n]')) ? '"${v.replaceAll(
 
 /// [rows] as a CSV Excel opens: UTF-8 with a BOM, so it reads the
 /// Chinese, and CRLF.
-String _csv(List<List<String>> rows) => '\uFEFF${rows.map((row) => row.map(_csvField).join(',')).join('\r\n')}\r\n';
+String csvOf(List<List<String>> rows) => '\uFEFF${rows.map((row) => row.map(_csvField).join(',')).join('\r\n')}\r\n';
 
 /// A roster's 服事 column: the service's name, or the event's title.
 String _name(ChurchSnapshot s, Roster r) => r.forEvent?.title ?? s.services.byId(r.type)?.name ?? r.type;
 
 /// One row per duty on each saved day: the day, the service (or event),
 /// the duty and its people, under [w]'s column names.
-String exportCsv(ChurchSnapshot s, CsvWords w) => _csv([
+String exportCsv(ChurchSnapshot s, CsvWords w) => csvOf([
   [w.date, w.service, w.role, w.people],
   for (final r in _ordered(s))
     for (final d in r.duties) [r.day.key, _name(s, r), d.role, d.people.join(w.separator)],
@@ -264,7 +264,7 @@ class AttendanceCsvWords {
 /// group, how many came, as a number alone, so Excel adds them up; or
 /// what it says in its place (沒聚會, 未填, 和○○一起); and the note as
 /// written.
-String attendanceCsv(List<AttendanceLine> lines, AttendanceCsvWords w) => _csv([
+String attendanceCsv(List<AttendanceLine> lines, AttendanceCsvWords w) => csvOf([
   [w.date, w.group, w.count, w.note],
   for (final l in lines)
     [
@@ -309,7 +309,7 @@ class OfferingCsvWords {
 }
 
 /// 奉獻.csv (#135): a row a type counted at each meeting of [lines], as listed.
-String offeringCsv(List<OfferingLine> lines, OfferingCsvWords w) => _csv([
+String offeringCsv(List<OfferingLine> lines, OfferingCsvWords w) => csvOf([
   [w.date, w.group, w.type, w.amount, w.by],
   for (final l in lines) [l.day.key, l.group, l.type ?? w.none, l.amount ?? '', l.by],
 ]);

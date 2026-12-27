@@ -4289,9 +4289,6 @@ class L10nZh extends L10n {
   String get planAskUnavailable => '請同工填不能服事日';
 
   @override
-  String get rosterShareImage => '分享圖片';
-
-  @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
   }
@@ -5380,7 +5377,7 @@ class L10nZh extends L10n {
   String get copyTextNext => '下次';
 
   @override
-  String get copyTextPickDates => '選日期';
+  String get copyTextPickDates => '自訂';
 
   @override
   String get copyTextButton => '複製';
@@ -5396,6 +5393,46 @@ class L10nZh extends L10n {
 
   @override
   String get copyTextNothingPicked => '還沒選日期';
+
+  @override
+  String get shareRosterTitle => '分享服事表';
+
+  @override
+  String get shareRosterImage => '圖片';
+
+  @override
+  String get shareRosterText => '文字';
+
+  @override
+  String get shareRosterTable => '表格';
+
+  @override
+  String get shareRosterRange => '範圍';
+
+  @override
+  String shareRosterUntil(String month) {
+    return '到$month';
+  }
+
+  @override
+  String get shareRosterPasteHint => '可以貼到 Excel 或 Google 試算表';
+
+  @override
+  String get shareRosterSaveCsv => '存成 CSV 檔';
+
+  @override
+  String get rosterTableDate => '日期';
+
+  @override
+  String get rosterTableWeekday => '星期';
+
+  @override
+  String get rosterTableTopic => '主題、活動';
+
+  @override
+  String shareRosterFileRange(String from, String to) {
+    return '$from到$to';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -9683,9 +9720,6 @@ class L10nZhHans extends L10nZh {
   String get planAskUnavailable => '请同工填不能服事日';
 
   @override
-  String get rosterShareImage => '分享图片';
-
-  @override
   String rosterImageTitle(String service, String month) {
     return '$service $month';
   }
@@ -10774,7 +10808,7 @@ class L10nZhHans extends L10nZh {
   String get copyTextNext => '下次';
 
   @override
-  String get copyTextPickDates => '选日期';
+  String get copyTextPickDates => '自定义';
 
   @override
   String get copyTextButton => '复制';
@@ -10790,4 +10824,44 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get copyTextNothingPicked => '还没选日期';
+
+  @override
+  String get shareRosterTitle => '分享服事表';
+
+  @override
+  String get shareRosterImage => '图片';
+
+  @override
+  String get shareRosterText => '文字';
+
+  @override
+  String get shareRosterTable => '表格';
+
+  @override
+  String get shareRosterRange => '范围';
+
+  @override
+  String shareRosterUntil(String month) {
+    return '到$month';
+  }
+
+  @override
+  String get shareRosterPasteHint => '可以粘贴到 Excel 或 Google 表格';
+
+  @override
+  String get shareRosterSaveCsv => '存为 CSV 文件';
+
+  @override
+  String get rosterTableDate => '日期';
+
+  @override
+  String get rosterTableWeekday => '星期';
+
+  @override
+  String get rosterTableTopic => '主题、活动';
+
+  @override
+  String shareRosterFileRange(String from, String to) {
+    return '$from到$to';
+  }
 }

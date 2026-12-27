@@ -14,7 +14,7 @@ import '../../state/providers.dart';
 import '../../state/roster_actions.dart';
 import '../calendar/calendar_screen.dart';
 import '../common/errors.dart';
-import 'copy_text_sheet.dart';
+import 'roster_text_pane.dart';
 import 'duty_picking.dart';
 import 'editable_roster.dart';
 import 'event_staff.dart';

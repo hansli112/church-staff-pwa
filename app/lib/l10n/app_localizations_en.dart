@@ -4604,9 +4604,6 @@ class L10nEn extends L10n {
   String get planAskUnavailable => 'Ask for days they can\'t serve';
 
   @override
-  String get rosterShareImage => 'Share image';
-
-  @override
   String rosterImageTitle(String service, String month) {
     return '$service · $month';
   }
@@ -5818,7 +5815,7 @@ class L10nEn extends L10n {
   String get copyTextNext => 'Next';
 
   @override
-  String get copyTextPickDates => 'Pick dates';
+  String get copyTextPickDates => 'Custom';
 
   @override
   String get copyTextButton => 'Copy';
@@ -5834,4 +5831,44 @@ class L10nEn extends L10n {
 
   @override
   String get copyTextNothingPicked => 'No dates picked';
+
+  @override
+  String get shareRosterTitle => 'Share schedule';
+
+  @override
+  String get shareRosterImage => 'Image';
+
+  @override
+  String get shareRosterText => 'Text';
+
+  @override
+  String get shareRosterTable => 'Table';
+
+  @override
+  String get shareRosterRange => 'Range';
+
+  @override
+  String shareRosterUntil(String month) {
+    return 'Through $month';
+  }
+
+  @override
+  String get shareRosterPasteHint => 'Paste into Excel or Google Sheets';
+
+  @override
+  String get shareRosterSaveCsv => 'Save as CSV';
+
+  @override
+  String get rosterTableDate => 'Date';
+
+  @override
+  String get rosterTableWeekday => 'Day';
+
+  @override
+  String get rosterTableTopic => 'Theme and occasions';
+
+  @override
+  String shareRosterFileRange(String from, String to) {
+    return '$from to $to';
+  }
 }
