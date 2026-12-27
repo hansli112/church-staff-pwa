@@ -68,6 +68,11 @@
     /* The app has its own pull-to-refresh (#94); keep the browser's from
        reloading the page as well. */
     html, body { overscroll-behavior-y: contain; }
+    /* What shows around the app, as at the notch and across from it with an
+       iPhone sideways (#294), and what Safari's toolbar takes its colour
+       from: the app's own background (AppColors, which follows the system
+       alone). */
+    html, body { background: #F2F2F7; }
     #splash {
       position: fixed; inset: 0; z-index: 2147483647;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -96,6 +101,7 @@
       font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
     }
     @media (prefers-color-scheme: dark) {
+      html, body { background: #000000; }
       #splash { background: #000; color: #fff; }
       #splash .note { color: #AEAEB2; }
       #splash .spin { border-color: #38383A; border-top-color: #6EA2FF; }
