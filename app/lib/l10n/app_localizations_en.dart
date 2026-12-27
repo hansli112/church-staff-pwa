@@ -2218,10 +2218,11 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => 'Add to Home screen → Install';
+  String get addToHomeChromeInstall => 'Install and create shortcut → Install';
 
   @override
-  String get addToHomeChromeInstallHint => 'Older versions may say “Install app.” Choose Install, not Create shortcut.';
+  String get addToHomeChromeInstallHint =>
+      'Older versions may say “Add to Home screen” or “Install app.” Choose Install, not Create shortcut.';
 
   @override
   String get addToHomeFirefoxInstallHint =>

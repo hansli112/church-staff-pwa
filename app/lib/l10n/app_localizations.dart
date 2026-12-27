@@ -3753,13 +3753,13 @@ abstract class L10n {
   /// No description provided for @addToHomeChromeInstall.
   ///
   /// In zh, this message translates to:
-  /// **'加到主畫面 → 安裝'**
+  /// **'安裝並建立捷徑 → 安裝'**
   String get addToHomeChromeInstall;
 
   /// No description provided for @addToHomeChromeInstallHint.
   ///
   /// In zh, this message translates to:
-  /// **'舊版可能叫「安裝應用程式」。請選「安裝」，不是「建立捷徑」。'**
+  /// **'舊版可能叫「加到主畫面」或「安裝應用程式」。請選「安裝」，不是「建立捷徑」。'**
   String get addToHomeChromeInstallHint;
 
   /// No description provided for @addToHomeFirefoxInstallHint.

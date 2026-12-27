@@ -2225,11 +2225,11 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => 'Adicionar ao ecrã principal → Instalar';
+  String get addToHomeChromeInstall => 'Instale e crie um atalho → Instalar';
 
   @override
   String get addToHomeChromeInstallHint =>
-      'Nas versões mais antigas pode dizer «Instalar app». Escolha Instalar, não Criar atalho.';
+      'Nas versões mais antigas pode dizer «Adicionar ao ecrã principal» ou «Instalar aplicação». Escolha Instalar, não Criar atalho.';
 
   @override
   String get addToHomeFirefoxInstallHint =>

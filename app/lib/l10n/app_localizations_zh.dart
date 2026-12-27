@@ -2081,10 +2081,10 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get addToHomeChromeInstall => '加到主畫面 → 安裝';
+  String get addToHomeChromeInstall => '安裝並建立捷徑 → 安裝';
 
   @override
-  String get addToHomeChromeInstallHint => '舊版可能叫「安裝應用程式」。請選「安裝」，不是「建立捷徑」。';
+  String get addToHomeChromeInstallHint => '舊版可能叫「加到主畫面」或「安裝應用程式」。請選「安裝」，不是「建立捷徑」。';
 
   @override
   String get addToHomeFirefoxInstallHint => '再照手機的提示新增；只有「新增至主畫面」時，可能只會建立瀏覽器捷徑';
@@ -7515,10 +7515,10 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get addToHomeChromeInstall => '添加到主屏幕 → 安装';
+  String get addToHomeChromeInstall => '安装并创建快捷方式 → 安装';
 
   @override
-  String get addToHomeChromeInstallHint => '旧版可能叫“安装应用”。请选“安装”，不是“创建快捷方式”。';
+  String get addToHomeChromeInstallHint => '旧版可能叫“添加到主屏幕”或“安装应用”。请选“安装”，不是“创建快捷方式”。';
 
   @override
   String get addToHomeFirefoxInstallHint => '再按手机提示添加；如果只有“添加到主屏幕”，可能只会创建浏览器快捷方式';

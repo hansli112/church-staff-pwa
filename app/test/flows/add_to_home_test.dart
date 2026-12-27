@@ -30,7 +30,8 @@ const iosSteps = [
   '點「加入主畫面」',
   '點手機上的「恩典堂」圖示開啟，再登入一次',
 ];
-const androidMenu = '加到主畫面 → 安裝';
+const androidMenu = '安裝並建立捷徑 → 安裝';
+const androidMenuHint = '舊版可能叫「加到主畫面」或「安裝應用程式」。請選「安裝」，不是「建立捷徑」。';
 const card = '一點就開啟，也收得到服事通知';
 
 Future<void> tapText(WidgetTester tester, String text) async {
@@ -183,6 +184,7 @@ void main() {
     routerOf(tester).go(loads.pages.single);
     await settle(tester);
     expect(find.text(androidMenu), findsOneWidget, reason: 'Chrome has not offered to install');
+    expect(findShown(androidMenuHint), findsOneWidget);
     await tapText(tester, '稍後再說');
     expect(find.text('開始使用'), findsOneWidget);
   });

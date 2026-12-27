@@ -1247,8 +1247,8 @@
   "@addToHomeMenu": {
     "placeholders": { "browser": { "type": "String" } }
   },
-  "addToHomeChromeInstall": "加到主畫面 → 安裝",
-  "addToHomeChromeInstallHint": "舊版可能叫「安裝應用程式」。請選「安裝」，不是「建立捷徑」。",
+  "addToHomeChromeInstall": "安裝並建立捷徑 → 安裝",
+  "addToHomeChromeInstallHint": "舊版可能叫「加到主畫面」或「安裝應用程式」。請選「安裝」，不是「建立捷徑」。",
   "addToHomeFirefoxInstallHint": "再照手機的提示新增；只有「新增至主畫面」時，可能只會建立瀏覽器捷徑",
   "addToHomeTrouble": "找不到「加入主畫面」？",
   "addToHomeSafariTrouble": "先把分享面板往上拉，查看下方的動作；仍找不到時，點最下方「編輯動作」查看",
