@@ -76,7 +76,7 @@ void main() {
 
     await tester.tap(find.text('服事提醒'));
     await settle(tester);
-    expect(find.textContaining('下次打開 App 會再試'), findsOneWidget);
+    expect(find.textContaining('下次開啟 App 會再試'), findsOneWidget);
   });
 
   testWidgets('allowed, but the device cannot get a token: the switch turned on stays on', (tester) async {

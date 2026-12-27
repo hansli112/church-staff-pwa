@@ -9,7 +9,7 @@ import 'package:martha/domain/models.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
-// 重試 and 復原 outlive the page they were made on: tapped once it is gone,
+// 再試一次 and 復原 outlive the page they were made on: tapped once it is gone,
 // they still do what they say.
 
 const offline = CloudException(CloudErrorCode.unavailable);
@@ -37,14 +37,14 @@ void main() {
       return b;
     }
 
-    testWidgets('重試 saves it, its page closed as it was', (tester) async {
+    testWidgets('再試一次 saves it, its page closed as it was', (tester) async {
       final b = await failed(tester);
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(b.users['pastor']!.name, '王大衛');
       expect(find.text('已更新名字'), findsOneWidget);
     });
 
-    testWidgets('重試 once another account is signed in saves nothing and says nothing', (tester) async {
+    testWidgets('再試一次 once another account is signed in saves nothing and says nothing', (tester) async {
       final b = await failed(tester);
       final retry = tester.widget<SnackBarAction>(find.byType(SnackBarAction));
       b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
@@ -56,7 +56,7 @@ void main() {
       expect(find.text('已更新名字'), findsNothing);
     });
 
-    testWidgets('重試 keeps the language picked since', (tester) async {
+    testWidgets('再試一次 keeps the language picked since', (tester) async {
       final b = await failed(tester);
       await go(tester, '/me/language');
       await tapText(tester, 'English');
@@ -69,14 +69,14 @@ void main() {
 
     testWidgets('its toast goes once another account is signed in', (tester) async {
       final b = await failed(tester);
-      expect(find.text('重試'), findsOneWidget);
+      expect(find.text('再試一次'), findsOneWidget);
       b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
       await settle(tester);
       expect(find.byType(SnackBarAction), findsNothing);
     });
   });
 
-  testWidgets('重試 of 刪除事工 deletes it, its page closed as it was', (tester) async {
+  testWidgets('再試一次 of 刪除事工 deletes it, its page closed as it was', (tester) async {
     final b = seededChurch();
     b.ministries['grace'] = const MinistrySettings(
       ministries: [Ministry(id: 'media', name: '多媒體')],
@@ -88,11 +88,11 @@ void main() {
     b.failNextWrite = offline;
     await tapText(tester, '刪除事工');
     expect(b.ministries['grace']!.ministries, hasLength(1));
-    await tapText(tester, '重試');
+    await tapText(tester, '再試一次');
     expect(b.ministries['grace']!.ministries, isEmpty);
   });
 
-  testWidgets("重試 of a change to a day saves it, the day's page left", (tester) async {
+  testWidgets("再試一次 of a change to a day saves it, the day's page left", (tester) async {
     final b = seededChurch();
     final day = savedDay(b, 11);
     b.rosters['grace']![day.id] = day.copyWith(noService: true);
@@ -103,7 +103,7 @@ void main() {
     await tapText(tester, '恢復聚會');
     expect(savedDay(b, 11).noService, isTrue);
     await go(tester, '/rosters');
-    await tapText(tester, '重試');
+    await tapText(tester, '再試一次');
     expect(savedDay(b, 11).noService, isFalse);
   });
 

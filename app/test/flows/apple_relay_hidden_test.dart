@@ -81,7 +81,7 @@ void main() {
         ..auth.appleAccount = _relay
         ..auth.appleName = name;
       await pumpApp(tester, b);
-      await tapText(tester, '透過 Apple 登入');
+      await tapText(tester, '使用 Apple 登入');
       return b;
     }
 
@@ -122,7 +122,7 @@ void main() {
 
       await tapText(tester, '王小明');
       expect(find.text('登出'), findsOneWidget);
-      expect(find.text('Email'), findsNothing);
+      expect(find.text('電子郵件'), findsNothing);
       expect(find.textContaining('privaterelay'), findsNothing);
 
       await tapText(tester, '王小明');

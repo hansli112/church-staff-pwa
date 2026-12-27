@@ -150,7 +150,7 @@ void main() {
         expect(p.didExceedMaxLines, isFalse, reason: label);
       }
       // Order: 身分 sits between the name card and 登入方式.
-      expect(tester.getTopLeft(find.text('身分')).dy, greaterThan(tester.getTopLeft(find.text('Email')).dy));
+      expect(tester.getTopLeft(find.text('身分')).dy, greaterThan(tester.getTopLeft(find.text('電子郵件')).dy));
       expect(tester.getTopLeft(find.text('身分')).dy, lessThan(tester.getTopLeft(find.text('登入方式')).dy));
       // Not tappable, no chevron.
       expect(find.byIcon(Symbols.chevron_right_rounded), findsNWidgets(2), reason: 'only 名字 and 登入方式');

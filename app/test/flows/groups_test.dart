@@ -1072,7 +1072,7 @@ void main() {
     expect(find.text('服事項目'), findsNothing, reason: 'two added: what they serve is set on each');
   });
 
-  testWidgets('one of several not saved is said, and 重試 saves it; those saved stay', (tester) async {
+  testWidgets('one of several not saved is said, and 再試一次 saves it; those saved stay', (tester) async {
     final b = seededChurch();
     b.smallGroups['grace'] = {'joy': const SmallGroupDetails(id: 'joy', name: '喜樂小組', service: 'sunday')};
     await pumpApp(tester, b);
@@ -1088,8 +1088,8 @@ void main() {
         if (b.members['grace']![uid]!.smallGroups.contains('joy')) uid,
     ];
     expect(saved, hasLength(1));
-    expect(find.text('重試'), findsOneWidget);
-    await tapText(tester, '重試');
+    expect(find.text('再試一次'), findsOneWidget);
+    await tapText(tester, '再試一次');
     expect(b.members['grace']!['mei']!.smallGroups, {'joy'});
     expect(b.members['grace']!['hao']!.smallGroups, {'joy'});
     await tapText(tester, '復原');

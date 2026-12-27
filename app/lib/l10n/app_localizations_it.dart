@@ -5057,6 +5057,9 @@ class L10nIt extends L10n {
   }
 
   @override
+  String get familyWithdraw => 'Ritira';
+
+  @override
   String familyWithdrawLabel(String name) {
     return 'Ritira l’invito a $name';
   }

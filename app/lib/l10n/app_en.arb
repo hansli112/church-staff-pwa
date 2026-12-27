@@ -1364,6 +1364,7 @@
   "familyWaiting": "Waiting for them to accept",
   "familyFooter": "Your family's serving shows on your Home. When family without an account are scheduled, you're notified too.",
   "familyMoveOutLabel": "Remove {name} from family",
+  "familyWithdraw": "Take back",
   "familyWithdrawLabel": "Withdraw the invite to {name}",
   "familyMovedOut": "Removed {name} from family",
   "familyMoveOutAsk": "Remove {name} from family?",

@@ -109,7 +109,7 @@ void main() {
     final b = _GoogleTabBackend();
     await pumpApp(tester, b);
     await tapText(tester, '使用 Google 登入');
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     expect(find.text('忘記密碼'), findsNothing, reason: 'waiting for Google');
 
     // Away in the browser tab, then back by the app switcher.
@@ -124,11 +124,11 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump(const Duration(seconds: 5));
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     expect(find.text('忘記密碼'), findsNothing, reason: 'a sign-in that did answer has time to finish');
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     expect(findShown('忘記密碼'), findsOneWidget, reason: 'the buttons let go');
 
     b.tab.complete();
@@ -195,7 +195,7 @@ void main() {
     final telemetry = RecordingTelemetry();
     await pumpApp(tester, b, overrides: [telemetryProvider.overrideWithValue(telemetry)]);
 
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     await tapText(tester, '註冊新帳號');
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), '小明');
@@ -238,7 +238,7 @@ void main() {
     await settle(tester);
     expect(find.text('ming@example.com'), findsWidgets, reason: 'whom I am signed in as');
     await tapText(tester, '登出');
-    expect(findShown('用 email 登入'), findsOneWidget);
+    expect(findShown('使用電子郵件登入'), findsOneWidget);
   });
 
   testWidgets('on a closed church\'s page, 登出 and 刪除帳號 are under 帳號', (tester) async {
@@ -281,7 +281,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, MemoryBackend(clock: testClock));
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'ming@example.com');
     await tester.enterText(fields.at(1), 'wrong123');
@@ -298,7 +298,7 @@ void main() {
       isNot(isA<EditableText>()),
       reason: 'the keyboard closed',
     );
-    final error = findShown('email 或密碼不對');
+    final error = findShown('電子郵件或密碼不對');
     expect(error, findsOneWidget);
     expect(
       tester.getRect(error).bottom,
@@ -310,7 +310,7 @@ void main() {
   testWidgets('someone in no church yet deletes their account from the welcome page', (tester) async {
     final b = MemoryBackend(clock: testClock);
     await pumpApp(tester, b);
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     await tapText(tester, '註冊新帳號');
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), '小明');
@@ -324,20 +324,20 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, '刪除帳號'));
     await settle(tester);
     await tapText(tester, '刪除帳號');
-    expect(findShown('用 email 登入'), findsOneWidget, reason: 'signed out');
+    expect(findShown('使用電子郵件登入'), findsOneWidget, reason: 'signed out');
     await expectLater(b.auth.signInWithEmail('ming@example.com', 'secret123'), throwsA(isA<AuthException>()));
   });
 
   testWidgets('signing up with email asks for the full name, the one the rosters show', (tester) async {
     await pumpApp(tester, MemoryBackend(clock: testClock));
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     await tapText(tester, '註冊新帳號');
-    expect(find.widgetWithText(TextFormField, '你的全名'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '姓名'), findsOneWidget);
   });
 
   testWidgets('a sign-up error goes away once the field is filled', (tester) async {
     await pumpApp(tester, MemoryBackend(clock: testClock));
-    await tapText(tester, '用 email 登入');
+    await tapText(tester, '使用電子郵件登入');
     await tapText(tester, '註冊新帳號');
     await tapText(tester, '註冊');
     expect(find.text('請輸入名字'), findsOneWidget);
@@ -345,7 +345,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), '小明');
     await tester.pump();
     expect(find.text('請輸入名字'), findsNothing);
-    expect(find.text('請輸入 email'), findsOneWidget, reason: 'the other errors stay until fixed');
+    expect(find.text('請輸入電子郵件'), findsOneWidget, reason: 'the other errors stay until fixed');
   });
 
   testWidgets('a name another church has is a name like any other', (
@@ -518,10 +518,10 @@ void main() {
       MemoryBackend(clock: testClock),
       overrides: [userAgentProvider.overrideWithValue(line)],
     );
-    expect(findShown('要用網頁版，請改用 Safari 打開'), findsOneWidget);
+    expect(findShown('要用網頁版，請改用 Safari 開啟'), findsOneWidget);
     expect(findShown('複製連結'), findsOneWidget);
     expect(find.text('使用 Google 登入'), findsNothing, reason: 'Google turns it away');
-    expect(findShown('用 email 登入'), findsOneWidget);
+    expect(findShown('使用電子郵件登入'), findsOneWidget);
   });
 
   testWidgets('the address to copy out of LINE is the invite link, not the sign-in page', (tester) async {

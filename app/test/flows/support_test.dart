@@ -323,8 +323,8 @@ void main() {
     await settle(tester);
     await closeThanks(tester);
 
-    await tester.scrollUntilVisible(find.text('恢復購買'), 200, scrollable: find.byType(Scrollable).last);
-    await tester.tap(find.text('恢復購買'));
+    await tester.scrollUntilVisible(find.text('回復購買項目'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('回復購買項目'));
     await tester.pump();
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('謝謝你的支持'), findsOneWidget, reason: 'the passing note');
@@ -353,9 +353,9 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await settle(tester);
     store.owned.add('supporter_monthly');
-    await tester.scrollUntilVisible(find.text('恢復購買'), 200, scrollable: find.byType(Scrollable).last);
-    await showMiddle(tester, find.text('恢復購買'));
-    await tester.tap(find.text('恢復購買'));
+    await tester.scrollUntilVisible(find.text('回復購買項目'), 200, scrollable: find.byType(Scrollable).last);
+    await showMiddle(tester, find.text('回復購買項目'));
+    await tester.tap(find.text('回復購買項目'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('謝謝你的支持'), findsOneWidget);
@@ -454,7 +454,7 @@ void main() {
     await pumpWithStore(tester, FakeStore(), FakeIcons(), storePagesPublic: false);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/support');
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('恢復購買'), 200);
+    await tester.scrollUntilVisible(find.text('回復購買項目'), 200);
     expect(find.text('評分支持我們'), findsNothing);
   });
 
@@ -481,7 +481,7 @@ void main() {
     await settle(tester);
     expect(find.text('現在無法連上商店，請稍後再試'), findsOneWidget);
     store.unreachable = false;
-    await tester.tap(find.widgetWithText(TextButton, '重試'));
+    await tester.tap(find.widgetWithText(TextButton, '再試一次'));
     await settle(tester);
     expect(find.text('NT\$90'), findsOneWidget);
   });

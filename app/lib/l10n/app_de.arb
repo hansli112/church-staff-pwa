@@ -1407,6 +1407,7 @@
   "familyWaiting": "Wartet auf die Zusage",
   "familyFooter": "Die Dienste deiner Familie erscheinen auf deiner Startseite. Wenn Familienmitglieder ohne Konto eingeteilt werden, wirst auch du benachrichtigt.",
   "familyMoveOutLabel": "{name} aus der Familie entfernen",
+  "familyWithdraw": "Zurückziehen",
   "familyWithdrawLabel": "Einladung an {name} zurückziehen",
   "familyMovedOut": "{name} aus der Familie entfernt",
   "familyMoveOutAsk": "{name} aus der Familie entfernen?",

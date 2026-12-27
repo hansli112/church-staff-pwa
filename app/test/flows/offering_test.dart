@@ -400,7 +400,7 @@ void moreTests() {
         await pumpApp(tester, b);
         await go(tester, '/me/offering');
         await tapText(tester, '統計');
-        expect(find.text('近 6 週'), findsOneWidget);
+        expect(find.text('最近 6 週'), findsOneWidget);
         for (final start in ['08-30', '09-06', '09-13', '09-20', '09-27', '10-04']) {
           expect(find.byKey(ValueKey('stats-bar-2026-$start')), findsOneWidget);
         }
@@ -473,7 +473,7 @@ void moreTests() {
       await go(tester, '/me/offering');
       expect(find.text('統計'), findsNothing);
       await go(tester, '/me/offering/stats');
-      expect(find.text('近 6 週'), findsNothing);
+      expect(find.text('最近 6 週'), findsNothing);
       expect(find.text('匯出'), findsNothing);
     });
   });
@@ -711,34 +711,37 @@ void layoutTests() {
 
     for (final scale in [1.0, 2.0, 3.0]) {
       for (final period in [null, '依月', '依年']) {
-        testWidgets('${period ?? '近 6 週'}, text $scale: no words cut, shrunk small or run together; bars on one line', (
-          tester,
-        ) async {
-          await open(tester, yearOfMillions(), scale: scale, period: period);
-          final card = tester.getRect(find.ancestor(of: chart, matching: find.byType(ListSection)));
-          final texts = find.descendant(of: chart, matching: find.byType(Text));
-          expect(texts, findsWidgets);
-          final boxes = <Rect>[];
-          for (final e in texts.evaluate()) {
-            final box = tester.getRect(find.byWidget(e.widget));
-            final said = (e.widget as Text).data!;
-            if (said.isEmpty) continue;
-            expect(box.left, greaterThanOrEqualTo(card.left), reason: said);
-            expect(box.right, lessThanOrEqualTo(card.right), reason: said);
-            expect(box.height, greaterThanOrEqualTo(12 * scale * 0.8), reason: '$said is not shrunk to nothing');
-            expect(box.height, lessThan(17 * 1.3 * scale * 1.5), reason: '$said is on one line');
-            for (final other in boxes) {
-              expect(box.deflate(0.5).overlaps(other), isFalse, reason: '$said runs into another');
+        testWidgets(
+          '${period ?? '最近 6 週'}, text $scale: no words cut, shrunk small or run together; bars on one line',
+          (
+            tester,
+          ) async {
+            await open(tester, yearOfMillions(), scale: scale, period: period);
+            final card = tester.getRect(find.ancestor(of: chart, matching: find.byType(ListSection)));
+            final texts = find.descendant(of: chart, matching: find.byType(Text));
+            expect(texts, findsWidgets);
+            final boxes = <Rect>[];
+            for (final e in texts.evaluate()) {
+              final box = tester.getRect(find.byWidget(e.widget));
+              final said = (e.widget as Text).data!;
+              if (said.isEmpty) continue;
+              expect(box.left, greaterThanOrEqualTo(card.left), reason: said);
+              expect(box.right, lessThanOrEqualTo(card.right), reason: said);
+              expect(box.height, greaterThanOrEqualTo(12 * scale * 0.8), reason: '$said is not shrunk to nothing');
+              expect(box.height, lessThan(17 * 1.3 * scale * 1.5), reason: '$said is on one line');
+              for (final other in boxes) {
+                expect(box.deflate(0.5).overlaps(other), isFalse, reason: '$said runs into another');
+              }
+              boxes.add(box);
             }
-            boxes.add(box);
-          }
-          final bars = find.descendant(
-            of: chart,
-            matching: find.byWidgetPredicate((w) => '${w.key}'.contains('stats-bar-')),
-          );
-          final bottoms = {for (final e in bars.evaluate()) tester.getRect(find.byWidget(e.widget)).bottom.round()};
-          expect(bottoms, hasLength(1), reason: 'bars stand on one line');
-        });
+            final bars = find.descendant(
+              of: chart,
+              matching: find.byWidgetPredicate((w) => '${w.key}'.contains('stats-bar-')),
+            );
+            final bottoms = {for (final e in bars.evaluate()) tester.getRect(find.byWidget(e.widget)).bottom.round()};
+            expect(bottoms, hasLength(1), reason: 'bars stand on one line');
+          },
+        );
       }
     }
 
@@ -754,7 +757,7 @@ void layoutTests() {
         ],
       );
       await go(tester, '/me/offering/stats');
-      await tapText(tester, '近 6 週');
+      await tapText(tester, '最近 6 週');
       await tester.tap(find.text('依年').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -805,7 +808,7 @@ void layoutTests() {
       );
       await tester.tap(find.byKey(const ValueKey('stats-period')));
       await settle(tester);
-      await tapText(tester, '近 6 週');
+      await tapText(tester, '最近 6 週');
       expect(
         tester.getSemantics(bar('2026-10-04')),
         isSemantics(label: '10月4日 – 10月10日', value: 'NT\$1,234,567'),

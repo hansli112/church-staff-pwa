@@ -244,8 +244,8 @@ void main() {
     await go(tester, '/calendar');
     await tapText(tester, '聖誕晚會');
     await tapText(tester, '安排服事');
-    expect(find.text('加同工'), findsOneWidget);
-    await tapText(tester, '加同工');
+    expect(find.text('加入同工'), findsOneWidget);
+    await tapText(tester, '加入同工');
     expect(find.text('同工'), findsOneWidget, reason: 'the picker is for 同工');
     await tapText(tester, '李美玉');
     await tapText(tester, '陳志豪');
@@ -255,7 +255,7 @@ void main() {
     expect(duty.role, '同工');
     expect(duty.people, ['李美玉', '陳志豪']);
     expect(duty.uids, {'李美玉': 'mei', '陳志豪': 'hao'}, reason: 'seen and told like any duty\'s people');
-    expect(find.text('加同工'), findsNothing, reason: 'it has a roster now');
+    expect(find.text('加入同工'), findsNothing, reason: 'it has a roster now');
   });
 
   testWidgets('with only 同工 on it, the event says 同工 and how many', (tester) async {

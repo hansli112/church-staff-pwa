@@ -384,7 +384,7 @@ void main() {
         ];
       await pumpApp(tester, b);
       await go(tester, '/rosters/import/sunday');
-      await tapText(tester, '選照片');
+      await tapText(tester, '選擇照片');
     }
 
     testWidgets('照片 shows it whole, to be zoomed, and back returns to the preview', (tester) async {
@@ -753,7 +753,7 @@ void main() {
     testWidgets('images shared meanwhile: the page under them is back at its start', (tester) async {
       await sharedMeanwhile(tester);
       await back(tester);
-      expect(find.text('選照片'), findsOneWidget);
+      expect(find.text('選擇照片'), findsOneWidget);
       expect(_preview, findsNothing, reason: 'the written one is not left up');
       expect(resume, findsNothing);
     });
@@ -778,7 +778,7 @@ void main() {
       await pumpApp(tester, b);
       await go(tester, '/rosters');
       await _push(tester, '/rosters/import/sunday');
-      await tapText(tester, '選照片');
+      await tapText(tester, '選擇照片');
       b.writeHeld = Completer();
       await tapText(tester, '匯入 1 天、1 個活動');
       await back(tester);

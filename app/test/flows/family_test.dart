@@ -122,7 +122,7 @@ void main() {
     await go(tester, '/me/family');
     await add(tester, '陳志豪');
     expect(find.text('等對方接受'), findsOneWidget);
-    expect(find.text('收回'), findsOneWidget);
+    expect(find.text('取消邀請'), findsOneWidget);
 
     b.auth.signInAs('hao@example.com', uid: 'hao', name: staffHao.name);
     await pumpApp(tester, b);
@@ -143,7 +143,7 @@ void main() {
     b.auth.signInAs('hao@example.com', uid: 'hao', name: staffHao.name);
     await pumpApp(tester, b);
     await go(tester, '/home');
-    await tapText(tester, '不要');
+    await tapText(tester, '拒絕');
     expect(findShown('李美玉想加你為家人'), findsNothing);
     expect(b.households['grace'], isEmpty);
   });

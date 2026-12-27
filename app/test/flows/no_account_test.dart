@@ -274,7 +274,7 @@ void main() {
     expect(find.text('黃振台'), findsWidgets, reason: 'shown at once, though the server has not answered');
     b.renameHeld!.complete();
     await settle(tester);
-    expect(find.text('已改名'), findsOneWidget);
+    expect(find.text('已重新命名'), findsOneWidget);
     expect(b.pendingMembers['grace']!['old-huang']!.name, '黃振台');
     final duty = savedDay(b, 11).duties.single;
     expect(duty.people, ['李美玉', '黃振台'], reason: 'where he was');

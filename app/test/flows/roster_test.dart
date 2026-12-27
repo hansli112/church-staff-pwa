@@ -58,7 +58,7 @@ void main() {
       expect(find.text('主日崇拜'), findsWidgets, reason: 'each day is titled by its service');
     });
 
-    testWidgets('a day ahead whose rosters fail to load says so, not an empty roster; 重試 reads them again', (
+    testWidgets('a day ahead whose rosters fail to load says so, not an empty roster; 再試一次 reads them again', (
       tester,
     ) async {
       final b = seededChurch(as: staffMei);
@@ -78,11 +78,11 @@ void main() {
       expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
       expect(find.text('司琴'), findsNothing, reason: 'not the service\'s empty duties');
       fail = false;
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(findShown('李美玉'), findsWidgets);
     });
 
-    testWidgets('who arranges: what editing reads fails, the roster says so with 重試, not just grey buttons', (
+    testWidgets('who arranges: what editing reads fails, the roster says so with 再試一次, not just grey buttons', (
       tester,
     ) async {
       final b = seededChurch(as: editor);
@@ -101,7 +101,7 @@ void main() {
       await go(tester, '/rosters/sunday/2026-10-04');
       expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
       fail = false;
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(find.text('載入失敗，請檢查網路後再試一次'), findsNothing);
       await tapText(tester, '司琴');
       expect(find.byType(PeoplePicker), findsOneWidget, reason: 'editing works again');
@@ -1215,16 +1215,16 @@ void main() {
       expect(find.text('邀請同工'), findsNothing);
     });
 
-    testWidgets('a failed save offers 重試, which saves what was picked', (tester) async {
+    testWidgets('a failed save offers 再試一次, which saves what was picked', (tester) async {
       final b = seededChurch();
       await pumpApp(tester, b);
       await go(tester, '/rosters/sunday/2026-10-11');
       await tapText(tester, '司琴');
       b.failNextWrite = Exception('offline');
       await tapText(tester, '李美玉');
-      expect(find.text('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
+      expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
       expect(peopleOn(b, 11, '司琴'), isEmpty);
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(peopleOn(b, 11, '司琴'), ['李美玉']);
       expect(find.text('已更新司琴'), findsOneWidget);
     });
@@ -1283,7 +1283,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await settle(tester);
       expect(findShown('林同工'), findsNothing);
-      expect(find.text('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
+      expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
     });
 
     testWidgets('a service nobody is arranged in yet offers to start, to those who can', (tester) async {
@@ -1421,7 +1421,7 @@ void main() {
       await tapText(tester, '林同工');
       expect(peopleOn(b, 4, '司會'), ['林同工']);
       expect(peopleOn(b, 11, '司會'), ['王牧師']);
-      expect(find.text('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
+      expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsOneWidget);
     });
 
     testWidgets('nobody to swap with: no 和別週交換', (tester) async {

@@ -114,7 +114,7 @@ void main() {
     await pumpApp(tester, agreedChurch(), overrides: [appUpdateGatewayProvider.overrideWithValue(updates)]);
     await go(tester, '/rosters/import/sunday');
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     await go(tester, '/rosters');
     await go(tester, '/me');
     final action = container.read(appUpdateProvider.notifier);
@@ -141,7 +141,7 @@ void main() {
     b.addMember('other', editor);
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     container.read(selectedChurchProvider.notifier).select('other');
     await settle(tester);
@@ -164,12 +164,12 @@ void main() {
     });
     await pumpApp(tester, agreedChurch());
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
-    expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '選照片')).onPressed, isNull);
+    await tapText(tester, '選擇照片');
+    expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '選擇照片')).onPressed, isNull);
     expect(tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, '拍照')).onPressed, isNull);
     selection.complete([]);
     await settle(tester);
-    expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '選照片')).onPressed, isNotNull);
+    expect(tester.widget<SecondaryButton>(find.widgetWithText(SecondaryButton, '選擇照片')).onPressed, isNotNull);
   });
 
   testWidgets('left while photos are read, the rows are there on coming back', (tester) async {
@@ -195,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/rosters/import/sunday'));
     await settle(tester);
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
     await settle(tester);
     reading.complete();
@@ -217,7 +217,7 @@ void main() {
     b.recognized = const [];
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     return reading;
   }
 
@@ -285,13 +285,13 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
 
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     expect(findShown('服事表和同工名單會送到 Google 的 Gemini，辨識成服事表。Google 不會拿這些內容訓練 AI。'), findsOneWidget);
     await tapText(tester, '取消');
     expect(b.photosUsed['grace'] ?? 0, 0);
     expect(b.users[editor.uid]!.photoAiConsent, isFalse);
 
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     await tapText(tester, '同意並繼續');
     expect(b.users[editor.uid]!.photoAiConsent, isTrue);
     expect(b.photosUsed['grace'], 1);
@@ -306,7 +306,7 @@ void main() {
     await go(tester, '/rosters/import/sunday');
     b.writeHeld = Completer();
 
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     await tapText(tester, '同意並繼續');
     expect(b.photosUsed['grace'], 1);
     expect(b.users[editor.uid]!.photoAiConsent, isTrue);
@@ -320,7 +320,7 @@ void main() {
     final b = agreedChurch();
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     expect(find.text('辨識失敗，請換一張清楚一點的照片再試'), findsOneWidget);
     expect(b.photosUsed['grace'] ?? 0, 0);
   });
@@ -364,7 +364,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
     b.setOnline(false);
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     expect(find.text('離線中，連線後才能儲存'), findsOneWidget);
     expect(b.photosUsed['grace'] ?? 0, 0);
   });
@@ -390,7 +390,7 @@ void main() {
     ];
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     expect(find.text('預覽'), findsOneWidget);
     await openDay(tester, '10月18日 週日');
     await tester.ensureVisible(find.text('聖餐').first);
@@ -442,7 +442,7 @@ void main() {
     ];
     await pumpApp(tester, b);
     await go(tester, '/rosters/import/sunday');
-    await tapText(tester, '選照片');
+    await tapText(tester, '選擇照片');
     expect(findShownContaining('處要修'), findsNothing);
     await tapImport(tester);
     expect(peopleOn(b, 18, '司琴'), ['李美玉']);

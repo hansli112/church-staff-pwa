@@ -216,7 +216,7 @@ void main() {
       expect(find.text('美玉姐'), findsOneWidget, reason: 'the title, though the server has not answered');
       b.renameHeld!.complete();
       await settle(tester);
-      expect(find.text('已改名'), findsOneWidget);
+      expect(find.text('已重新命名'), findsOneWidget);
       expect(b.members['grace']!['mei']!.name, '美玉姐');
 
       b.renameHeld = Completer();
@@ -747,7 +747,7 @@ void main() {
       await go(tester, '/me/invites');
       await tapText(tester, '建立邀請連結');
       final code = b.invites.keys.single;
-      expect(find.text('沒有儲存成功，請檢查網路後再試一次'), findsNothing, reason: 'the invite was saved');
+      expect(findShown('沒有儲存成功，請檢查網路後再試一次'), findsNothing, reason: 'the invite was saved');
       expect(find.text('沒辦法自動複製，請選取下面的文字自己複製'), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is SelectableText && w.data!.contains('/c/grace/join/$code')),

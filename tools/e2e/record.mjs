@@ -494,7 +494,7 @@ const CLIPS = {
     },
   },
   // 串接其他系統, for the webhook guide: the demo's, set up, its secret
-  // shown, a test sent, 換新的密鑰 asked; then stopped and set up again,
+  // shown, a test sent, 重設密鑰 asked; then stopped and set up again,
   // the URL typed.
   webhook: {
     stills: true,
@@ -513,7 +513,7 @@ const CLIPS = {
       await s.wait(900);
       await s.still('webhook-test');
       await s.wait(2500);
-      // 換新的密鑰 is not in the web build's accessibility tree; it is the
+      // 重設密鑰 is not in the web build's accessibility tree; it is the
       // row under 簽章密鑰.
       const show = await s.node(s.t('webhookSecretShow')).boundingBox();
       await s.tap([120, show.y + show.height / 2 + 56]);

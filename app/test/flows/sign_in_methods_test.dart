@@ -38,7 +38,7 @@ void main() {
     final uid = await registered(b, 'mei.old@yahoo.com');
     await pumpApp(tester, b);
     await go(tester, '/account/sign-in');
-    expect(find.text('Email 與密碼'), findsOneWidget);
+    expect(find.text('電子郵件與密碼'), findsOneWidget);
     expect(find.text('解除連結'), findsNothing, reason: 'never the last way in');
 
     b.auth.googleAccount = 'mei@gmail.com';

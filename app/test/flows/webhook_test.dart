@@ -101,7 +101,7 @@ void main() {
     await tapText(tester, '傳送測試');
     expect(b.webhookSent, [('grace', 'ping')]);
     expect(find.text('成功'), findsOneWidget);
-    expect(find.textContaining('上次送出：'), findsOneWidget);
+    expect(find.textContaining('上次傳送：'), findsOneWidget);
     expect(find.textContaining('10/1 09:00'), findsOneWidget);
     expect(find.textContaining(' · 成功'), findsOneWidget);
 
@@ -121,19 +121,19 @@ void main() {
     await go(tester, '/me/webhook');
     await tapText(tester, '顯示');
 
-    await tapText(tester, '換新的密鑰');
-    expect(find.text('換新的密鑰？'), findsOneWidget);
+    await tapText(tester, '重設密鑰');
+    expect(find.text('重設密鑰？'), findsOneWidget);
     expect(findShown('舊的密鑰會立刻失效，接收端要改用新的'), findsOneWidget);
     await tapText(tester, '取消');
     expect(b.webhookSecrets['grace'], 'whsec_existing');
 
-    await tapText(tester, '換新的密鑰');
-    await tapText(tester, '換新的');
+    await tapText(tester, '重設密鑰');
+    await tapText(tester, '重設');
     final secret = b.webhookSecrets['grace']!;
     expect(secret, allOf(startsWith('whsec_'), isNot('whsec_existing')));
     expect(find.text(secret), findsOneWidget, reason: 'the new one shown');
     expect(find.text('whsec_existing'), findsNothing);
-    expect(find.text('已換成新的密鑰'), findsOneWidget);
+    expect(find.text('已重設密鑰'), findsOneWidget);
   });
 
   testWidgets('turning it off asks first', (tester) async {
@@ -277,7 +277,7 @@ void main() {
     );
   });
 
-  testWidgets('立即發送: once while it is on its way, the result as 傳送測試 says it; only with 每週服事表 on', (tester) async {
+  testWidgets('立即傳送: once while it is on its way, the result as 傳送測試 says it; only with 每週服事表 on', (tester) async {
     final b = seededChurch()
       ..webhooks['grace'] = const WebhookSettings(url: hook, weekly: WeeklyRoster(on: true))
       ..webhookSecrets['grace'] = 'whsec_existing';
@@ -286,9 +286,9 @@ void main() {
     expect(findShown('現在送一次接下來 7 天的服事表，每週的照常送'), findsOneWidget);
 
     b.webhookSendHeld = Completer();
-    await tapText(tester, '立即發送');
+    await tapText(tester, '立即傳送');
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.tap(findShown('立即發送').last);
+    await tester.tap(findShown('立即傳送').last);
     await tester.pump();
     b.webhookSendHeld!.complete();
     b.webhookSendHeld = null;
@@ -298,14 +298,14 @@ void main() {
     expect(b.webhooks['grace']!.weekly, const WeeklyRoster(on: true), reason: 'the weekly one as it was');
 
     b.webhookAnswer = const WebhookDelivery(ok: false, status: 302, error: WebhookDeliveryError.http);
-    await tapText(tester, '立即發送');
+    await tapText(tester, '立即傳送');
     expect(findShown('對方回應 302'), findsOneWidget);
     b.webhookAnswer = const WebhookDelivery(ok: false, error: WebhookDeliveryError.timeout);
-    await tapText(tester, '立即發送');
+    await tapText(tester, '立即傳送');
     expect(findShown('逾時'), findsOneWidget);
 
     final busy = b.webhookSendHeld = Completer();
-    await tapText(tester, '立即發送');
+    await tapText(tester, '立即傳送');
     busy.completeError(const CloudException(CloudErrorCode.conflict));
     await settle(tester);
     expect(findShown('已經在送了，等一下再按'), findsOneWidget, reason: 'another admin pressed it');
@@ -313,7 +313,7 @@ void main() {
 
     await tester.tap(find.byType(Switch));
     await settle(tester);
-    expect(find.text('立即發送'), findsNothing, reason: 'off');
+    expect(find.text('立即傳送'), findsNothing, reason: 'off');
   });
 
   testWidgets('saving the URL or a switch keeps 每週服事表 as it was', (tester) async {

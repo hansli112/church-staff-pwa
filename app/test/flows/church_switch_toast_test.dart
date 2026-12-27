@@ -17,7 +17,7 @@ import 'package:martha/state/current_church.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 
-// A toast's 重試, 復原 or 通知 belongs to the church and account it was made
+// A toast's 再試一次, 復原 or 通知 belongs to the church and account it was made
 // in: in two churches alike, going to the other never sends it there.
 
 const offline = CloudException(CloudErrorCode.unavailable);
@@ -89,12 +89,12 @@ Future<void> pickOnNewDay(WidgetTester tester) async {
 
 void main() {
   group('runWithUndo', () {
-    testWidgets('重試 in another church saves the day in neither', (tester) async {
+    testWidgets('再試一次 in another church saves the day in neither', (tester) async {
       final b = two();
       await open(tester, b);
       b.failNextWrite = offline;
       await pickOnNewDay(tester);
-      await tapAfter(tester, '重試', () => to(tester, 'north'));
+      await tapAfter(tester, '再試一次', () => to(tester, 'north'));
       expect(b.rosters['north'], isNot(contains(dayId(18))));
       expect(b.rosters['grace'], isNot(contains(dayId(18))));
     });
@@ -109,7 +109,7 @@ void main() {
       held.complete();
       await settle(tester);
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('重試'), findsNothing);
+      expect(find.text('再試一次'), findsNothing);
       expect(b.rosters['north'], isNot(contains(dayId(18))));
     });
 
@@ -126,15 +126,15 @@ void main() {
       expect(b.rosters['north'], isNot(contains(dayId(18))));
     });
 
-    testWidgets('there and back again: 重試 is gone', (tester) async {
+    testWidgets('there and back again: 再試一次 is gone', (tester) async {
       final b = two();
       await open(tester, b);
       b.failNextWrite = offline;
       await pickOnNewDay(tester);
-      expect(find.text('重試'), findsOneWidget);
+      expect(find.text('再試一次'), findsOneWidget);
       await to(tester, 'north');
       await to(tester, 'grace');
-      expect(find.text('重試'), findsNothing);
+      expect(find.text('再試一次'), findsNothing);
       expect(b.rosters['north'], isNot(contains(dayId(18))));
     });
 
@@ -156,16 +156,16 @@ void main() {
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
-      expect(find.text('重試'), findsNothing);
+      expect(find.text('再試一次'), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('重試 once another account is signed in, in the same church, saves nothing', (tester) async {
+    testWidgets('再試一次 once another account is signed in, in the same church, saves nothing', (tester) async {
       final b = two();
       await open(tester, b);
       b.failNextWrite = offline;
       await pickOnNewDay(tester);
-      await tapAfter(tester, '重試', () async {
+      await tapAfter(tester, '再試一次', () async {
         b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
         await settle(tester);
         await to(tester, 'grace');
@@ -226,9 +226,9 @@ void main() {
       return b;
     }
 
-    testWidgets('重試 adds them in no other church', (tester) async {
+    testWidgets('再試一次 adds them in no other church', (tester) async {
       final b = await added(tester, fails: true);
-      await tapAfter(tester, '重試', () => to(tester, 'north'));
+      await tapAfter(tester, '再試一次', () => to(tester, 'north'));
       expect(b.members['north']!['mei']!.smallGroups, isEmpty);
       expect(b.members['grace']!['mei']!.smallGroups, isEmpty);
     });
@@ -259,14 +259,14 @@ void main() {
       expect(b.told, isEmpty);
     });
 
-    testWidgets('重試 of 通知 tells nobody in another church', (tester) async {
+    testWidgets('再試一次 of 通知 tells nobody in another church', (tester) async {
       final b = await arranged(tester);
       await tapText(tester, '完成');
       b.error = offline;
       await tapText(tester, '通知 1 位同工');
       expect(b.told, ['grace']);
       b.error = null;
-      await tapAfter(tester, '重試', () => to(tester, 'north'));
+      await tapAfter(tester, '再試一次', () => to(tester, 'north'));
       expect(b.told, ['grace']);
     });
 
@@ -354,7 +354,7 @@ void main() {
     expect(b.churches['north']!.logoUrl, isNull);
   });
 
-  testWidgets("重試 of an event's 備註 keeps its roster in no other church", (tester) async {
+  testWidgets("再試一次 of an event's 備註 keeps its roster in no other church", (tester) async {
     final b = two();
     final xmas = CalendarEvent(
       id: 'xmas',
@@ -373,7 +373,7 @@ void main() {
     await tapText(tester, '新增備註');
     await tester.enterText(find.byType(TextField).last, '6:00 彩排');
     await tapText(tester, '完成');
-    await tapAfter(tester, '重試', () => to(tester, 'north'));
+    await tapAfter(tester, '再試一次', () => to(tester, 'north'));
     expect(b.rosters['north'], isNot(contains('ev_xmas')));
     expect(b.rosterNotes['north'] ?? const {}, isEmpty);
     expect(b.rosters['grace'], isNot(contains('ev_xmas')));

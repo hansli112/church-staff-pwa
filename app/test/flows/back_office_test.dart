@@ -166,7 +166,7 @@ void main() {
       ..add(DailyStats(day: testToday.addDays(-1), values: {...values, 'users_active_7d': 400}));
     await pumpApp(tester, b);
     await go(tester, '/admin/stats');
-    expect(find.text('7 天內打開過的人'), findsOneWidget);
+    expect(find.text('7 天內開啟過的人'), findsOneWidget);
     expect(find.text('412'), findsOneWidget);
     expect(find.text('+12'), findsNothing, reason: 'a week\'s count, not a total that grows');
     expect(find.text('7 天內改過服事表的教會'), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
     await settle(tester);
     expect(find.text('費用項目'), findsNothing, reason: 'a change from an out-of-date list would undo the save');
 
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(find.textContaining('顯示上次的資料'), findsNothing);
     await tester.tap(find.text('雲端'));
@@ -498,7 +498,7 @@ void main() {
     expect(find.text('舊教會'), findsOneWidget);
   });
 
-  testWidgets('a new search shows a spinner, not the last one\'s churches; one that fails says so, with 重試', (
+  testWidgets('a new search shows a spinner, not the last one\'s churches; one that fails says so, with 再試一次', (
     tester,
   ) async {
     final b = seededChurch();
@@ -521,14 +521,14 @@ void main() {
     await tester.enterText(find.byType(TextField), '恩典');
     await settle(tester);
     expect(find.text('恩典堂'), findsNothing);
-    expect(find.widgetWithText(ErrorRetry, '重試'), findsOneWidget);
+    expect(find.widgetWithText(ErrorRetry, '再試一次'), findsOneWidget);
     b.auth.operators.add('pastor');
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(find.text('恩典堂'), findsOneWidget);
   });
 
-  testWidgets('a church\'s members that cannot be read say so, with 重試', (tester) async {
+  testWidgets('a church\'s members that cannot be read say so, with 再試一次', (tester) async {
     final b = seededChurch();
     b.auth.operators.add('pastor');
     await pumpApp(tester, b);
@@ -536,10 +536,10 @@ void main() {
     b.auth.operators.remove('pastor');
     await tester.tap(find.text('恩典堂'));
     await settle(tester);
-    expect(find.widgetWithText(ErrorRetry, '重試'), findsOneWidget);
+    expect(find.widgetWithText(ErrorRetry, '再試一次'), findsOneWidget);
 
     b.auth.operators.add('pastor');
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(button('李美玉', '設為管理員'), findsOneWidget);
   });

@@ -5056,6 +5056,9 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get familyWithdraw => 'Retirar';
+
+  @override
   String familyWithdrawLabel(String name) {
     return 'Retirar la invitación a $name';
   }

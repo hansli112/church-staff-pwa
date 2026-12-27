@@ -1363,6 +1363,7 @@
   "familyWaiting": "상대방 수락 대기 중",
   "familyFooter": "가족의 봉사도 홈에 표시돼요. 계정이 없는 가족이 봉사에 배정되면 알려 드려요.",
   "familyMoveOutLabel": "{name} 님을 가족에서 빼기",
+  "familyWithdraw": "취소",
   "familyWithdrawLabel": "{name} 님에게 보낸 초대 취소",
   "familyMovedOut": "{name} 님을 가족에서 뺐어요",
   "familyMoveOutAsk": "{name} 님을 가족에서 뺄까요?",

@@ -21,7 +21,7 @@ void main() {
     await go(tester, '/me/church');
     await tester.tap(find.text(was));
     await settle(tester);
-    expect(find.text('改名'), findsOneWidget);
+    expect(find.text('重新命名'), findsOneWidget);
     await tester.enterText(find.byType(TextField), ' 恩典之家 ');
     await tester.pump();
     await tester.tap(find.text('儲存'));
@@ -52,6 +52,6 @@ void main() {
     await go(tester, '/me/church');
     await tester.tap(find.text(was));
     await settle(tester);
-    expect(find.text('改名'), findsNothing);
+    expect(find.text('重新命名'), findsNothing);
   });
 }

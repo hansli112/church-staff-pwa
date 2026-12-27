@@ -161,7 +161,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                         ? null
                         : l10n.noAccount,
                     trailing: RowButton(
-                      label: p.asked ? l10n.swapWithdraw : l10n.moveOutShort,
+                      label: p.asked ? l10n.familyWithdraw : l10n.moveOutShort,
                       semanticsLabel: p.asked ? l10n.familyWithdrawLabel(p.name) : l10n.familyMoveOutLabel(p.name),
                       onPressed: () => _remove(context, ref, p),
                     ),

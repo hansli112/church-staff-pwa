@@ -270,7 +270,7 @@ void main() {
     expect(find.byType(PeoplePicker), findsOneWidget);
   });
 
-  testWidgets('who cannot serve not read for an error: 重試, then picking', (tester) async {
+  testWidgets('who cannot serve not read for an error: 再試一次, then picking', (tester) async {
     final b = church();
     b.unavailableReadHeld = Completer();
     await pumpApp(tester, b);
@@ -280,9 +280,9 @@ void main() {
     await settle(tester);
     expect(find.byType(PeoplePicker), findsNothing);
     b.unavailableReadHeld = null;
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
-    expect(find.text('重試'), findsNothing);
+    expect(find.text('再試一次'), findsNothing);
     await tester.tap(find.text(row));
     await settle(tester);
     expect(find.byType(PeoplePicker), findsOneWidget);
@@ -309,7 +309,7 @@ void main() {
     await pumpApp(tester, b);
     expect(find.text(title), findsNothing);
     expect(find.text('我接下來的服事'), findsOneWidget);
-    expect(find.text('重試'), findsNothing);
+    expect(find.text('再試一次'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

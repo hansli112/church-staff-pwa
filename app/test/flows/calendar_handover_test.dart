@@ -227,7 +227,7 @@ void main() {
       await settle(tester);
       expect(findShown('這個帳號不能編輯「教會行事曆」'), findsOneWidget);
       expect(findShown('日曆仍照常同步'), findsOneWidget);
-      await tapText(tester, '換一個帳號');
+      await tapText(tester, '使用其他帳號');
       expect(b.calendarConsents, hasLength(2));
       await tapText(tester, '取消');
       expect(at(tester), '/me/calendar');
@@ -319,7 +319,7 @@ void main() {
       held.completeError(const CloudException(CloudErrorCode.unavailable));
       await settle(tester);
       expect(row('Google 日曆'), findsOneWidget);
-      expect(find.text('重試'), findsOneWidget);
+      expect(find.text('再試一次'), findsOneWidget);
     });
 
     testWidgets('no one else has that row', (tester) async {

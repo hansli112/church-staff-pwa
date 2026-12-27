@@ -269,18 +269,18 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('for the network offers 重試, which saves it', (tester) async {
+    testWidgets('for the network offers 再試一次, which saves it', (tester) async {
       final b = await opened(tester);
       b.failNextWrite = lost;
       await move(tester, from: '10月9日', to: '10');
       expect(find.text('連不上網路，請檢查後再試一次'), findsOneWidget);
-      await tapText(tester, '重試');
+      await tapText(tester, '再試一次');
       expect(b.attendance['grace']!['small:joy']!.moves, {Day(2026, 10, 9): Day(2026, 10, 10)});
     });
 
     for (final bothLost in [false, true]) {
       testWidgets(
-        'nor the one it was made over${bothLost ? ', both for the network' : ''}: no 重試, which never could save it',
+        'nor the one it was made over${bothLost ? ', both for the network' : ''}: no 再試一次, which never could save it',
         (tester) async {
           final b = await opened(tester);
           final first = b.writeHeld = Completer();
@@ -295,7 +295,7 @@ void main() {
           second.complete();
           await settle(tester);
           expect(find.text('連不上網路，請檢查後再試一次'), findsOneWidget);
-          expect(find.text('重試'), findsNothing);
+          expect(find.text('再試一次'), findsNothing);
           expect(b.attendance['grace']!['small:joy']?.moves ?? const {}, isEmpty);
         },
       );

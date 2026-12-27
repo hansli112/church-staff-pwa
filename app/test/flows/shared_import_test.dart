@@ -462,7 +462,7 @@ void main() {
             ),
         ],
       );
-      await tapText(tester, '用 email 登入');
+      await tapText(tester, '使用電子郵件登入');
       await tester.enterText(find.byType(TextField).first, 'editor@example.com');
       await tester.enterText(find.byType(TextField).last, 'wrong');
       await tester.testTextInput.receiveAction(TextInputAction.done);

@@ -98,7 +98,7 @@ void main() {
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
-    expect(find.text('重試'), findsOneWidget);
+    expect(find.text('再試一次'), findsOneWidget);
     expect(hidden, 1, reason: 'the error is usable, not hidden underneath the splash');
   });
 
@@ -130,7 +130,7 @@ void main() {
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsOneWidget);
     expect(hidden, 1);
 
-    await tester.tap(find.text('重試'));
+    await tester.tap(find.text('再試一次'));
     await settle(tester);
     expect(find.text('載入失敗，請檢查網路後再試一次'), findsNothing);
     expect(find.text('匯出資料'), findsNothing);
@@ -362,7 +362,7 @@ void main() {
     expect(find.text('平台後台'), findsOneWidget, reason: 'wayfinding before the module arrives');
     download.completeError(StateError('download failed'));
     await settle(tester);
-    expect(find.text('重試'), findsOneWidget);
+    expect(find.text('再試一次'), findsOneWidget);
     await tester.tap(find.byTooltip('回首頁'));
     await settle(tester);
     expect(find.text('我接下來的服事'), findsOneWidget);

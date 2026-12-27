@@ -4694,6 +4694,9 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get familyWithdraw => '취소';
+
+  @override
   String familyWithdrawLabel(String name) {
     return '$name 님에게 보낸 초대 취소';
   }
