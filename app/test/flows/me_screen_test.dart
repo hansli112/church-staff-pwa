@@ -9,6 +9,11 @@ import '../support/harness.dart';
 import '../support/seed.dart';
 import '../support/telemetry.dart';
 
+class _FailingTelemetry extends RecordingTelemetry {
+  @override
+  void logEvent(String name, [Map<String, Object>? parameters]) => throw StateError('no analytics');
+}
+
 Future<void> go(WidgetTester tester, String location) async {
   GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
   await settle(tester);
@@ -93,6 +98,45 @@ void main() {
     await settle(tester);
     expect(launches.opened.single, 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6');
     expect(launches.modes.single, PreferredLaunchMode.externalApplication);
+  });
+
+  for (final (row, locale, url, network, language) in [
+    ('LINE 社群', const Locale('zh', 'TW'), 'https://line.me/ti/g2/', 'line', 'zh-Hant'),
+    ('WhatsApp group', const Locale('en'), 'https://chat.whatsapp.com/', 'whatsapp', 'en'),
+  ]) {
+    testWidgets('opening the $network community counts it, with the language the app is in', (tester) async {
+      final launches = captureLaunches();
+      final telemetry = RecordingTelemetry();
+      await pumpApp(
+        tester,
+        seededChurch(as: staffMei),
+        deviceLocales: [locale],
+        overrides: [telemetryProvider.overrideWithValue(telemetry)],
+      );
+      await go(tester, '/me');
+      await tester.scrollUntilVisible(find.text(row), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text(row));
+      await settle(tester);
+      expect(launches.opened.single, startsWith(url));
+      expect(telemetry.named('community_open'), [
+        {'network': network, 'app_language': language},
+      ]);
+    });
+  }
+
+  testWidgets('the community opens even when counting it fails', (tester) async {
+    final launches = captureLaunches();
+    await pumpApp(
+      tester,
+      seededChurch(as: staffMei),
+      overrides: [telemetryProvider.overrideWithValue(_FailingTelemetry())],
+    );
+    await go(tester, '/me');
+    await tester.scrollUntilVisible(find.text('LINE 社群'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('LINE 社群'));
+    await settle(tester);
+    expect(tester.takeException(), isStateError);
+    expect(launches.opened.single, startsWith('https://line.me/ti/g2/'));
   });
 
   Future<void> findRow(WidgetTester tester, String row) async {
