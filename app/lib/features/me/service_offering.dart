@@ -103,14 +103,13 @@ class _OfferingFillFromLinkState extends ConsumerState<OfferingFillFromLink> {
     if (group is! ServiceGroup || day == null) {
       _opened = null;
     } else if (_opened != link) {
-      if (_mayFill(group.id, day) case (:final service)) {
+      final service = _mayFill(group.id, day);
+      if (service != null) {
         _opened = link;
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           if (!mounted) return;
-          if (service != null) await fillOffering(context, ref, service, day);
-          // Off the address once done with: the same link again, from another
-          // reminder, opens it again, and one I may not fill in never comes
-          // up by itself later.
+          await fillOffering(context, ref, service, day);
+          // The same link again, from another reminder, opens it again.
           if (context.mounted) context.go('/me/offering');
         });
       }
@@ -118,40 +117,36 @@ class _OfferingFillFromLinkState extends ConsumerState<OfferingFillFromLink> {
     return widget.child;
   }
 
-  /// Null until all 填寫奉獻 takes is read; then service [id] if I may fill
-  /// [day] in, else no service. Read, not merely there: just switched church,
-  /// each still holds the last one's, under the same service ids.
-  ({Service? service})? _mayFill(String id, Day day) {
+  /// Service [id], once all 填寫奉獻 takes is read and I may fill [day] in;
+  /// else null, and the link waits: what is read may be the phone's copy,
+  /// from before I was named to fill it in. Read, not merely there: just
+  /// switched church, each still holds the last one's, under the same
+  /// service ids.
+  Service? _mayFill(String id, Day day) {
     T? read<T>(AsyncValue<T> v) => isRead(v) ? v.value : null;
-    const no = (service: null);
-    final church = ref.watch(churchProvider);
-    final services = ref.watch(servicesProvider);
-    final settings = ref.watch(offeringSettingsProvider);
-    final me = ref.watch(meProvider);
-    final fillers = ref.watch(offeringFillersProvider(ServiceGroup(id).key));
-    if (![church, services, settings, me, fillers].every(isRead)) return null;
-    final service = read(services)?.byId(id);
-    final access = read(settings)?.access;
-    final member = read(me);
-    if (read(church)?.offeringSince == null || service == null || access == null || member == null) return no;
+    final church = read(ref.watch(churchProvider));
+    final service = read(ref.watch(servicesProvider))?.byId(id);
+    final settings = read(ref.watch(offeringSettingsProvider));
+    final me = read(ref.watch(meProvider));
+    final fillers = read(ref.watch(offeringFillersProvider(ServiceGroup(id).key)));
+    if (church?.offeringSince == null || service == null || settings == null || me == null || fillers == null) {
+      return null;
+    }
     if (ref.watch(seesOfferingOfProvider(id))) {
       // What is there for the day is filled in from it.
-      return isRead(ref.watch(offeringAmountsProvider(id))) ? (service: service) : null;
+      return isRead(ref.watch(offeringAmountsProvider(id))) ? service : null;
     }
-    if (!member.writesOffering(access, id, read(fillers) ?? const [])) return no;
-    final filled = ref.watch(offeringFilledDaysProvider(id));
-    if (!isRead(filled)) return null;
-    final done = filled.value;
-    final may =
-        done != null &&
-        mayChangeOffering(
-          sees: false,
-          today: ref.watch(todayProvider),
-          day: day,
-          wasBy: done[day]?.by,
-          uid: member.uid,
-        );
-    return may ? (service: service) : no;
+    if (!me.writesOffering(settings.access, id, fillers)) return null;
+    final filled = read(ref.watch(offeringFilledDaysProvider(id)));
+    if (filled == null) return null;
+    final may = mayChangeOffering(
+      sees: false,
+      today: ref.watch(todayProvider),
+      day: day,
+      wasBy: filled[day]?.by,
+      uid: me.uid,
+    );
+    return may ? service : null;
   }
 }
 

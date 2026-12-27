@@ -950,6 +950,22 @@ void pauseTests() {
     expect(findShown('主日崇拜 · 9月20日 週日'), findsOneWidget);
   });
 
+  testWidgets('just named a filler, her link waits past the old list kept on the phone for the new one', (
+    tester,
+  ) async {
+    final b = threeSundays(as: staffMei);
+    b.offeringFillers['grace'] = {};
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
+    expect(find.byType(TextField), findsNothing);
+    b.offeringFillers['grace'] = {
+      'service:sunday': ['mei'],
+    };
+    b.notify();
+    await settle(tester);
+    expect(findShown('主日崇拜 · 今天 · 10月4日 週日'), findsOneWidget);
+  });
+
   testWidgets('a link for a day another filled, or for who fills in nothing, only shows the page', (tester) async {
     final b = threeSundays(as: staffMei);
     b.offeringDays['grace'] = {
@@ -961,11 +977,6 @@ void pauseTests() {
     await go(tester, '/me/offering?fill=service:sunday&day=2026-10-04');
     expect(find.byType(TextField), findsNothing);
     expect(find.text('奉獻統計'), findsWidgets);
-    // Not left in the address: that day freed later, no sheet comes up by itself.
-    b.offeringDays['grace']!['service:sunday']!.remove(Day(2026, 10, 4));
-    b.notify();
-    await settle(tester);
-    expect(find.byType(TextField), findsNothing);
     await go(tester, '/me/offering?fill=service:nowhere&day=bad');
     expect(find.byType(TextField), findsNothing);
   });
