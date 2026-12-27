@@ -1,7 +1,7 @@
 ---
 title: Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen
 date: 2026-11-23
-updated: 2026-12-25
+updated: 2026-12-28
 description: Du hast deinen Dienstplan schon auf Papier oder in einer Tabelle? Lade ein Foto, einen Screenshot oder eine Datei hoch, prüf die Vorschau und importiere ihn, statt ihn Feld für Feld abzutippen.
 ---
 
@@ -15,7 +15,7 @@ Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**. Wenn du mehr
 
 Bei einem Gottesdienst, in dem noch niemand eingeteilt ist, steht oben im **Dienstplan** **Noch niemand eingeteilt**, und du kannst darunter auch auf **Dienstplan importieren** tippen.
 
-Wenn du die App auf dem Handy hast, kannst du die Bilder auch aus Fotos, Dateien oder einem Messenger teilen: Tippe auf Teilen und wähle Martha, sit. Auf dem iPhone öffnet sich Martha, sit von selbst; falls nicht, öffne die App selbst. Auf Android öffnet sich gleich die Importseite. Wähle, für welchen Gottesdienst der Dienstplan ist, und tippe auf **Auslesen**. Bilder, die länger als 30 Minuten liegen bleiben, werden gelöscht. Teile sie dann einfach noch einmal.
+Wenn du die App auf dem Handy hast, kannst du auch Bilder oder eine PDF-, Word- oder Excel-Datei aus Fotos, Dateien oder einem Messenger teilen: Tippe auf Teilen und wähle Martha, sit. Du kannst bis zu 3 Bilder oder 1 Datei auf einmal teilen. Teilst du beides zusammen, wird nur die Datei übertragen. Auf dem iPhone öffnet sich Martha, sit von selbst; falls nicht, öffne die App selbst. Auf Android öffnet sich gleich die Importseite. Wähle, für welchen Gottesdienst der Dienstplan ist, und tippe auf **Auslesen**. Bilder und Dateien, die länger als 30 Minuten liegen bleiben, werden gelöscht. Teile sie dann einfach noch einmal.
 
 ## Foto aufnehmen, Foto oder Datei auswählen
 
