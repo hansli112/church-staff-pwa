@@ -509,7 +509,37 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return true;
   }
 
-  /// 復原 beside ⋯: grey, not hidden, with nothing to take back.
+  /// 完成 in words, or a tick where the words are too wide to leave the
+  /// title room; and how wide it is.
+  (Widget, double) _doneButton(L10n l10n, {required VoidCallback? onPressed}) {
+    var style = TextButtonTheme.of(context).style?.textStyle?.resolve(const {});
+    if (MediaQuery.boldTextOf(context)) style = style?.copyWith(fontWeight: FontWeight.bold);
+    final word = TextPainter(
+      text: TextSpan(text: l10n.done, style: style),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _doneMaxScale),
+      textDirection: Directionality.of(context),
+    )..layout();
+    // With the button's padding either side.
+    final wide = math.max(kMinInteractiveDimension, word.width + _donePadding);
+    word.dispose();
+    if (wide > _doneMaxWidth) {
+      final tick = IconButton(tooltip: l10n.done, icon: const Icon(Symbols.check_rounded), onPressed: onPressed);
+      return (tick, kMinInteractiveDimension);
+    }
+    final button = MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _doneMaxScale,
+      child: TextButton(onPressed: onPressed, child: Text(l10n.done)),
+    );
+    return (button, wide);
+  }
+
+  static const _doneMaxScale = 1.5;
+  static const _doneMaxWidth = 80.0;
+
+  /// A TextButton's own, both sides.
+  static const _donePadding = 24.0;
+
+  /// 復原 beside the back button: grey, not hidden, with nothing to take back.
   Widget _undoButton(L10n l10n, {required bool enabled}) {
     final apple = const {TargetPlatform.iOS, TargetPlatform.macOS}.contains(Theme.of(context).platform);
     return Tooltip(
@@ -916,6 +946,16 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       }
     }
 
+    final arranging = !view && service != null && arranges.any;
+    final (done, doneWidth) = view ? (null, 0.0) : _doneButton(l10n, onPressed: saving ? null : _finish);
+    // Either side of the title as wide as the other, so it stands in the
+    // middle of the screen however long it is: room for two buttons, or
+    // ⋯ and 完成 where wider.
+    final side = math.max(
+      2 * kMinInteractiveDimension,
+      (arranging ? kMinInteractiveDimension : 0) + doneWidth,
+    );
+
     return PopScope(
       // Changed and not saved: asked before going.
       canPop: !unsaved || _leaving,
@@ -927,40 +967,47 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         backgroundColor: c.surface,
         appBar: AppBar(
           backgroundColor: c.surface,
+          centerTitle: true,
+          titleSpacing: Space.xs,
+          leadingWidth: side,
+          automaticallyImplyLeading: false,
+          leading: Row(
+            children: [
+              if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false) const BackButton(),
+              if (arranging) _undoButton(l10n, enabled: canUndo),
+            ],
+          ),
           // One duty: named here, in place of a column's name.
           title: Text(switch (duties) {
             _ when view => l10n.tabRosters,
             [final one] => l10n.planWeeksTitleOne(one),
             _ => l10n.planWeeksTitle,
-          }),
-          actions: view
-              ? [
-                  if (service != null) ...[
-                    IconButton(
-                      tooltip: l10n.rosterCopyText,
-                      icon: const Icon(Symbols.content_copy_rounded),
-                      onPressed: () => showCopyText(context, serviceType: _type, everyDuty: true),
-                    ),
-                    IconButton(
-                      tooltip: l10n.rosterShareImage,
-                      icon: const Icon(Symbols.ios_share_rounded),
-                      onPressed: () => showRosterImage(context, serviceType: _type, month: shown, everyDuty: true),
-                    ),
-                  ],
-                ]
-              : savingActions([
-                  if (service != null && arranges.any) ...[
-                    _undoButton(l10n, enabled: canUndo),
-                    _menu(l10n, thisMonth, shown),
-                  ],
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.5,
-                    child: TextButton(
-                      onPressed: saving ? null : _finish,
-                      child: Text(l10n.done),
-                    ),
-                  ),
-                ]),
+          }, textAlign: TextAlign.center), // cut short, centred still
+          actions: [
+            SizedBox(
+              width: side,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: view
+                    ? [
+                        if (service != null) ...[
+                          IconButton(
+                            tooltip: l10n.rosterCopyText,
+                            icon: const Icon(Symbols.content_copy_rounded),
+                            onPressed: () => showCopyText(context, serviceType: _type, everyDuty: true),
+                          ),
+                          IconButton(
+                            tooltip: l10n.rosterShareImage,
+                            icon: const Icon(Symbols.ios_share_rounded),
+                            onPressed: () =>
+                                showRosterImage(context, serviceType: _type, month: shown, everyDuty: true),
+                          ),
+                        ],
+                      ]
+                    : savingActions([if (arranging) _menu(l10n, thisMonth, shown), done!]),
+              ),
+            ),
+          ],
         ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
