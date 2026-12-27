@@ -17,10 +17,11 @@ function deployment(t) {
   // A Flutter build copies app/web, the app shell's runtime scripts included.
   for (const file of ['martha_app.js', 'martha_app_sw.js', 'favicon.png', 'manifest.json']) copyFileSync(join(root, 'app/web', file), join(dir, 'app/web', file));
   cpSync(join(root, 'app/web/icons'), join(dir, 'app/web/icons'), { recursive: true });
-  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs']) {
+  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
+  copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"test-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"test-prod"}');

@@ -5,6 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileS
 import { dirname, join } from 'node:path';
 import { Script } from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { APP_SCRIPTS, scriptPolicy } from './csp.mjs';
 import { archivedIds, isProject, releasePaths, releasePointer, sha256 as sha } from './web-archive.mjs';
 
 function tree(dir, prefix = '') {
@@ -76,15 +77,21 @@ function run() {
   ];
   // Identity includes the unbound inputs; binding a release URL into its own
   // HTML/bootstrap would otherwise make the content hash self-referential.
-  const identity = sha(JSON.stringify({ project, html, bootstrap, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), format: sha(readFileSync(fileURLToPath(new URL('./web-archive.mjs', import.meta.url)))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
+  // The headers too: the app's worker keeps the shell with the ones it came
+  // with, and fetches it again only for another release.
+  const { headers } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')).hosting;
+  const identity = sha(JSON.stringify({ project, html, bootstrap, headers, files: [...shared, ...local].map((file) => [file.path, sha(file.bytes), file.optional, file.engine ?? false]), packager: sha(readFileSync(fileURLToPath(import.meta.url))), policy: sha(readFileSync(new URL('./csp.mjs', import.meta.url))), format: sha(readFileSync(fileURLToPath(new URL('./web-archive.mjs', import.meta.url)))), worker: sha(readFileSync(join(web, 'martha_app_sw.js'))) }));
   const id = identity.slice(0, 20);
   const { prefix, shell, bootstrap: bootstrapUrl, metadata: metadataUrl } = releasePaths(id);
   const metadata = { schema: 1, project, id, metadata: metadataUrl };
-  const boundHtml = html
+  // The scripts firebase_core_web will write into the page (firebase-preload.mjs).
+  const listed = /<meta name="martha-script-hashes" content="([^"]*)">\s*/.exec(html);
+  const boundHtml = scriptPolicy(html
+    .replace(listed?.[0] ?? '', '')
     .replace('<head>', `<head><script>/*martha-boot*/window.marthaBootRelease=Object.freeze(${JSON.stringify(metadata)});</script>`)
     .replaceAll('src="flutter_bootstrap.js"', `src="/${prefix}flutter_bootstrap.js"`)
     .replaceAll('src="martha_app.js"', `src="/${prefix}martha_app.js"`)
-    .replace(/(?:src|href)="((?:icons\/[^"\s]+|favicon\.png|manifest\.json))"/g, (match, path) => match.replace(path, `/${prefix}${path}`));
+    .replace(/(?:src|href)="((?:icons\/[^"\s]+|favicon\.png|manifest\.json))"/g, (match, path) => match.replace(path, `/${prefix}${path}`)), { sources: APP_SCRIPTS, hashes: listed?.[1].split(' ') });
   if (boundHtml === html || !boundHtml.includes('/*martha-boot*/')) throw new Error('expected a complete app HTML head');
   // The platform loader must never register Flutter's obsolete worker or
   // fetch an unversioned/CDN engine beneath a versioned main entry point.

@@ -61,6 +61,8 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { scriptPolicy } from './csp.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The day the announced change to the privacy policy takes effect; its pages
 // say __PRIVACY_EFFECTIVE__.
@@ -90,6 +92,8 @@ const PT_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', '
 export const LANGUAGES = {
   'zh-Hant': {
     label: '繁體中文',
+    notFound: '找不到頁面',
+    goHome: '回首頁',
     ogLocale: 'zh_TW',
     appName: '馬大別忙',
     nav: '網站',
@@ -123,6 +127,8 @@ export const LANGUAGES = {
   },
   'zh-Hans': {
     label: '简体中文',
+    notFound: '找不到页面',
+    goHome: '返回首页',
     ogLocale: 'zh_CN',
     appName: '马大别忙',
     nav: '网站',
@@ -156,6 +162,8 @@ export const LANGUAGES = {
   },
   en: {
     label: 'English',
+    notFound: 'Page not found',
+    goHome: 'Go to the home page',
     ogLocale: 'en_US',
     appName: 'Martha, sit',
     nav: 'Site',
@@ -191,6 +199,8 @@ export const LANGUAGES = {
   },
   ja: {
     label: '日本語',
+    notFound: 'ページが見つかりません',
+    goHome: 'ホームに戻る',
     ogLocale: 'ja_JP',
     appName: 'マルタ、ひと休み',
     nav: 'サイト',
@@ -226,6 +236,8 @@ export const LANGUAGES = {
   },
   ko: {
     label: '한국어',
+    notFound: '페이지를 찾을 수 없어요',
+    goHome: '홈으로 가기',
     ogLocale: 'ko_KR',
     appName: '마르다의 쉼표',
     nav: '사이트',
@@ -261,6 +273,8 @@ export const LANGUAGES = {
   },
   it: {
     label: 'Italiano',
+    notFound: 'Pagina non trovata',
+    goHome: 'Torna alla home',
     ogLocale: 'it_IT',
     appName: 'Martha, sit',
     nav: 'Sito',
@@ -296,6 +310,8 @@ export const LANGUAGES = {
   },
   de: {
     label: 'Deutsch',
+    notFound: 'Seite nicht gefunden',
+    goHome: 'Zur Startseite',
     ogLocale: 'de_DE',
     appName: 'Martha, sit',
     nav: 'Website',
@@ -331,6 +347,8 @@ export const LANGUAGES = {
   },
   es: {
     label: 'Español',
+    notFound: 'Página no encontrada',
+    goHome: 'Volver al inicio',
     ogLocale: 'es_ES',
     appName: 'Martha, sit',
     nav: 'Sitio',
@@ -366,6 +384,8 @@ export const LANGUAGES = {
   },
   'pt-PT': {
     label: 'Português',
+    notFound: 'Página não encontrada',
+    goHome: 'Voltar ao início',
     ogLocale: 'pt_PT',
     appName: 'Martha, sit',
     nav: 'Site',
@@ -425,6 +445,15 @@ export function speaks(tag) {
   return script === 'hans' || (!script && ['cn', 'sg', 'my'].indexOf(region) >= 0) ? 'zh-Hans' : 'zh-Hant';
 }
 
+/** The website's language for this browser: the first it asks for that the website has, else English. Runs in the page, with [speaks]. */
+function browserLanguage() {
+  var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for (var i = 0; i < langs.length; i++) if (speaks(langs[i])) return speaks(langs[i]);
+  return 'en';
+}
+/** Both, as a page's script has them. */
+const LANGUAGE_SCRIPT = [speaks, browserLanguage].map((f) => f.toString().replace(/\n/g, '\n  ')).join('\n  ');
+
 /**
  * Sends the visitor to [pages][their language]: the one they picked at the
  * foot of a page (or the app asked for with ?lang=), else their browser's,
@@ -434,7 +463,7 @@ export function speaks(tag) {
 function chooser(language, pages) {
   return `<script>
 (function () {
-  ${speaks.toString().replace(/\n/g, '\n  ')}
+  ${LANGUAGE_SCRIPT}
   var pages = ${JSON.stringify(pages)};
   var picked = null;
   try { picked = localStorage.getItem('siteLanguage'); } catch (e) {}
@@ -453,11 +482,7 @@ function chooser(language, pages) {
   });
   if (!pages[picked]) {
     if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
-    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
-    picked = 'en';
-    for (var i = 0; i < langs.length; i++) {
-      if (speaks(langs[i])) { picked = speaks(langs[i]); break; }
-    }
+    picked = browserLanguage();
   }
   if (picked !== ${JSON.stringify(language)} && pages[picked]) location.replace(pages[picked] + location.search + location.hash);
 })();
@@ -767,7 +792,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
-    return withoutComments(
+    return scriptPolicy(withoutComments(
       clips(paymentParts(html), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
@@ -778,7 +803,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
       .replaceAll('__PRIVACY_EFFECTIVE_ISO__', PRIVACY_EFFECTIVE)
       .replaceAll('__PRIVACY_EFFECTIVE__', LANGUAGES[language].date(PRIVACY_EFFECTIVE))
       .replaceAll('__ORIGIN__', origin)
-      .replaceAll('__FIREBASE_PROJECT__', project);
+      .replaceAll('__FIREBASE_PROJECT__', project));
   }
 
   function blogPage(language, { title, description, page, type, main, image, data = [] }) {
@@ -823,6 +848,8 @@ ${main}
   mkdirSync(out, { recursive: true });
   for (const file of ['site.css', 'intro.js', OG_IMAGE]) copyFileSync(join(landing, file), join(out, file));
   for (const dir of ['media', 'downloads']) if (existsSync(join(landing, dir))) cpSync(join(landing, dir), join(out, dir), { recursive: true });
+
+  writeFileSync(join(out, '404.html'), scriptPolicy(notFoundPage(toOrigin)));
 
   for (const language of TAGS) {
     const w = LANGUAGES[language];
@@ -919,6 +946,67 @@ ${some.map((post) => `      <li>
     listed.lastmod[sitePath(language, '/blog/')] = posts.map(changed).sort().at(-1);
   }
   return listed;
+}
+
+/**
+ * What Hosting shows, with a 404, at an address nobody has (404.html). It
+ * comes in Traditional Chinese and its script puts it in the visitor's
+ * language, as [chooser] picks it: the address says nothing about one.
+ */
+function notFoundPage(toOrigin) {
+  const zh = LANGUAGES['zh-Hant'];
+  const words = Object.fromEntries(TAGS.map((tag) => {
+    const w = LANGUAGES[tag];
+    return [tag, [w.postTitle(w.notFound), w.notFound, w.goHome, w.openApp, w.appName, sitePath(tag, '/')]];
+  }));
+  return `<!doctype html>
+<html lang="zh-Hant">
+<head>
+${toOrigin}${FROM_APP}<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${zh.postTitle(zh.notFound)}</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+
+<header class="top ruled">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icons/Icon-192.png" alt="" width="28" height="28"><span>${zh.appName}</span></a>
+    <a class="top-link" href="/home">${zh.openApp}</a>
+  </div>
+</header>
+
+<main class="page">
+  <div class="wrap narrow">
+    <h1>${zh.notFound}</h1>
+    <p><a class="btn btn-soft" id="go-home" href="/">${zh.goHome}</a></p>
+  </div>
+</main>
+
+<script>
+(function () {
+  ${LANGUAGE_SCRIPT}
+  var words = ${JSON.stringify(words)};
+  var tag = null;
+  try { tag = localStorage.getItem('siteLanguage'); } catch (e) {}
+  if (!words[tag]) tag = browserLanguage();
+  var w = words[tag];
+  document.documentElement.lang = tag;
+  document.title = w[0];
+  document.querySelector('h1').textContent = w[1];
+  var home = document.getElementById('go-home');
+  home.textContent = w[2];
+  document.querySelector('.top-link').textContent = w[3];
+  document.querySelector('.brand span').textContent = w[4];
+  home.href = document.querySelector('.brand').href = w[5];
+})();
+</script>
+</body>
+</html>
+`;
 }
 
 /**

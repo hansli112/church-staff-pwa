@@ -5,7 +5,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
-import { APP_SHELL, askedLanguages, churchPage, clearTemplateCache, inLanguage, withSplash, type PageDeps } from '../src/churchPage.js';
+import { APP_SHELL, askedLanguages, churchPage, clearTemplateCache, inLanguage, personalize, withSplash, type PageDeps } from '../src/churchPage.js';
 import { LANGUAGES, words } from '../src/languages.js';
 import { clearFirestore, db, deps, fakeFetch, seedChurch, setNow } from './support.js';
 
@@ -149,6 +149,17 @@ describe('church page', () => {
       /<meta name="viewport" content="width=device-width[^"]*">/,
       'phone-sized before Flutter sets its own, or the loading screen is drawn tiny',
     );
+  });
+
+  test("the app's scripts are left as they were built: the page's policy lets through only those (scripts/csp.mjs)", () => {
+    const index = readFileSync(new URL('../../app/web/index.html', import.meta.url), 'utf8');
+    const scripts = (html: string) => [...html.matchAll(/<script[\s\S]*?<\/script>/g)].map((m) => m[0]);
+    assert.ok(scripts(index).length > 2);
+    const face = { name: '恩典堂', shortName: '恩典', icons: [], touchIcon: '/x.png', ogImage: '/x.png' };
+    for (const language of LANGUAGES) {
+      const page = withSplash(personalize(inLanguage(index, language), 'grace', face, APP), { icon: '/x.png', title: '恩典堂', note: '載入中…', busy: true });
+      assert.deepEqual(scripts(page), scripts(index), language);
+    }
   });
 
   test('a shell without the loading screen is left as it is', async () => {
