@@ -149,9 +149,9 @@ function session(page, words, stillPath) {
       const names = await page.evaluate(() => [...document.querySelectorAll('flt-semantics[role]')].filter((e) => !e.querySelector('flt-semantics')).map((e) => `${e.getAttribute('role')}|${e.textContent.replace(/\n/g, ' ')}`));
       console.log(names.join('\n'));
     },
-    async scroll(dy, at = [196, 500]) {
+    async scroll(dy, at = [196, 500], dx = 0) {
       await page.mouse.move(...at);
-      await page.mouse.wheel(0, dy);
+      await page.mouse.wheel(dx, dy);
       await wait(500);
     },
   };
@@ -188,14 +188,23 @@ async function screencast(page, dir) {
   };
 }
 
-/** A 司會 for each of the month's last two weeks, not arranged yet. */
+/**
+ * A 司會 for each week of the month not arranged yet: all after the first
+ * two, with the clock at the 1st.
+ */
 async function fillWeeks(s, duties) {
-  for (const week of [2, 3]) {
-    await s.tap(s.nodes(`${duties[0]}, `).nth(week));
+  const cells = s.nodes(`${duties[0]}, `);
+  // A fifth column is not built until the table is scrolled to it (English's
+  // columns are wider).
+  await s.scroll(0, [300, 500], 400);
+  for (let week = 2; week < (await cells.count()); week++) {
+    await s.tap(cells.nth(week));
     await s.wait(900);
+    // The picker's buttons: the scrim, 關閉, 編輯 and 完成, then the people.
     await s.tap(s.nodes('').nth(4 + week));
     await s.wait(900);
   }
+  await s.scroll(0, [300, 500], -400);
 }
 
 /** The nearest of my days on 首頁: the first row naming a service (人數統計's reminder and the church's link are buttons too). */
@@ -224,20 +233,12 @@ const CLIPS = {
     },
   },
   // 安排服事: the weeks not arranged yet, a 司會 each, then 完成, which tells them.
-  // The clock is at the 1st: both weeks are then among the columns drawn,
-  // even in English, whose wider ones leave a fifth Sunday unbuilt.
   plan: {
     day: 1,
     route: '/rosters/plan/sunday',
     async play(s, { duties }) {
       await s.wait(1200);
-      for (const week of [2, 3]) {
-        await s.tap(s.nodes(`${duties[0]}, `).nth(week));
-        await s.wait(900);
-        // The picker's buttons: the scrim, 關閉, 編輯 and 完成, then the people.
-        await s.tap(s.nodes('').nth(4 + week));
-        await s.wait(900);
-      }
+      await fillWeeks(s, duties);
       await s.still();
       await s.tap(s.node(s.t('done')));
       await s.wait(2200);
@@ -445,11 +446,12 @@ const CLIPS = {
     async play(s) {
       await s.wait(1500);
       // The buttons: 返回, 上個月, 下個月, then this month's days from today.
-      const day = (date) => s.nodes('').nth(3 + date - DEMO_NOW.getDate());
-      // Past the two weeks the demo has arranged, and then free weekdays.
-      await s.tap(day(24));
+      const day = (after) => s.nodes('').nth(3 + after);
+      // A Sunday past the two weeks the demo has arranged, then next week's
+      // Tuesday to Thursday, free (demo-today is a Monday).
+      await s.tap(day(20));
       await s.wait(800);
-      await s.drag(day(12), day(14), { hold: 150 });
+      await s.drag(day(8), day(10), { hold: 150 });
       await s.wait(1500);
       await s.still('staff-unavailable');
     },
@@ -504,6 +506,9 @@ const CLIPS = {
       await s.still('webhook-secret');
       await s.tap(s.node(s.t('webhookSecretHide')));
       await s.wait(600);
+      // Its row is behind the tab bar till scrolled up (tapped there, English
+      // went to 行事曆).
+      await s.scroll(300);
       await s.tap(s.node(`^${s.t('webhookTest')}`));
       await s.wait(900);
       await s.still('webhook-test');
@@ -516,6 +521,8 @@ const CLIPS = {
       await s.still('webhook-rotate');
       await s.tap(s.node(s.t('cancel')));
       await s.wait(800);
+      // At the foot of the page, out of sight until scrolled to.
+      await s.scroll(3000);
       await s.tap(s.node(s.t('webhookOff')));
       await s.wait(1000);
       await s.tap(s.node(s.t('webhookOffAction')));

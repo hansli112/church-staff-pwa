@@ -16,6 +16,8 @@
 # fails on Xcode 27 (Flutter.framework "does not contain architectures").
 set -euo pipefail
 IPHONE=$1 IPAD=$2 ONLY=${3:-1,2,3,4} LANGS_ONLY=${4:-}
+# Or an old command's Sunday here would take nothing and say nothing.
+[[ $ONLY =~ ^[1-4](,[1-4])*$ ]] || { echo "page numbers are 1 to 4, e.g. 1,3; got: $ONLY" >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$ROOT/store/ios}
 mkdir -p "$OUT"
