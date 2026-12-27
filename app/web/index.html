@@ -355,6 +355,46 @@
       window.addEventListener('flutter-first-frame', function () { clearTimeout(timer); });
     })();
   </script>
+  <script>/*martha-viewport*/
+    // Safari on an iPhone can make the page shorter as it loads (the App
+    // Store banner above it) without Flutter noticing: it measures the page
+    // only at the visual viewport's resize, and stayed 68px too tall, its
+    // tabs behind Safari's toolbar (#290). Once a change has settled, one
+    // that does not fit is told to measure again. Only there: other browsers
+    // and the home-screen app are measured in other ways.
+    (function () {
+      var viewport = window.visualViewport;
+      var ios = /^(iPhone|iPad|iPod)/.test(String(navigator.platform)) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!ios || navigator.standalone || !viewport || !window.ResizeObserver) return;
+      function check() {
+        var view = document.querySelector('flutter-view');
+        // Zoomed in, the visual viewport is a part of the page.
+        if (!view || Math.abs(viewport.scale - 1) > 0.01) return;
+        // As Flutter has it (full_page_dimensions_provider.dart): the
+        // keyboard makes only the visual viewport shorter, not the app.
+        var page = document.documentElement;
+        var height = page.clientHeight;
+        if (Math.abs(viewport.width - page.clientWidth) < 1) height = Math.max(height, viewport.height);
+        if (Math.abs(view.getBoundingClientRect().height - height) > 1) viewport.dispatchEvent(new Event('resize'));
+      }
+      // Safari changes the layout and the visual viewport up to half a
+      // second apart: looked at twice, and no more until the next change.
+      var soon, later;
+      function changed() {
+        clearTimeout(soon);
+        clearTimeout(later);
+        soon = setTimeout(check, 300);
+        later = setTimeout(check, 1500);
+      }
+      window.addEventListener('flutter-first-frame', changed);
+      window.addEventListener('resize', changed);
+      // Not the ones sent from here.
+      viewport.addEventListener('resize', function (e) { if (e.isTrusted) changed(); });
+      // Flutter fixes <body> to the layout viewport; <html> has no height.
+      new ResizeObserver(changed).observe(document.body);
+    })();
+  </script>
   <script src="martha_app.js"></script>
   <!-- Started below, unless this is WeChat's browser (martha-wechat). -->
   <script type="martha/boot" src="flutter_bootstrap.js"></script>
