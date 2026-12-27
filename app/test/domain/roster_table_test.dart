@@ -13,7 +13,7 @@ final today = Day(2026, 12, 24);
 final words = (
   date: '日期',
   weekday: '星期',
-  topic: '主題、活動',
+  topic: '主題、特別活動',
   separator: '、',
   weekdayOf: (Day d) => d.weekday == DateTime.sunday ? '週日' : '週六',
   offOf: (Roster r) => r.offReason == null ? '沒有聚會' : '沒有聚會：${r.offReason}',
@@ -80,11 +80,24 @@ void main() {
       words,
     );
     expect(rows, [
-      ['日期', '星期', '主題、活動', '司會', '招待'],
+      ['日期', '星期', '主題、特別活動', '司會', '招待'],
       ['2027/1/3', '週日', '新年感恩、聖餐', '', '吳志誠、潘惠豪'],
       ['2027/2/7', '週日', '沒有聚會：春節', '', ''],
       ['2027/2/14', '週日', '', '', ''],
     ]);
+  });
+
+  test('no meeting: why, then the day’s 主題 and 特別活動, as the text has them', () {
+    final off = day(
+      Day(2027, 2, 7),
+      noService: true,
+      why: '聯合聚會',
+      events: const [
+        EventTag(name: '新年感恩', color: null),
+        EventTag(name: '聖餐', color: 0),
+      ],
+    );
+    expect(rosterRows([off], ['司會'], words)[1], ['2027/2/7', '週日', '沒有聚會：聯合聚會、新年感恩、聖餐', '']);
   });
 
   test('CSV: a BOM for Excel, CRLF, a comma or a quote or a line break quoted', () {

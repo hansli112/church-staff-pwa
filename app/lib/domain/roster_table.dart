@@ -47,7 +47,7 @@ List<Roster> tableDays({
 }
 
 /// The columns' names, then a row a day of [days]: its date, weekday,
-/// 主題 and 特別活動 (or 沒有聚會), then who is on each of [duties], blank
+/// 主題 and 特別活動 (after 沒有聚會 and why), then who is on each of [duties], blank
 /// for nobody.
 List<List<String>> rosterRows(List<Roster> days, List<String> duties, TableWords words) => [
   [words.date, words.weekday, words.topic, ...duties],
@@ -59,9 +59,9 @@ List<String> _row(ShownRoster shown, List<String> duties, TableWords words) {
   return [
     '${d.year}/${d.month}/${d.day}',
     words.weekdayOf(d),
-    shown.noService
-        ? words.offOf(shown.roster)
-        : [?shown.theme, for (final t in shown.tags) t.name].join(words.separator),
+    [if (shown.noService) words.offOf(shown.roster), ?shown.theme, for (final t in shown.tags) t.name].join(
+      words.separator,
+    ),
     for (final duty in duties)
       [for (final p in shown.duty(duty)?.people ?? const <ShownName>[]) p.name].join(words.separator),
   ];

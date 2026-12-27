@@ -11,6 +11,8 @@ import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/export.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/data/backend.dart';
+import 'package:martha/data/memory/memory_backend.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
@@ -34,6 +36,21 @@ class Saver implements FileSaver {
     files.add((name, bytes, mimeType));
     return done;
   }
+}
+
+/// A church whose days gone by cannot be read.
+class _NoPast extends MemoryBackend {
+  _NoPast({required super.clock});
+
+  @override
+  ChurchData church(String churchId) => _NoPastData(this, churchId);
+}
+
+class _NoPastData extends MemoryChurchData {
+  _NoPastData(super.backend, super.churchId);
+
+  @override
+  Future<List<Roster>> pastRosters({required Day from, required Day before}) async => throw StateError('offline');
 }
 
 Future<void> go(WidgetTester tester, String path) async {
@@ -88,7 +105,7 @@ Future<void> sharePicture(WidgetTester tester, Saver saver) async {
 Future<void> done(WidgetTester tester) => tapText(tester, '完成');
 
 const october = [
-  ['日期', '星期', '主題、活動', '司會', '司琴', '招待'],
+  ['日期', '星期', '主題、特別活動', '司會', '司琴', '招待'],
   ['2026/10/4', '週日', '聖餐', '林同工', '李美玉', '陳志豪、李美玉'],
   ['2026/10/11', '週日', '', '王牧師', '', '李美玉'],
   ['2026/10/18', '週日', '', '', '', ''],
@@ -198,7 +215,7 @@ void main() {
       await tapText(tester, '複製');
       expect(
         tester.widget<SelectableText>(find.byType(SelectableText)).data,
-        startsWith('日期\t星期\t主題、活動\t司會\t司琴\t招待\n2026/10/4\t週日\t聖餐'),
+        startsWith('日期\t星期\t主題、特別活動\t司會\t司琴\t招待\n2026/10/4\t週日\t聖餐'),
       );
       expect(await saved(tester), isNull);
     });
@@ -302,7 +319,7 @@ void main() {
       await settle(tester);
       await tapText(tester, '分享服事表');
       await tapText(tester, '表格');
-      expect(cells(tester).first, ['日期', '星期', '主題、活動', '司琴']);
+      expect(cells(tester).first, ['日期', '星期', '主題、特別活動', '司琴']);
       expect(cells(tester)[1], ['2026/10/4', '週日', '聖餐', '李美玉']);
     });
 
@@ -347,6 +364,63 @@ void main() {
     await tapText(tester, '表格');
     expect(copyPressed(tester), isNull);
     expect(csvPressed(tester), isNull);
+  });
+
+  group('the picture of rosters that cannot be read says so, not that there are none', () {
+    const failed = '載入失敗，請檢查網路後再試一次';
+    Future<void> expectFailed(WidgetTester tester) async {
+      // The months beside it, off the screen, say it too.
+      expect(find.text(failed).hitTestable(), findsOneWidget);
+      expect(find.text('這個月沒有服事表'), findsNothing);
+      expect(find.byType(RosterImage), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '分享')).onPressed, isNull);
+    }
+
+    Future<void> openPicture(WidgetTester tester) async {
+      unawaited(
+        showShareRoster(
+          tester.element(find.byType(Scaffold).last),
+          serviceType: 'sunday',
+          month: Day(2026, 10, 1),
+          everyDuty: true,
+        ),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('a month gone by', (tester) async {
+      await pumpApp(
+        tester,
+        seededChurch(
+          as: staffHao,
+          into: _NoPast(clock: testClock),
+        ),
+      );
+      await openPicture(tester);
+      await tester.tap(find.byTooltip('上個月').last);
+      await settle(tester);
+      await expectFailed(tester);
+    });
+
+    testWidgets('the saved rosters', (tester) async {
+      await pumpApp(
+        tester,
+        seededChurch(as: staffHao),
+        overrides: [savedRostersProvider.overrideWith((ref) => Stream.error(StateError('offline')))],
+      );
+      await openPicture(tester);
+      await expectFailed(tester);
+    });
+
+    testWidgets('聚會', (tester) async {
+      await pumpApp(
+        tester,
+        seededChurch(as: staffHao),
+        overrides: [servicesProvider.overrideWith((ref) => Stream.error(StateError('offline')))],
+      );
+      await openPicture(tester);
+      await expectFailed(tester);
+    });
   });
 
   testWidgets('a month with nothing in it says so instead of an empty picture', (tester) async {

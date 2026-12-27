@@ -9225,7 +9225,7 @@ abstract class L10n {
   /// Table column: the 主題 and 特別活動, or why there is no meeting
   ///
   /// In zh, this message translates to:
-  /// **'主題、活動'**
+  /// **'主題、特別活動'**
   String get rosterTableTopic;
 
   /// The months of a CSV file name

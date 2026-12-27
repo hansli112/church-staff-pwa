@@ -1561,6 +1561,6 @@
   "shareRosterSaveCsv": "存为 CSV 文件",
   "rosterTableDate": "日期",
   "rosterTableWeekday": "星期",
-  "rosterTableTopic": "主题、活动",
+  "rosterTableTopic": "主题、特别活动",
   "shareRosterFileRange": "{from}到{to}"
 }

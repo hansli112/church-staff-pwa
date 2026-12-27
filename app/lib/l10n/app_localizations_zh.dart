@@ -5427,7 +5427,7 @@ class L10nZh extends L10n {
   String get rosterTableWeekday => '星期';
 
   @override
-  String get rosterTableTopic => '主題、活動';
+  String get rosterTableTopic => '主題、特別活動';
 
   @override
   String shareRosterFileRange(String from, String to) {
@@ -10858,7 +10858,7 @@ class L10nZhHans extends L10nZh {
   String get rosterTableWeekday => '星期';
 
   @override
-  String get rosterTableTopic => '主题、活动';
+  String get rosterTableTopic => '主题、特别活动';
 
   @override
   String shareRosterFileRange(String from, String to) {

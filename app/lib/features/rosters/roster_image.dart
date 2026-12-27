@@ -42,6 +42,7 @@ typedef _Picture = ({
   ShareChanges? changes,
   String since,
   bool empty,
+  bool failed,
   Widget image,
 });
 
@@ -123,8 +124,10 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
   /// the month shown, and the one beside it as it turns.
   _Picture _pictureOf(WidgetRef ref, Day month) {
     final l10n = L10n.of(context);
-    final service = ref.watch(servicesProvider).value?.byId(widget.serviceType);
-    final upcoming = ref.watch(savedRostersProvider).value;
+    final services = ref.watch(servicesProvider);
+    final service = services.value?.byId(widget.serviceType);
+    final read = ref.watch(savedRostersProvider);
+    final upcoming = read.value;
     final past = ref.watch(_pastInMonthProvider(month));
     // Its past weeks too, once read; without them if they cannot be.
     final saved = upcoming == null || past.isLoading ? null : [...?past.value, ...upcoming];
@@ -165,6 +168,10 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
       changes: changes,
       since: since,
       empty: service != null && saved != null && days.isEmpty,
+      // No day to show for want of reading, not for there being none.
+      failed:
+          days.isEmpty &&
+          (past.hasError || (upcoming == null && read.hasError) || (service == null && services.hasError)),
       image: RosterImage(
         church: ref.watch(churchProvider).value?.name ?? '',
         title: title,
@@ -222,9 +229,9 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
                   return Padding(
                     padding: const EdgeInsets.all(Space.m),
                     child: Center(
-                      child: picture.empty
+                      child: picture.empty || picture.failed
                           ? BalancedText(
-                              l10n.copyTextNoneThisMonth,
+                              picture.failed ? l10n.loadFailed : l10n.copyTextNoneThisMonth,
                               style: AppText.body.copyWith(color: c.secondaryLabel),
                             )
                           // The whole picture, made smaller to fit; shared

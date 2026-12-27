@@ -5883,7 +5883,7 @@ class L10nEs extends L10n {
   String get rosterTableWeekday => 'Día';
 
   @override
-  String get rosterTableTopic => 'Tema y ocasiones';
+  String get rosterTableTopic => 'Tema y ocasiones especiales';
 
   @override
   String shareRosterFileRange(String from, String to) {

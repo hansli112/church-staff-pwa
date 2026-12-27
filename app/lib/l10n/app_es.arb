@@ -1605,6 +1605,6 @@
   "shareRosterSaveCsv": "Guardar como CSV",
   "rosterTableDate": "Fecha",
   "rosterTableWeekday": "Día",
-  "rosterTableTopic": "Tema y ocasiones",
+  "rosterTableTopic": "Tema y ocasiones especiales",
   "shareRosterFileRange": "{from} a {to}"
 }

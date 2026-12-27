@@ -3265,7 +3265,7 @@
   "@rosterTableDate": {"description": "Table column: the date"},
   "rosterTableWeekday": "星期",
   "@rosterTableWeekday": {"description": "Table column: the weekday"},
-  "rosterTableTopic": "主題、活動",
+  "rosterTableTopic": "主題、特別活動",
   "@rosterTableTopic": {"description": "Table column: the 主題 and 特別活動, or why there is no meeting"},
   "shareRosterFileRange": "{from}到{to}",
   "@shareRosterFileRange": {"description": "The months of a CSV file name", "placeholders": {"from": {"type": "String", "example": "2027年1月"}, "to": {"type": "String", "example": "3月"}}}
