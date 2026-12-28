@@ -109,6 +109,7 @@ function deploy(t, environment, only, extra = {}) {
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"marthasit-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');
   writeFileSync(join(dir, 'scripts/wasm-names.mjs'), '');
+  writeFileSync(join(dir, 'scripts/log-exclusions.mjs'), '');
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\n', { mode: 0o755 });
   writeFileSync(join(dir, 'bin/flutter'), '#!/usr/bin/env bash\ntouch ../built\n', { mode: 0o755 });
   // The region site's answer: FAKE_REGION is the body, a space and the status.
