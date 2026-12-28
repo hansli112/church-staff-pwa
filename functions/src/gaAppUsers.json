@@ -1,0 +1,18 @@
+{
+  "notExpression": {
+    "andGroup": {
+      "expressions": [
+        { "filter": { "fieldName": "platform", "stringFilter": { "value": "web" } } },
+        {
+          "filter": {
+            "fieldName": "pagePath",
+            "stringFilter": {
+              "matchType": "FULL_REGEXP",
+              "value": "^/(?:(?:zh-Hans|en|ja|ko|it|de|es|pt-PT)(?:/|$))?(?:(?:index|features|privacy|terms|delete-account)(?:\\.html)?/?|blog(?:/.*)?)?$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

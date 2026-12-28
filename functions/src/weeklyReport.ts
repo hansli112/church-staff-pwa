@@ -2,6 +2,7 @@ import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 
 import { ACTIONS, readWeek, type Action } from './activity.js';
 import { dateKeyUtc8, DAY_MS, type Deps } from './common.js';
+import APP_USERS from './gaAppUsers.json' with { type: 'json' };
 import { notificationsOf } from './notificationList.js';
 import { duties, holders } from './rosters.js';
 import { BY_THE_BACKEND } from './stats.js';
@@ -81,7 +82,7 @@ interface GscTotals {
   ctr: number;
   position: number;
 }
-/** Churches where someone opened the app or the website (GA4's church_id). */
+/** Churches where someone opened the app (GA4's church_id). */
 interface Use {
   churches: Pair;
   team: Pair;
@@ -415,6 +416,9 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
     { scope: ['https://www.googleapis.com/auth/analytics.readonly', 'https://www.googleapis.com/auth/webmasters.readonly'], lifetime: '600s' },
   );
 
+  // The website shares the app's web stream: whatever counts the app's users
+  // leaves its visitors out, by page address (docs/insights/scripts/ga.sh too).
+  const appUsers = { dimensionFilter: APP_USERS };
   type GaRow = { dimensionValues?: { value: string }[]; metricValues: { value: string }[] };
   /** Per value of [dimension], each metric as [this week, last week]. */
   const ga = async (dimension: string | null, metrics: string[], extra: object = {}) => {
@@ -444,6 +448,7 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
       dimensions: [{ name: 'customUser:church_id' }],
       metrics: [{ name: 'activeUsers' }],
       limit: 100000,
+      ...appUsers,
     });
     const out = new Map<string, number[]>();
     for (const row of r.rows ?? []) {
@@ -463,13 +468,13 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
 
   const fourWeeks = { startDate: shift(now.to, -27), endDate: now.to };
   const [total, platform, events, country, source, language, opens, gNow, gBefore, queries] = await Promise.all([
-    ga(null, ['activeUsers']),
-    ga('platform', ['activeUsers', 'newUsers']),
+    ga(null, ['activeUsers'], appUsers),
+    ga('platform', ['activeUsers', 'newUsers'], appUsers),
     ga('eventName', ['eventCount'], { dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: KEY_EVENTS.map(([e]) => e) } } } }),
-    ga('countryId', ['newUsers']),
-    ga('sessionSource', ['newUsers']),
+    ga('countryId', ['newUsers'], appUsers),
+    ga('sessionSource', ['newUsers'], appUsers),
     // [this week, the last 4 weeks] in place of [this week, last week]
-    ga('languageCode', ['activeUsers'], { dateRanges: [{ startDate: now.from, endDate: now.to }, fourWeeks] }),
+    ga('languageCode', ['activeUsers'], { dateRanges: [{ startDate: now.from, endDate: now.to }, fourWeeks], ...appUsers }),
     churchOpens(),
     gsc(now),
     gsc(before),
@@ -688,7 +693,7 @@ function platformCard(ga: Ga) {
     `${num(p.active[0])}<br>${activeDelta[i]}`,
     `${num(p.fresh[0])}<br>${freshDelta[i]}`,
   ]);
-  return card(`打開 App 或網站的人 ${num(ga.active[0])}`, `${sum0 ? T('table-layout:fixed', `<tr>${seg}</tr>`) : ''}
+  return card(`打開 App 的人 ${num(ga.active[0])}`, `${sum0 ? T('table-layout:fixed', `<tr>${seg}</tr>`) : ''}
 <div style="height:12px"></div>${table(['', '打開的人', '新使用者'], platformRows)}`, delta(ga.active[0], ga.active[1]));
 }
 const eventsCard = (ga: Ga) => {
@@ -810,7 +815,7 @@ ${sub('人數最多的新教會')}${rank(r.fresh.biggest, (c) => c.members, (c) 
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
 收到服事提醒的人：這週有服事、收到服事提醒、沒關掉提醒，手機也收得到推播的人。只收到提醒不算有效使用。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週的資料不完整，所以不和上週比。` : '上週還沒有紀錄，所以不和上週比。') : ''}<br>
-${u || r.ga ? 'GA4 是 Google Analytics，記錄誰打開 App 或網站；拒絕追蹤的人不算。' : ''}${u ? '有人打開 App 的教會照 GA4 的紀錄算，一個人在好幾間教會時只算其中一間。' : ''}改服事表只算有人動手改的；跟著 Google 日曆同步、改時區、復原刪除和從舊版搬過來的都不算。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來；曝光是出現在搜尋結果的次數。' : ''}<br>
+${u || r.ga ? 'GA4 是 Google Analytics，記錄誰打開 App；拒絕追蹤的人不算。App 的人數包含網頁版，不含官網。' : ''}${u ? '有人打開 App 的教會照 GA4 的紀錄算，一個人在好幾間教會時只算其中一間。' : ''}改服事表只算有人動手改的；跟著 Google 日曆同步、改時區、復原刪除和從舊版搬過來的都不算。${r.gsc ? 'Google 搜尋的資料晚兩三天，最後幾天可能還沒算進來；曝光是出現在搜尋結果的次數。' : ''}<br>
 資料到 ${md(r.now.to)}，${md(r.made)}產生</td></tr>`,
   ].join('\n');
 
@@ -836,7 +841,7 @@ ${body}
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `全部使用者 ${num(r.users[0])}、全部教會（不含停用）${num(r.churches[0])}、這週改過服事表的教會 ${num(r.editing[0])}`,
     `新教會 ${num(r.fresh.count)} 間：有第二個人加入 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
-    r.ga ? `打開 App 或網站的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
+    r.ga ? `打開 App 的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
     u?.stopped.length ? `上週有人打開 App、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',
     !u && r.quiet.length ? `上週改過服事表、這週沒改：${r.quiet.map((c) => c.name).join('、')}` : '',
