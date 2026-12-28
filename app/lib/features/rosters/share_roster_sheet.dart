@@ -10,10 +10,11 @@ import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
-import 'roster_image.dart';
+import 'roster_image_pane.dart';
 import 'roster_table_pane.dart';
 import 'roster_text_pane.dart';
 import 'share_format.dart';
+import 'share_range.dart';
 
 export 'share_format.dart';
 
@@ -34,7 +35,9 @@ Future<void> showShareRoster(
   );
   if (copy == null || !context.mounted) return;
   // Kept only once it is on the clipboard: not when the browser refuses.
-  if (await copyRosterText(context, copy.text)) await keepShareFormat(prefs, copy.format);
+  if (await copyRosterText(context, copy.text)) {
+    await keepShareFormat(prefs, copy.format, range: copy.range);
+  }
 }
 
 class _ShareRosterSheet extends ConsumerStatefulWidget {
@@ -54,13 +57,24 @@ class _ShareRosterSheetState extends ConsumerState<_ShareRosterSheet> {
   /// Those looked at, which stay as they were left.
   late final _seen = {_format};
 
+  /// 圖片's and 文字's, the same for both.
+  late final _dates = ShareDates(widget.month);
+
+  @override
+  void dispose() {
+    _dates.dispose();
+    super.dispose();
+  }
+
   Widget _pane(ShareFormat format) => switch (format) {
-    ShareFormat.image => RosterImagePane(
-      serviceType: widget.serviceType,
-      month: widget.month,
-      everyDuty: widget.everyDuty,
+    ShareFormat.image => ListenableBuilder(
+      listenable: _dates,
+      builder: (_, _) => RosterImagePane(serviceType: widget.serviceType, dates: _dates, everyDuty: widget.everyDuty),
     ),
-    ShareFormat.text => RosterTextPane(serviceType: widget.serviceType, everyDuty: widget.everyDuty),
+    ShareFormat.text => ListenableBuilder(
+      listenable: _dates,
+      builder: (_, _) => RosterTextPane(serviceType: widget.serviceType, dates: _dates, everyDuty: widget.everyDuty),
+    ),
     ShareFormat.table => RosterTablePane(serviceType: widget.serviceType, everyDuty: widget.everyDuty),
   };
 
@@ -78,18 +92,22 @@ class _ShareRosterSheetState extends ConsumerState<_ShareRosterSheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.m),
-            child: SegmentedButton<ShareFormat>(
-              showSelectedIcon: false,
-              segments: [
-                for (final (format, label) in [
-                  (ShareFormat.image, l10n.shareRosterImage),
-                  (ShareFormat.text, l10n.shareRosterText),
-                  (ShareFormat.table, l10n.shareRosterTable),
-                ])
-                  ButtonSegment(value: format, label: Text(label, maxLines: 1)),
-              ],
-              selected: {_format},
-              onSelectionChanged: (v) => setState(() => _seen.add(_format = v.first)),
+            // 文字 turns the months of 圖片 too.
+            child: HeldWhileSharing(
+              dates: _dates,
+              child: SegmentedButton<ShareFormat>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final (format, label) in [
+                    (ShareFormat.image, l10n.shareRosterImage),
+                    (ShareFormat.text, l10n.shareRosterText),
+                    (ShareFormat.table, l10n.shareRosterTable),
+                  ])
+                    ButtonSegment(value: format, label: Text(label, maxLines: 1)),
+                ],
+                selected: {_format},
+                onSelectionChanged: (v) => setState(() => _seen.add(_format = v.first)),
+              ),
             ),
           ),
           Expanded(

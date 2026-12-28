@@ -265,6 +265,12 @@ class _Saver implements FileSaver {
     files.add((name, bytes, mimeType));
     return true;
   }
+
+  @override
+  Future<bool> saveAll(List<(String, Uint8List)> all, String mimeType, {required String title}) async {
+    files.addAll([for (final (name, bytes) in all) (name, bytes, mimeType)]);
+    return true;
+  }
 }
 
 const thanks = OfferingCategory(id: 'thanks', name: '感恩', order: 1);

@@ -44,7 +44,13 @@ class SharedName {
 /// day, who was on each.
 @immutable
 class SharedMonth {
-  const SharedMonth({required this.service, required this.month, required this.duties, required this.days});
+  const SharedMonth({
+    required this.service,
+    required this.month,
+    required this.duties,
+    required this.days,
+    this.at = const {},
+  });
 
   /// What the picture of [days] (one month of [service], from [month], its
   /// first day) showing [duties] shows.
@@ -78,6 +84,42 @@ class SharedMonth {
   /// By day's key, the people on each duty that had someone.
   final Map<String, Map<String, List<SharedName>>> days;
 
+  /// By day's key, when a day was last shared, where that was before the
+  /// month's last picture: 下次 or 自訂 shared only some of its days since
+  /// (#320). The rest were shared with the last ([ShareSnapshot.atOf]).
+  final Map<String, DateTime> at;
+
+  /// What to keep once this picture is shared, [last] being the month's
+  /// before it: of the [whole] month, in its place ([over]); of some of its
+  /// days (下次, 自訂), only those, the others as they were, each with when
+  /// it was shared.
+  SharedMonth keptOver(ShareSnapshot? last, {required bool whole}) {
+    final older = last?.month;
+    if (older == null || older.service != service || older.month != month) return this;
+    final timed = SharedMonth(
+      service: service,
+      month: month,
+      duties: older.duties,
+      days: older.days,
+      at: {for (final date in older.days.keys) date: last!.atOf(date)},
+    );
+    final kept = over(timed);
+    if (whole) return kept;
+    return SharedMonth(
+      service: service,
+      month: month,
+      duties: kept.duties,
+      days: {
+        ...older.days,
+        for (final date in days.keys) date: kept.days[date]!,
+      },
+      at: {
+        for (final MapEntry(:key, :value) in timed.at.entries)
+          if (!days.containsKey(key)) key: value,
+      },
+    );
+  }
+
   /// This picture kept over [older], the month's last: the duties this
   /// one did not show (a duty's 負責人 shares only theirs) as [older] had
   /// them, for the next picture of those to compare with.
@@ -101,6 +143,10 @@ class SharedMonth {
               if (kept.contains(key)) key: value,
           },
       },
+      at: {
+        for (final MapEntry(:key, :value) in older.at.entries)
+          if (!days.containsKey(key)) key: value,
+      },
     );
   }
 
@@ -123,6 +169,7 @@ class SharedMonth {
       for (final MapEntry(key: date, value: cells) in days.entries)
         {
           'date': date,
+          'at': ?at[date]?.toUtc().toIso8601String(),
           'duties': [
             for (final MapEntry(key: role, value: people) in cells.entries)
               {
@@ -138,18 +185,23 @@ class SharedMonth {
     final month = Day.tryParse('${json['month']}-01');
     final service = json['type'];
     if (month == null || service is! String) return null;
+    final days = json['days'] as List? ?? const [];
     return SharedMonth(
       service: service,
       month: month,
       duties: [for (final d in json['duties'] as List? ?? const []) ?(d is String ? d : null)],
       days: {
-        for (final day in json['days'] as List? ?? const [])
+        for (final day in days)
           if (day case {'date': final String date})
             date: {
               for (final duty in day['duties'] as List? ?? const [])
                 if (duty case {'role': final String role})
                   role: [for (final p in duty['people'] as List? ?? const []) ?SharedName.fromJson(p)],
             },
+      },
+      at: {
+        for (final day in days)
+          if (day case {'date': final String date, 'at': final String at}) date: ?DateTime.tryParse(at),
       },
     );
   }
@@ -163,7 +215,8 @@ class SharedMonth {
       mapEquals(
         other.days.map((k, v) => MapEntry(k, _cellsKey(v))),
         days.map((k, v) => MapEntry(k, _cellsKey(v))),
-      );
+      ) &&
+      mapEquals(other.at, at);
 
   static String _cellsKey(Map<String, List<SharedName>> cells) => [
     for (final e in cells.entries) '${e.key}=${[for (final p in e.value) '${p.name}/${p.id}'].join(',')}',
@@ -181,6 +234,9 @@ class ShareSnapshot {
   final SharedMonth month;
   final DateTime at;
   final String by;
+
+  /// When the day of this key was last shared.
+  DateTime atOf(String date) => month.at[date] ?? at;
 }
 
 /// What changed in one cell since it was shared: those now on it in place
@@ -196,7 +252,8 @@ class CellChanges {
   int get count => replaced.length + removed.length;
 }
 
-/// The changes to mark on a month's picture since it was shared [since].
+/// The changes to mark on a picture since its days were shared, the
+/// earliest of those changed [since].
 @immutable
 class ShareChanges {
   const ShareChanges._(this.since, this._cells, this.count, this.tooMany);
@@ -220,8 +277,9 @@ class ShareChanges {
   static String _key(String date, String duty) => '$date\n$duty';
 }
 
-/// What changed on the picture of [days] showing [duties] since [last] was
-/// shared; null when nothing was yet.
+/// What changed on the picture of [days] showing [duties] since they were
+/// shared: [last], the last picture of each month in it that has one; null
+/// for none.
 ///
 /// Only a cell the last picture had, on a day still meeting, is compared.
 /// The same person is the same by who they are (renamed since) or by
@@ -231,16 +289,19 @@ class ShareChanges {
 /// filled in, or someone put beside who was there, is no change. Those
 /// taken off beyond those put on are shown taken off. Too many when more
 /// changed than half the names the compared cells had.
-ShareChanges? shareChanges(ShareSnapshot? last, List<Roster> days, List<String> duties) {
-  if (last == null) return null;
-  final shared = last.month;
+ShareChanges? shareChanges(Iterable<ShareSnapshot> last, List<Roster> days, List<String> duties) {
+  if (last.isEmpty) return null;
+  final byMonth = {for (final s in last) s.month.month: s};
   final cells = <String, CellChanges>{};
+  DateTime? since;
   var names = 0;
   for (final day in days) {
-    final before = shared.days[day.day.key];
+    final date = day.day.key;
+    final snapshot = byMonth[day.day.firstOfMonth];
+    final before = snapshot?.month.days[date];
     if (before == null || day.noService) continue;
     for (final role in duties) {
-      if (!shared.duties.contains(role)) continue;
+      if (!snapshot!.month.duties.contains(role)) continue;
       final then = before[role] ?? const <SharedName>[];
       names += then.length;
       final duty = day.duties.where((d) => d.role == role).firstOrNull;
@@ -255,12 +316,14 @@ ShareChanges? shareChanges(ShareSnapshot? last, List<Roster> days, List<String> 
         for (final p in now)
           if (!among(p, then)) p.name,
       ];
-      cells[ShareChanges._key(day.day.key, role)] = CellChanges(
+      cells[ShareChanges._key(date, role)] = CellChanges(
         replaced: added.take(removed.length).toSet(),
         removed: removed.skip(added.length).toList(),
       );
+      final at = snapshot.atOf(date);
+      if (since == null || at.isBefore(since)) since = at;
     }
   }
   final count = cells.values.fold(0, (n, c) => n + c.count);
-  return ShareChanges._(last.at, cells, count, count * 2 > names);
+  return ShareChanges._(since ?? last.first.at, cells, count, count * 2 > names);
 }

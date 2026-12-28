@@ -46,7 +46,7 @@ void main() {
           _ => null,
         };
         final rows = planDuties(service, [roster], const Arranges.all());
-        final changes = shareChanges(shared, [roster], rows);
+        final changes = shareChanges([?shared], [roster], rows);
         expect(changes?.tooMany ?? false, app['tooMany'], reason: 'tooMany');
         expect(
           [

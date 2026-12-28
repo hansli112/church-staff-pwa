@@ -68,11 +68,11 @@ void main() {
     expect(find.text('已複製服事表'), findsOneWidget);
   });
 
-  testWidgets('這個月 is every meeting from today to the month’s end', (tester) async {
+  testWidgets('1 個月 is every meeting from today to the month’s end', (tester) async {
     final out = captureOutbox(tester);
     await pumpApp(tester, seededChurch(as: staffHao));
     await openFromTable(tester);
-    await pick(tester, '這個月');
+    await pick(tester, '1 個月');
     await tapText(tester, '複製');
     expect(out.copied, [
       copied([oct4, oct11, blank(18), blank(25)]),
@@ -125,7 +125,7 @@ void main() {
     rosters['2026-10-25_sunday'] = Roster(type: 'sunday', day: Day(2026, 10, 25), noService: true);
     await pumpApp(tester, b);
     await openFromTable(tester);
-    await pick(tester, '這個月');
+    await pick(tester, '1 個月');
     expect(
       previewText(tester),
       copied([
@@ -170,11 +170,14 @@ void main() {
   testWidgets('a month with no meeting left says so, and cannot be copied', (tester) async {
     await pumpApp(tester, seededChurch(as: staffHao, clock: () => DateTime.utc(2026, 10, 30, 4)));
     await openFromTable(tester);
-    await pick(tester, '這個月');
+    expect(find.text('下次・11月1日'), findsOneWidget, reason: '表格 opens on November, where the next is');
+    expect(previewText(tester), startsWith('主日崇拜服事表\n\n11月1日 週日'));
+    await pick(tester, '1 個月');
+    await tester.tap(find.byTooltip('上個月').last);
+    await settle(tester);
+    expect(find.text('1 個月'), findsOneWidget);
     expect(find.text('這個月沒有服事表'), findsOneWidget);
     expect(copyButton(tester).onPressed, isNull);
-    await pick(tester, '下次');
-    expect(previewText(tester), startsWith('主日崇拜服事表\n\n11月1日 週日'), reason: 'next month’s is next');
   });
 
   group('an event’s roster', () {
@@ -235,7 +238,7 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     await settle(tester);
     await openFromTable(tester);
-    await pick(tester, '這個月');
+    await pick(tester, '1 個月');
     await tapText(tester, '複製');
     expect(tester.takeException(), isNull);
     final text = find.byType(SelectableText);

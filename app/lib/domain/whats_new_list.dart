@@ -9,6 +9,85 @@ import 'whats_new.dart';
 
 final whatsNewItems = <WhatsNew>[
   WhatsNew(
+    id: 'share-roster-range',
+    date: Day(2026, 12, 29),
+    who: WhatsNewFor.everyone,
+    text: const WhatsNewText(
+      zhHant: ('分享服事表', '圖片可以選下次、3 個月、6 個月或自訂日期，點一下就能放大'),
+      zhHans: ('分享服事表', '图片可以选下次、3 个月、6 个月或自定义日期，点一下就能放大'),
+      en: (
+        'Share schedule',
+        'Images can cover the next date, 3 months, 6 months or custom dates; tap one to enlarge it',
+      ),
+      ja: ('奉仕表を共有', '画像の範囲を次回、3か月、6か月、カスタムから選べます。タップで拡大できます'),
+      ko: ('봉사표 공유', '이미지에 담을 기간을 다음, 3개월, 6개월, 사용자화 중에서 고를 수 있어요. 탭하면 크게 보여요'),
+      it: (
+        'Condividi turni',
+        'Immagini per il prossimo incontro, 3 mesi, 6 mesi o date a scelta; tocca per ingrandire',
+      ),
+      de: (
+        'Dienstplan teilen',
+        'Bilder für das nächste Mal, 3 Monate, 6 Monate oder eigene Daten; zum Vergrößern antippen',
+      ),
+      es: (
+        'Compartir programación',
+        'Imágenes de la próxima fecha, 3 meses, 6 meses o fechas a elegir; toca una para ampliarla',
+      ),
+      pt: ('Partilhar escala', 'Imagens da próxima data, 3 meses, 6 meses ou datas à escolha; tocar para ampliar'),
+    ),
+  ),
+  WhatsNew(
+    id: 'service-switcher',
+    date: Day(2026, 12, 29),
+    who: WhatsNewFor.everyone,
+    text: const WhatsNewText(
+      zhHant: ('服事表', '聚會名稱排不下時，點上方的名稱就能切換'),
+      zhHans: ('服事表', '聚会名称排不下时，点上方的名称就能切换'),
+      en: ('Schedule', 'When the service names do not fit, tap the name at the top to switch'),
+      ja: ('奉仕表', '集会名が並びきらないときは、上の名前をタップして切り替えます'),
+      ko: ('봉사표', '예배 이름이 다 안 들어갈 때는 위쪽 이름을 탭해서 바꿀 수 있어요'),
+      it: ('Turni', 'Se i nomi dei culti non ci stanno, tocca quello in alto per cambiare'),
+      de: (
+        'Dienstplan',
+        'Passen die Namen der Gottesdienste nicht nebeneinander, oben auf den Namen tippen und wechseln',
+      ),
+      es: ('Programación', 'Si los nombres de los cultos no caben, toca el de arriba para cambiar'),
+      pt: ('Escala', 'Se os nomes dos cultos não couberem, tocar no nome em cima para mudar'),
+    ),
+  ),
+  WhatsNew(
+    id: 'offering-other-day',
+    date: Day(2026, 12, 29),
+    who: WhatsNewFor.offeringAmounts,
+    text: const WhatsNewText(
+      zhHant: ('奉獻統計', '以前沒填的奉獻，點「填寫其他日期」就能補'),
+      zhHans: ('奉献统计', '以前没填的奉献，点“填写其他日期”就能补'),
+      en: ('Offerings', 'Tap “Fill in another date” to add past offerings'),
+      ja: ('献金の集計', '「他の日を入力」から過去の献金を入力できます'),
+      ko: ('헌금 집계', '‘다른 날짜 입력’에서 지난 헌금을 입력할 수 있어요'),
+      it: ('Offerte', 'Con “Compila un’altra data” si aggiungono le offerte passate'),
+      de: ('Kollekten', 'Mit „Anderes Datum eintragen“ frühere Kollekten nachtragen'),
+      es: ('Ofrendas', 'Con «Anotar otra fecha» puedes añadir ofrendas pasadas'),
+      pt: ('Ofertas', 'Em «Preencher outra data», adicionar ofertas passadas'),
+    ),
+  ),
+  WhatsNew(
+    id: 'attendance-other-day',
+    date: Day(2026, 12, 29),
+    who: WhatsNewFor.attendanceStats,
+    text: const WhatsNewText(
+      zhHant: ('人數統計', '以前沒填的人數，點「填寫其他日期」就能補'),
+      zhHans: ('人数统计', '以前没填的人数，点“填写其他日期”就能补'),
+      en: ('Attendance', 'Tap “Fill in another date” to add past attendance'),
+      ja: ('人数の集計', '「他の日を入力」から過去の人数を入力できます'),
+      ko: ('인원 집계', '‘다른 날짜 입력’에서 지난 인원을 입력할 수 있어요'),
+      it: ('Presenze', 'Con “Compila un’altra data” si aggiungono le presenze passate'),
+      de: ('Anwesenheit', 'Mit „Anderes Datum eintragen“ frühere Zahlen nachtragen'),
+      es: ('Asistencia', 'Con «Anotar otra fecha» puedes añadir la asistencia de otros días'),
+      pt: ('Presenças', 'Em «Preencher outra data», adicionar presenças passadas'),
+    ),
+  ),
+  WhatsNew(
     id: 'share-roster',
     date: Day(2026, 12, 27),
     who: WhatsNewFor.everyone,
