@@ -105,6 +105,7 @@ function deploy(t, environment, only, extra = {}) {
   const dir = scratch(t);
   for (const path of ['scripts', 'app/config', 'bin']) mkdirSync(join(dir, path), { recursive: true });
   for (const script of ['deploy.sh', 'regions.mjs', 'region-url.mjs']) copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
+  writeFileSync(join(dir, 'scripts/whats-new.mjs'), '');
   copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"marthasit-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');

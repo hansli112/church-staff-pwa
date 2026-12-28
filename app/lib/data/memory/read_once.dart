@@ -7,6 +7,32 @@ class _MemoryReadOnce implements ReadOnceData {
   final MemoryChurchData _c;
 
   @override
+  Future<Member?> member(String uid) async {
+    await _answer();
+    _c._requireMember();
+    return _c._b.memberOf(_c.churchId, uid);
+  }
+
+  @override
+  Future<Church?> church() async {
+    await _answer();
+    _c._requireMember();
+    return _c._b.churches[_c.churchId];
+  }
+
+  @override
+  Future<OfferingSettings?> offeringSettings() async {
+    await _answer();
+    _c._requireMember();
+    return _c._b.offeringSettings[_c.churchId];
+  }
+
+  Future<void> _answer() async {
+    await _c._b.readOnceHeld?.future;
+    _c._b.requireNetwork();
+  }
+
+  @override
   Future<List<Member>> members() async {
     await _c._b.readOnceHeld?.future;
     _c._requireRosterEditors();

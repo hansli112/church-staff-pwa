@@ -1356,6 +1356,12 @@ abstract class L10n {
   /// **'通知'**
   String get notifications;
 
+  /// Second tab of the 通知 page (#317): what each release added
+  ///
+  /// In zh, this message translates to:
+  /// **'新功能'**
+  String get whatsNewTab;
+
   /// No description provided for @account.
   ///
   /// In zh, this message translates to:
@@ -1589,6 +1595,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'負責人'**
   String get identityLead;
+
+  /// 新功能 #317: the tag of what only a 聚會's 負責人 may use, not a 事工's or a duty's
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會負責人'**
+  String get identityServiceLead;
 
   /// What an admin can do; one sentence
   ///

@@ -817,6 +817,14 @@ abstract interface class AttendanceData {
 /// Everything of a kind in the church, read once from the server when
 /// online: for 匯出資料, and wherever every day ever saved is needed.
 abstract interface class ReadOnceData {
+  /// [uid]'s member doc; null when there is none. Offline it fails, as do
+  /// [church] and [offeringSettings]: the cache does not answer them.
+  Future<Member?> member(String uid);
+
+  Future<Church?> church();
+
+  Future<OfferingSettings?> offeringSettings();
+
   /// Everyone in the church. Admins and roster editors.
   Future<List<Member>> members();
 

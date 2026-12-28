@@ -78,6 +78,8 @@ iOS 要在 Mac 上 build，最低版本是 iOS 15（Firebase 的要求）。Xcod
 
 上架的 Android、iOS 版用 Shorebird 建置，之後緊急的 bug 可以直接推修補，不用等商店審查（#79）。Shorebird 的 app 是 `app/shorebird.yaml` 的 `app_id`，帳號是個人的 Shorebird 帳號（`~/.shorebird/bin/shorebird login`）。
 
+上架和推修補前，先寫〈新功能〉。
+
 **上架**：取代 `flutter build appbundle` / `flutter build ipa`，產生的 AAB / IPA 一樣自己上傳到商店。`--flutter-version` 跟本機和 CI 的 Flutter 一樣（`flutter --version`）。修補不能選 Flutter 版本，一律沿用那一版上架時的（1.0.3 到 1.0.5 是 3.41.0，1.0.6 是 3.41.9），所以本機升級不影響已上架版本的修補。2026-11-24 起本機、CI 和網頁用 3.50.1（網頁的 skwasm 文字錯誤，flutter/flutter#197203），1.0.7+34 起的上架版本也用 3.50.1 建。prod 的 `minBuild` 兩個平台都是 35，不再對 3.41 建的舊版（到 1.0.6+33）發修補，CI 也不再檢查程式在 3.41 上編譯得過。待辦：拿掉 `analysis_options.yaml` 裡暫時關掉的 `deprecated_member_use`，換成 material_ui。
 
 ```sh
@@ -131,7 +133,7 @@ API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，alto
 
 **圖示也是字型**：release 建置只留程式碼用到的圖示（icon tree shaking），修補新用的圖示不在商店版的字型裡，手機上顯示成問號，`--allow-asset-diffs` 也會把這個警告一起略過。照樣可以用新圖示（使用者決定，2026-11-02）：下一個商店版就正常。不關 tree shaking：三個 Material Symbols 字型全帶要多約 34 MB。
 
-**推修補**：先推到 staging，只有用 `shorebird preview` 裝的手機收得到。preview 裝的版本簽章跟商店版不同，Google 登入會失敗（`invalid-cert-hash`），只能看不用登入的畫面；要測登入後的畫面，改用 Shorebird Console 的百分比推送先給少數人。確認沒問題再改成 stable。App 打開時在背景下載修補，**下一次打開才生效**，所以大家要再開一次 App 才換到修補版：
+**推修補**：先照〈新功能〉加一則再建（清單是程式的一部分，建好才加的要再推一次）。先推到 staging，只有用 `shorebird preview` 裝的手機收得到。preview 裝的版本簽章跟商店版不同，Google 登入會失敗（`invalid-cert-hash`），只能看不用登入的畫面；要測登入後的畫面，改用 Shorebird Console 的百分比推送先給少數人。確認沒問題再改成 stable。App 打開時在背景下載修補，**下一次打開才生效**，所以大家要再開一次 App 才換到修補版：
 
 ```sh
 ~/.shorebird/bin/shorebird patch android --release-version=1.0.0+14 --track=staging --dart-define-from-file=config/prod.json
@@ -186,6 +188,17 @@ Crashlytics 和 Error Reporting 只在出現**新種類**的錯誤時寄信（�
 4. **修**：用 `git worktree add -b <分支> <路徑>` 另開 worktree，先寫能重現的測試（`functions/test`、`app/test`），修好再跑全部測試。
 5. **上線**：`scripts/deploy.sh prod`；手機版急的用 Shorebird 推修補。合回主要分支並 push，刪掉修正用的分支。
 6. **一時找不到原因，或不馬上修的**：開 GitHub issue，寫下錯誤訊息、查詢指令、目前排除了什麼、還在懷疑什麼，不要只留在對話裡。
+
+## 新功能
+
+通知的「新功能」頁籤列出每次更新了什麼（#317）。清單在 `app/lib/domain/whats_new_list.dart`，每次發版或熱更新，有可寫的就在最上面加一則，和程式一起 commit。
+
+- **寫**：看得到的新功能、位置或名稱改了、很多人遇過的問題。
+- **不寫**：當機、速度、後端、改字、只有少數人遇到的。整次都是這些就不加。
+- **寫法**：一項一個名稱加一句話，名稱用 App 裡那個頁面或動作的字。九種語言都要填，少一種編譯不過。
+- **欄位**：`id` 用過就不改也不重用（手機靠它記看過沒有，部署靠它比對）；`date` 是推出那天；`who` 是誰用得到（`WhatsNewFor`），沒有合適的就在 `app/lib/domain/whats_new.dart` 加一種。還沒上線的功能不要列。
+
+`scripts/deploy.sh prod` 在建置前把清單和正式站的 `/whats-new.json`（上次部署時寫的 ID）比，沒有新的 ID 就停下來。這次沒有可寫的：`WHATS_NEW=none scripts/deploy.sh prod`。限制：比的是上一次網頁部署，只部署 `--only functions` 不檢查；Shorebird 修補和商店版不經過它，照上面的步驟自己看；`WEB_LIVE_ORIGIN=`（空值）也會跳過。
 
 ## 部署
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,7 @@ function deployment(t) {
   // A Flutter build copies app/web, the app shell's runtime scripts included.
   for (const file of ['martha_app.js', 'martha_app_sw.js', 'favicon.png', 'manifest.json']) copyFileSync(join(root, 'app/web', file), join(dir, 'app/web', file));
   cpSync(join(root, 'app/web/icons'), join(dir, 'app/web/icons'), { recursive: true });
-  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs', 'region-url.mjs', 'site-analytics.mjs']) {
+  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs', 'whats-new.mjs', 'region-url.mjs', 'site-analytics.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -25,6 +26,8 @@ function deployment(t) {
   // For a deploy given REGION_URL.
   copyFileSync(join(root, 'scripts/regions.mjs'), join(dir, 'scripts/regions.mjs'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
+  mkdirSync(join(dir, 'app/lib/domain'), { recursive: true });
+  copyFileSync(join(root, 'app/lib/domain/whats_new_list.dart'), join(dir, 'app/lib/domain/whats_new_list.dart'));
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"test-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"test-prod"}');
   // Only external commands are substituted. The real deploy and predeploy
@@ -437,4 +440,32 @@ test('Ctrl-C during a deploy stops it: no retry, no temp file', async (t) => {
   assert.notEqual(result.code, 0);
   assert.equal(attempts(dir), 1, 'does not deploy again');
   assert.deepEqual(readdirSync(join(dir, 'tmp')), []);
+});
+
+test('a prod deploy that adds nothing to 新功能 stops before building; dev does not', async (t) => {
+  const dir = deployment(t);
+  const first = deploy(dir, 'dev', 'console.log("martha");');
+  assert.equal(first.status, 0, first.stderr);
+  // The site serves what the last deploy published.
+  const published = readFileSync(join(dir, 'app/build/web/whats-new.json'));
+  const server = createServer((request, response) => response.end(published));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const run = (environment, extra = {}) => {
+    const child = spawn('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', 'hosting'], {
+      env: {
+        ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: 'console.log("martha");', SUPPORT_PAYMENTS: 'off', WHATS_NEW: '',
+        WEB_LIVE_ORIGIN: `http://127.0.0.1:${server.address().port}`, FAKE_FLUTTER_ARGS: join(dir, 'flutter-args'), ...extra,
+      },
+    });
+    let stderr = '';
+    child.stderr.on('data', (d) => (stderr += d));
+    child.stdout.resume();
+    return new Promise((r) => child.on('exit', (status) => r({ status, stderr })));
+  };
+  rmSync(join(dir, 'flutter-args'), { force: true });
+  const stopped = await run('prod');
+  assert.equal(stopped.status, 1, stopped.stderr);
+  assert.match(stopped.stderr, /WHATS_NEW=none/);
+  assert.equal(existsSync(join(dir, 'flutter-args')), false, 'stopped before the build');
 });

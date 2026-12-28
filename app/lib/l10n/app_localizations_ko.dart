@@ -694,6 +694,9 @@ class L10nKo extends L10n {
   String get notifications => '알림';
 
   @override
+  String get whatsNewTab => '새로운 기능';
+
+  @override
   String get account => '계정';
 
   @override
@@ -819,6 +822,9 @@ class L10nKo extends L10n {
 
   @override
   String get identityLead => '리더';
+
+  @override
+  String get identityServiceLead => '예배 리더';
 
   @override
   String get canAdmin => '모든 것을 관리할 수 있어요';
