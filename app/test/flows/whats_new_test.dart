@@ -7,6 +7,7 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/domain/offering.dart';
 import 'package:martha/domain/whats_new.dart';
 import 'package:martha/domain/whats_new_list.dart';
 
@@ -170,6 +171,25 @@ void main() {
       expect(_dot('switch'), on ? findsOneWidget : findsNothing);
     });
   }
+
+  testWidgets('財務 has the dot of what seeing the amounts lets them', (tester) async {
+    final b = _asStaff();
+    _turnOn(b);
+    b.offeringSettings['grace'] = OfferingSettings(
+      categories: const [],
+      currency: OfferingCurrency.twd,
+      access: OfferingAccess(finance: [staffMei.uid]),
+    );
+    await pumpApp(
+      tester,
+      b,
+      whatsNew: [..._featureFixture, _item('amounts', '補填', 27, WhatsNewFor.offeringAmounts)],
+    );
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(_dot('amounts'), findsOneWidget);
+    expect(_dot('switch'), findsNothing);
+  });
 
   testWidgets('an admin has the dots with both off', (tester) async {
     await pumpApp(tester, seededChurch(), whatsNew: _featureFixture);

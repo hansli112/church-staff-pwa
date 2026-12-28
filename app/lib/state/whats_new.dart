@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../domain/models.dart';
 import '../domain/offering.dart';
 import '../domain/whats_new.dart';
 import '../domain/whats_new_list.dart';
@@ -41,9 +40,9 @@ final whatsNewUsableProvider = FutureProvider.autoDispose<Set<String>?>((ref) as
     if (me == null || church == null) return null;
     final offeringOn = church.offeringSince != null;
     var offering = const OfferingAccess();
-    // Who may switch a service's 奉獻統計 sets up its 人數: nobody else's
-    // answer turns on the church's settings, so theirs are not read for it.
-    if (offeringOn && !me.isAdmin && ids.any((s) => me.writesAttendance(ServiceGroup(s)))) {
+    // The church's settings name its 財務, who may be anyone; an admin's
+    // answer is the same whatever they say.
+    if (offeringOn && !me.isAdmin) {
       offering = (await server.offeringSettings())?.access ?? offering;
     }
     return {

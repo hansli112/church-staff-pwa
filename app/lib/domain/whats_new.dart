@@ -15,6 +15,10 @@ enum WhatsNewFor {
   /// Turns a service's 奉獻統計 off and on (Member.switchesOffering).
   offeringSwitch([WhatsNewRole.admin, WhatsNewRole.pastor]),
 
+  /// Sees a service's 奉獻 amounts (Member.seesOffering), so fills in any
+  /// day's: those who switch it and 財務.
+  offeringAmounts([WhatsNewRole.admin, WhatsNewRole.pastor]),
+
   /// Opens 人數統計's charts (Member.seesAttendanceOverview).
   attendanceStats([WhatsNewRole.admin, WhatsNewRole.pastor, WhatsNewRole.office, WhatsNewRole.serviceLead]),
 
@@ -90,6 +94,7 @@ bool mayUse(
   WhatsNewFor.everyone => true,
   // Off, only an admin is shown where to turn it on (me_screen.dart).
   WhatsNewFor.offeringSwitch => me.isAdmin || (offeringOn && services.any((s) => me.switchesOffering(offering, s))),
+  WhatsNewFor.offeringAmounts => me.isAdmin || (offeringOn && services.any((s) => me.seesOffering(offering, s))),
   WhatsNewFor.attendanceStats => me.seesAttendanceOverview && (me.isAdmin || attendanceOn),
   WhatsNewFor.rosterImport =>
     me.inGroup(Group.rosterEditors) || me.leadsAnyService(services) || me.leadDuties.isNotEmpty,
