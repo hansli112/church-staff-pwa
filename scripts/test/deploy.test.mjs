@@ -144,10 +144,10 @@ test("the web app counts by consent only when the deploy asks for it, as the web
 test('REGION_URL on another domain deploys with a config whose policies allow it, and leaves none behind', (t) => {
   const dir = deployment(t);
   const args = join(dir, 'firebase-args');
-  const result = deploy(dir, 'dev', 'console.log("martha");', { REGION_URL: 'https://marthasit-region-dev.web.app/region.json', FAKE_FIREBASE_ARGS: args });
+  const result = deploy(dir, 'dev', 'console.log("martha");', { REGION_URL: 'https://region.marthasit.com/region.json', FAKE_FIREBASE_ARGS: args });
   assert.equal(result.status, 0, result.stderr);
   const [, used] = /--config (\S+)/.exec(readFileSync(args, 'utf8'));
-  assert.match(readFileSync(`${args}.config`, 'utf8'), /connect-src [^;]*https:\/\/marthasit-region-dev\.web\.app/);
+  assert.match(readFileSync(`${args}.config`, 'utf8'), /connect-src [^;]*https:\/\/region\.marthasit\.com/);
   assert.equal(existsSync(used), false);
 });
 
