@@ -65,6 +65,16 @@ void main() {
     expect(sdk.calls.where((c) => c.startsWith('church_id ')), everyElement('church_id null'));
   });
 
+  testWidgets('同意 pressed before the region is known: the pages seen before it are not sent', (tester) async {
+    final (:backend, :consent, :sdk) = web();
+    await open(tester, backend, consent, sdk);
+    await go(tester, '/rosters');
+    await go(tester, '/me');
+    consent.decide(ConsentState.allowed, europe: true, pressed: true);
+    await settle(tester);
+    expect(sdk.calls.where((c) => c.startsWith('screen ')), ['screen /me']);
+  });
+
   testWidgets('outside Europe the church is sent as before', (tester) async {
     final (:backend, :consent, :sdk) = web();
     await open(tester, backend, consent, sdk);

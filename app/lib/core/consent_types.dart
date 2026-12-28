@@ -6,8 +6,9 @@ enum ConsentState { allowed, ask, denied }
 /// the store apps, and a build without ANALYTICS_CONSENT=on.
 abstract interface class CookieConsent {
   /// Calls [changed] with what is decided, now if it is, and at each change.
-  /// [europe]: the church ID stays out of what is counted.
-  void listen(void Function(ConsentState state, bool europe) changed);
+  /// [europe]: the church ID stays out of what is counted. [pressed]: the
+  /// choice was just made.
+  void listen(void Function(ConsentState state, bool europe, bool pressed) changed);
 
   /// Calls [changed] with the height the first ask covers at the bottom of
   /// the page; 0 when it is not up.

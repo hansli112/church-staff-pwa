@@ -3,17 +3,17 @@ import 'package:martha/domain/analytics_gate.dart';
 
 /// The page's consent script, driven by the test.
 class FakeConsent implements CookieConsent {
-  void Function(ConsentState, bool)? _changed;
+  void Function(ConsentState, bool, bool)? _changed;
   void Function(double)? _box;
   int opened = 0;
   String? language;
   double bottom = 0;
 
-  void decide(ConsentState state, {required bool europe}) => _changed!(state, europe);
+  void decide(ConsentState state, {required bool europe, bool pressed = false}) => _changed!(state, europe, pressed);
   void takes(double height) => _box!(height);
 
   @override
-  void listen(void Function(ConsentState state, bool europe) changed) => _changed = changed;
+  void listen(void Function(ConsentState state, bool europe, bool pressed) changed) => _changed = changed;
   @override
   void onBox(void Function(double height) changed) => _box = changed;
   @override

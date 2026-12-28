@@ -5,7 +5,8 @@
 //   ready         Promise of 'allowed' | 'ask' | 'denied'
 //   state         the same, now; null until decided
 //   europe        whether the church ID stays out of what is counted
-//   onChange(fn)  fn(state, europe), now and at each change
+//   onChange(fn)  fn(state, europe, pressed), now and at each change;
+//                 pressed: 同意 or 不同意 was just chosen
 //   set(choice)   'granted' | 'denied'
 //   open()        the box again, with what is chosen ticked
 // and for the app: use(measurementId), speak(language), place(px above the
@@ -39,6 +40,9 @@
   var language = null;
   var lift = 0;
   var measurement = null;
+  // Whether /region.json has answered, and whether it is being asked for.
+  var known = false;
+  var asking = false;
   var settle;
   var record = read();
   var api = {
@@ -47,7 +51,7 @@
     ready: new Promise(function (resolve) { settle = resolve; }),
     onChange: function (fn) {
       listeners.push(fn);
-      if (api.state) fn(api.state, api.europe);
+      if (api.state) fn(api.state, api.europe, false);
     },
     onBox: function (fn) {
       boxListeners.push(fn);
@@ -57,7 +61,7 @@
       record = { v: VERSION, choice: choice, at: new Date().toISOString() };
       try { localStorage.setItem(KEY, JSON.stringify(record)); } catch (e) {}
       hide();
-      follow();
+      chosen();
     },
     open: function () { show(true); },
     use: function (id) {
@@ -82,9 +86,13 @@
   function read() {
     try {
       var kept = JSON.parse(localStorage.getItem(KEY));
-      if (kept.v === VERSION && (kept.choice === 'granted' || kept.choice === 'denied') && Date.now() - Date.parse(kept.at) < KEPT) return kept;
+      if (holds(kept)) return kept;
     } catch (e) {}
     return null;
+  }
+
+  function holds(kept) {
+    return kept.v === VERSION && (kept.choice === 'granted' || kept.choice === 'denied') && Date.now() - Date.parse(kept.at) < KEPT;
   }
 
   function disable(off) {
@@ -103,16 +111,23 @@
     });
   }
 
-  function become(state) {
+  function become(state, pressed) {
     api.state = state;
     disable(state !== 'allowed');
     if (state !== 'allowed') forget();
     settle(state);
-    listeners.forEach(function (fn) { fn(state, api.europe); });
+    listeners.forEach(function (fn) { fn(state, api.europe, !!pressed); });
   }
 
-  function follow() {
-    become(record.choice === 'granted' ? 'allowed' : 'denied');
+  function follow(pressed) {
+    become(record.choice === 'granted' ? 'allowed' : 'denied', pressed);
+  }
+
+  /** A choice just made, here or in another tab. */
+  function chosen() {
+    follow(true);
+    // A refusal kept from before was followed without asking where this is.
+    if (record.choice === 'granted' && !known && !asking) decide();
   }
 
   /** The region file: false outside Europe, true in it or unreadable, null when nothing came. */
@@ -127,7 +142,12 @@
   }
 
   function decide() {
+    // Refused: nothing is counted wherever this is, so nothing to ask.
+    if (record && record.choice === 'denied') return follow();
+    asking = true;
     region().then(function (answer) {
+      asking = false;
+      known = answer !== null;
       var offline = answer === null && navigator.onLine === false;
       api.europe = answer !== false;
       window.marthaNoChurch = api.europe;
@@ -233,7 +253,15 @@
     if (e.key !== KEY || !read()) return;
     record = read();
     hide();
-    follow();
+    chosen();
+  });
+  // A tab left open past the 6 months: counting stops, and it is judged again.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !record || holds(record)) return;
+    record = read();
+    if (record) return follow();
+    if (api.europe) become('ask');
+    decide();
   });
   window.addEventListener('resize', function () { if (box) tellRoom(); });
   decide();

@@ -56,12 +56,15 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
   const html = new Element('html');
   html.lang = lang;
   const clicks = [];
+  const documentListeners = {};
+  let now = NOW;
   const document = {
     body,
     documentElement: html,
     createElement: (tag) => new Element(tag),
     createElementNS: (_, tag) => new Element(tag),
-    addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); },
+    visibilityState: 'visible',
+    addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); (documentListeners[type] ??= []).push(fn); },
     querySelector: (s) => (app && s === 'script[type="martha/boot"]' ? {} : null),
     get cookie() { return [...jar].map((n) => `${n}=1`).join('; '); },
     set cookie(value) {
@@ -96,18 +99,28 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
     setTimeout: (fn, ms) => timers.push([fn, ms]),
     clearTimeout: () => {},
     Date: class extends Date {
-      constructor(...a) { super(...(a.length ? a : [NOW])); }
-      static now() { return NOW; }
+      constructor(...a) { super(...(a.length ? a : [now])); }
+      static now() { return now; }
     },
   };
   runInNewContext(script(), context);
   const consent = window.marthaConsent;
   const changes = [];
-  consent.onChange((state, europe) => changes.push([state, europe]));
+  const pressed = [];
+  consent.onChange((state, europe, byPress) => {
+    changes.push([state, europe]);
+    pressed.push([state, byPress]);
+  });
   const box = () => body.children.find((c) => c.classList.contains('ck'));
   const buttons = () => box().all().filter((e) => e.tag === 'button' && e.getAttribute('data-choice'));
   return {
-    consent, window, context, navigator, jar, written, local, fetched, timers, changes, box, buttons, html, clicks,
+    consent, window, context, navigator, jar, written, local, fetched, timers, changes, pressed, box, buttons, html, clicks,
+    later: (days) => { now += days * DAY; },
+    /** The tab hidden, or back in front. */
+    turn: (visibility) => {
+      document.visibilityState = visibility;
+      for (const fn of documentListeners.visibilitychange ?? []) fn();
+    },
     button: (choice) => buttons().find((b) => b.getAttribute('data-choice') === choice),
     stored: () => JSON.parse(local.get('analyticsConsent') ?? 'null'),
     fire: (type, event = {}) => { for (const fn of listeners[type] ?? []) fn(event); },
@@ -179,8 +192,8 @@ describe('a choice', () => {
     assert.deepEqual(granted.changes, [['allowed', true]]);
     assert.equal(granted.window.marthaNoChurch, true);
     assert.equal(granted.box(), undefined);
-    const denied = await load({ stored: chosen('denied'), region: { ask: false }, cookies: ['_ga'] });
-    assert.deepEqual(denied.changes, [['denied', false]]);
+    const denied = await load({ stored: chosen('denied'), cookies: ['_ga'] });
+    assert.deepEqual(denied.changes, [['denied', true]]);
     assert.deepEqual([...denied.jar], []);
   });
 
@@ -229,6 +242,67 @@ describe('a choice', () => {
     page.fire('storage', { key: 'analyticsConsent' });
     assert.equal(page.consent.state, 'denied');
     assert.equal(page.box(), undefined);
+  });
+
+  test('a refusal kept asks for no region file; agreeing later does', async () => {
+    const page = await load({ stored: chosen('denied'), region: { ask: false } });
+    assert.equal(page.consent.state, 'denied');
+    assert.deepEqual(page.fetched, []);
+    page.consent.set('granted');
+    await settled();
+    assert.equal(page.fetched.length, 1);
+    assert.equal(page.consent.state, 'allowed');
+    assert.equal(page.consent.europe, false);
+    assert.deepEqual(page.changes.at(-1), ['allowed', false]);
+  });
+
+  test('says whether it was just pressed: what came before a press is not to be counted', async () => {
+    const early = await load({ region: 'never' });
+    early.consent.set('granted');
+    assert.deepEqual(early.pressed, [['allowed', true]]);
+    assert.equal(early.fetched.length, 1);
+    assert.deepEqual((await load({ stored: chosen('granted') })).pressed, [['allowed', false]]);
+    assert.deepEqual((await load({ region: { ask: false } })).pressed, [['allowed', false]]);
+    const tab = await load({ region: 'never' });
+    tab.local.set('analyticsConsent', chosen('granted'));
+    tab.fire('storage', { key: 'analyticsConsent' });
+    assert.deepEqual(tab.pressed, [['allowed', true]]);
+  });
+
+  describe('that runs out while the tab stays open', () => {
+    test('counting stops when the tab is back in front, and Europe is asked again', async () => {
+      const page = await load({ stored: chosen('granted', 179), cookies: ['_ga'] });
+      page.consent.use('G-TEST');
+      page.turn('hidden');
+      page.later(2);
+      page.turn('visible');
+      assert.equal(page.consent.state, 'ask');
+      assert.equal(page.window['ga-disable-G-TEST'], true);
+      assert.deepEqual([...page.jar], []);
+      await settled();
+      assert.ok(page.box());
+      assert.equal(page.consent.state, 'ask');
+    });
+
+    test('outside Europe it is judged again: counted, nothing asked', async () => {
+      const page = await load({ stored: chosen('granted', 179), region: { ask: false }, cookies: ['_ga'] });
+      page.later(2);
+      page.turn('visible');
+      await settled();
+      assert.equal(page.consent.state, 'allowed');
+      assert.equal(page.box(), undefined);
+      assert.deepEqual([...page.jar], ['_ga']);
+    });
+
+    test('one that still holds, or a tab only hidden, changes nothing', async () => {
+      const page = await load({ stored: chosen('granted', 178) });
+      page.later(1);
+      page.turn('visible');
+      page.later(30);
+      page.turn('hidden');
+      assert.equal(page.consent.state, 'allowed');
+      assert.equal(page.changes.length, 1);
+    });
   });
 });
 

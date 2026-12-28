@@ -33,7 +33,10 @@ class ConsentBox extends Notifier<double> {
 /// Lets [gate] through as [consent] decides; shut without the script.
 void followConsent(CookieConsent? consent, GatedAnalytics gate) {
   if (consent == null) return gate.block();
-  consent.listen((state, europe) => state == ConsentState.allowed ? gate.allow(europe: europe) : gate.block());
+  consent.listen(
+    (state, europe, pressed) =>
+        state == ConsentState.allowed ? gate.allow(europe: europe, pressed: pressed) : gate.block(),
+  );
 }
 
 /// `web_first_open`, once in a browser new to the app. GA4's own

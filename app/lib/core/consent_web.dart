@@ -29,8 +29,8 @@ class _PageConsent implements CookieConsent {
   final _Script _script;
 
   @override
-  void listen(void Function(ConsentState state, bool europe) changed) => _script.onChange(
-    ((String state, bool europe) => changed(ConsentState.values.byName(state), europe)).toJS,
+  void listen(void Function(ConsentState state, bool europe, bool pressed) changed) => _script.onChange(
+    ((String state, bool europe, bool pressed) => changed(ConsentState.values.byName(state), europe, pressed)).toJS,
   );
 
   @override

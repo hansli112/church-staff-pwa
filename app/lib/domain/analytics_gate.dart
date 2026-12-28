@@ -37,8 +37,12 @@ class GatedAnalytics implements Analytics {
   final _properties = <String, String?>{churchIdKey: null, 'role': null};
   String? _screen;
 
-  void allow({required bool europe}) {
+  /// [pressed]: 同意 was just pressed, so what waited is dropped: only what
+  /// happens from then on is counted. Without it, counting was allowed all
+  /// along and only not yet known to be (the region, a choice kept here).
+  void allow({required bool europe, bool pressed = false}) {
     _decided = true;
+    if (pressed) _kept.clear();
     if (_allowed) {
       if (europe != _europe) {
         _europe = europe;

@@ -69,6 +69,16 @@ void main() {
     expect(sdk.calls.last, 'event e19');
   });
 
+  test('同意 pressed: what happened before the press is not sent after it', () {
+    use();
+    gate.allow(europe: true, pressed: true);
+    expect(sdk.calls.where((c) => c.startsWith('event')), isEmpty);
+    // The page open when it was pressed is counted.
+    expect(sdk.calls, ['uid u1', 'church_id null', 'role admin', 'screen /home']);
+    gate.logEvent('share');
+    expect(sdk.calls.last, 'event share');
+  });
+
   test('refused (asked, or said no): what waited is dropped, and Analytics is never opened', () {
     use();
     gate.block();
