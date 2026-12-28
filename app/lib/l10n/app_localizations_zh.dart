@@ -5471,6 +5471,48 @@ class L10nZh extends L10n {
   }
 
   @override
+  String shareRosterNext(String date) {
+    return '下次・$date';
+  }
+
+  @override
+  String get shareRosterNext7Days => '接下來 7 天';
+
+  @override
+  String shareRosterPrevMonths(int count) {
+    return '前 $count 個月';
+  }
+
+  @override
+  String shareRosterNextMonths(int count) {
+    return '後 $count 個月';
+  }
+
+  @override
+  String get shareRosterNone => '這段時間沒有服事表';
+
+  @override
+  String get shareRosterTooMany => '天數太多，請選短一點的範圍';
+
+  @override
+  String shareRosterShareCount(int count) {
+    return '分享 $count 張';
+  }
+
+  @override
+  String rosterImagePart(String range, int part, int count) {
+    return '$range（$part/$count）';
+  }
+
+  @override
+  String rosterImageDates(String from, String to) {
+    return '$from－$to';
+  }
+
+  @override
+  String get shareRosterFullScreen => '以全螢幕檢視';
+
+  @override
   String get heardFromQuestion => '你從哪裡知道馬大別忙？';
 
   @override
@@ -10970,6 +11012,48 @@ class L10nZhHans extends L10nZh {
   String shareRosterFileRange(String from, String to) {
     return '$from到$to';
   }
+
+  @override
+  String shareRosterNext(String date) {
+    return '下次・$date';
+  }
+
+  @override
+  String get shareRosterNext7Days => '接下来 7 天';
+
+  @override
+  String shareRosterPrevMonths(int count) {
+    return '前 $count 个月';
+  }
+
+  @override
+  String shareRosterNextMonths(int count) {
+    return '后 $count 个月';
+  }
+
+  @override
+  String get shareRosterNone => '这段时间没有服事表';
+
+  @override
+  String get shareRosterTooMany => '天数太多，请选短一点的范围';
+
+  @override
+  String shareRosterShareCount(int count) {
+    return '分享 $count 张';
+  }
+
+  @override
+  String rosterImagePart(String range, int part, int count) {
+    return '$range（$part/$count）';
+  }
+
+  @override
+  String rosterImageDates(String from, String to) {
+    return '$from－$to';
+  }
+
+  @override
+  String get shareRosterFullScreen => '以全屏幕查看';
 
   @override
   String get heardFromQuestion => '你从哪里知道马大别忙？';

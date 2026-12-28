@@ -1391,6 +1391,11 @@ describe('分享成圖片的上次那張 (shareSnapshots)', () => {
     await assertFails(deleteDoc(at(ADMIN_A, 'sunday_2026-12')), '不刪');
   });
 
+  it('只分享幾天時，其他日子帶著各自的分享時間 (#320)', async () => {
+    const days = [{ ...snap(EDITOR_A).days[0], at: '2026-11-28T03:00:00.000Z' }, { date: '2026-12-13', duties: [] }];
+    await assertSucceeds(setDoc(at(EDITOR_A, 'sunday_2026-12'), snap(EDITOR_A, { days })));
+  });
+
   it('形狀：id 是聚會加月份，分享的人是自己，時間是現在', async () => {
     await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(MEMBER_A)), '替別人');
     await assertFails(setDoc(at(ADMIN_A, 'sunday_2026-12'), snap(ADMIN_A, { sharedAt: Timestamp.fromMillis(0) })));

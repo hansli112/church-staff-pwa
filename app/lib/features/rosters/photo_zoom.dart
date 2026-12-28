@@ -21,15 +21,33 @@ Offset sceneAt(Zoom zoom, Offset point) => (point - zoom.offset) / zoom.scale;
 /// Zoomed to [scale] with [scene] of the child [under] that point of the
 /// screen, as near as the limits allow: the child is as large as the
 /// [viewport], so it is never smaller than whole and no edge comes inside.
-Zoom zoomTo(double scale, {required Offset scene, required Offset under, required Size viewport}) {
-  final s = scale.clamp(1.0, _maxScale);
-  return (scale: s, offset: _within(under - scene * s, s, viewport));
+/// [content]: what shows in the middle of the child, when that is smaller (a
+/// picture not of the screen's shape); its edges count then, and it stays
+/// in the middle until it is larger than the screen.
+Zoom zoomTo(
+  double scale, {
+  required Offset scene,
+  required Offset under,
+  required Size viewport,
+  Size? content,
+  double maxScale = _maxScale,
+}) {
+  final s = scale.clamp(1.0, maxScale);
+  return (scale: s, offset: _within(under - scene * s, s, viewport, content ?? viewport));
 }
 
-Offset _within(Offset offset, double scale, Size viewport) => Offset(
-  offset.dx.clamp(viewport.width * (1 - scale), 0.0),
-  offset.dy.clamp(viewport.height * (1 - scale), 0.0),
-);
+Offset _within(Offset offset, double scale, Size viewport, Size content) {
+  double one(double at, double room, double size) {
+    if (size * scale <= room) return room * (1 - scale) / 2;
+    final before = (room - size) / 2;
+    return at.clamp(room - (before + size) * scale, -before * scale);
+  }
+
+  return Offset(
+    one(offset.dx, viewport.width, content.width),
+    one(offset.dy, viewport.height, content.height),
+  );
+}
 
 // InteractiveViewer's friction, and how long it lets a fling run.
 const double _drag = 0.0000135;
@@ -38,9 +56,30 @@ Duration _glideTime(double velocity, double stillAt) =>
     Duration(milliseconds: (math.log(stillAt / velocity) / math.log(_drag / 100) * 1000).round());
 
 class PhotoZoom extends StatefulWidget {
-  const PhotoZoom({super.key, required this.child});
+  const PhotoZoom({
+    super.key,
+    required this.child,
+    this.content,
+    this.maxScale = _maxScale,
+    this.doubleTapScale,
+    this.onWholeDrag,
+    this.onWholeDragEnd,
+  });
 
   final Widget child;
+
+  /// What shows in the middle of the child; null for all of it ([zoomTo]).
+  final Size? content;
+  final double maxScale;
+
+  /// Tapped twice, it zooms to this, and back when it is zoomed at all;
+  /// null for a child that does not.
+  final double? doubleTapScale;
+
+  /// Told how far one finger moves while the child is whole, and how fast
+  /// it was let go: to turn to another or to close. Null for neither.
+  final ValueChanged<Offset>? onWholeDrag;
+  final ValueChanged<Velocity>? onWholeDragEnd;
 
   @override
   State<PhotoZoom> createState() => _PhotoZoomState();
@@ -57,6 +96,10 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
   Offset _focal = Offset.zero;
   bool? _pinched;
 
+  // One finger on the child whole: whoever put it there says what it does.
+  bool _handedOn = false;
+  Offset _tapped = Offset.zero;
+
   // What a lifted finger leaves it doing.
   late final AnimationController _glide = AnimationController(vsync: this)..addListener(_glided);
   void Function(double t)? _step;
@@ -67,9 +110,21 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
 
   /// [scale] with [scene] of the child [under] that point.
   void _zoomTo(double scale, {required Offset scene, required Offset under}) =>
-      _set(zoomTo(scale, scene: scene, under: under, viewport: _viewport));
+      _set(_limited(scale, scene: scene, under: under));
 
-  void _moveTo(Offset offset) => _set((scale: _zoom.scale, offset: _within(offset, _zoom.scale, _viewport)));
+  Zoom _limited(double scale, {required Offset scene, required Offset under}) => zoomTo(
+    scale,
+    scene: scene,
+    under: under,
+    viewport: _viewport,
+    content: widget.content,
+    maxScale: widget.maxScale,
+  );
+
+  void _moveTo(Offset offset) => _set((
+    scale: _zoom.scale,
+    offset: _within(offset, _zoom.scale, _viewport, widget.content ?? _viewport),
+  ));
 
   void _stop() {
     _step = null;
@@ -87,11 +142,17 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
   void _start(ScaleStartDetails details) {
     _stop();
     _pinched = null;
+    _handedOn = widget.onWholeDrag != null && details.pointerCount < 2 && _zoom.scale <= 1.001;
     _startScale = _zoom.scale;
     _held = sceneAt(_zoom, details.localFocalPoint);
   }
 
   void _update(ScaleUpdateDetails details) {
+    // A trackpad's two fingers count as none till they pinch.
+    if (_handedOn && details.pointerCount < 2 && details.scale == 1) {
+      widget.onWholeDrag!(details.focalPointDelta);
+      return;
+    }
     _focal = details.localFocalPoint;
     _pinched = (_pinched ?? false) || details.scale != 1;
     _zoomTo(_startScale * details.scale, scene: _held, under: _focal);
@@ -101,6 +162,7 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
 
   void _end(ScaleEndDetails details) {
     _stop();
+    if (_handedOn) widget.onWholeDragEnd?.call(details.velocity);
     switch (_pinched) {
       case true:
         final velocity = details.scaleVelocity.abs();
@@ -127,10 +189,30 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
     }
   }
 
-  void _run(Duration time, void Function(double t) step) {
+  void _doubleTapped() {
+    _stop();
+    final from = _zoom;
+    final to = from.scale > 1.001
+        ? _whole
+        : _limited(widget.doubleTapScale!, scene: sceneAt(from, _tapped), under: _tapped);
+    if (MediaQuery.disableAnimationsOf(context)) return _set(to);
+    _run(
+      const Duration(milliseconds: 250),
+      (t) => _set((
+        scale: from.scale + (to.scale - from.scale) * t,
+        offset: from.offset + (to.offset - from.offset) * t,
+      )),
+      then: () => _set(to),
+    );
+  }
+
+  void _run(Duration time, void Function(double t) step, {VoidCallback? then}) {
     _step = step;
     _glide.duration = time;
-    _glide.forward();
+    // Stopped before its end, it never gets there.
+    _glide.forward().then((_) {
+      if (mounted) then?.call();
+    });
   }
 
   // A mouse wheel and a browser's pinch zoom about the pointer, a trackpad
@@ -164,6 +246,8 @@ class _PhotoZoomState extends State<PhotoZoom> with SingleTickerProviderStateMix
       onScaleStart: _start,
       onScaleUpdate: _update,
       onScaleEnd: _end,
+      onDoubleTapDown: widget.doubleTapScale == null ? null : (details) => _tapped = details.localPosition,
+      onDoubleTap: widget.doubleTapScale == null ? null : _doubleTapped,
       child: ClipRect(
         child: Transform.translate(
           offset: _zoom.offset,

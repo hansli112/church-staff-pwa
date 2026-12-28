@@ -5911,6 +5911,48 @@ class L10nEn extends L10n {
   }
 
   @override
+  String shareRosterNext(String date) {
+    return 'Next · $date';
+  }
+
+  @override
+  String get shareRosterNext7Days => 'Next 7 days';
+
+  @override
+  String shareRosterPrevMonths(int count) {
+    return 'Previous $count months';
+  }
+
+  @override
+  String shareRosterNextMonths(int count) {
+    return 'Next $count months';
+  }
+
+  @override
+  String get shareRosterNone => 'No schedule in this period';
+
+  @override
+  String get shareRosterTooMany => 'Too many dates. Pick a shorter range';
+
+  @override
+  String shareRosterShareCount(int count) {
+    return 'Share $count images';
+  }
+
+  @override
+  String rosterImagePart(String range, int part, int count) {
+    return '$range ($part/$count)';
+  }
+
+  @override
+  String rosterImageDates(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get shareRosterFullScreen => 'View in full screen';
+
+  @override
   String get heardFromQuestion => 'How did you hear about Martha, sit?';
 
   @override

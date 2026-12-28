@@ -34,9 +34,3 @@ List<Roster> copyDays({
 /// 下次: the first of [days] (copyDays); null for none. A day whose meeting
 /// was moved (改到別天) is passed over: the meeting is on another day.
 Roster? nextCopyDay(List<Roster> days) => days.where((d) => d.movedTo == null).firstOrNull;
-
-/// 這個月: those of [days] (copyDays, from today on) in [today]'s month.
-List<Roster> thisMonthDays(List<Roster> days, Day today) => [
-  for (final d in days)
-    if (d.day.year == today.year && d.day.month == today.month) d,
-];

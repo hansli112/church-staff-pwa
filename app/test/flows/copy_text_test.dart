@@ -170,11 +170,14 @@ void main() {
   testWidgets('a month with no meeting left says so, and cannot be copied', (tester) async {
     await pumpApp(tester, seededChurch(as: staffHao, clock: () => DateTime.utc(2026, 10, 30, 4)));
     await openFromTable(tester);
-    await pick(tester, '這個月');
+    expect(find.text('下次・11月1日'), findsOneWidget, reason: '表格 opens on November, where the next is');
+    expect(previewText(tester), startsWith('主日崇拜服事表\n\n11月1日 週日'));
+    await pick(tester, '11月');
+    await tester.tap(find.byTooltip('上個月').last);
+    await settle(tester);
+    expect(find.text('這個月'), findsOneWidget);
     expect(find.text('這個月沒有服事表'), findsOneWidget);
     expect(copyButton(tester).onPressed, isNull);
-    await pick(tester, '下次');
-    expect(previewText(tester), startsWith('主日崇拜服事表\n\n11月1日 週日'), reason: 'next month’s is next');
   });
 
   group('an event’s roster', () {
