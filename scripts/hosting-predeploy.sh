@@ -61,10 +61,6 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
 pages="$(node "$root/scripts/build-site.mjs" "$web" --origin "$origin" --project "${GCLOUD_PROJECT:-}" \
   --payments "${SUPPORT_PAYMENTS:-off}")"
 
-# Whether this visitor is asked for consent to analytics (scripts/regions.mjs).
-# Not part of an app release: the answer is the country's, not the build's.
-node "$root/scripts/regions.mjs" "$web"
-
 # Search engines see only the production site, and not the church pages
 # (a church's name is not meant to show up in search results).
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then

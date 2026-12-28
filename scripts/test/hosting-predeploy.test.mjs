@@ -17,7 +17,7 @@ function deployment(t) {
   const dir = mkdtempSync(join(tmpdir(), 'martha-hosting-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'scripts'));
-  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs', 'regions.mjs']) {
+  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -87,17 +87,6 @@ test("the app's page has a policy for its scripts, the same page in the release'
   for (const script of inline(done)) assert.ok(allowed(done).includes(sha(script)));
   predeploy(dir);
   assert.equal(readFileSync(join(web, 'calendar-done.html'), 'utf8'), done, 'a predeploy run again');
-});
-
-test('the build says who to ask about analytics, and no release keeps that answer', (t) => {
-  const { dir, web } = deployment(t);
-  predeploy(dir);
-  assert.equal(readFileSync(join(web, 'region.json'), 'utf8'), '{"ask":true}');
-  assert.equal(readFileSync(join(web, 'i18n/ALL_tw/region.json'), 'utf8'), '{"ask":false}');
-  assert.equal(existsSync(join(web, 'i18n/ALL_de')), false);
-  const release = JSON.parse(readFileSync(join(web, 'release.json'), 'utf8'));
-  const manifest = JSON.parse(readFileSync(join(web, release.manifest.slice(1)), 'utf8'));
-  assert.deepEqual(manifest.files.filter((file) => file.url.includes('region.json')), []);
 });
 
 test('security.txt says whom to tell, for less than a year from the deploy', (t) => {

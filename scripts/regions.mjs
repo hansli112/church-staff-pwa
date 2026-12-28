@@ -1,12 +1,20 @@
-// Writes /region.json, which says whether to ask this visitor for consent to
-// analytics: firebase.json's `i18n` has Hosting serve i18n/ALL_<country>/'s
-// copy to a visitor from that country, by IP address, and the one at the root
-// ({"ask":true}) to anyone else. So the countries that are asked, and the
-// ones Hosting cannot tell, have no folder.
+// The site that says whether to ask this visitor for consent to analytics
+// ({"ask":true|false} at /region.json, fetched by landing/consent.js), a
+// Hosting site of its own in each project: Hosting's `i18n` picks the copy in
+// i18n/ALL_<country>/ by IP address, and the one at the root ({"ask":true})
+// for anyone else, so the countries that are asked, and the ones Hosting
+// cannot tell, have no folder. Not on the main site: `i18n` there splits the
+// CDN cache of every file by language and country.
 //
-// usage: node scripts/regions.mjs <web build>
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+//   node scripts/regions.mjs url <project>          where a page fetches it
+//   node scripts/regions.mjs build <project> <dir>  its firebase.json and files
+//                                 (scripts/deploy.sh <env> --only region does)
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Each project's Hosting site for it. */
+const SITES = { 'marthasit-dev': 'marthasit-region-dev', marthasit: 'marthasit-region' };
 
 // ISO 3166-1 alpha-2, every officially assigned code.
 const COUNTRIES = `
@@ -34,14 +42,45 @@ const ASK = new Set(`
   GI JE GG IM
 `.trim().split(/\s+/));
 
-const [web] = process.argv.slice(2);
-if (!web) throw new Error('usage: regions.mjs <web build>');
-const answer = (dir, ask) => {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'region.json'), JSON.stringify({ ask }));
+function siteOf(project) {
+  if (!Object.hasOwn(SITES, project)) throw new Error(`no region site for ${project} (scripts/regions.mjs)`);
+  return SITES[project];
+}
+
+export const regionUrl = (project) => `https://${siteOf(project)}.web.app/region.json`;
+
+// A header is the same whoever asks, and the site is read from several
+// domains (marthasit.com, www, web.app, firebaseapp.com), so any may: the
+// answer is no secret, and nothing is sent with cookies.
+const HEADERS = {
+  'Cache-Control': 'no-store',
+  'Access-Control-Allow-Origin': '*',
+  'X-Robots-Tag': 'noindex',
+  'X-Content-Type-Options': 'nosniff',
 };
-rmSync(join(web, 'i18n'), { recursive: true, force: true });
-answer(web, true);
-for (const code of COUNTRIES) {
-  if (!ASK.has(code)) answer(join(web, 'i18n', `ALL_${code.toLowerCase()}`), false);
+
+export function buildRegionSite(project, dir) {
+  const config = {
+    hosting: {
+      site: siteOf(project),
+      public: 'public',
+      i18n: { root: '/i18n' },
+      headers: [{ source: '**', headers: Object.entries(HEADERS).map(([key, value]) => ({ key, value })) }],
+    },
+  };
+  const answer = (path, ask) => {
+    mkdirSync(join(dir, 'public', path), { recursive: true });
+    writeFileSync(join(dir, 'public', path, 'region.json'), JSON.stringify({ ask }));
+  };
+  rmSync(join(dir, 'public'), { recursive: true, force: true });
+  answer('', true);
+  for (const code of COUNTRIES) if (!ASK.has(code)) answer(`i18n/ALL_${code.toLowerCase()}`, false);
+  writeFileSync(join(dir, 'firebase.json'), `${JSON.stringify(config, null, 2)}\n`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  const [command, project, dir] = process.argv.slice(2);
+  if (command === 'url' && project) console.log(regionUrl(project));
+  else if (command === 'build' && project && dir) buildRegionSite(project, dir);
+  else throw new Error('usage: regions.mjs url <project> | build <project> <dir>');
 }

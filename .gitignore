@@ -23,3 +23,5 @@ node_modules/
 .DS_Store
 *~
 reports/
+# scripts/deploy.sh writes it for the deploy, and removes it.
+firebase.region.json
