@@ -8,6 +8,7 @@ import { describe, test } from 'node:test';
 
 import { LANGUAGES, SOCIAL, appStoreCampaign, buildSite, checkDates, embedVideos, readPost, sitePath, speaks } from '../build-site.mjs';
 import { rewrite } from './hosting.mjs';
+import { scriptHash } from '../csp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -257,6 +258,140 @@ test('while the website takes no payments, the support page has no button but sh
     assert.equal(off.match(/id="refund-title"/g).length, 1, `${tag}: off`);
     assert.ok(off.includes('mailto:support@marthasit.com'), `${tag}: refunds and where to write`);
   }
+});
+
+describe('store buttons say which page, or which social platform, a download came from', () => {
+  const STORE = /href="(https:\/\/(?:apps\.apple\.com|play\.google\.com)\/[^"]*)"/g;
+  const storeLinks = (html) => [...html.matchAll(STORE)].map((m) => m[1].replaceAll('&amp;', '&'));
+  const referrerOf = (href) => Object.fromEntries(new URLSearchParams(new URL(href).searchParams.get('referrer')));
+
+  test("the home and features pages' links name the page and language, as the guides' do", () => {
+    for (const [page, name] of [['/', 'home'], ['/features', 'features']]) {
+      for (const tag of TAGS) {
+        const links = storeLinks(built(sitePath(tag, page)));
+        assert.ok(links.length >= 2, `${tag}${page}: has store links`);
+        for (const href of links) {
+          const url = new URL(href);
+          if (url.hostname === 'apps.apple.com') {
+            assert.equal(href, `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&ct=${name}_${tag}&mt=8`, `${tag}${page}`);
+          } else {
+            assert.equal(url.searchParams.get('id'), 'app.marthasit', `${tag}${page}`);
+            assert.ok(url.searchParams.get('hl'), `${tag}${page}: keeps the store's language`);
+            assert.deepEqual(referrerOf(href), { utm_source: 'marthasit.com', utm_medium: 'site', utm_campaign: name, utm_content: tag }, `${tag}${page}`);
+          }
+        }
+      }
+    }
+  });
+
+  test('no page has a store link without a code', () => {
+    for (const path of [...listed, ...TAGS.map((tag) => sitePath(tag, '/delete-account'))]) {
+      for (const href of storeLinks(built(path))) {
+        const url = new URL(href);
+        if (url.hostname === 'apps.apple.com') assert.ok(url.searchParams.get('ct'), `${path}: ${href}`);
+        else assert.equal(url.searchParams.getAll('referrer').length, 1, `${path}: ${href}`);
+      }
+    }
+  });
+
+  /** Runs [path]'s store-source script for a visitor at [search]; its store links before and after. */
+  function arrive(path, search, dir = out) {
+    const html = readFileSync(fileOf(path, dir), 'utf8');
+    const script = /<script id="store-source">([\s\S]*?)<\/script>/.exec(html)[1];
+    const before = storeLinks(html);
+    // The page's links as a browser gives them, with some that are not to this app in a store.
+    const others = ['https://marthasit.com/features', 'https://apps.apple.com/app/id1234567890', 'https://apps.apple.com/app/id68238269520'];
+    const links = [...before, ...others].map((href) => ({ href }));
+    const querySelectorAll = (selector) => {
+      assert.equal(selector, 'a[href]', 'every link of the page');
+      return links;
+    };
+    new Function('location', 'document', script)({ search }, { querySelectorAll });
+    assert.deepEqual(links.slice(before.length).map((a) => a.href), others, 'other links are left alone');
+    return { before, after: links.slice(0, before.length).map((a) => a.href) };
+  }
+  const withStores = ['/', '/features', '/blog/install/', '/en/', '/ja/features', '/de/blog/install/'];
+
+  test('a visitor from a social platform gets its code on every store link of the page they land on', () => {
+    for (const source of ['instagram', 'facebook', 'threads', 'youtube']) {
+      for (const path of withStores) {
+        const { before, after } = arrive(path, `?utm_source=${source}&utm_medium=anything`);
+        assert.equal(after.length, before.length);
+        after.forEach((href, i) => {
+          const url = new URL(href);
+          if (url.hostname === 'apps.apple.com') {
+            assert.equal(href, `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&ct=${source}&mt=8`, path);
+          } else {
+            const was = new URL(before[i]);
+            assert.equal(url.origin + url.pathname, 'https://play.google.com/store/apps/details', path);
+            assert.equal(url.searchParams.get('id'), 'app.marthasit', path);
+            assert.equal(url.searchParams.get('hl'), was.searchParams.get('hl'), path);
+            assert.deepEqual(referrerOf(href), { utm_source: source, utm_medium: 'social' }, path);
+          }
+        });
+      }
+    }
+  });
+
+  test('the addresses the platforms write themselves: ig is Instagram, and fbclid or utm_content says nothing', () => {
+    const arrived = (search) => {
+      const { before, after } = arrive('/', search);
+      const apple = after.find((href) => href.includes('apps.apple.com'));
+      const play = after.find((href) => href.includes('play.google.com'));
+      return { before, after, ct: new URL(apple).searchParams.get('ct'), referrer: referrerOf(play) };
+    };
+    // Instagram adds these to the link in a profile.
+    const instagram = arrived('?utm_source=ig&utm_medium=social&utm_content=link_in_bio');
+    assert.equal(instagram.ct, 'instagram');
+    assert.deepEqual(instagram.referrer, { utm_source: 'instagram', utm_medium: 'social' });
+    // Threads adds its own utm_content and an fbclid.
+    const threads = arrived('?utm_source=threads&utm_content=link_in_bio&fbclid=PAZXh0bgNhZW0CMTEAAab');
+    assert.equal(threads.ct, 'threads');
+    assert.deepEqual(threads.referrer, { utm_source: 'threads', utm_medium: 'social' });
+    // Facebook adds only fbclid, which other platforms add too: not guessed from.
+    const facebook = arrived('?fbclid=IwZXh0bgNhZW0CMTEAAab');
+    assert.deepEqual(facebook.after, facebook.before);
+  });
+
+  test("Play also keeps the visitor's campaign, when it is only letters, digits and hyphens and not long", () => {
+    const campaign = (value) => {
+      const { after } = arrive('/', `?utm_source=youtube&utm_campaign=${value}`);
+      return referrerOf(after.find((href) => href.includes('play.google.com'))).utm_campaign;
+    };
+    assert.equal(campaign('Shorts-12'), 'Shorts-12');
+    assert.equal(campaign('a'.repeat(40)), 'a'.repeat(40));
+    for (const bad of ['a'.repeat(41), 'a%26id%3Devil', 'two+words', '%3Cscript%3E', 'a_b', '']) assert.equal(campaign(bad), undefined, bad);
+    // Apple's stays the platform's, which needs five downloads to show.
+    assert.ok(arrive('/', '?utm_source=youtube&utm_campaign=x').after.includes('https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&ct=youtube&mt=8'));
+  });
+
+  test('anything else in the address keeps the links as built', () => {
+    for (const search of [
+      '', '?lang=en', '?utm_source=', '?utm_source=tiktok', '?utm_source=Instagram', '?utm_source=__proto__', '?utm_source=constructor',
+      '?utm_source=instagram%22%3E%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E', '?utm_source=youtube%26pt%3D1', '?utm_source=//evil.example',
+      '?xutm_source=instagram', '?utm_source=%E0%A4%A',
+    ]) {
+      for (const path of withStores) {
+        const { before, after } = arrive(path, search);
+        assert.deepEqual(after, before, `${path}${search}`);
+      }
+    }
+  });
+
+  test('the script comes after the links, only on pages that have them, and runs under the page\'s policy', () => {
+    for (const path of listed) {
+      const html = built(path);
+      const scripts = [...html.matchAll(/<script id="store-source">([\s\S]*?)<\/script>/g)];
+      assert.equal(scripts.length, storeLinks(html).length ? 1 : 0, path);
+      if (!scripts.length) continue;
+      // Not by a link's text: a guide writes its Play address otherwise than a hand-written page.
+      const last = Math.max(-1, ...[...html.matchAll(STORE)].map((m) => m.index));
+      assert.ok(last >= 0, `${path}: finds its store links`);
+      assert.ok(scripts[0].index > last, `${path}: after the last of them`);
+      assert.ok(html.includes(scriptHash(scripts[0][1])), `${path}: in its script-src`);
+      assert.doesNotMatch(scripts[0][1], /cookie|Storage/, path);
+    }
+  });
 });
 
 describe('a translated page is its Traditional Chinese page, translated', () => {

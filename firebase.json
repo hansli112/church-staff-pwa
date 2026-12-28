@@ -76,6 +76,16 @@
         "type": 301
       },
       {
+        "regex": "^/fb/?$",
+        "destination": "/?utm_source=facebook&utm_medium=social&utm_campaign=profile",
+        "type": 302
+      },
+      {
+        "regex": "^/yt/?$",
+        "destination": "/?utm_source=youtube&utm_medium=social&utm_campaign=profile",
+        "type": 302
+      },
+      {
         "source": "/about",
         "destination": "/",
         "type": 301
