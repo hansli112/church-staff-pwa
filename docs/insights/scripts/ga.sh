@@ -6,7 +6,7 @@ export CLOUDSDK_ACTIVE_CONFIG_NAME="${MARTHA_GCLOUD_CONFIG:?}"
 token="$(gcloud auth print-access-token --impersonate-service-account="$GA_IMPERSONATE" --scopes=https://www.googleapis.com/auth/analytics.readonly 2>/dev/null)" ||
   { echo "GA4 拿不到授權，gcloud 登入可能過期" >&2; exit 1; }
 
-# 官網接上 GA4 後（現在還沒接）會和網頁版 App 共用串流，
+# 官網的 GA4（旗標 `SITE_ANALYTICS`，還沒開）和網頁版 App 共用串流，
 # 算 App 使用情形的查詢要用網址篩掉官網訪客。
 # 和週報（functions/src/weeklyReport.ts）同一份。
 app_users="$(cat "$(dirname "$0")/../../../functions/src/gaAppUsers.json")"

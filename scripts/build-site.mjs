@@ -4,12 +4,18 @@
 // list, for the sitemap.
 //
 //   node scripts/build-site.mjs <out> --origin https://marthasit.com --project marthasit [--payments on|off] [--consent on|off]
-//   [--region-url /region.json]
+//   [--region-url /region.json] [--analytics on|off --measurement-id G-…]
 //
 // --consent (default off) asks for cookie consent (landing/consent.js, its
 // looks landing/consent.css): on every page but the support page (it takes
 // payments) and the 404 page, and in the app's page (app.html); and 「Cookie
 // 設定」 at the foot of pages.
+//
+// --analytics (default off) counts the website's visitors in GA4 under
+// --measurement-id (landing/analytics.js), on the pages the consent box is
+// on, and only with it (--consent on): it asks that box. On the production
+// site only once the privacy policy that says so is in effect
+// (--check-counting: whether it is).
 //
 // --payments (default off) turns on 線上支持 on the support page: the
 // amount picker and ECPay. Pages mark what shows only one way with
@@ -491,8 +497,13 @@ const LANGUAGE_SCRIPT = [speaks, browserLanguage].map((f) => f.toString().replac
  * foot of a page (or the app asked for with ?lang=), else their browser's,
  * else English. Search engines stay
  * (each page lists the others for them).
+ *
+ * [counts]: the page is counted in GA4, which would then see this page as
+ * where they came from. The site they did come from goes along in the
+ * address (its name only), and landing/analytics.js takes it out again:
+ * whether anything may be kept on the device is not known yet.
  */
-function chooser(language, pages) {
+function chooser(language, pages, counts) {
   return `<script>
 (function () {
   ${LANGUAGE_SCRIPT}
@@ -516,7 +527,11 @@ function chooser(language, pages) {
     if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
     picked = browserLanguage();
   }
-  if (picked !== ${JSON.stringify(language)} && pages[picked]) location.replace(pages[picked] + location.search + location.hash);
+  if (picked !== ${JSON.stringify(language)} && pages[picked]) ${counts ? `{
+    var from = (/^(?:https?|android-app):\\/\\/[^\\/?#]+/.exec(document.referrer) || [])[0];
+    var carried = from && from !== location.origin ? (location.hash ? '&' : '#') + 'martha-from=' + encodeURIComponent(from + '/') : '';
+    location.replace(pages[picked] + location.search + location.hash + carried);
+  }` : 'location.replace(pages[picked] + location.search + location.hash);'}
 })();
 </script>
 `;
@@ -699,6 +714,9 @@ function storeLinks(html, language, page) {
   return /href="https:\/\/(?:apps\.apple|play\.google)\.com\//.test(out) ? out.replace('</body>', () => `${STORE_SOURCE}</body>`) : out;
 }
 
+/** The social accounts a visitor may come from (?utm_source=). */
+const NETWORKS = ['instagram', 'facebook', 'threads', 'youtube'];
+
 /**
  * A visitor who comes from one of the social accounts (?utm_source=) gets
  * that platform's code on the store links of the page they land on, in place
@@ -713,7 +731,7 @@ const STORE_SOURCE = `<script id="store-source">
   var source = query.get('utm_source');
   // Instagram writes ig on the link in a profile itself.
   if (source === 'ig') source = 'instagram';
-  if (['instagram', 'facebook', 'threads', 'youtube'].indexOf(source) < 0) return;
+  if ([${NETWORKS.map((name) => `'${name}'`).join(', ')}].indexOf(source) < 0) return;
   var referrer = { utm_source: source, utm_medium: 'social' };
   var campaign = query.get('utm_campaign') || '';
   if (/^[A-Za-z0-9-]{1,40}$/.test(campaign)) referrer.utm_campaign = campaign;
@@ -798,6 +816,16 @@ function privacyPhase({ announced, effective }, today) {
 }
 
 /**
+ * Throws until the privacy policy that says the website counts its visitors
+ * is in effect: the one after 2026-12-25's, which said nothing of it. For the
+ * production site.
+ */
+function checkCountingPolicy(privacyNext, today) {
+  if (privacyPhase(privacyNext, today) === 'next' || PRIVACY_EFFECTIVE > '2026-12-25') return;
+  throw new Error(`SITE_ANALYTICS=on: the privacy policy that says the website counts its visitors is not in effect yet (PRIVACY_NEXT in scripts/build-site.mjs: ${privacyNext.effective ?? 'no day set'})`);
+}
+
+/**
  * Keeps the <!-- privacy:… --> parts of [html] that show in this [phase] and
  * drops the others. A marker left over, on the page or within a part, is
  * mistyped or has no pair, and would show text that isn't to be out yet.
@@ -816,7 +844,7 @@ export function privacyParts(html, phase) {
  * Builds the site; returns the paths for the sitemap, with lastmod: the day
  * each of the blog's last changed (hand-written pages carry no date).
  */
-export function buildSite({ out, origin, project = '', payments = 'off', consent = 'off', regionUrl = DEFAULT_REGION_URL, heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')), privacyNext = PRIVACY_NEXT, today = todayInTaipei() }) {
+export function buildSite({ out, origin, project = '', payments = 'off', consent = 'off', regionUrl = DEFAULT_REGION_URL, analytics = 'off', measurementId = '', heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')), privacyNext = PRIVACY_NEXT, today = todayInTaipei() }) {
   const phase = privacyPhase(privacyNext, today);
   const privacyEffective = phase === 'next' ? privacyNext.effective : PRIVACY_EFFECTIVE;
 
@@ -908,12 +936,26 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   if (!consentJs.includes(marker)) throw new Error('consent.js has no REGION_URL to fill in');
   const consentScript = `<script>${consentJs.replace(marker, () => `var REGION_URL = '${regionUrl}';`)}</script>`;
 
+  const counts = analytics === 'on';
+  if (counts && !asks) throw new Error('--analytics on needs --consent on: nothing is counted without the consent box');
+  if (counts && !/^G-[A-Z0-9]+$/.test(measurementId)) throw new Error(`--analytics on needs --measurement-id (G-…), not "${measurementId}"`);
+  if (counts && project === 'marthasit') checkCountingPolicy(privacyNext, today);
+  const countingScripts = counts ? analyticsScripts(origin, measurementId) : null;
+
+  /** What a page runs first for the consent box and, with it, GA4: nothing where neither is on. */
+  function statistics(language, page) {
+    if (!asks || page === '/support') return '';
+    if (!counts) return `${consentScript}\n`;
+    const { masking, counting } = countingScripts;
+    return `${masking}\n${consentScript}\n${counting(language, page)}\n`;
+  }
+
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return scriptPolicy(storeLinks(withoutComments(
       clips(paymentParts(privacyParts(html, phase)), language)
-        .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}${asks && page !== '/support' ? `${consentScript}\n` : ''}`)
+        .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages, counts && page !== '/support')}${FROM_APP}${statistics(language, page)}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
         .replace('<!-- site-footer -->', footer(language, page, available, asks))
@@ -926,7 +968,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
       .replaceAll('__PRIVACY_NEXT_ISO__', () => privacyNext.effective)
       .replaceAll('__PRIVACY_NEXT__', () => LANGUAGES[language].date(privacyNext.effective))
       .replaceAll('__ORIGIN__', origin)
-      .replaceAll('__FIREBASE_PROJECT__', project));
+      .replaceAll('__FIREBASE_PROJECT__', project), counts && page !== '/support' ? { sources: ['https://www.googletagmanager.com'] } : {});
   }
 
   function blogPage(language, { title, description, page, type, main, image, data = [] }) {
@@ -1080,6 +1122,26 @@ ${some.map((post) => `      <li>
 }
 
 /**
+ * The scripts that count a page in GA4: [masking] keeps invite codes and, in
+ * Europe, church IDs out of what is sent (the app's page has it, and is
+ * where a visitor may come from); [counting] is landing/analytics.js.
+ */
+function analyticsScripts(origin, id) {
+  const masking = /<script>\/\*martha-ga\*\/[\s\S]*?<\/script>/.exec(readFileSync(join(landing, '../app/web/index.html'), 'utf8'))?.[0];
+  if (!masking) throw new Error('app/web/index.html has no /*martha-ga*/ script');
+  const js = readFileSync(join(landing, 'analytics.js'), 'utf8');
+  const marker = 'var SITE = {};';
+  if (!js.includes(marker)) throw new Error('analytics.js has no SITE to fill in');
+  const counting = (language, page) => {
+    // site_home, site_delete_account, site_blog, site_blog/<post>.
+    const name = page.replace(/^\/|\/$/g, '') || 'home';
+    const site = { origin, id, page: `site_${name.startsWith('blog/') ? name : name.replaceAll('-', '_')}`, language, networks: NETWORKS };
+    return `<script>${js.replace(marker, () => `var SITE = ${JSON.stringify(site)};`)}</script>`;
+  };
+  return { masking, counting };
+}
+
+/**
  * What Hosting shows, with a 404, at an address nobody has (404.html). It
  * comes in Traditional Chinese and its script puts it in the visitor's
  * language, as [chooser] picks it: the address says nothing about one.
@@ -1213,14 +1275,25 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     checkDates(flag('today') ?? todayInTaipei());
     process.exit(0);
   }
+  // What deploy.sh asks before it builds the app.
+  if (args.includes('--check-counting')) {
+    try {
+      checkCountingPolicy(PRIVACY_NEXT, todayInTaipei());
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    process.exit(0);
+  }
   const out = args[0];
   const origin = flag('origin');
   const payments = flag('payments') ?? 'off';
   const consent = flag('consent') ?? 'off';
-  if (!out || out.startsWith('--') || !origin || ![payments, consent].every((v) => ['on', 'off'].includes(v))) {
-    throw new Error('usage: build-site.mjs <out> --origin <https://…> [--project <id>] [--payments on|off] [--consent on|off] [--region-url <path or https://…>]');
+  const analytics = flag('analytics') ?? 'off';
+  if (!out || out.startsWith('--') || !origin || ![payments, consent, analytics].every((v) => ['on', 'off'].includes(v))) {
+    throw new Error('usage: build-site.mjs <out> --origin <https://…> [--project <id>] [--payments on|off] [--consent on|off] [--region-url <path or https://…>] [--analytics on|off --measurement-id <G-…>]');
   }
   // A line each for the sitemap: the path, then when it last changed if known.
-  const paths = buildSite({ out, origin, project: flag('project') ?? '', payments, consent, regionUrl: flag('region-url') ?? DEFAULT_REGION_URL });
+  const paths = buildSite({ out, origin, project: flag('project') ?? '', payments, consent, regionUrl: flag('region-url') ?? DEFAULT_REGION_URL, analytics, measurementId: flag('measurement-id') });
   for (const path of paths) console.log(paths.lastmod[path] ? `${path} ${paths.lastmod[path]}` : path);
 }

@@ -17,7 +17,7 @@ function deployment(t) {
   // A Flutter build copies app/web, the app shell's runtime scripts included.
   for (const file of ['martha_app.js', 'martha_app_sw.js', 'favicon.png', 'manifest.json']) copyFileSync(join(root, 'app/web', file), join(dir, 'app/web', file));
   cpSync(join(root, 'app/web/icons'), join(dir, 'app/web/icons'), { recursive: true });
-  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs', 'region-url.mjs']) {
+  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs', 'region-url.mjs', 'site-analytics.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -154,6 +154,70 @@ test('REGION_URL on another domain deploys with a config whose policies allow it
   const [, used] = /--config (\S+)/.exec(readFileSync(args, 'utf8'));
   assert.match(readFileSync(`${args}.config`, 'utf8'), /connect-src [^;]*https:\/\/region\.marthasit\.com/);
   assert.equal(existsSync(used), false);
+});
+
+/** A deployment whose dev project has an ID to count under, and the app's page the masking is taken from. */
+function counted(t) {
+  const dir = deployment(t);
+  writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"test-dev","FIREBASE_MEASUREMENT_ID":"G-DEV1"}');
+  copyFileSync(join(root, 'app/web/index.html'), join(dir, 'app/web/index.html'));
+  return dir;
+}
+
+test('SITE_ANALYTICS=on: the website counts, and the config deployed lets it, with a region site or without', (t) => {
+  for (const extra of [{}, { REGION_URL: 'https://region.marthasit.com/region.json' }]) {
+    const dir = counted(t);
+    const args = join(dir, 'firebase-args');
+    const result = deploy(dir, 'dev', 'console.log("martha");', { ANALYTICS_CONSENT: 'on', SITE_ANALYTICS: 'on', FAKE_FIREBASE_ARGS: args, ...extra });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readFileSync(join(dir, 'app/build/web/index.html'), 'utf8'), /martha-site-analytics[\s\S]*G-DEV1/);
+    const [, used] = /--config (\S+)/.exec(readFileSync(args, 'utf8'));
+    const deployed = readFileSync(`${args}.config`, 'utf8');
+    assert.equal(JSON.parse(deployed).hosting.headers.length, JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8')).hosting.headers.length + 1);
+    assert.equal(deployed.includes('https://region.marthasit.com'), 'REGION_URL' in extra);
+    assert.equal(existsSync(used), false);
+  }
+});
+
+test('SITE_ANALYTICS=on stops before anything is built without the consent box, or an ID; so does a word it does not know', (t) => {
+  for (const [make, extra, why] of [
+    [counted, { SITE_ANALYTICS: 'on' }, /ANALYTICS_CONSENT=on/],
+    [counted, { SITE_ANALYTICS: 'on', ANALYTICS_CONSENT: 'off' }, /ANALYTICS_CONSENT=on/],
+    [deployment, { SITE_ANALYTICS: 'on', ANALYTICS_CONSENT: 'on' }, /FIREBASE_MEASUREMENT_ID/],
+    [counted, { SITE_ANALYTICS: 'yes', ANALYTICS_CONSENT: 'on' }, /SITE_ANALYTICS/],
+  ]) {
+    const dir = make(t);
+    const args = join(dir, 'flutter-args');
+    const result = deploy(dir, 'dev', 'console.log("martha");', { ANALYTICS_CONSENT: '', FAKE_FLUTTER_ARGS: args, ...extra });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, why);
+    assert.equal(existsSync(args), false);
+  }
+});
+
+test('SITE_ANALYTICS=on on prod stops before the build until the privacy policy that says so is in effect', (t) => {
+  const dir = counted(t);
+  writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit","FIREBASE_MEASUREMENT_ID":"G-PROD1"}');
+  const site = join(dir, 'scripts/build-site.mjs');
+  const source = readFileSync(site, 'utf8');
+  const args = join(dir, 'flutter-args');
+  // The two dates as they were, whatever they are by now; then the ways the
+  // new policy is in effect: its day has come, or it is the one in force.
+  const dated = (now, next) => source.replace(/const PRIVACY_EFFECTIVE = .*;/, `const PRIVACY_EFFECTIVE = '${now}';`).replace(/const PRIVACY_NEXT = .*;/, `const PRIVACY_NEXT = ${next};`);
+  for (const [now, next, built] of [
+    ['2026-12-25', '{ announced: null, effective: null }', false],
+    ['2026-12-25', "{ announced: '2026-01-01', effective: '2999-01-01' }", false],
+    ['2026-12-25', "{ announced: '2026-01-01', effective: '2026-01-10' }", true],
+    ['2026-12-26', '{ announced: null, effective: null }', true],
+  ]) {
+    writeFileSync(site, dated(now, next));
+    rmSync(args, { force: true });
+    // Stopped at the build when it gets there.
+    const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: 'on', SITE_ANALYTICS: 'on', FAKE_FLUTTER_ARGS: args });
+    assert.equal(existsSync(args), built, `${now} ${next}: ${result.stderr}`);
+    if (!built) assert.match(result.stderr, /privacy policy/);
+    if (!built) assert.notEqual(result.status, 0);
+  }
 });
 
 test('the web app is told the last commit that changed app/, so its errors say which build they came from', (t) => {
