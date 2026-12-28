@@ -691,7 +691,7 @@ const STORE_SOURCE = `<script id="store-source">
   if (/^[A-Za-z0-9-]{1,40}$/.test(campaign)) referrer.utm_campaign = campaign;
   var links = document.querySelectorAll('a[href]');
   for (var i = 0; i < links.length; i++) {
-    if (links[i].href.indexOf('https://apps.apple.com/') === 0) {
+    if (/^https:\\/\\/apps\\.apple\\.com\\/[^?#]*\\/id6823826952(?:[?#]|$)/.test(links[i].href)) {
       links[i].href = '${appStoreLink("' + source + '")}';
     } else if (links[i].href.indexOf('https://play.google.com/store/apps/details?') === 0) {
       var url = new URL(links[i].href);

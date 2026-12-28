@@ -299,11 +299,16 @@ describe('store buttons say which page, or which social platform, a download cam
     const html = readFileSync(fileOf(path, dir), 'utf8');
     const script = /<script id="store-source">([\s\S]*?)<\/script>/.exec(html)[1];
     const before = storeLinks(html);
-    // The page's links as a browser gives them, with one that is not a store's.
-    const links = [...before, 'https://marthasit.com/features'].map((href) => ({ href }));
-    new Function('location', 'document', script)({ search }, { querySelectorAll: () => links });
-    assert.equal(links.at(-1).href, 'https://marthasit.com/features', 'other links are left alone');
-    return { before, after: links.slice(0, -1).map((a) => a.href) };
+    // The page's links as a browser gives them, with some that are not to this app in a store.
+    const others = ['https://marthasit.com/features', 'https://apps.apple.com/app/id1234567890', 'https://apps.apple.com/app/id68238269520'];
+    const links = [...before, ...others].map((href) => ({ href }));
+    const querySelectorAll = (selector) => {
+      assert.equal(selector, 'a[href]', 'every link of the page');
+      return links;
+    };
+    new Function('location', 'document', script)({ search }, { querySelectorAll });
+    assert.deepEqual(links.slice(before.length).map((a) => a.href), others, 'other links are left alone');
+    return { before, after: links.slice(0, before.length).map((a) => a.href) };
   }
   const withStores = ['/', '/features', '/blog/install/', '/en/', '/ja/features', '/de/blog/install/'];
 
@@ -379,7 +384,10 @@ describe('store buttons say which page, or which social platform, a download cam
       const scripts = [...html.matchAll(/<script id="store-source">([\s\S]*?)<\/script>/g)];
       assert.equal(scripts.length, storeLinks(html).length ? 1 : 0, path);
       if (!scripts.length) continue;
-      assert.ok(scripts[0].index > html.lastIndexOf('play.google.com/store/apps/details?id=app.marthasit&amp;'), path);
+      // Not by a link's text: a guide writes its Play address otherwise than a hand-written page.
+      const last = Math.max(-1, ...[...html.matchAll(STORE)].map((m) => m.index));
+      assert.ok(last >= 0, `${path}: finds its store links`);
+      assert.ok(scripts[0].index > last, `${path}: after the last of them`);
       assert.ok(html.includes(scriptHash(scripts[0][1])), `${path}: in its script-src`);
       assert.doesNotMatch(scripts[0][1], /cookie|Storage/, path);
     }
