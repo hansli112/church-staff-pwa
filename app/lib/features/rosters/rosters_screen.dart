@@ -76,32 +76,28 @@ class RostersScreen extends ConsumerWidget {
     final label = canImport ? l10n.planWeeksAction : l10n.rosterTable;
     // Grows with the text only so far, like the bar's own buttons, so the
     // title beside it keeps its room.
-    final action = shown == null
+    Widget? action(Widget words) => shown == null
         ? null
         : MediaQuery.withClampedTextScaling(
             maxScaleFactor: _actionMaxScale,
             child: TextButton(
               onPressed: () => context.push('/rosters/${canImport ? 'plan' : 'table'}/${shown.id}'),
-              child: Text(label),
+              child: words,
             ),
           );
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth - MediaQuery.paddingOf(context).horizontal;
-        final many = mine.length > 1;
         // The names do not fit a segmented control: the one shown is the
         // title, in the middle, either side of it as wide as the button.
-        final titled = many && !ServiceSegments.fits(context, mine, width - 2 * Space.m);
+        final titled = ServiceTitle.replaces(context, mine, width);
         var side = 0.0;
         double? barHeight;
-        if (titled && action != null) {
+        if (titled) {
           final style = Theme.of(context).textButtonTheme.style?.textStyle?.resolve({});
           final words = textSize(context, label, style, maxScale: _actionMaxScale).width;
           side = (words + _actionPadding).clamp(kMinInteractiveDimension, _sideMax);
-          barHeight = math.max(
-            kToolbarHeight,
-            ServiceTitle.heightOf(context, shown!.name, width - 2 * side) + Space.s,
-          );
+          barHeight = ServiceTitle.barHeight(context, shown!.name, width - 2 * side);
         }
         return Scaffold(
           appBar: titled
@@ -116,12 +112,16 @@ class RostersScreen extends ConsumerWidget {
                   actions: [
                     SizedBox(
                       width: side,
-                      // Smaller still where its words would take the title's room.
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: action),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        // Smaller where they would take the title's room,
+                        // the button still its full size to tap.
+                        child: action(FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
+                      ),
                     ),
                   ],
                 )
-              : AppBar(title: Text(l10n.tabRosters), actions: [?action]),
+              : AppBar(title: Text(l10n.tabRosters), actions: [?action(Text(label))]),
           body: settings.when(
             loading: () => DelayedSpinner(key: _waiting),
             error: (_, _) => ErrorRetry(
@@ -145,7 +145,8 @@ class RostersScreen extends ConsumerWidget {
               if (shown == null) return EmptyState(icon: Symbols.group_rounded, message: l10n.noZoneYet);
               return Column(
                 children: [
-                  if (many && !titled) ServiceSegments(services: mine, selected: shown.id, onSelected: select),
+                  if (mine.length > 1 && !titled)
+                    ServiceSegments(services: mine, selected: shown.id, onSelected: select),
                   Expanded(child: ServiceRosterList(service: shown)),
                 ],
               );

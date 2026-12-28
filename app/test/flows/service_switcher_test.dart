@@ -201,4 +201,32 @@ void main() {
     expect(tester.takeException(), isNull);
     expectTitle(tester, longest);
   }, variant: both);
+
+  testWidgets('a button too wide at large text shrinks its words, not where it is tapped', (tester) async {
+    await open(tester, many, textScale: 2, language: const Locale('de'));
+    final button = find.widgetWithText(TextButton, 'Bearbeiten');
+    // As drawn on the screen, any scaling counted.
+    final drawn = tester.getRect(inBar(button));
+    final least = Theme.of(tester.element(arrow)).platform == TargetPlatform.iOS ? 44.0 : 48.0;
+    expect(drawn.width >= least && drawn.height >= least, isTrue, reason: '$drawn');
+    final words = tester.getRect(find.descendant(of: button, matching: find.text('Bearbeiten')));
+    expect(words.left >= drawn.left && words.right <= drawn.right, isTrue, reason: '$words in $drawn');
+    expectTitle(tester, '第一堂');
+  }, variant: both);
+
+  for (final path in ['/rosters', '/rosters/plan/sunday']) {
+    testWidgets('$path: picked from the menu after turning to where segments fit, still switches', (tester) async {
+      const names = ['主日上午第一堂中文崇拜', '青年週六晚間聯合崇拜', '週三晚間禱告聚會時段'];
+      await open(tester, names, path: path);
+      await tester.tap(inBar(find.text(names[0])));
+      await settle(tester);
+      tester.view.physicalSize = const Size(844, 390) * tester.view.devicePixelRatio;
+      await settle(tester);
+      expect(segments, findsOneWidget);
+      await tester.tap(item(names[1]));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<SegmentedButton<String>>(segments).selected, {'youth'});
+    });
+  }
 }

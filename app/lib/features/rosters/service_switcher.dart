@@ -45,6 +45,9 @@ class ServiceSegments extends StatelessWidget {
   );
 }
 
+/// AppBar's own limit on the text size of its title.
+const appBarTitleMaxScale = 1.34;
+
 /// How big [text] draws in [style], on as many lines as it takes in [width],
 /// the system's text size taken up to [maxScale].
 Size textSize(
@@ -88,39 +91,48 @@ class ServiceTitle extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final String? caption;
 
-  /// AppBar's own limit on its title.
-  static const _maxScale = 1.34;
   static const _iconSize = 24.0;
   static const _menuWidth = 240.0;
   static const _captionStyle = AppText.footnote;
 
   static TextStyle? _nameStyle(BuildContext context) => Theme.of(context).appBarTheme.titleTextStyle;
 
+  /// Whether the current one of [services] is the title, on a page [width]
+  /// wide: more than one, and not all fit a segmented control.
+  static bool replaces(BuildContext context, List<Service> services, double width) =>
+      services.length > 1 && !ServiceSegments.fits(context, services, width - 2 * Space.m);
+
+  /// How tall the bar is to hold it in [width].
+  static double barHeight(BuildContext context, String name, double width, {String? caption}) =>
+      math.max(kToolbarHeight, _height(context, name, width, caption) + Space.s);
+
   /// How wide it is with nothing wrapped.
   static double widthOf(BuildContext context, String name, {String? caption}) {
-    final line = textSize(context, name, _nameStyle(context), maxScale: _maxScale).width + _iconSize;
+    final line = textSize(context, name, _nameStyle(context), maxScale: appBarTitleMaxScale).width + _iconSize;
     if (caption == null) return line;
-    return math.max(line, textSize(context, caption, _captionStyle, maxScale: _maxScale).width);
+    return math.max(line, textSize(context, caption, _captionStyle, maxScale: appBarTitleMaxScale).width);
   }
 
-  /// How tall it is in [width]: what the bar has to hold.
-  static double heightOf(BuildContext context, String name, double width, {String? caption}) {
+  /// How tall it is in [width].
+  static double _height(BuildContext context, String name, double width, String? caption) {
     final line = textSize(
       context,
       name,
       _nameStyle(context),
       width: math.max(0, width - _iconSize),
-      maxScale: _maxScale,
+      maxScale: appBarTitleMaxScale,
     ).height;
     final under = caption == null
         ? 0.0
-        : textSize(context, caption, _captionStyle, width: width, maxScale: _maxScale).height;
+        : textSize(context, caption, _captionStyle, width: width, maxScale: appBarTitleMaxScale).height;
     return math.max(Space.minTap(Theme.of(context).platform), line + under);
   }
 
   /// Under the bar, its middle on the middle of the page; no taller than the
   /// room left there, scrolled to [selected].
   Future<void> _open(BuildContext context) async {
+    // Still there with this title gone: turned to where segments fit, say,
+    // with the menu open.
     final page = Scaffold.of(context);
     final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final box = page.context.findRenderObject()! as RenderBox;
@@ -152,7 +164,7 @@ class ServiceTitle extends StatelessWidget {
           ),
       ],
     );
-    if (picked != null && context.mounted) onSelected(picked);
+    if (picked != null && page.mounted) onSelected(picked);
   }
 
   @override

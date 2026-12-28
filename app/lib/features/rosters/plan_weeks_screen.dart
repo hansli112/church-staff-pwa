@@ -537,21 +537,6 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return (button, wide);
   }
 
-  /// How wide [title] is, drawn as the app bar draws it.
-  double _titleWidth(String title) {
-    var style = Theme.of(context).appBarTheme.titleTextStyle;
-    if (MediaQuery.boldTextOf(context)) style = style?.copyWith(fontWeight: FontWeight.bold);
-    final words = TextPainter(
-      text: TextSpan(text: title, style: style),
-      // AppBar's own limit on its title.
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34),
-      textDirection: Directionality.of(context),
-    )..layout();
-    final width = words.width;
-    words.dispose();
-    return width;
-  }
-
   static const _doneMaxScale = 1.5;
   static const _doneMaxWidth = 80.0;
 
@@ -973,25 +958,21 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     // Services whose names do not fit a segmented control: the one shown is
     // the title, what the page is under it (#310).
     final screen = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal;
-    final titled =
-        mine.length > 1 && mine.any((s) => s.id == _type) && !ServiceSegments.fits(context, mine, screen - 2 * Space.m);
+    final titled = mine.any((s) => s.id == _type) && ServiceTitle.replaces(context, mine, screen);
     // Either side of the title as wide as the other, so it stands in the
     // middle of the screen however long it is: room for two buttons, or
     // ⋯ and 完成 where wider.
     double sideFor(double done) =>
         math.max(2 * kMinInteractiveDimension, (arranging ? kMinInteractiveDimension : 0) + done);
-    final titleWidth = titled ? ServiceTitle.widthOf(context, service!.name, caption: title) : _titleWidth(title);
+    final titleWidth = titled
+        ? ServiceTitle.widthOf(context, service!.name, caption: title)
+        : textSize(context, title, Theme.of(context).appBarTheme.titleTextStyle, maxScale: appBarTitleMaxScale).width;
     // Words wider than the tick's room cut a title that needs theirs.
     bool cuts(double done) =>
         sideFor(done) > sideFor(kMinInteractiveDimension) && titleWidth > screen - 2 * sideFor(done);
     final (done, doneWidth) = view ? (null, 0.0) : _doneButton(l10n, cuts: cuts, onPressed: saving ? null : _finish);
     final side = sideFor(doneWidth);
-    final barHeight = titled
-        ? math.max(
-            kToolbarHeight,
-            ServiceTitle.heightOf(context, service!.name, screen - 2 * side, caption: title) + Space.s,
-          )
-        : null;
+    final barHeight = titled ? ServiceTitle.barHeight(context, service!.name, screen - 2 * side, caption: title) : null;
 
     return PopScope(
       // Changed and not saved: asked before going.
