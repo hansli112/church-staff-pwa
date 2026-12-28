@@ -195,6 +195,8 @@ void main() {
   void looks(FakeAsync async, Region region, int times) {
     for (var i = 0; i < times; i++) {
       site.answer(region);
+      async.flushMicrotasks();
+      now = now.add(const Duration(minutes: 1));
       async.elapse(const Duration(minutes: 1));
     }
   }
@@ -214,11 +216,53 @@ void main() {
     });
   });
 
+  test('brought back to the front again and again within a minute, one miss', () async {
+    final consent = await open();
+    await site.answer(Region.unreachable);
+    for (var i = 0; i < 5; i++) {
+      now = now.add(const Duration(seconds: 5));
+      consent.resumed();
+      await site.answer(Region.unreachable);
+      expect(consent.state, isNull);
+    }
+    // The next two count, each a minute after the one before.
+    for (final state in [null, ConsentState.ask]) {
+      now = now.add(const Duration(minutes: 1));
+      consent.resumed();
+      await site.answer(Region.unreachable);
+      expect(consent.state, state);
+    }
+  });
+
+  test('opened again and again within a minute, one miss', () async {
+    for (var i = 0; i < 5; i++) {
+      final consent = await open();
+      await site.answer(Region.unreachable);
+      expect(consent.state, isNull);
+      now = now.add(const Duration(seconds: 5));
+      quit();
+    }
+  });
+
+  test('the clock set back does not stop the misses adding up', () async {
+    var consent = await open();
+    await site.answer(Region.unreachable);
+    now = now.subtract(const Duration(days: 365));
+    for (final state in [null, ConsentState.ask]) {
+      quit();
+      consent = await open();
+      await site.answer(Region.unreachable);
+      expect(consent.state, state);
+      now = now.add(const Duration(minutes: 1));
+    }
+  });
+
   test('misses add up over launches too short for three', () async {
     for (var i = 0; i < 2; i++) {
       final consent = await open();
       await site.answer(Region.unreachable);
       expect(consent.state, isNull);
+      now = now.add(const Duration(minutes: 1));
       quit();
     }
     final consent = await open();

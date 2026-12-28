@@ -61,11 +61,16 @@ class AppConsent extends ChangeNotifier {
   static const _lookAgain = Duration(minutes: 1);
 
   /// How many look-ups in a row may miss the region site, with a network
-  /// there, before it is taken as not to be told. Two or more minutes in one
-  /// go, so that changing networks or signing in to a Wi-Fi does not bring
-  /// the question up; kept over launches ([_missedKey]), as most are shorter.
+  /// there, before it is taken as not to be told. Each counts only
+  /// [_lookAgain] or more after the one before, so it takes two minutes at
+  /// least, and changing networks, signing in to a Wi-Fi or going back and
+  /// forth between apps does not bring the question up. Kept over launches,
+  /// as most are shorter.
   static const _misses = 3;
   static const _missedKey = 'analyticsRegionMissed';
+
+  /// When the last one counted, in milliseconds since the epoch.
+  static const _missedAtKey = 'analyticsRegionMissedAt';
 
   final SharedPreferences _prefs;
   final Future<Region> Function() _region;
@@ -152,18 +157,30 @@ class AppConsent extends ChangeNotifier {
         firstInEurope = region == Region.europe && _prefs.getString(_regionKey) == null;
         unawaited(_prefs.setString(_regionKey, region.name));
         unawaited(_prefs.remove(_missedKey));
+        unawaited(_prefs.remove(_missedAtKey));
         // A refusal that ran out holds on outside Europe.
         _choice ??= _read();
       case Region.unknown:
         _untold = true;
       case Region.unreachable:
-        final missed = (_prefs.getInt(_missedKey) ?? 0) + 1;
-        unawaited(_prefs.setInt(_missedKey, missed));
-        missed < _misses ? _lookLater() : _untold = true;
+        _countMiss() < _misses ? _lookLater() : _untold = true;
       case Region.offline:
         _lookLater();
     }
     _settle(forgets: firstInEurope && _choice == null);
+  }
+
+  /// How many misses there are now.
+  int _countMiss() {
+    final missed = _prefs.getInt(_missedKey) ?? 0;
+    final now = _clock().millisecondsSinceEpoch;
+    final since = now - (_prefs.getInt(_missedAtKey) ?? 0);
+    // Below zero the clock was set back: counted, or none would be until it
+    // is that late again.
+    if (since >= 0 && since < _lookAgain.inMilliseconds) return missed;
+    unawaited(_prefs.setInt(_missedKey, missed + 1));
+    unawaited(_prefs.setInt(_missedAtKey, now));
+    return missed + 1;
   }
 
   void _lookLater() {
