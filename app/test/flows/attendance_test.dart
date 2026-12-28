@@ -172,6 +172,43 @@ void main() {
     expect(find.text('還沒有要填的聚會'), findsOneWidget, reason: "once on, this week's list: 主日 10/4 is next week's");
   });
 
+  testWidgets('turned off and on again, ‹ still turns back to what was filled in, and asks nothing from before', (
+    tester,
+  ) async {
+    final b = withJoy(withAttendance(seededChurch(clock: eveningOf(Day(2026, 10, 18)))));
+    (b.attendance['grace'] ??= {})['small:joy'] = AttendanceRecord(
+      days: {Day(2026, 9, 4): const AttendanceDay.count(9)},
+    );
+    await pumpApp(tester, b);
+    await go(tester, '/me/attendance');
+    final sw = find.descendant(of: find.widgetWithText(SwitchRow, '人數統計'), matching: find.byType(Switch));
+    for (var i = 0; i < 2; i++) {
+      await tester.scrollUntilVisible(sw, 100, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(sw);
+      await settle(tester);
+      await tester.tap(sw);
+      await settle(tester);
+    }
+    expect(b.churches['grace']!.attendanceSince, Day(2026, 10, 18));
+    await go(tester, '/me');
+    await go(tester, '/me/attendance');
+
+    Future<void> back() async {
+      await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
+      await settle(tester);
+    }
+
+    // 8/30 to 9/5, the earliest filled in, is as far back as it goes.
+    for (var i = 0; i < 8; i++) {
+      await back();
+    }
+    expect(find.text('8月30日 – 9月5日'), findsOneWidget);
+    expect(inRow('喜樂小組', '9 人'), findsOneWidget);
+    expect(find.widgetWithText(ListRow, '主日崇拜'), findsNothing, reason: 'nothing asked from before');
+    expect(find.textContaining('個未填'), findsNothing);
+    expect(find.text('提醒'), findsNothing);
+  });
+
   testWidgets('a new 小組 says its 聚會時間 is not set, on its page and on 人數統計', (
     tester,
   ) async {

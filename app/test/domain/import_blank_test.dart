@@ -135,6 +135,23 @@ void main() {
     expect(p.blanks, isEmpty);
   });
 
+  test('a duty taken off a saved day is not put back by a column blank on every day', () {
+    final rows = [
+      row(d11, {
+        '司會': ['陳小明'],
+        '導播': [],
+      }),
+    ];
+    final saved = savedDay(d11, const [Duty(role: '司會'), Duty(role: '司琴')]);
+    final p = plan(rows, saved: [saved]);
+    expect(roles(p, d11), ['司會', '司琴']);
+    expect(p.blanks, {
+      '導播': [d11],
+    });
+    expect(p.notScheduled, {duty(d11, '導播')});
+    expect(people(plan(rows, saved: [saved], scheduled: {duty(d11, '導播')}), d11, '導播'), isEmpty);
+  });
+
   test('a day blank throughout takes nothing off, and nobody off it', () {
     final p = plan(
       [
@@ -191,8 +208,9 @@ void main() {
     expect(p.rosters.every((r) => r.duties.isNotEmpty), isTrue);
   });
 
-  test('a duty the service lacks does not count', () {
-    final p = plan([
+  // 只在這幾天加: the days someone is on it.
+  group('a duty the service lacks', () {
+    final drums = [
       row(d4, {
         '司會': ['陳小明'],
         '鼓': ['林大華'],
@@ -201,9 +219,50 @@ void main() {
         '司會': ['陳小明'],
         '鼓': [],
       }),
-    ]);
-    expect(p.blanks, isEmpty);
-    expect(people(p, d11, '鼓'), isEmpty);
+    ];
+
+    test('is not added to a day the sheet leaves it blank, unless ticked', () {
+      final p = plan(drums);
+      expect(people(p, d4, '鼓'), ['林大華']);
+      expect(roles(p, d11), ['司會', '司琴', '導播']);
+      expect(p.blanks, {
+        '鼓': [d11],
+      });
+      expect(p.notScheduled, {duty(d11, '鼓')});
+      expect(people(plan(drums, scheduled: {duty(d11, '鼓')}), d11, '鼓'), isEmpty);
+    });
+
+    test('is not added by a column or a day blank throughout', () {
+      final p = plan([
+        row(d4, {'司會': [], '鼓': []}),
+        row(d11, {
+          '司會': ['陳小明'],
+          '鼓': [],
+        }),
+      ]);
+      expect(roles(p, d4), ['司會', '司琴', '導播']);
+      expect(roles(p, d11), ['司會', '司琴', '導播']);
+      expect(p.blanks, {
+        '鼓': [d4, d11],
+      });
+    });
+
+    test('stays on a saved day that has it', () {
+      final p = plan(
+        drums,
+        saved: [
+          savedDay(d11, const [Duty(role: '司會'), Duty(role: '鼓')]),
+        ],
+      );
+      expect(people(p, d11, '鼓'), isEmpty);
+      expect(p.blanks, isEmpty);
+    });
+
+    test('a new day unticked but for that blank is not written', () {
+      final p = plan(drums, keep: {duty(d11, '司會')});
+      expect([for (final r in p.rosters) r.day], [d4]);
+      expect(p.blanks, isEmpty);
+    });
   });
 
   final theirs = savedDay(d11, const [
