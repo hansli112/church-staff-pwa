@@ -90,7 +90,7 @@
     <!-- /privacy:now -->
     <!-- privacy:next -->
     <p>The following Google services are processed on Google’s global infrastructure, so data may be stored or processed outside Taiwan (for example, in the United States): Firebase Authentication (sign-in), Google Analytics (usage analytics), Firebase Crashlytics (crash reports), Firebase Cloud Messaging (push notifications), and Gemini on Google Cloud Vertex AI (schedule recognition). All of these are covered by Google’s data processing terms and security measures. In the European regions listed in Section 3.6, usage analytics on the website and in the web app start only after you agree.</p>
-    <p>We operate from Taiwan. The EU hasn’t adopted an adequacy decision for Taiwan, meaning it hasn’t recognized data protection there as equivalent to its own. When Google processes data outside Europe, it relies under its data processing terms on the EU’s standard contractual clauses and on the Data Privacy Frameworks between the United States and the EU, the United Kingdom, and Switzerland.</p>
+    <p>We operate from Taiwan. The EU hasn’t adopted an adequacy decision for Taiwan, meaning it hasn’t recognized data protection there as equivalent to its own. When Google processes data outside Europe, it relies under its data processing terms on the EU’s standard contractual clauses and on the Data Privacy Frameworks between the United States and the EU, the United Kingdom, and Switzerland. Shorebird and Resend process data in the United States. Under its <a href="https://resend.com/legal/dpa">data processing addendum</a>, Resend relies on the EU’s standard contractual clauses and the Data Privacy Framework.</p>
     <!-- /privacy:next -->
 
     <h2 id="data">3. Data we collect and how we use it</h2>
@@ -130,7 +130,16 @@
       <div><dt>Kept until</dt><dd>A church admin or a team member who can plan schedules deletes it, or the church is permanently deleted. After you delete your account, your name stays on schedules you were already on as plain text; see <a href="#delete">Section 6</a>. Events added to the built-in calendar are kept until a team member who can edit them deletes them, or the church is permanently deleted. When an event is deleted in the app, or an event that hasn’t passed is deleted in Google Calendar, its schedule (with the event’s name and team members’ names) is canceled and deleted after 30 days. If a past event is deleted in Google Calendar, its schedule may stay until the church is permanently deleted. Of the event itself only its ID, times, calendar ID, and hashes of its content remain, not its name, location, or description; these are cleared after 60 days at the earliest, and some stay until the church is permanently deleted.</dd></div>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-      <div><dt>Kept until</dt><dd>A church admin or a team member who can plan schedules deletes it, or the church is permanently deleted. After you delete your account, your name stays on schedules you were already on; see <a href="#delete">Section 6</a>. Events added to the built-in calendar are kept until a team member who can edit them deletes them, or the church is permanently deleted. When an event is deleted in the app, or an event that hasn’t passed is deleted in Google Calendar, its schedule (with the event’s name and team members’ names) is canceled and deleted after 30 days. If a past event is deleted in Google Calendar, its schedule may stay until the church is permanently deleted. Of the event itself only its ID, times, calendar ID, and hashes of its content remain, not its name, location, or description; these are cleared after 60 days at the earliest, and some stay until the church is permanently deleted.</dd></div>
+      <div><dt>Kept until</dt><dd>
+        <ul>
+          <li>A church admin or a team member who can plan schedules deletes it, or the church is permanently deleted.</li>
+          <li>After you delete your account, your name stays on schedules you were already on; see <a href="#delete">Section 6</a>.</li>
+          <li>Events added to the built-in calendar are kept until a team member who can edit them deletes them, or the church is permanently deleted.</li>
+          <li>When an event is deleted in the app, or an event that hasn’t passed is deleted in Google Calendar, its schedule (with the event’s name and team members’ names) is canceled and deleted after 30 days.</li>
+          <li>If a past event is deleted in Google Calendar, its schedule may stay until the church is permanently deleted.</li>
+          <li>Of the event itself only its ID, times, calendar ID, and hashes of its content remain, not its name, location, or description; these are cleared after 60 days at the earliest, and some stay until the church is permanently deleted.</li>
+        </ul>
+      </dd></div>
     <!-- /privacy:next -->
     </dl>
 
@@ -198,7 +207,7 @@
       <div><dt>What</dt><dd>Records from when the app crashes or hits an error: account ID (uid), church ID, the error stack trace, and device model, operating system, app version and fix number (see Section 3.8). Names, emails, and schedule contents aren’t recorded.</dd></div>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-      <div><dt>What</dt><dd>Records from when the app crashes or hits an error: account ID (uid), church ID, the error stack trace, and device model, operating system, app version and fix number (see Section 3.8). We don’t deliberately record names, emails, or schedule contents, but an error message may occasionally include some of them.</dd></div>
+      <div><dt>What</dt><dd>Records from when the app crashes or hits an error: account ID (uid), church ID, the error stack trace, and device model, operating system, app version and fix number (see Section 3.8). We don’t deliberately record names, emails, or schedule contents, but an error message may occasionally include some of them. The web app also records your browser, the screen you were on and the last few before it with the time between them, and memory use.</dd></div>
     <!-- /privacy:next -->
       <div><dt>Purpose</dt><dd>Finding and fixing bugs.</dd></div>
       <div><dt>Where</dt><dd>Firebase Crashlytics for the iOS and Android apps; Google Cloud Logging for the web app and our backend.</dd></div>
@@ -253,7 +262,7 @@
       <div><dt>What</dt><dd>Under Connect other systems, a church admin can set a webhook URL and choose whether to send calendar changes, schedule changes, or both. When something changes, the Service sends the change to that URL. Schedule changes include the church name, date, role, and the names of team members added or removed; calendar changes include the church name and the event’s title, time, location, description, and link. Both include the name of the team member who made the change.</dd></div>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-      <div><dt>What</dt><dd>Under Connect other systems, a church admin can set a webhook URL and choose what to send: calendar changes, schedule changes, the weekly schedule, or any combination. Schedule changes include the church name, date, role, and the names of team members added or removed; calendar changes include the church name and the event’s title, time, location, description, and link. Both include the name and account ID of the team member who made the change, and are sent when something changes or combined into one message a day. The weekly schedule is sent once a week and includes the church name, the services and roles of the next 7 days, team members’ names and account IDs, weekly themes and occasions, and calendar events.</dd></div>
+      <div><dt>What</dt><dd>Under Connect other systems, a church admin can set a webhook URL and choose what to send: calendar changes, schedule changes, the weekly schedule, or any combination. Schedule changes include the church name, date, role, and the names of team members added or removed; calendar changes include the church name and the event’s title, time, location, description, and link. Both include the name and account ID of the team member who made the change, and are sent when something changes or combined into one message a day. The weekly schedule is sent once a week, or right away when an admin chooses to, and includes the church name, the services and roles of the next 7 days, team members’ names and account IDs, weekly themes and occasions, and calendar events.</dd></div>
     <!-- /privacy:next -->
       <div><dt>Purpose</dt><dd>Letting the church sync calendar and schedule changes to its own systems, such as a group chat or a spreadsheet.</dd></div>
       <div><dt>Who’s responsible</dt><dd>The church admin chooses and manages this URL. Once data is sent, the receiving end handles it under its own policies. The admin can disconnect at any time to stop sending.</dd></div>
@@ -263,9 +272,19 @@
     <dl>
       <div><dt>What</dt><dd>When you open Add my serving to my calendar, we make a private subscription link for you in that church. The calendar read through the link has only your own serving in that church: your roles, the name of each service or event, and its date, plus its time if the event has one. It has no other team member’s name, phone number, or email.</dd></div>
       <div><dt>Purpose</dt><dd>Letting iPhone, Mac, or Google Calendar subscribe to it, so you see your serving in your calendar.</dd></div>
+    <!-- privacy:now -->
       <div><dt>Where</dt><dd>Our backend keeps the code in the link only <strong>encrypted</strong> and hashed; neither the app nor other team members can read it. The backend also keeps the calendar as last made, and makes it again at most once an hour. The requests calendars make to read the link are logged in Google Cloud Logging, including the link’s address.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Where</dt><dd>Our backend keeps the code in the link only <strong>encrypted</strong> and hashed; neither the app nor other team members can read it. The backend also keeps the calendar as last made, and makes it again at most once an hour.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Who can see it</dt><dd>Anyone with the link can see this without signing in, so don’t share it. You can reset the link in the app at any time, and the old one stops working right away. Once it’s added to an Apple or Google calendar, they handle what’s in the calendar under their own privacy policies.</dd></div>
+    <!-- privacy:now -->
       <div><dt>Retention and deletion</dt><dd>The link is deleted when you leave the church, are removed from it, or delete your account. Once the church is suspended or deleted, the link opens nothing, and it’s deleted along with the church’s data. Request logs are deleted automatically after about 30 days.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Retention and deletion</dt><dd>The link is deleted when you leave the church, are removed from it, or delete your account. Once the church is suspended or deleted, the link opens nothing, and it’s deleted along with the church’s data.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <!-- payments:on -->
@@ -282,15 +301,16 @@
     <ul>
       <li><strong>Days people can’t serve</strong>: the dates, an optional reason, and any serving still possible on those days. Please don’t put private details such as medical conditions in the reason. Admins and the office can fill this in for others, and leads can for team members without an account; we record who did. You, admins, the office, pastors, and the leads of services, ministries, and roles can see it; small group leaders can’t. Deleted when you leave the church, are removed from it, or delete your account.</li>
       <li><strong>Family</strong>: who is in your family, including family members without an account. Your family, the people you invite, and admins can see it. When a family member without an account is serving, the notification goes to those who have one. Your part is removed when you leave the church, are removed from it, or delete your account.</li>
-      <li><strong>Team members without an account</strong>: admins and leads can add people who don’t have an account yet, with their name, serving, and small groups, and possibly an email if they were moved from another system. Admins, the office, and leads can see this data. Other team members claiming their own name see these people’s names, small groups, and how many things they serve in, but not their email. Kept until the person claims it, it’s removed, or the church is permanently deleted.</li>
-      <li><strong>Cover and swap requests</strong>: who asked, whom they asked, who took over, and who said they couldn’t. The person asking and the people asked can see it; leads can see requests nobody has taken yet, and are told the outcome. These aren’t deleted automatically at present and are kept until the church is permanently deleted.</li>
+      <li><strong>Team members without an account</strong>: admins and leads can add people who don’t have an account yet, with their name, serving, and small groups, and, if they were moved from another system, possibly their email, role, permissions, and notification settings. Admins, the office, and leads can see this data. Other team members adding family see the names of everyone on the church’s team and whether each has an account; when claiming their own name, they see these people’s names, small groups, and some of their serving. Neither shows emails. Kept until the person claims it, it’s removed, or the church is permanently deleted.</li>
+      <li><strong>Files uploaded to move from another system</strong>: may contain team members’ names and emails; only the person who uploaded the file can read it. Deleted once used, or after about a day if not used.</li>
+      <li><strong>Cover and swap requests</strong>: who asked, whom they asked, who took over, and who said they couldn’t. The person asking and the people asked can see it; leads and pastors can see requests nobody has taken yet, and are told the outcome; where there are none, the office and admins do instead. These aren’t deleted automatically at present and are kept until the church is permanently deleted.</li>
       <li><strong>Schedule notes and attachments</strong>: text and uploaded files, which everyone on the church’s team can see. Anyone with an attachment’s download link can open it without signing in. Deleted about 30 days after the schedule’s last day.</li>
-      <li><strong>Attendance and offerings</strong>: totals for each meeting; we don’t record what individuals give. Attendance may include the number of newcomers and decisions, and a note; offerings may include the name of the person who confirmed them. We record who filled them in. Only admins, the office, pastors, leads, and the people assigned to report can see attendance. Only admins, the pastors responsible, and the finance team can see offering amounts; the office can if an admin allows it, and the people assigned to report see only what they filled in. Kept until someone clears them, or the church is permanently deleted.</li>
+      <li><strong>Attendance and offerings</strong>: totals for each meeting; we don’t record what individuals give. Attendance may include the number of newcomers and decisions, and a note; offerings may include the name of the person who confirmed them. We record who filled them in. Only admins, the office, pastors, leads, and the people assigned to report can see attendance. If a service is set to have those serving that day report it, everyone on the church’s team can see that service’s attendance and notes. Only admins, the pastors responsible, and the finance team can see offering amounts; the office can if an admin allows it, and the people assigned to report see only the amounts they filled in over the last 7 days, and which days are filled in. Kept until someone clears them, or the church is permanently deleted.</li>
       <li><strong>Requests to join a church</strong>: your name, email, and an optional message, which only admins can see. Deleted when an admin lets you in or you withdraw it, and after 30 days at the latest.</li>
       <li><strong>Claim requests</strong>: when you say which team member without an account you are, we record your name and theirs, which only you and admins can see. Deleted when an admin answers, you withdraw it, or that team member is claimed or removed.</li>
       <li><strong>Notification list</strong>: notifications in the app, which may contain team members’ names, dates, and serving details. Only you can see it, and each is deleted after 30 days. Leaving a church deletes that church’s notifications; deleting your account deletes them all.</li>
     </ul>
-    <p>We use this data to plan serving, notify the people involved, and count attendance. It’s stored in Firestore, and files are stored in Firebase Storage, both in asia-east1 (Taiwan). The app also keeps a copy of the data you’ve viewed on your device so you can see it offline; removing the app deletes it.</p>
+    <p>We use this data to plan serving, notify the people involved, and count attendance. It’s stored in Firestore, and files are stored in Firebase Storage, both in asia-east1 (Taiwan). The app also keeps a copy of the data you’ve viewed on your device so you can see it offline; removing the app deletes it. The web app keeps its offline data in your browser, where it stays until you clear the site’s data.</p>
     <p>If you enter data about someone else, please tell them first.</p>
 
     <h3 id="usage-records">3.16 Usage records and server logs</h3>
@@ -314,7 +334,7 @@
     <!-- privacy:next -->
       <li><strong>You</strong>: your own account data, team member data, and push tokens.</li>
       <li><strong>Admins, the office, pastors, and the leads of services, ministries, small groups, and roles in the same church</strong>: the team member data of everyone in that church, <strong>including email</strong>.</li>
-      <li><strong>Other team members in the same church</strong>: schedules (including the names on them), notes and attachments, and calendar events.</li>
+      <li><strong>Other team members in the same church</strong>: schedules (including the names on them), notes and attachments, calendar events, team members’ names, small groups, and the church’s settings.</li>
       <li><strong>Anyone</strong>: the church name and logo, by opening the church’s web address, without signing in.</li>
       <li><strong>Anyone with the link</strong>: an Add my serving to my calendar link or an attachment’s download link opens without signing in.</li>
       <li><strong>People in other churches</strong>: apart from the two items above, none of your data in this church.</li>
@@ -378,7 +398,7 @@
     <p>Names already on schedules are kept as <strong>plain text</strong>, because they’re part of the church’s serving records. To have them removed, contact that church’s admin. If you’re the only admin of a church, you need to hand admin over to someone else before you can delete your account.</p>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-    <p>The following are the church’s records and stay after you delete your account: names on schedules and the account ID that goes with them, cover and swap requests, the list of names kept when a schedule is shared as a picture, who filled in what, and claim requests an admin hasn’t answered yet. Once your account is deleted, that ID can’t be used to sign in. To have them removed, contact that church’s admin, or contact us as described in <a href="#contact">Section 11</a>. If you’re the only admin of a church that has other people in it, you need to hand admin over to someone else before you can delete your account. If you’re the only person in the church, the church is deleted too.</p>
+    <p>The following are the church’s records and stay after you delete your account: names on schedules and the account ID that goes with them, cover and swap requests, the list of names kept when a schedule is shared as a picture, names in the team’s sort order, the lists of who reports and who handles finance, who filled in what, and claim requests an admin hasn’t answered yet. Once your account is deleted, that ID can’t be used to sign in. To have them removed, contact that church’s admin, or contact us as described in <a href="#contact">Section 11</a>. If you’re the only admin of a church where other team members have an account, you need to hand admin over to someone else before you can delete your account. If no other team member in the church has an account, the church is deleted too, and permanently deleted after 30 days, including the data of team members without an account.</p>
     <!-- /privacy:next -->
     <h3>Deleting a church</h3>
     <!-- privacy:now -->
@@ -392,7 +412,7 @@
     <p>Error logs and usage analytics expire automatically according to the retention periods in Section 3. We don’t make separate database backups; backups inside Google’s systems are cleared within a period of time under Google’s policies.</p>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-    <p>Error logs and usage analytics expire automatically according to the retention periods in Section 3. We don’t make regular database backups. When we change the data format, we may temporarily keep a copy of the data from before the change, and delete it once we’ve confirmed there’s no problem. Backups inside Google’s systems are cleared within a period of time under Google’s policies.</p>
+    <p>Error logs and usage analytics expire automatically according to the retention periods in Section 3. We don’t make regular database backups. When we change the data format, we may temporarily keep a copy of the data from before the change, and delete it once we’ve confirmed there’s no problem. Deleted files are kept in Google Cloud for another 7 days and then cleared. Backups inside Google’s systems are cleared within a period of time under Google’s policies.</p>
     <!-- /privacy:next -->
 
     <h2 id="rights">7. Your rights</h2>
@@ -414,13 +434,13 @@
       <li>get the data you gave us in a commonly used electronic format, or have it passed to another service;</li>
       <li>complain to your local data protection authority, such as those of <a href="https://www.edpb.europa.eu/about-edpb/our-members_en">EU countries</a>, the <a href="https://ico.org.uk/">United Kingdom</a>, or <a href="https://www.edoeb.admin.ch/en">Switzerland</a>.</li>
     </ul>
-    <p>Usage analytics on the website, in the web app, and in the mobile apps are based on your consent; <a href="#analytics">Section 3.6</a> explains how to withdraw it. We’ll reply to other requests within one month at the latest, instead of the 15 and 30 days above. If requests are complex or numerous, we may extend this by up to two more months, and we’ll tell you why within the first month.</p>
+    <p>The website, the web app, and the versions of the mobile apps that ask you first measure usage only with your consent; <a href="#analytics">Section 3.6</a> explains how to withdraw it. We’ll reply to other requests within one month at the latest, instead of the 15 and 30 days above. If requests are complex or numerous, we may extend this by up to two more months, and we’ll tell you why within the first month.</p>
     <p><strong>Our legal bases for processing your data:</strong></p>
     <ul>
       <li>your account, signing in, the features you use, and the notifications you turn on: performing our contract with you, the Terms of Service;</li>
       <li>team member data and schedules a church puts in: we process them on the church’s instructions, and the church determines the legal basis;</li>
       <li>error logs, preventing abuse, and the records in <a href="#usage-records">Section 3.16</a>: our legitimate interests in keeping the Service working. You can object;</li>
-      <li>usage analytics on the website, in the web app, and in the mobile apps: your consent.</li>
+      <li>usage analytics on the website, in the web app, and in the versions of the mobile apps that ask you first: your consent. Older versions that haven’t been updated don’t ask, so we don’t have your consent for them; please update the app. You can also email us to have data already sent deleted.</li>
     </ul>
     <p>Which church you belong to and how you serve may reveal your religious beliefs. We don’t use this data for advertising or to infer what you believe.</p>
     <p>Your name and a way to sign in are required to use the Service; without them you can’t create an account. Anything marked optional can be left blank. We don’t make decisions based solely on automated processing that have legal effects on you or similarly significantly affect you.</p>

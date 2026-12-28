@@ -1,6 +1,7 @@
 // The privacy policy's announced change (build-site.mjs's PRIVACY_NEXT): the
 // notice, then the new text, in every language; neither before it has dates.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,10 +14,10 @@ const DATES = { announced: '2027-01-04', effective: '2027-01-12' };
 const UNSET = { announced: null, effective: null };
 
 /** A page ([path]; the policy) as built on [today] (by default the clock's), by language. */
-function policies(privacyNext, today, path = '/privacy') {
+function policies(privacyNext, today, path = '/privacy', payments = 'off') {
   const out = mkdtempSync(join(tmpdir(), 'martha-privacy-'));
   try {
-    buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', heroLoop: false, privacyNext, today });
+    buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', heroLoop: false, payments, privacyNext, today });
     return Object.fromEntries(TAGS.map((tag) => [tag, readFileSync(join(out, `${sitePath(tag, path)}.html`), 'utf8')]));
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -25,16 +26,35 @@ function policies(privacyNext, today, path = '/privacy') {
 
 const NOTICE = /\n[^\n]*<h3 id="upcoming">[\s\S]*?<\/ul>\s*<p>[^\n]*<\/p>/;
 const body = (html) => /<(main|article) class="legal">[\s\S]*<\/\1>/.exec(html)[0].replace(/\s+/g, ' ');
+const fingerprint = (html) => createHash('sha256').update(body(html)).digest('hex').slice(0, 16);
 const updated = (html) => /<p class="updated">[^\n]*datetime="([^"]*)"/.exec(html)[1];
 
 const now = policies(UNSET, '2030-01-01');
 const announced = policies(DATES, '2027-01-04');
 const effective = policies(DATES, '2027-01-12');
+// With 線上支持 on: section 3.14 and what section 5 says of ECPay.
+const paying = { now: policies(UNSET, '2030-01-01', '/privacy', 'on'), effective: policies(DATES, '2027-01-12', '/privacy', 'on') };
 // How to delete an account, which says what the policy's section 6 does.
 const deletion = {
   now: policies(UNSET, '2030-01-01', '/delete-account'),
   announced: policies(DATES, '2027-01-04', '/delete-account'),
   effective: policies(DATES, '2027-01-12', '/delete-account'),
+};
+
+// The text in force since 2026-12-25 (how to delete an account: 2026-10-13), as
+// fingerprint() gives it: the policy without and with 線上支持, and how to delete
+// an account. The announced change must leave it alone, so new text outside its
+// markers shows here. Change one only when the text in force itself changes.
+const IN_FORCE = {
+  'zh-Hant': { off: 'de11dd5757050e58', on: 'b30c10d5ee10024d', deletion: '791190eda0b9f119' },
+  'zh-Hans': { off: 'f35bcc0b94793acc', on: '01aec45bd6e58813', deletion: '62f58d734b8a789e' },
+  en: { off: 'bc82a0bfcd9b37da', on: 'ba364ed6631f6816', deletion: 'fc7d1207a2eed39e' },
+  ja: { off: '5ae4dfd7235ae5cf', on: 'b318c610e184f273', deletion: '8a26dbbd3c0253c5' },
+  ko: { off: '79ffb0e977a56df1', on: 'e7ff57189e599424', deletion: '654e8a8f899298f1' },
+  it: { off: 'd33395ee5ff64125', on: '46fd7d8db7e426c6', deletion: '2ebf604a3f49ff8a' },
+  de: { off: 'e8496837aff9d4cc', on: '7730e56e9b54da1f', deletion: 'e711101156daa594' },
+  es: { off: '715267350ec8a918', on: 'ff12abaf8185f886', deletion: '75738ce49d0fe319' },
+  'pt-PT': { off: '37728acd6a5c64cd', on: 'aacd30bf4db67dc4', deletion: '684dab2069c7fb78' },
 };
 
 // 2027-01-12 as each language writes it.
@@ -71,6 +91,8 @@ for (const tag of TAGS) {
     test('without dates: the policy in force, whatever the day, and no word of the change', () => {
       assert.doesNotMatch(now[tag], /id="upcoming"|partner-sites|<code>_ga|id="other-data"|id="usage-records"|privacy:|__PRIVACY/);
       assert.equal(updated(now[tag]), '2026-12-25');
+      const built = { off: fingerprint(now[tag]), on: fingerprint(paying.now[tag]), deletion: fingerprint(deletion.now[tag]) };
+      assert.deepEqual(built, IN_FORCE[tag], 'word for word the text in force');
     });
 
     test('announced: the notice with the day it takes effect, above the policy still in force', () => {
@@ -131,6 +153,8 @@ for (const tag of TAGS) {
       assert.ok(referred.length >= 15, `${referred.length} references`);
       // 3.14 is there only while the site takes payments.
       for (const number of referred) assert.ok(there.has(number) || number === '3.14', number);
+      const paid = new Set(sections(paying.effective[tag]).keys());
+      for (const number of references(body(paying.effective[tag]))) assert.ok(paid.has(number), `${number}, with payments on`);
       for (const [, id, text] of html.matchAll(/<a href="#([^"]+)">([^<]*)<\/a>/g)) {
         const [number] = references(text);
         assert.match(html, new RegExp(`<h\\d id="${id}">${number}\\.? `), text);
@@ -139,10 +163,50 @@ for (const tag of TAGS) {
 
     test('in effect: each section gives the same numbers, and refers to the same sections, as in Traditional Chinese', () => {
       const [mine, zh] = [sections(effective[tag]), sections(effective['zh-Hant'])];
-      for (const number of ['3.10', '3.12', '3.15', '3.16', '4', '5', '6']) {
+      for (const number of ['2', '3.3', '3.7', '3.10', '3.12', '3.13', '3.15', '3.16', '4', '5', '6']) {
         assert.deepEqual(numbers(mine.get(number)), numbers(zh.get(number)), number);
         assert.deepEqual(references(mine.get(number)).sort(), references(zh.get(number)).sort(), number);
       }
+    });
+
+    test('in effect, with payments on: 3.14 and ECPay, and the rest as without', () => {
+      const [on, off] = [sections(paying.effective[tag]), sections(effective[tag])];
+      const differ = [...on.keys()].filter((number) => on.get(number) !== off.get(number));
+      assert.deepEqual(differ, ['3.14', '5']);
+      const zh = sections(paying.effective['zh-Hant']);
+      for (const number of differ) assert.deepEqual(numbers(on.get(number)), numbers(zh.get(number)), number);
+    });
+
+    test('in effect: how long a church’s records are kept is a list', () => {
+      assert.equal(sections(effective[tag]).get('3.3').split('<li>').length - 1, 6);
+    });
+
+    test('in effect: the calendar’s requests are no longer logged', () => {
+      assert.match(sections(now[tag]).get('3.13'), /Google Cloud Logging/);
+      assert.doesNotMatch(sections(effective[tag]).get('3.13'), /Google Cloud Logging|30/);
+    });
+
+    test('in effect: where Shorebird and Resend process data, and what Resend relies on', () => {
+      assert.match(sections(effective[tag]).get('2'), /Shorebird[^.。]*Resend[^.。]*[.。].*href="https:\/\/resend\.com\/legal\/dpa"/);
+    });
+
+    test('how to delete an account: says what the policy’s section 6 does', () => {
+      const policy = sections(effective[tag]).get('6');
+      const page = body(deletion.effective[tag]);
+      const text = (html) => html.replace(/<[^>]*>/g, '').trim();
+      const lists = (html) => [...html.matchAll(/<ul>(.*?)<\/ul>/g)].map(([, list]) => [...list.matchAll(/<li>(.*?)<\/li>/g)].map(([, item]) => item));
+      const [gone, kept] = lists(page);
+      // The list of what a church keeps, down to who hasn't been answered yet.
+      const [, records] = /^(.*?)[.。]/.exec(text(kept[0].replace(/^<strong>.*?<\/strong>[:：]? ?/, '')));
+      assert.ok(records.length > 60, records);
+      assert.ok(text(policy).toLowerCase().includes(records.toLowerCase()), records);
+      // The last two of what goes: the same, but for what the page adds in brackets.
+      const plain = (item) => text(item).replace(/ ?[（(].*?[)）]/g, '');
+      assert.deepEqual(gone.slice(-2).map(plain), lists(policy)[0].slice(-2).map(plain));
+      // The church that goes with its last account: the last sentence under the steps in the app.
+      const alone = /<\/ol>.*?<p>(.*?)<\/p>/.exec(page)[1].split(/(?<=。)|(?<=\.) /).filter(Boolean).at(-1);
+      assert.match(alone, /30/);
+      assert.ok(policy.includes(alone), alone);
     });
 
     test('how to delete an account: changes the day the policy does, and not before', () => {
@@ -158,6 +222,8 @@ for (const tag of TAGS) {
       assert.equal(link?.[1], sitePath(tag, '/privacy'));
       const shape = (page) => ['h2', 'li'].map((el) => body(page).split(`<${el}`).length);
       assert.deepEqual(shape(html), shape(deletion.effective['zh-Hant']));
+      const said = (page) => numbers(body(page).replace(/<time[^>]*>[^<]*<\/time>/g, ''));
+      assert.deepEqual(said(html), said(deletion.effective['zh-Hant']));
     });
 
     test('in effect: names stay on schedules with the account ID, which no page calls plain text', () => {
