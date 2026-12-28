@@ -12,6 +12,7 @@ import '../../state/app_build.dart';
 import '../../state/device_flag.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
+import '../../state/web_page.dart';
 import 'add_to_home.dart';
 
 /// Whether this device has answered or skipped the question for a church:
@@ -56,16 +57,27 @@ class _HeardFromScreenState extends ConsumerState<HeardFromScreen> {
   /// The longest the answer's send holds up a page load.
   static const _sendWait = Duration(seconds: 3);
 
+  late final void Function() _stopWatching;
+
   @override
   void initState() {
     super.initState();
-    // Back here after answering: home, not onward again, which on a
-    // phone's browser would load the page that 上一頁 just left.
-    if (ref.read(heardFromAskedProvider(widget.churchId))) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go('/home');
-      });
-    }
+    // The browser's 上一頁 may show this page as it was left, a choice
+    // ticked and nothing to tap, or load it anew.
+    _stopWatching = ref.read(watchPageRestoredProvider)(_leaveIfAsked);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _leaveIfAsked());
+  }
+
+  @override
+  void dispose() {
+    _stopWatching();
+    super.dispose();
+  }
+
+  /// Back here after answering: home, not onward again, which on a phone's
+  /// browser would load the page that 上一頁 just left.
+  void _leaveIfAsked() {
+    if (mounted && ref.read(heardFromAskedProvider(widget.churchId))) context.go('/home');
   }
 
   void _markAsked() => ref.read(heardFromAskedProvider(widget.churchId).notifier).mark();

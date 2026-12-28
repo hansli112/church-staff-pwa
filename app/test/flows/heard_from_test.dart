@@ -149,7 +149,10 @@ void main() {
   /// A new church's maker on a phone's browser, at the question: what goes
   /// on from it loads the church's own page anew, which drops a request
   /// still on its way. [pages]: the pages loaded so far.
-  Future<(MemoryBackend, List<String>)> onPhoneBrowser(WidgetTester tester) async {
+  Future<(MemoryBackend, List<String>)> onPhoneBrowser(
+    WidgetTester tester, {
+    List<Override> overrides = const [],
+  }) async {
     final pages = <String>[];
     final b = await create(
       tester,
@@ -157,6 +160,7 @@ void main() {
         userAgentProvider.overrideWithValue(iphone),
         pageChurchProvider.overrideWithValue(null),
         loadPageProvider.overrideWithValue(pages.add),
+        ...overrides,
       ],
     );
     expect(find.text(question), findsOneWidget);
@@ -221,6 +225,61 @@ void main() {
         pageChurchProvider.overrideWithValue(null),
       ],
     );
+    expect(find.text(question), findsOneWidget);
+  });
+
+  testWidgets('a second church made on the same device is asked too', (tester) async {
+    final b = await create(tester);
+    await tapText(tester, '略過');
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/welcome/create');
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, '教會名稱'), '希望堂');
+    await tester.pump();
+    await tapText(tester, '建立');
+    expect(b.churches, hasLength(2));
+    expect(find.text(question), findsOneWidget);
+  });
+
+  // The browser's back button may show the page as it was left, with the
+  // choice ticked and nothing to tap.
+  for (final (how, tap) in [('answered', '其他'), ('skipped', '略過')]) {
+    testWidgets('once $how, the page restored by the browser goes home', (tester) async {
+      final restores = <void Function()>{};
+      final (_, pages) = await onPhoneBrowser(
+        tester,
+        overrides: [
+          watchPageRestoredProvider.overrideWithValue((restored) {
+            restores.add(restored);
+            return () => restores.remove(restored);
+          }),
+        ],
+      );
+      await tapText(tester, tap);
+      expect(pages, hasLength(1));
+      for (final restored in [...restores]) {
+        restored();
+      }
+      await settle(tester);
+      expect(find.text(question), findsNothing);
+      expect(find.text('開始使用'), findsOneWidget);
+    });
+  }
+
+  testWidgets('restored before any choice, the question stays', (tester) async {
+    final restores = <void Function()>{};
+    await onPhoneBrowser(
+      tester,
+      overrides: [
+        watchPageRestoredProvider.overrideWithValue((restored) {
+          restores.add(restored);
+          return () => restores.remove(restored);
+        }),
+      ],
+    );
+    for (final restored in [...restores]) {
+      restored();
+    }
+    await settle(tester);
     expect(find.text(question), findsOneWidget);
   });
 
