@@ -3670,10 +3670,19 @@ class L10nJa extends L10n {
   String get attendanceNoMeets => '集まりの日時がまだ未設定';
 
   @override
-  String get attendanceOtherDay => '集まりを追加';
+  String get attendanceOtherDay => '他の日を入力';
 
   @override
   String get attendanceOff => 'オフ';
+
+  @override
+  String get fill => '入力';
+
+  @override
+  String get attendanceListedOnDay => '集まりは当日にここに表示されます';
+
+  @override
+  String get attendanceSetFillers => '報告する人を設定';
 
   @override
   String attendanceOverviewMissing(int count) {

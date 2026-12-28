@@ -70,7 +70,7 @@ void main() {
     expect(find.text('還有 1 個未填'), findsOneWidget);
     expect(_cardOf(tester, '青年崇拜'), ['青年崇拜', '主日崇拜']);
     expect(inRow('青年崇拜', '12月19日 週六'), findsOneWidget);
-    expect(inRow('青年崇拜', '未填'), findsOneWidget);
+    expect(inRow('青年崇拜', '填寫'), findsOneWidget);
     expect(inRow('主日崇拜', '12月13日 週日'), findsOneWidget);
     expect(inRow('主日崇拜', 'NT\$76,175'), findsOneWidget);
     expect(
@@ -103,14 +103,12 @@ void main() {
     expect(find.text('記錄每場聚會的奉獻總額，不記個人'), findsOneWidget);
   });
 
-  testWidgets('提醒 asks who fills it in; with nobody to ask it says whose, and 設定 opens it', (tester) async {
+  testWidgets('提醒 asks who fills it in; with nobody named, 設定負責回報 opens its page instead', (tester) async {
     final b = _church();
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
-    await tapText(tester, '提醒');
-    expect(findShown('青年崇拜沒有人能收到提醒'), findsOneWidget);
-    await tester.tap(find.widgetWithText(SnackBarAction, '設定'));
-    await settle(tester);
+    expect(find.text('提醒'), findsNothing);
+    await tapText(tester, '設定負責回報');
     expect(find.text('青年崇拜的奉獻'), findsOneWidget);
 
     b.offeringFillers['grace']![_youth] = ['hao'];
@@ -141,7 +139,9 @@ void main() {
     expect(b.offeringReminders['grace']![_sunday]!.told, ['hao']);
   });
 
-  testWidgets('提醒 says which it could not ask for, being too far back', (tester) async {
+  testWidgets('提醒 says which it could not ask for, being too far back', (
+    tester,
+  ) async {
     final b = _church();
     b.offeringDays['grace']![_sunday]!.remove(Day(2026, 12, 13));
     b.offeringFillers['grace']![_youth] = ['hao'];
@@ -195,12 +195,22 @@ void main() {
     await go(tester, '/me/offering');
     expect(find.text('12月20日 – 12月26日'), findsOneWidget);
     expect(find.text('青年崇拜'), findsNothing);
-    expect(inRow('主日崇拜', '未填'), findsOneWidget);
+    expect(inRow('主日崇拜', '填寫'), findsOneWidget);
     expect(find.text('提醒'), findsNothing);
     expect(find.text('匯出'), findsNothing);
     await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
     await settle(tester);
     expect(find.text('12月20日 – 12月26日'), findsOneWidget, reason: "last week's was 李美玉's: no week to turn to");
+  });
+
+  testWidgets("turned on on a Monday, that week's Sunday meeting is listed, 未填 (#316)", (tester) async {
+    final b = seededChurch(clock: () => ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 5, 21)));
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(b.churches['grace']!.offeringSince, Day(2026, 10, 4));
+    expect(find.text('10月4日 週日'), findsOneWidget);
   });
 
   testWidgets('turned off and on again, ‹ still turns back to what was filled in, and asks nothing from before', (
@@ -255,15 +265,15 @@ void main() {
     final none = tester.widget<ListRow>(find.widgetWithText(ListRow, '12月6日 週日'));
     expect((none.value, none.dimmed), ('沒收奉獻', true));
     final list = find.byType(Scrollable).last;
-    await tester.scrollUntilVisible(find.text('新增一次聚會'), 100, scrollable: list);
+    await tester.scrollUntilVisible(find.text('填寫其他日期'), 100, scrollable: list);
     expect(find.text('10月4日 週日'), findsOneWidget);
     // Clear of the tab bar, to be tapped.
-    await tester.ensureVisible(find.text('新增一次聚會'));
+    await tester.ensureVisible(find.text('填寫其他日期'));
     await settle(tester);
     expect(find.text('9月27日 週日'), findsNothing, reason: '12 weeks');
 
     // 8/30 has 1,234 told, before what the page reads: there to change, not blank.
-    await tapText(tester, '新增一次聚會');
+    await tapText(tester, '填寫其他日期');
     for (var i = 0; i < 4; i++) {
       await tester.tap(find.byTooltip('上個月'));
       await settle(tester);
@@ -326,7 +336,9 @@ void main() {
     expect(b.offeringFillers['grace']![_sunday], ['mei', 'gone', 'editor']);
   });
 
-  testWidgets('負責回報 failing once read says so, and 再試一次 reads it again', (tester) async {
+  testWidgets('負責回報 failing once read says so, and 再試一次 reads it again', (
+    tester,
+  ) async {
     ListRow row() => tester.widget<ListRow>(find.widgetWithText(ListRow, '負責回報'));
     for (final (why, failing) in [
       (
@@ -381,7 +393,9 @@ void main() {
     expect((row.value, row.onTap, row.chevron), ('2 人', null, false));
   });
 
-  testWidgets('who may not see the amounts has no page of a service, nor 統計', (tester) async {
+  testWidgets('who may not see the amounts has no page of a service, nor 統計', (
+    tester,
+  ) async {
     for (final me in [office, staffMei, editor]) {
       await pumpApp(tester, _church(as: me));
       for (final path in ['/me/offering/service/sunday', '/me/offering/stats']) {
@@ -442,7 +456,7 @@ void main() {
       expect(inRow('主日崇拜', '已填'), findsOneWidget);
       b.writeHeld!.completeError(StateError('refused'));
       await settle(tester);
-      expect(inRow('主日崇拜', '未填'), findsOneWidget);
+      expect(inRow('主日崇拜', '填寫'), findsOneWidget);
       expect(find.text('已儲存'), findsNothing);
     });
 
@@ -506,7 +520,9 @@ void main() {
       expect(find.text('奉獻統計'), findsNothing);
     });
 
-    testWidgets("行政's 奉獻統計 is in 管理教會; who only fills in has it on its own", (tester) async {
+    testWidgets("行政's 奉獻統計 is in 管理教會; who only fills in has it on its own", (
+      tester,
+    ) async {
       await pumpApp(tester, _church(as: office));
       await go(tester, '/me');
       await tester.scrollUntilVisible(find.text('奉獻統計'), 100, scrollable: find.byType(Scrollable).last);

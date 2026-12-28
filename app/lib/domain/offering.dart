@@ -433,7 +433,7 @@ OfferingWeek offeringWeek(List<OfferingOf> records, {required Day sunday, requir
   required Day today,
 }) {
   final last = weekOf(today);
-  final back = last.addDays(-7 * (attendanceWeeks - 1));
+  final back = earliestWeekShown(today);
   Day later(Day a, Day b) => a.isBefore(b) ? b : a;
   Day earliestWeek(Day from) => records.expand((r) => r.days).map(weekOf).fold(from, (a, w) => w.isBefore(a) ? w : a);
   final oversees = records.any((r) => r.oversees);

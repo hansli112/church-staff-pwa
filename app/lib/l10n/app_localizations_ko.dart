@@ -3669,10 +3669,19 @@ class L10nKo extends L10n {
   String get attendanceNoMeets => '모임 시간이 아직 없어요';
 
   @override
-  String get attendanceOtherDay => '모임 추가';
+  String get attendanceOtherDay => '다른 날짜 입력';
 
   @override
   String get attendanceOff => '꺼짐';
+
+  @override
+  String get fill => '입력';
+
+  @override
+  String get attendanceListedOnDay => '모임은 당일에 여기에 표시돼요';
+
+  @override
+  String get attendanceSetFillers => '보고 담당 설정';
 
   @override
   String attendanceOverviewMissing(int count) {

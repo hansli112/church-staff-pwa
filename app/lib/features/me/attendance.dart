@@ -16,11 +16,12 @@ import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../domain/name_order.dart';
 import '../../domain/move_meeting.dart';
-import '../../domain/offering.dart' show OfferingWeek;
+import '../../domain/offering.dart' show OfferingWeek, mayChangeOffering;
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance.dart';
 import '../../state/attendance_actions.dart';
 import '../../state/meeting_times.dart';
+import '../../state/offering.dart' show seesOfferingOfProvider;
 import '../../state/providers.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
@@ -31,6 +32,7 @@ import 'fill_sheet.dart';
 import 'fillers_sheet.dart';
 import 'groups_screen.dart' show attendancePage;
 import 'unread_page.dart';
+import 'week_bar.dart';
 
 /// 人數 on a group's page (人數統計, #85), one row since #95: its latest
 /// meeting's, or when it next meets, opening its 人數 page. None with
@@ -429,7 +431,7 @@ class GroupAttendanceScreen extends ConsumerWidget {
     (read) => read(attendanceActionsProvider).moveBack(group, record, from),
   );
 
-  /// 新增一次聚會: a day picked, back to a year ago, then 填寫人數 for it.
+  /// 填寫其他日期: a day picked, back to a year ago, then 填寫人數 for it.
   Future<void> _otherDay(
     BuildContext context,
     WidgetRef ref,
@@ -437,15 +439,12 @@ class GroupAttendanceScreen extends ConsumerWidget {
     AttendanceRecord record,
     Day today,
   ) async {
-    final picked = await pickDay(
+    final day = await pickPastDay(
       context,
       title: L10n.of(context).attendanceOtherDay,
-      initial: today.midnight,
-      first: today.addDays(-366).midnight,
-      last: today.midnight,
+      today: today,
     );
-    if (picked == null || !context.mounted) return;
-    final day = Day(picked.year, picked.month, picked.day);
+    if (day == null || !context.mounted) return;
     await fillAttendance(context, ref, group, day, record.days[day]);
   }
 }
@@ -517,8 +516,10 @@ Future<void> fillAttendance(
   WidgetRef ref,
   AttendanceGroup group,
   Day day,
-  AttendanceDay? was,
-) async {
+  AttendanceDay? was, {
+  VoidCallback? onSaving,
+  bool sayDay = false,
+}) async {
   final l10n = L10n.of(context);
   final others = await ref.read(attendanceActionsProvider).togetherOptions(group, day, was: was);
   if (!context.mounted) return;
@@ -533,9 +534,11 @@ Future<void> fillAttendance(
   if (!context.mounted) return;
   if (value == null) return;
   final actions = ref.read(attendanceActionsProvider);
+  final saved = savedText(l10n, day, ref.read(todayProvider), sayDay: sayDay);
+  onSaving?.call();
   try {
     await actions.fill(group, day, value, was: was);
-    if (context.mounted) showToast(context, l10n.saved);
+    if (context.mounted) showToast(context, saved);
   } catch (e) {
     if (context.mounted) showToast(context, saveErrorText(l10n, e));
   }
@@ -667,14 +670,10 @@ class _FillSheetState extends State<_FillSheet> {
               const SizedBox(height: Space.s),
               // 新朋友 and 決志: optional, of the count; side by side while
               // they fit, one above the other at the largest type.
-              _extraFields(
-                context,
-                [
-                  (_newcomers, l10n.attendanceNewcomersField),
-                  (_decisions, l10n.attendanceDecisionsField),
-                ],
-                l10n,
-              ),
+              _extraFields(context, [
+                (_newcomers, l10n.attendanceNewcomersField),
+                (_decisions, l10n.attendanceDecisionsField),
+              ], l10n),
             ],
           ),
         ),
@@ -717,33 +716,61 @@ class _FillSheetState extends State<_FillSheet> {
 
 /// 人數統計 and 奉獻統計 on 首頁, for admins and 行政, one card: how many
 /// meetings of the week each opens on are still 未填, or that today's is
-/// still to fill in, opening it, named as the page it opens. Null for one
+/// still to fill in, with 填寫, opening it, named as the page it opens. Null for one
 /// with nothing to say.
-class WeeksMissingCard extends StatelessWidget {
+class WeeksMissingCard extends ConsumerWidget {
   const WeeksMissingCard({super.key, this.attendance, this.offering});
 
   final AttendanceWeek? attendance;
   final OfferingWeek? offering;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     String left(int missing) => missing > 0 ? l10n.attendanceOverviewMissing(missing) : l10n.attendanceTodayWaiting;
+    final me = ref.watch(meProvider).value;
+    final uid = ref.watch(uidProvider) ?? '';
+    // 填寫 only where the page has something of mine to fill in.
+    ListRow row(IconData icon, String title, int missing, bool fills, String path) {
+      void open() => context.push(path);
+      return ListRow(
+        leading: Icon(icon),
+        title: title,
+        subtitle: left(missing),
+        tight: fills,
+        trailing: fills ? FillButton(name: title, onPressed: open) : null,
+        onTap: open,
+      );
+    }
+
     return ListSection(
       children: [
         if (attendance case final week?)
-          ListRow(
-            leading: const Icon(Symbols.groups_rounded),
-            title: l10n.attendance,
-            value: left(week.missing),
-            onTap: () => context.push('/me/attendance'),
+          row(
+            Symbols.groups_rounded,
+            l10n.attendance,
+            week.missing,
+            week.rows.any(
+              (r) => r.day != null && !r.off && r.value == null && (me?.writesAttendance(r.group.group) ?? false),
+            ),
+            '/me/attendance',
           ),
         if (offering case final week?)
-          ListRow(
-            leading: const Icon(Symbols.volunteer_activism_rounded),
-            title: l10n.offering,
-            value: left(week.missing),
-            onTap: () => context.push('/me/offering'),
+          row(
+            Symbols.volunteer_activism_rounded,
+            l10n.offering,
+            week.missing,
+            week.rows.any(
+              (r) =>
+                  r.filled == null &&
+                  mayChangeOffering(
+                    sees: ref.watch(seesOfferingOfProvider(r.service.id)),
+                    today: week.today,
+                    day: r.day,
+                    uid: uid,
+                  ),
+            ),
+            '/me/offering',
           ),
       ],
     );
