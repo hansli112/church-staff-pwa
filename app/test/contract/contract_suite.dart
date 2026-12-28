@@ -3614,6 +3614,29 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(left.total, 1);
     });
 
+    test('lists a church with where its maker heard of the app, which only its admins say', () async {
+      final g = await Grace.open(w);
+      await w.signIn(Grace.meiEmail);
+      await expectLater(cloud().setHeardFrom(g.cid, HeardFrom.friend), denied());
+      await w.signUp('outsider@example.com');
+      await expectLater(cloud().setHeardFrom(g.cid, HeardFrom.friend), denied());
+      await w.signUp('op@example.com');
+      await w.makeOperator('op@example.com');
+      Future<HeardFrom?> listed() async => (await cloud().adminSearchChurches(g.cid)).single.heardFrom;
+      expect(await listed(), isNull);
+
+      await w.signIn(Grace.pastorEmail);
+      for (final answer in HeardFrom.values) {
+        await cloud().setHeardFrom(g.cid, answer);
+      }
+      await w.signIn('op@example.com');
+      expect(await listed(), HeardFrom.other);
+      expect((await cloud().adminChurches()).churches.single.heardFrom, HeardFrom.other);
+      await cloud().adminSetStatus(g.cid, ChurchStatus.suspended);
+      await w.signIn(Grace.pastorEmail);
+      await expectLater(cloud().setHeardFrom(g.cid, HeardFrom.friend), fails(CloudErrorCode.churchClosed));
+    });
+
     test('suspends and reopens a church, never a deleted one', () async {
       final g = await Grace.open(w);
       await g.suspend(as: 'operator@example.com');

@@ -38,6 +38,12 @@ class MemoryCloud implements CloudApi {
     return cid;
   }
 
+  @override
+  Future<void> setHeardFrom(String churchId, HeardFrom answer) => _b.write(() {
+    _b.functionAccess(churchId, allowed: (me) => me.isAdmin);
+    _b.heardFrom[churchId] = answer;
+  });
+
   Invite _invite(String code) {
     final invite = _b.invites[code.trim().toUpperCase()];
     if (invite == null || invite.revoked) {
@@ -377,6 +383,7 @@ class MemoryCloud implements CloudApi {
     name: c.name,
     status: c.status,
     memberCount: _b.members[c.id]!.length,
+    heardFrom: _b.heardFrom[c.id],
     admins: [
       for (final m in _b.members[c.id]!.values)
         if (m.isAdmin) m,

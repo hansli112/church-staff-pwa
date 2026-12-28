@@ -17,6 +17,7 @@ import 'features/calendar/taken_over_toast.dart';
 import 'features/church/add_to_home.dart';
 import 'features/church/church_entry_screen.dart';
 import 'features/church/closed_screen.dart';
+import 'features/church/heard_from.dart';
 import 'features/church/get_the_app.dart';
 import 'features/church/join_screen.dart';
 import 'features/church/welcome_screen.dart';
@@ -204,6 +205,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, _) => ref.read(sharedImportProvider) == null ? '/home' : null,
       ),
       page('/add-to-home', (_) => const AddToHomeScreen()),
+      page('/heard-from', (s) => HeardFromScreen(churchId: s.uri.queryParameters['church'] ?? ''), fade: true),
       page('/turn-on-notifications', (_) => const TurnOnNotificationsScreen(), fade: true),
       page('/account', (_) => const AccountScreen(), routes: [page('sign-in', (_) => const SignInMethodsScreen())]),
       page(

@@ -16,7 +16,7 @@ export async function adminSearchChurches(deps: Deps, caller: Caller | null, dat
     : '';
   // A scan keeps the search forgiving (part of a name, any width or
   // case); it reads every church, so only a search does it.
-  const all = await deps.db.collection('churches').select('name', 'status').get();
+  const all = await deps.db.collection('churches').select('name', 'status', 'heardFrom').get();
   const hits = all.docs
     .filter((d) => d.id === query.trim() || matchesSearch((d.get('name') as string) ?? '', query))
     .slice(0, 50);
@@ -63,6 +63,7 @@ async function summary(d: FirebaseFirestore.QueryDocumentSnapshot) {
     name: d.get('name'),
     status: d.get('status'),
     memberCount: count.data().count,
+    heardFrom: d.get('heardFrom.answer'),
     admins: admins.docs.map((a) => ({ uid: a.id, name: a.get('name'), email: a.get('email') })),
   };
 }

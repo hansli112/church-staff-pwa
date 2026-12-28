@@ -703,7 +703,12 @@ class _Platform implements PlatformData {
 MinimumBuilds minimumBuildsFromJson(Map<String, Object?> d) {
   final min = d['minBuild'];
   int build(String store) => min is Map ? (min[store] as num?)?.toInt() ?? 0 : 0;
-  return MinimumBuilds(android: build('android'), ios: build('ios'), web: build('web'));
+  return MinimumBuilds(
+    android: build('android'),
+    ios: build('ios'),
+    web: build('web'),
+    askHeardFrom: d['askHeardFrom'] == true,
+  );
 }
 
 class _Memberships implements MembershipRepository {
@@ -2682,6 +2687,11 @@ class FirebaseCloudApi implements CloudApi {
             }),
           )['churchId']
           as String;
+
+  @override
+  Future<void> setHeardFrom(String churchId, HeardFrom answer) async {
+    await _call('setHeardFrom', {'churchId': churchId, 'answer': answer.code});
+  }
 
   @override
   Future<Invite> previewInvite(String code) async {

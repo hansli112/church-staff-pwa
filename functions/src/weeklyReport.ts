@@ -2,6 +2,7 @@ import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 
 import { ACTIONS, readWeek, type Action } from './activity.js';
 import { dateKeyUtc8, DAY_MS, type Deps } from './common.js';
+import { HEARD_FROM } from './church.js';
 import APP_USERS from './gaAppUsers.json' with { type: 'json' };
 import { notificationsOf } from './notificationList.js';
 import { duties, holders } from './rosters.js';
@@ -127,6 +128,10 @@ const DEFINITION = '有效使用：這週有排服事又打開 App，或在 App 
 const ACTION_LABELS: Record<Action, string> = {
   report: '回報聚會人數的人', unavailable: '填不能服事日子的人', swap: '找人代或交換的人', joinGroup: '把人加進小組的人', edit: '改服事表或建活動的人',
 };
+const HEARD_FROM_LABELS: Record<(typeof HEARD_FROM)[number], string> = {
+  friend: '朋友或其他教會介紹', chat_group: 'LINE 或 WhatsApp 群組', search: 'Google 搜尋', app_store: 'App Store 或 Google Play 搜尋',
+  instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', youtube: 'YouTube', other: '其他',
+};
 interface Funding {
   month: string;
   target: number;
@@ -144,6 +149,8 @@ export interface WeeklyReport {
   newUsers: Pair;
   newUsersByDay: number[];
   fresh: { count: number; before: number; invited: number; planned: number; tenPlus: number; biggest: Church[] };
+  /** Active churches by where their maker heard of the app: of those made this week, and of all. Only the answers given. */
+  heardFrom: { label: string; fresh: number; all: number }[];
   editing: Pair;
   busiest: Church[];
   quiet: Church[];
@@ -166,7 +173,7 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
     db.doc(`stats/${now.to}`).get(),
     db.doc(`stats/${before.to}`).get(),
     db.collection('users').select('createdAt', 'fcm').get(),
-    db.collection('churches').select('name', 'status', 'createdAt').get(),
+    db.collection('churches').select('name', 'status', 'createdAt', 'heardFrom').get(),
     db.collectionGroup('members').select('uid', 'notificationPrefs').get(),
     db.collectionGroup('rosters')
       .where('updatedAt', '>=', Timestamp.fromDate(at(before.from)))
@@ -209,6 +216,16 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
   const plain = ({ name, members, edits, editsBefore }: Church): Church => ({ name, members, edits, editsBefore });
   const inChurch = new Set(members.docs.map((m) => m.id));
 
+  const answers = churches.docs.flatMap((c) => {
+    const church = byId.get(c.id)!;
+    const answer = c.get('heardFrom.answer') as string | undefined;
+    return answer && church.active && !(church.created && church.created > now.to) ? [{ answer, fresh: inWeek(church.created, now) }] : [];
+  });
+  const heardFrom = HEARD_FROM.map((code) => {
+    const said = answers.filter((a) => a.answer === code);
+    return { label: HEARD_FROM_LABELS[code], fresh: count(said, (a) => a.fresh), all: said.length };
+  }).filter((h) => h.all > 0);
+
   return {
     now,
     before,
@@ -227,6 +244,7 @@ export async function collectWeeklyReport(d: WeeklyReportDeps, end = lastSunday(
       tenPlus: fresh.filter((c) => c.members >= 10).length,
       biggest: [...fresh].sort((a, b) => b.members - a.members).slice(0, 5).map(plain),
     },
+    heardFrom,
     editing: [active.filter((c) => c.edits > 0).length, active.filter((c) => c.editsBefore > 0).length],
     busiest: active.filter((c) => c.edits > 0).sort((a, b) => b.edits - a.edits).slice(0, 10).map(plain),
     quiet: active.filter((c) => c.editsBefore > 0 && c.edits === 0).sort((a, b) => b.editsBefore - a.editsBefore).map(plain),
@@ -802,6 +820,9 @@ export function weeklyMail(r: WeeklyReport): Mail {
       ? `${T('', meter('有第二個人加入', r.fresh.invited, r.fresh.count) + meter('排了服事表', r.fresh.planned, r.fresh.count) + meter('10 人以上', r.fresh.tenPlus, r.fresh.count))}
 ${sub('人數最多的新教會')}${rank(r.fresh.biggest, (c) => c.members, (c) => `這週改了 ${c.edits} 份服事表`)}`
       : empty('沒有新教會'), r.fresh.before ? delta(r.fresh.count, r.fresh.before) : ''),
+    r.heardFrom?.length
+      ? card('從哪裡知道我們', table(['', '這週新教會', '全部教會'], r.heardFrom.map((h) => [h.label, num(h.fresh), num(h.all)])))
+      : '',
     r.ga ? originCard(r.ga) : '',
     group('大家怎麼用'),
     r.ga ? eventsCard(r.ga) : '',
@@ -841,6 +862,7 @@ ${body}
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `全部使用者 ${num(r.users[0])}、全部教會（不含停用）${num(r.churches[0])}、這週改過服事表的教會 ${num(r.editing[0])}`,
     `新教會 ${num(r.fresh.count)} 間：有第二個人加入 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
+    r.heardFrom?.length ? `從哪裡知道我們（這週／全部）：${r.heardFrom.map((h) => `${h.label} ${num(h.fresh)}／${num(h.all)}`).join('、')}` : '',
     r.ga ? `打開 App 的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
     u?.stopped.length ? `上週有人打開 App、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',

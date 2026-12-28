@@ -296,6 +296,29 @@ describe('週報', () => {
     assert.match(mail.text, /停下來的教會/);
   });
 
+  test('counts where churches heard of the app, this week’s new ones and all of them', async () => {
+    const said = (cid: string, answer: string) => db.doc(`churches/${cid}`).update({ heardFrom: { answer, at: ts('2026-11-18T10:00:00+08:00') } });
+    await said('new', 'chat_group');
+    await said('quiet', 'friend');
+    await said('synced', 'chat_group');
+    await said('gone', 'youtube'); // deleted: not counted
+    await said('later', 'other'); // made after the week
+    const r = await collectWeeklyReport({ ...deps, analytics: null });
+    assert.deepEqual(r.heardFrom, [
+      { label: '朋友或其他教會介紹', fresh: 0, all: 1 },
+      { label: 'LINE 或 WhatsApp 群組', fresh: 1, all: 2 },
+    ]);
+    const mail = weeklyMail(r);
+    assert.match(mail.html, /從哪裡知道我們/);
+    assert.match(mail.html, /LINE 或 WhatsApp 群組/);
+    assert.match(mail.text, /從哪裡知道我們（這週／全部）：朋友或其他教會介紹 0／1、LINE 或 WhatsApp 群組 1／2/);
+  });
+
+  test('no answers, no card about where they heard', async () => {
+    const mail = weeklyMail(await collectWeeklyReport({ ...deps, analytics: null }));
+    assert.doesNotMatch(mail.html + mail.text, /從哪裡知道我們/);
+  });
+
   describe('本週有效使用的同工', () => {
     const duty = (role: string, uid: string) => ({ role, people: [uid], uids: { [uid]: uid } });
     const token = { t1: { at: ts('2026-11-01T00:00:00+08:00') } };

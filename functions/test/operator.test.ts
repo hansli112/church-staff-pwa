@@ -39,6 +39,14 @@ describe('operator back office', () => {
     await rejectsWith(adminChurchMembers(deps, admin, { churchId: 'C1' }), 'permissionDenied');
   });
 
+  test('a church is listed with where its maker heard of the app, when they said', async () => {
+    await seedChurch('C1', { alice: 'admin' }, { heardFrom: { answer: 'friend', at: new Date() } });
+    await seedChurch('C2', { carol: 'admin' });
+    const listed = async () => Object.fromEntries((await adminChurches(deps, op, {})).churches.map((c) => [c.id, c.heardFrom]));
+    assert.deepEqual(await listed(), { C1: 'friend', C2: undefined });
+    assert.equal((await adminSearchChurches(deps, op, { query: 'C1' })).churches[0].heardFrom, 'friend');
+  });
+
   test('search finds part of a name, any width or case, with admins and count', async () => {
     await seedChurch('C1', { alice: 'admin', bob: 'staff' }, { name: 'Grace Church 恩典' });
     await seedChurch('C2', { carol: 'admin' }, { name: '靈糧堂' });
