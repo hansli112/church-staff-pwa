@@ -5396,7 +5396,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get offeringFill => 'Inserisci l’offerta';
+  String get offeringFill => 'Compila l’offerta';
 
   @override
   String get offeringExport => 'Esporta';

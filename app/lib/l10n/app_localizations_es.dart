@@ -5396,7 +5396,7 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get offeringFill => 'Registrar ofrenda';
+  String get offeringFill => 'Anotar ofrenda';
 
   @override
   String get offeringExport => 'Exportar';

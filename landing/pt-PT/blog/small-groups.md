@@ -37,7 +37,7 @@ No dia da reunião ou depois, toque em **Presenças** na página do pequeno grup
 ![Presenças lista cada reunião, com 9 pessoas preenchidas para hoje](shot:attendance-still)
 
 - **Nessa altura não se reuniram:** toque em **Não nos reunimos**, para que não fique em **Por preencher**.
-- **Reunião a uma hora pouco habitual:** toque em **Adicionar uma reunião**, escolha o dia e preencha-a.
+- **Reunião a uma hora pouco habitual:** toque em **Preencher outra data**, escolha o dia e preencha-a.
 - **Quem recebe os lembretes:** o responsável do pequeno grupo e quem estiver escolhido em **Registado por**. Se ninguém a tiver preenchido até às 21h00 do dia da reunião ou do dia seguinte, recebem um lembrete. Para os parar, vá a **Definições** → **Notificações** e desative **Lembretes de presenças**.
 - **Fazer uma pausa:** na página **Presenças** do pequeno grupo, desative o interruptor no topo. Enquanto estiver desativado não há lembretes e nada fica **Por preencher**. Volte a ativá-lo quando regressar.
 

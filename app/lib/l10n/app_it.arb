@@ -1486,7 +1486,7 @@
   "statsAverage": "Media per incontro",
   "statsNoData": "Nessun dato",
   "offeringRemindLate": "Nessun promemoria per {names}: chi segnala può inserire solo gli ultimi {days} giorni",
-  "offeringFill": "Inserisci l’offerta",
+  "offeringFill": "Compila l’offerta",
   "offeringExport": "Esporta",
   "offeringStatsWeeks": "Ultime {count} settimane",
   "offeringCsvFile": "Offerte.csv",

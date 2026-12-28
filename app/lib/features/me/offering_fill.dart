@@ -29,6 +29,7 @@ Future<void> fillOffering(
   Service service,
   Day day, {
   VoidCallback? onSaving,
+  VoidCallback? onFailed,
   bool sayDay = false,
 }) async {
   final l10n = L10n.of(context);
@@ -71,8 +72,12 @@ Future<void> fillOffering(
   if (given == null || !context.mounted) return;
   final saved = savedText(l10n, day, ref.read(todayProvider), sayDay: sayDay);
   onSaving?.call();
-  if (await savedOrSaid(context, data.offering.save(key, day, given)) && context.mounted) {
+  final kept = await savedOrSaid(context, data.offering.save(key, day, given));
+  if (!context.mounted) return;
+  if (kept) {
     showToast(context, saved);
+  } else {
+    onFailed?.call();
   }
 }
 

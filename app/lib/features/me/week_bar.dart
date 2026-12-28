@@ -214,11 +214,6 @@ class FillButton extends StatelessWidget {
   }
 }
 
-/// A row's [fill] button and its [info] (ⓘ), either or both.
-Widget? rowTrailing(Widget? fill, Widget? info) => fill == null || info == null
-    ? fill ?? info
-    : Row(mainAxisSize: MainAxisSize.min, spacing: Space.s, children: [fill, info]);
-
 /// 填寫其他日期, under the week.
 class OtherDayRow extends StatelessWidget {
   const OtherDayRow({super.key, required this.onTap});
@@ -286,13 +281,48 @@ Future<Day?> pickPastDay(BuildContext context, {required String title, required 
   return picked == null ? null : Day(picked.year, picked.month, picked.day);
 }
 
-/// Where the page goes once [day] is filled in, from the week [shown]: to
-/// its week, or, further back than the pages turn to, nowhere, and then
-/// which day was saved is to be said.
-({Day sunday, bool sayDay}) afterFilling(Day day, {required Day shown, required Day today}) {
+/// What turns the page as a [day] picked in 填寫其他日期 is saved, from the
+/// week [shown]: to its week as the save goes out, and back should it fail,
+/// unless the pages were turned meanwhile ([turned]). Further back than they
+/// turn to, the page stays, and which day was saved is to be said ([sayDay]).
+({bool sayDay, VoidCallback onSaving, VoidCallback onFailed}) turningTo(
+  Day day, {
+  required Day shown,
+  required Day today,
+  required Day? Function() turned,
+  required ValueChanged<Day> turn,
+}) {
   final sunday = weekOf(day);
-  return sunday.isBefore(earliestWeekShown(today)) ? (sunday: shown, sayDay: true) : (sunday: sunday, sayDay: false);
+  final sayDay = sunday.isBefore(earliestWeekShown(today));
+  final to = sayDay ? shown : sunday;
+  return (
+    sayDay: sayDay,
+    onSaving: () => turn(to),
+    onFailed: () {
+      if (turned() == to) turn(shown);
+    },
+  );
 }
+
+/// 設定負責回報: the [page] of one of [options], where that is set.
+Future<void> setFillers<T extends Object>(
+  BuildContext context, {
+  required List<T> options,
+  required String Function(T option) label,
+  required String Function(T option) page,
+}) async {
+  final picked = await pickIfMany(
+    context,
+    title: L10n.of(context).attendanceSetFillers,
+    options: options,
+    label: label,
+  );
+  if (picked != null && context.mounted) await context.push(page(picked));
+}
+
+/// Just turned on: the pages have one week, [first] the [last], and nothing
+/// is listed in it.
+bool justTurnedOn(Day first, Day last, {required bool? nothingListed}) => first == last && (nothingListed ?? false);
 
 /// 已儲存, and with [sayDay] which day.
 String savedText(L10n l10n, Day day, Day today, {required bool sayDay}) =>

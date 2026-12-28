@@ -37,7 +37,7 @@ On or after the meeting day, tap **Attendance** on the small group’s page, the
 ![Attendance lists each meeting, with 9 people filled in for today](shot:attendance-still)
 
 - **Didn’t meet that time:** Tap **We didn't meet**, so it doesn’t stay **Not filled in**.
-- **Meeting at an unusual time:** Tap **Add a meeting**, pick the day, and fill it in.
+- **Meeting at an unusual time:** Tap **Fill in another date**, pick the day, and fill it in.
 - **Who gets reminders:** The small group leader, and whoever is picked under **Reported by**. If no one has filled it in by 9 p.m. on the meeting day or the day after, they get a reminder. To stop these, go to **Settings** → **Notifications** and turn off **Attendance reminders**.
 - **Taking time off:** On the small group’s **Attendance** page, turn off the switch at the top. There are no reminders while it’s off, and nothing is left **Not filled in**. Turn it back on when you’re back.
 

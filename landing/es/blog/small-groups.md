@@ -37,7 +37,7 @@ El día de la reunión o después, toca **Asistencia** en la página del pequeñ
 ![Asistencia enumera cada reunión, con 9 personas anotadas para hoy](shot:attendance-still)
 
 - **Esa vez no se reunieron:** toca **No nos reunimos**, para que no se quede en **Sin anotar**.
-- **Reunión en un horario poco habitual:** toca **Añadir una reunión**, elige el día y anótala.
+- **Reunión en un horario poco habitual:** toca **Anotar otra fecha**, elige el día y anótala.
 - **Quién recibe los recordatorios:** el responsable del pequeño grupo y quien esté elegido en **Informado por**. Si nadie la ha anotado a las 21:00 del día de la reunión o del día siguiente, reciben un recordatorio. Para detenerlos, ve a **Configuración** → **Notificaciones** y desactiva **Recordatorios de asistencia**.
 - **Tomarse un descanso:** en la página **Asistencia** del pequeño grupo, desactiva el interruptor de arriba. Mientras esté desactivado no hay recordatorios y nada queda **Sin anotar**. Vuelve a activarlo cuando regreses.
 

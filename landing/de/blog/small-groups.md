@@ -37,7 +37,7 @@ Am Tag des Treffens oder danach tippst du auf der Seite der Kleingruppe auf **An
 ![Anwesenheit listet jedes Treffen auf, mit 9 Personen für heute eingetragen](shot:attendance-still)
 
 - **Dieses Mal nicht getroffen:** Tippe auf **Wir haben uns nicht getroffen**, damit es nicht bei **Nicht eingetragen** bleibt.
-- **Treffen zu ungewöhnlicher Zeit:** Tippe auf **Treffen hinzufügen**, wähle den Tag und trag es ein.
+- **Treffen zu ungewöhnlicher Zeit:** Tippe auf **Anderes Datum eintragen**, wähle den Tag und trag es ein.
 - **Wer Erinnerungen bekommt:** Die Kleingruppenleitung und wer unter **Gemeldet von** ausgewählt ist. Wenn bis 21 Uhr am Tag des Treffens oder am Tag danach nichts eingetragen ist, bekommen sie eine Erinnerung. Um sie abzustellen, geh zu **Einstellungen** → **Benachrichtigungen** und schalte **Anwesenheits-Erinnerungen** aus.
 - **Eine Pause:** Schalte auf der Seite **Anwesenheit** der Kleingruppe oben den Schalter aus. Solange er aus ist, gibt es keine Erinnerungen, und nichts bleibt **Nicht eingetragen**. Schalte ihn wieder ein, wenn du zurück bist.
 

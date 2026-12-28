@@ -85,14 +85,21 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
     final today = ref.read(todayProvider);
     final day = await pickPastDay(context, title: service.name, today: today);
     if (day == null || !mounted) return;
-    final after = afterFilling(day, shown: shown, today: today);
+    final turning = turningTo(
+      day,
+      shown: shown,
+      today: today,
+      turned: () => _sunday,
+      turn: (sunday) => setState(() => _sunday = sunday),
+    );
     await fillOffering(
       context,
       ref,
       service,
       day,
-      sayDay: after.sayDay,
-      onSaving: () => setState(() => _sunday = after.sunday),
+      sayDay: turning.sayDay,
+      onSaving: turning.onSaving,
+      onFailed: turning.onFailed,
     );
   }
 
@@ -123,13 +130,15 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
         if (ref.watch(seesOfferingOfProvider(s.id))) s,
     ];
     final otherDay = others.isEmpty || sunday == null ? null : () => _fillOtherDay(others, sunday);
-    // Just turned on: this week, with nothing in it and none before.
     final nothingYet =
         otherDay != null &&
         failed.isEmpty &&
         range != null &&
-        range.first == range.last &&
-        (ref.watch(offeringWeekProvider(range.last))?.rows.isEmpty ?? false);
+        justTurnedOn(
+          range.first,
+          range.last,
+          nothingListed: ref.watch(offeringWeekProvider(range.last))?.rows.isEmpty,
+        );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.offering),
@@ -236,15 +245,12 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
             waiting: week.waiting,
             setUp: unassigned.isEmpty
                 ? null
-                : () async {
-                    final service = await pickIfMany(
-                      context,
-                      title: l10n.attendanceSetFillers,
-                      options: unassigned,
-                      label: (s) => s.name,
-                    );
-                    if (service != null && context.mounted) await context.push('/me/offering/service/${service.id}');
-                  },
+                : () => setFillers(
+                    context,
+                    options: unassigned,
+                    label: (s) => s.name,
+                    page: (s) => '/me/offering/service/${s.id}',
+                  ),
             remind: ref.watch(offeringRemindsProvider(week.sunday))
                 ? () => ref.read(offeringActionsProvider).remind(week)
                 : null,
@@ -280,8 +286,13 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
       for (final r in week.rows)
         if (r.filled == null && r.day != week.today) r,
     ];
+    // Named, but gone from the church: nobody. Taken as here where the 同工
+    // cannot be read.
+    final members = ref.watch(membersProvider);
+    final known = ref.watch(readsMembersProvider) && members.hasValue && !members.hasError;
+    bool here(String uid) => !known || members.value!.any((m) => m.uid == uid);
     final nobody = missing.every(
-      (r) => ref.watch(offeringFillersProvider(ServiceGroup(r.service.id).key)).value?.isEmpty ?? false,
+      (r) => ref.watch(offeringFillersProvider(ServiceGroup(r.service.id).key)).value?.any(here) == false,
     );
     if (!nobody) return const [];
     return {
@@ -329,15 +340,13 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
             ),
       // With ⓘ there is no ›, as on 人數統計: the row itself fills in.
       chevron: changes && !sees && button == null,
-      trailing: rowTrailing(
-        button,
-        sees
-            ? RowInfoButton(
-                label: l10n.attendanceInfoLabel(r.service.name),
-                onPressed: () => context.push('/me/offering/service/${r.service.id}'),
-              )
-            : null,
-      ),
+      action: button,
+      trailing: sees
+          ? RowInfoButton(
+              label: l10n.attendanceInfoLabel(r.service.name),
+              onPressed: () => context.push('/me/offering/service/${r.service.id}'),
+            )
+          : null,
       onTap: changes ? fillIn : null,
     );
   }

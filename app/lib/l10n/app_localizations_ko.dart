@@ -3630,7 +3630,7 @@ class L10nKo extends L10n {
   String get attendanceNone => '모임 없음';
 
   @override
-  String get attendanceFill => '인원 기록하기';
+  String get attendanceFill => '인원 입력하기';
 
   @override
   String get attendanceCountField => '인원';

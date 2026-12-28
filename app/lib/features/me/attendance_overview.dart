@@ -35,7 +35,7 @@ import 'week_bar.dart';
 /// and 行政 add one, and 編輯 them all. A row opens its 填寫人數; its ⓘ, for
 /// who manages the group, its 人數 page, to set who fills it in
 /// (2026-12-06). Below, an admin turns it on (#85), from
-/// today, or off: with it off, that is all there is.
+/// the Sunday of this week (#316), or off: with it off, that is all there is.
 class AttendanceOverviewScreen extends ConsumerStatefulWidget {
   const AttendanceOverviewScreen({super.key});
 
@@ -89,15 +89,22 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         return;
       }
       if (!mounted) return;
-      final after = afterFilling(day, shown: shown, today: today);
+      final turning = turningTo(
+        day,
+        shown: shown,
+        today: today,
+        turned: () => _sunday,
+        turn: (sunday) => setState(() => _sunday = sunday),
+      );
       await fillAttendance(
         context,
         ref,
         group,
         day,
         record.days[day],
-        sayDay: after.sayDay,
-        onSaving: () => setState(() => _sunday = after.sunday),
+        sayDay: turning.sayDay,
+        onSaving: turning.onSaving,
+        onFailed: turning.onFailed,
       );
     } finally {
       listening.close();
@@ -147,12 +154,14 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
         if (me?.writesAttendance(g.group) ?? false) g,
     ]);
     final otherDay = others.isEmpty || week == null ? null : () => _fillOtherDay(others, week.sunday);
-    // Just turned on: this week, with nothing in it and none before.
     final nothingYet =
         otherDay != null &&
         range != null &&
-        range.first == range.last &&
-        (ref.watch(attendanceOverviewProvider(range.last))?.rows.isEmpty ?? false);
+        justTurnedOn(
+          range.first,
+          range.last,
+          nothingListed: ref.watch(attendanceOverviewProvider(range.last))?.rows.isEmpty,
+        );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.attendance),
@@ -261,15 +270,12 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
             setupPage: attendancePage,
             setUp: unassigned.isEmpty
                 ? null
-                : () async {
-                    final group = await pickIfMany(
-                      context,
-                      title: l10n.attendanceSetFillers,
-                      options: unassigned,
-                      label: (g) => g.name,
-                    );
-                    if (group != null && context.mounted) await context.push(attendancePage(group.group));
-                  },
+                : () => setFillers(
+                    context,
+                    options: unassigned,
+                    label: (g) => g.name,
+                    page: (g) => attendancePage(g.group),
+                  ),
           ),
         if (week.rows.isEmpty)
           onNothingYet != null
@@ -391,15 +397,13 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
           : attendanceValue(l10n, r.value, nameOf, nobodyOn: r.nobodyOn),
       // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
       // 提醒's 設定 goes. The rest of the row fills in.
-      trailing: rowTrailing(
-        button,
-        day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
-            ? RowInfoButton(
-                label: l10n.attendanceInfoLabel(r.group.name),
-                onPressed: () => context.push(attendancePage(r.group.group)),
-              )
-            : null,
-      ),
+      action: button,
+      trailing: day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
+          ? RowInfoButton(
+              label: l10n.attendanceInfoLabel(r.group.name),
+              onPressed: () => context.push(attendancePage(r.group.group)),
+            )
+          : null,
       // 沒有聚會: nothing to fill in.
       onTap: day == null
           ? () => context.push(attendancePage(r.group.group))

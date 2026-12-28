@@ -1076,7 +1076,7 @@
   "attendanceCount": "{count}명",
   "attendanceMissing": "미입력",
   "attendanceNone": "모임 없음",
-  "attendanceFill": "인원 기록하기",
+  "attendanceFill": "인원 입력하기",
   "attendanceCountField": "인원",
   "attendanceNote": "메모",
   "attendanceNewcomersField": "새가족",

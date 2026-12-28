@@ -518,6 +518,7 @@ Future<void> fillAttendance(
   Day day,
   AttendanceDay? was, {
   VoidCallback? onSaving,
+  VoidCallback? onFailed,
   bool sayDay = false,
 }) async {
   final l10n = L10n.of(context);
@@ -540,7 +541,9 @@ Future<void> fillAttendance(
     await actions.fill(group, day, value, was: was);
     if (context.mounted) showToast(context, saved);
   } catch (e) {
-    if (context.mounted) showToast(context, saveErrorText(l10n, e));
+    if (!context.mounted) return;
+    onFailed?.call();
+    showToast(context, saveErrorText(l10n, e));
   }
 }
 
@@ -738,7 +741,7 @@ class WeeksMissingCard extends ConsumerWidget {
         title: title,
         subtitle: left(missing),
         tight: fills,
-        trailing: fills ? FillButton(name: title, onPressed: open) : null,
+        action: fills ? FillButton(name: title, onPressed: open) : null,
         onTap: open,
       );
     }

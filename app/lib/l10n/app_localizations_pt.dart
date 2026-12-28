@@ -5392,7 +5392,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get offeringFill => 'Registrar oferta';
+  String get offeringFill => 'Preencher oferta';
 
   @override
   String get offeringExport => 'Exportar';

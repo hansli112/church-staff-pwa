@@ -1486,7 +1486,7 @@
   "statsAverage": "Média por reunião",
   "statsNoData": "Sem dados",
   "offeringRemindLate": "Sem lembrete para {names}: quem regista só pode preencher os últimos {days} dias",
-  "offeringFill": "Registrar oferta",
+  "offeringFill": "Preencher oferta",
   "offeringExport": "Exportar",
   "offeringStatsWeeks": "Últimas {count} semanas",
   "offeringCsvFile": "Ofertas.csv",

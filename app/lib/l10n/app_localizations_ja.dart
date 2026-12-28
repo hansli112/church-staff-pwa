@@ -3631,7 +3631,7 @@ class L10nJa extends L10n {
   String get attendanceNone => '集まりなし';
 
   @override
-  String get attendanceFill => '人数を記録';
+  String get attendanceFill => '人数を入力';
 
   @override
   String get attendanceCountField => '人数';

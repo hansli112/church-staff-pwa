@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
@@ -122,6 +125,33 @@ void main() {
       expect(find.text('已儲存 · 8月30日 週日'), findsOneWidget);
     });
 
+    testWidgets('填寫其他日期 not saved: back to the week it was picked from', (tester) async {
+      final b = _offering();
+      await pumpApp(tester, b);
+      await go(tester, '/me/offering');
+      await _tapShown(tester, find.text('填寫其他日期'));
+      await tapText(tester, '主日崇拜');
+      await _pickDate(tester, back: 1, date: 1);
+      b.writeHeld = Completer();
+      await _enter(tester, '十一奉獻', '500');
+      expect(find.text('11月1日 – 11月7日'), findsOneWidget);
+      b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
+      await settle(tester);
+      expect(find.text('12月20日 – 12月26日'), findsOneWidget);
+    });
+
+    testWidgets('whoever reports has left the church: 設定負責回報 in place of 提醒', (tester) async {
+      final b = _offering();
+      b.offeringFillers['grace'] = {
+        'service:sunday': ['gone'],
+      };
+      b.offeringDays['grace'] = {};
+      await pumpApp(tester, b);
+      await go(tester, '/me/offering');
+      expect(find.text('提醒'), findsNothing);
+      expect(find.text('設定負責回報'), findsOneWidget);
+    });
+
     testWidgets('who only fills in has 填寫, and no 填寫其他日期', (tester) async {
       await pumpApp(tester, _offering(as: staffHao));
       await go(tester, '/me/offering');
@@ -191,6 +221,21 @@ void main() {
       expect(b.attendance['grace']!['small:joy']!.days[Day(2026, 9, 4)], const AttendanceDay.count(8));
       expect(find.text('8月30日 – 9月5日'), findsOneWidget);
       expect(inRow('喜樂小組', '8 人'), findsOneWidget);
+    });
+
+    testWidgets('填寫其他日期 not saved: back to the week it was picked from', (tester) async {
+      final b = _attendance();
+      await pumpApp(tester, b);
+      await go(tester, '/me/attendance');
+      await _tapShown(tester, find.text('填寫其他日期'));
+      await tapText(tester, '喜樂小組');
+      await _pickDate(tester, back: 1, date: 4);
+      b.writeHeld = Completer();
+      await _enter(tester, '人數', '8');
+      expect(find.text('8月30日 – 9月5日'), findsOneWidget);
+      b.writeHeld!.completeError(const CloudException(CloudErrorCode.unavailable));
+      await settle(tester);
+      expect(find.text('10月11日 – 10月17日'), findsOneWidget);
     });
 
     testWidgets('a day further back than the pages read comes with what it has, and the page stays', (tester) async {
@@ -263,4 +308,32 @@ void main() {
       expect(find.text('Eintragen'), findsWidgets, reason: path);
     }
   });
+
+  for (final (locale, fill) in const [(Locale('zh', 'TW'), '填寫'), (Locale('de', 'DE'), 'Eintragen')]) {
+    testWidgets('390 wide, text twice the size, $locale: $fill under the name, not beside it', (tester) async {
+      const long = '青年與社青聯合感恩見證聚會與禱告分享之夜';
+      final b = _attendance();
+      b.smallGroups['grace'] = {
+        'joy': const SmallGroupDetails(id: 'joy', name: long, service: 'sunday', weekday: DateTime.friday),
+      };
+      withOffering(b);
+      b.setServices('grace', [sundayService.copyWith(name: long), youthService]);
+      await pumpApp(tester, b, deviceLocales: [locale], textScale: 2);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      for (final path in ['/me/attendance', '/me/offering', '/home']) {
+        await go(tester, path);
+        expect(tester.takeException(), isNull, reason: path);
+        final buttons = find.widgetWithText(RowButton, fill).evaluate().toList();
+        expect(buttons, isNotEmpty, reason: path);
+        for (final button in buttons) {
+          final found = find.byWidget(button.widget);
+          final row = find.ancestor(of: found, matching: find.byType(ListRow));
+          // The title, the first of a row's texts; balanced, so not one Text.
+          final title = find.descendant(of: row, matching: find.byType(BalancedText)).first;
+          expect(tester.getRect(found).top, greaterThanOrEqualTo(tester.getRect(title).bottom), reason: path);
+          expect(tester.getRect(found).right, lessThanOrEqualTo(390), reason: path);
+        }
+      }
+    });
+  }
 }

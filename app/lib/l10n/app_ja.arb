@@ -1076,7 +1076,7 @@
   "attendanceCount": "{count}人",
   "attendanceMissing": "未記入",
   "attendanceNone": "集まりなし",
-  "attendanceFill": "人数を記録",
+  "attendanceFill": "人数を入力",
   "attendanceCountField": "人数",
   "attendanceNote": "メモ",
   "attendanceNewcomersField": "新来者",
