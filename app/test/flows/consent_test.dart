@@ -14,6 +14,7 @@ import '../support/consent.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
 import 'add_to_home_test.dart' show iphone;
+import 'heard_from_test.dart' show create, question, tapText;
 
 /// The web app as main() wires it with ANALYTICS_CONSENT=on.
 ({MemoryBackend backend, FakeConsent consent, RecordingAnalytics sdk}) web({Member? as}) {
@@ -144,6 +145,40 @@ void main() {
       }
       // The bar's own 64 and the home indicator.
       expect(tester.getSize(find.byType(NavigationBar)).height, 64 + 34);
+    });
+  }
+
+  // 從哪裡知道我們 (#307): its page and its answer are behind the consent too.
+  for (final (why, decided, sent) in [
+    ('asked and not answered', ConsentState.ask, false),
+    ('refused', ConsentState.denied, false),
+    ('agreed', ConsentState.allowed, true),
+  ]) {
+    testWidgets('the answer to 從哪裡知道 is ${sent ? '' : 'not '}counted when $why', (tester) async {
+      final consent = FakeConsent();
+      final sdk = RecordingAnalytics();
+      final gate = GatedAnalytics(() => sdk);
+      followConsent(consent, gate);
+      consent.decide(decided, europe: true);
+      await create(
+        tester,
+        overrides: [
+          telemetryProvider.overrideWithValue(
+            FirebaseTelemetry(
+              cloud: MemoryBackend(clock: testClock).cloud,
+              gated: gate,
+              web: true,
+            ),
+          ),
+          cookieConsentProvider.overrideWithValue(null),
+        ],
+      );
+      expect(find.text(question), findsOneWidget);
+      await tapText(tester, '朋友或其他教會介紹');
+      // And pressing 同意 afterwards brings none of it along.
+      if (!sent) consent.decide(ConsentState.allowed, europe: true, pressed: true);
+      expect(sdk.calls.where((c) => c == 'event heard_from'), sent ? hasLength(1) : isEmpty);
+      if (sent) expect(sdk.calls, contains('screen /heard-from'));
     });
   }
 
