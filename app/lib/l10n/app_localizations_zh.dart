@@ -708,6 +708,21 @@ class L10nZh extends L10n {
   String get cookieSettings => 'Cookie 設定';
 
   @override
+  String get shareUsage => '分享使用狀況';
+
+  @override
+  String get shareUsageTitle => '要分享使用狀況嗎？';
+
+  @override
+  String get shareUsageBody => '同意的話，我們會用 Google Analytics 統計 App 的使用狀況。之後可以在「關於馬大別忙」更改。';
+
+  @override
+  String get shareUsageDecline => '不同意';
+
+  @override
+  String get shareUsageAgree => '同意';
+
+  @override
   String get termsOfService => '服務條款';
 
   @override
@@ -6186,6 +6201,21 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get cookieSettings => 'Cookie 设置';
+
+  @override
+  String get shareUsage => '分享使用情况';
+
+  @override
+  String get shareUsageTitle => '要分享使用情况吗？';
+
+  @override
+  String get shareUsageBody => '如果同意，我们会用 Google Analytics 统计 App 的使用情况。之后可以在“关于马大别忙”中更改。';
+
+  @override
+  String get shareUsageDecline => '不同意';
+
+  @override
+  String get shareUsageAgree => '同意';
 
   @override
   String get termsOfService => '服务条款';

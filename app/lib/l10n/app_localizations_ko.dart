@@ -709,6 +709,21 @@ class L10nKo extends L10n {
   String get cookieSettings => '쿠키 설정';
 
   @override
+  String get shareUsage => '사용 현황 공유';
+
+  @override
+  String get shareUsageTitle => '사용 현황을 공유할까요?';
+
+  @override
+  String get shareUsageBody => '동의하면 Google Analytics로 앱 사용 현황을 측정해요. 언제든지 ‘마르다의 쉼표 정보’에서 바꿀 수 있어요.';
+
+  @override
+  String get shareUsageDecline => '동의 안 함';
+
+  @override
+  String get shareUsageAgree => '동의';
+
+  @override
   String get termsOfService => '서비스 이용약관';
 
   @override

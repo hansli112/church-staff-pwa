@@ -18,6 +18,8 @@ class _Calls implements Analytics {
   Future<void> logTransaction(String id) async => calls.add('transaction $id');
   @override
   void setCollectionEnabled(bool enabled) => calls.add('enabled $enabled');
+  @override
+  void forget() => calls.add('forget');
 }
 
 void main() {
@@ -121,5 +123,80 @@ void main() {
     gate.allow(europe: false);
     expect(sdk.calls, ['church_id grace']);
     expect(allowedTimes, 1);
+  });
+
+  // The store apps (#311): the native SDK runs, and counts by itself, before
+  // anyone decides.
+  group('an SDK already running', () {
+    setUp(() => gate = GatedAnalytics(() => sdk, running: true));
+
+    test('is stopped while it is being decided, and nothing reaches it', () {
+      gate.hold();
+      use();
+      expect(sdk.calls, ['enabled false']);
+    });
+
+    test('allowed once decided: on again, with who and what waited', () {
+      gate.hold();
+      use();
+      sdk.calls.clear();
+      gate.allow(europe: false);
+      expect(sdk.calls, [
+        'enabled true',
+        'uid u1',
+        'church_id grace',
+        'role admin',
+        'screen /home',
+        'event login {method: google}',
+      ]);
+    });
+
+    test('refused: off, and what waited never comes, nor after agreeing later', () {
+      gate.hold();
+      use();
+      gate.block();
+      gate.allow(europe: true, pressed: true);
+      expect(sdk.calls, [
+        'enabled false',
+        'enabled true',
+        'uid u1',
+        'church_id null',
+        'role admin',
+        'screen /home',
+      ]);
+    });
+
+    test('taken back: off at once, then what the phone kept is forgotten', () {
+      gate.allow(europe: true);
+      sdk.calls.clear();
+      gate.block(forget: true);
+      use();
+      expect(sdk.calls, ['enabled false', 'forget']);
+    });
+
+    test('a choice run out: stopped until decided anew', () {
+      gate.allow(europe: true);
+      sdk.calls.clear();
+      gate.hold();
+      gate.logEvent('while_deciding');
+      expect(sdk.calls, ['enabled false']);
+    });
+
+    test('a payment while deciding waits, and is counted once allowed', () async {
+      gate.hold();
+      final counted = gate.logTransaction('t1');
+      expect(sdk.calls, ['enabled false']);
+      gate.allow(europe: false);
+      await counted;
+      expect(sdk.calls, contains('transaction t1'));
+    });
+
+    test('a payment while deciding is dropped when refused, and nobody waits on it', () async {
+      gate.hold();
+      final counted = gate.logTransaction('t1');
+      gate.block();
+      await counted;
+      expect(sdk.calls, isNot(contains('transaction t1')));
+    });
   });
 }

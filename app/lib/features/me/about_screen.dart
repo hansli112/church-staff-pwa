@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design/components.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_build.dart';
+import '../../state/app_consent.dart';
 import '../../state/app_update.dart';
 import '../../state/consent.dart';
 import '../../state/providers.dart';
 import '../common/site_pages.dart';
+import '../common/usage_consent.dart';
 
 /// 關於馬大別忙: the version running and updating it, and the privacy
 /// policy and the terms the stores require the app to link to.
@@ -18,25 +20,30 @@ class AboutScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final consent = ref.watch(cookieConsentProvider);
+    final appConsent = ref.watch(appConsentProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.about)),
       body: ListView(
         children: [
           const _UpdatesSection(),
-          ListSection(
-            // Where the calendar's holidays come from (CC BY 4.0 asks).
-            footer: l10n.holidaySources,
-            children: [
-              ListRow(
-                title: l10n.privacyPolicy,
-                onTap: () => openSitePage(context, ref, '/privacy'),
-              ),
-              if (consent != null) ListRow(title: l10n.cookieSettings, onTap: consent.open),
-              ListRow(
-                title: l10n.termsOfService,
-                onTap: () => openSitePage(context, ref, '/terms'),
-              ),
-            ],
+          ListenableBuilder(
+            listenable: Listenable.merge([appConsent]),
+            builder: (context, _) => ListSection(
+              // Where the calendar's holidays come from (CC BY 4.0 asks).
+              footer: l10n.holidaySources,
+              children: [
+                ListRow(
+                  title: l10n.privacyPolicy,
+                  onTap: () => openSitePage(context, ref, '/privacy'),
+                ),
+                if (consent != null) ListRow(title: l10n.cookieSettings, onTap: consent.open),
+                if (appConsent != null && appConsent.offered) UsageConsentRow(appConsent),
+                ListRow(
+                  title: l10n.termsOfService,
+                  onTap: () => openSitePage(context, ref, '/terms'),
+                ),
+              ],
+            ),
           ),
         ],
       ),

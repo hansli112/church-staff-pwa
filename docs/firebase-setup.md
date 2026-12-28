@@ -139,7 +139,7 @@ API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，alto
 ~/.shorebird/bin/shorebird patches set-track --release-version=1.0.0+14 --patch-number=1 --track=stable
 ```
 
-推錯了：`~/.shorebird/bin/shorebird patches rollback --release-version=… --patch-number=…`，已經套用的人重開 App 後換回來，可能要重開兩次（一次得知撤回、一次生效）。
+推錯了：`~/.shorebird/bin/shorebird patches rollback --release-version=… --patch-number=…`，已經套用的人重開 App 後換回來，可能要重開兩次（一次得知撤回、一次生效）。**prod 開了手機的統計同意之後，不能撤回到沒有那段程式的版本**：被關掉的統計不會再打開，見〈手機 App 的統計同意〉。
 
 **注意**：
 
@@ -250,6 +250,19 @@ REGION_SITE=on scripts/deploy.sh dev --only hosting                             
 - region 網域會寫進 App 頁面（`<meta name="martha-region">`），所以只換網域也是新的 release，已安裝的 App 會拿到新的 CSP。
 - 標頭是 `no-store`、`noindex` 和 `Access-Control-Allow-Origin: *`。Hosting 的標頭是固定的，不能依來源網站改變，而這個標頭只能寫一個網域或 `*`；同一個 site 要給好幾個網域讀，內容又是公開的，所以用 `*`。
 - 測別的國家：`curl -b firebase-country-override=de https://marthasit-region-dev.web.app/region.json`。網頁抓的時候不帶 cookie（`credentials: 'omit'`），所以在瀏覽器設這個 cookie 沒有用。
+
+### 手機 App 的統計同意
+
+`app/lib/env.dart` 的 `regionSite` 決定手機 App 要不要先問（#311）。dev 已經有網址；prod 是 null，照舊直接統計、不問。**正式的 region 網站沒回答之前不能填 prod**：抓不到就當成歐洲，全世界的人都會被問。開啟的順序：
+
+1. 建好、部署 `marthasit-region`（上一節），確認 `curl https://marthasit-region.web.app/region.json` 在台灣回 `{"ask":false}`，帶 `-b firebase-country-override=de` 回 `{"ask":true}`。
+2. `regionSite` 填上 prod 的網址，改 `app/test/core/region_test.dart` 裡 prod 的那一項，commit。
+3. 對還在用的每個版本、兩個平台都發修補：先 staging，驗過再推 stable。沒發到的版本會照舊統計。
+   - **推 stable 之後只能往前發修補，不能 `patches rollback`。** SDK 會記住我們關掉統計，舊程式不會再打開，那些手機就永久沒有統計。要停用就把 `regionSite` 改回 null，再發一個新修補：它會把沒按不同意的人重新打開。
+4. 下一個商店版再把原生設定預設關閉，擋掉 Dart 啟動前送的 `first_open`、`session_start`。原生檔有改就不能用修補發，所以不要和第 3 步混在一起：
+   - iOS：`Info.plist` 加 `FIREBASE_ANALYTICS_COLLECTION_ENABLED`，值 `NO`（[Firebase 文件](https://firebase.google.com/docs/analytics/ios/configure-data-collection)）。
+   - Android：`AndroidManifest.xml` 的 `<application>` 加 `<meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />`（[Firebase 文件](https://firebase.google.com/docs/analytics/android/configure-data-collection)）。
+   - 要先做完第 2 步。`regionSite` 是 null 時，App 不會呼叫 `setAnalyticsCollectionEnabled(true)`，統計會整個停掉。
 
 ### 請求 log 的排除規則
 

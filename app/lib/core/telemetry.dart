@@ -287,25 +287,46 @@ class FirebaseTelemetry implements Telemetry {
 
 /// [Analytics] as the Firebase SDK has it.
 class FirebaseSdkAnalytics implements Analytics {
-  FirebaseSdkAnalytics(this._sdk);
+  /// [inOrder]: each call waits for the one before. Android's plugin runs
+  /// every call on a thread of its own, so an event could overtake turning
+  /// collection off, or come before it is on.
+  FirebaseSdkAnalytics(this._sdk, {this._inOrder = false});
 
   final FirebaseAnalytics _sdk;
+  final bool _inOrder;
+  Future<void> _last = Future.value();
+
+  Future<void> _send(Future<void> Function() call) {
+    if (!_inOrder) return call();
+    final done = _last.then((_) => call());
+    _last = done.catchError((Object _) {});
+    // Its error is told apart from the queue's, which goes on.
+    return done.then((_) {});
+  }
 
   @override
-  void setUserId(String? id) => _sdk.setUserId(id: id);
+  void setUserId(String? id) => _send(() => _sdk.setUserId(id: id));
 
   @override
-  void setUserProperty(String name, String? value) => _sdk.setUserProperty(name: name, value: value);
+  void setUserProperty(String name, String? value) => _send(() => _sdk.setUserProperty(name: name, value: value));
 
   @override
-  void logEvent(String name, [Map<String, Object>? parameters]) => _sdk.logEvent(name: name, parameters: parameters);
+  void logEvent(String name, [Map<String, Object>? parameters]) =>
+      _send(() => _sdk.logEvent(name: name, parameters: parameters));
 
   @override
-  void logScreenView(String name) => _sdk.logScreenView(screenName: name, screenClass: name);
+  void logScreenView(String name) => _send(() => _sdk.logScreenView(screenName: name, screenClass: name));
 
   @override
-  Future<void> logTransaction(String id) => _sdk.logTransaction(id);
+  Future<void> logTransaction(String id) => _send(() => _sdk.logTransaction(id));
 
   @override
-  void setCollectionEnabled(bool enabled) => _sdk.setAnalyticsCollectionEnabled(enabled);
+  void setCollectionEnabled(bool enabled) => _send(() => _sdk.setAnalyticsCollectionEnabled(enabled));
+
+  /// Off once more after it: neither SDK says that the reset keeps it off.
+  @override
+  void forget() {
+    _send(_sdk.resetAnalyticsData);
+    setCollectionEnabled(false);
+  }
 }

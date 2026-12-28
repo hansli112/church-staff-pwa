@@ -1386,6 +1386,36 @@ abstract class L10n {
   /// **'Cookie 設定'**
   String get cookieSettings;
 
+  /// Switch in 關於 of the store apps, in Europe: counting how the app is used (Google Analytics)
+  ///
+  /// In zh, this message translates to:
+  /// **'分享使用狀況'**
+  String get shareUsage;
+
+  /// No description provided for @shareUsageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'要分享使用狀況嗎？'**
+  String get shareUsageTitle;
+
+  /// In the sheet asking for it, in Europe, at the first launch. The page named is `about`
+  ///
+  /// In zh, this message translates to:
+  /// **'同意的話，我們會用 Google Analytics 統計 App 的使用狀況。之後可以在「關於馬大別忙」更改。'**
+  String get shareUsageBody;
+
+  /// No description provided for @shareUsageDecline.
+  ///
+  /// In zh, this message translates to:
+  /// **'不同意'**
+  String get shareUsageDecline;
+
+  /// No description provided for @shareUsageAgree.
+  ///
+  /// In zh, this message translates to:
+  /// **'同意'**
+  String get shareUsageAgree;
+
   /// No description provided for @termsOfService.
   ///
   /// In zh, this message translates to:
