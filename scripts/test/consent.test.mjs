@@ -68,7 +68,14 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
   const clicks = [];
   const documentListeners = {};
   let now = NOW;
-  const document = {
+  // As in a browser, the title is an accessor of the prototype.
+  class Document {
+    #title = '竹林教會';
+    get title() { return this.#title; }
+    set title(value) { this.#title = value; }
+    shown() { return this.#title; }
+  }
+  const document = Object.assign(new Document(), {
     activeElement: body,
     body,
     documentElement: html,
@@ -77,15 +84,18 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
     visibilityState: 'visible',
     addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); (documentListeners[type] ??= []).push(fn); },
     querySelector: (s) => (app && s === 'script[type="martha/boot"]' ? {} : null),
-    get cookie() { return [...jar].map((n) => `${n}=1`).join('; '); },
-    set cookie(value) {
+  });
+  Object.defineProperty(document, 'cookie', {
+    get() { return [...jar].map((n) => `${n}=1`).join('; '); },
+    set(value) {
       written.push(value);
       if (/Max-Age=0/.test(value)) jar.delete(value.split('=')[0]);
     },
-  };
+  });
   body.page = document;
   const blocked = () => { throw new Error('SecurityError'); };
   const window = {
+    Document,
     addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); },
   };
   const navigator = { onLine: online };
@@ -155,6 +165,26 @@ async function load(options) {
   await settled();
   return page;
 }
+
+describe("the page's title, which GA4 reads and a church's page has the church's name in (#299)", () => {
+  test('in Europe, once counted, it reads as the app; the tab shows what the page gives it', async () => {
+    const page = await load({ app: true, stored: chosen('granted') });
+    assert.equal(page.document.title, '馬大別忙');
+    assert.equal(page.document.shown(), '竹林教會');
+    page.document.title = '林邊教會';
+    assert.deepEqual([page.document.title, page.document.shown()], ['馬大別忙', '林邊教會']);
+  });
+
+  test('until it is counted, and outside Europe, it reads as it is', async () => {
+    for (const options of [{}, { stored: chosen('denied') }, { region: { ask: false } }]) {
+      assert.equal((await load({ app: true, ...options })).document.title, '竹林教會');
+    }
+  });
+
+  test("and so do the website's pages, which name no church", async () => {
+    assert.equal((await load({ stored: chosen('granted') })).document.title, '竹林教會');
+  });
+});
 
 describe('who is asked', () => {
   test('in Europe with no choice: asked, nothing ticked, and cookies left from before are gone', async () => {

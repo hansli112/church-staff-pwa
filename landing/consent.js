@@ -86,6 +86,21 @@
   // Until /region.json answers, as in Europe.
   window.marthaNoChurch = true;
 
+  // GA4 reads the page's title, and the one the server gives a church's page
+  // is the church's name (functions/src/churchPage.ts): in Europe it reads as
+  // the app's while the app is counted. The tab shows the real one.
+  var title = window.Document && Object.getOwnPropertyDescriptor(window.Document.prototype, 'title');
+  if (title) {
+    Object.defineProperty(document, 'title', {
+      configurable: true,
+      get: function () {
+        var hidden = api.state === 'allowed' && api.europe && document.querySelector('script[type="martha/boot"]');
+        return hidden ? '馬大別忙' : title.get.call(document);
+      },
+      set: function (value) { title.set.call(document, value); },
+    });
+  }
+
   /** The choice kept on this device; null when none holds any more. */
   function read() {
     try {

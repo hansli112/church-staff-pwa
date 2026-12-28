@@ -58,12 +58,28 @@ beforeEach(async () => {
 function gaRows(rows: [string[], number[]][]) {
   return { rows: rows.map(([dims, values]) => ({ dimensionValues: dims.map((value) => ({ value })), metricValues: values.map((v) => ({ value: String(v) })) })) };
 }
+/** Which first times a query is about: with web_first_open ('any') or GA4's own alone; undefined when it is about something else. */
+const firsts = (query: { dimensionFilter?: object }) => {
+  const filter = JSON.stringify(query.dimensionFilter ?? {});
+  return filter.includes('web_first_open') ? 'any' : filter.includes('first_visit') ? 'own' : undefined;
+};
+/** Whether a query is about the website. */
+const ofSite = (query: { dimensionFilter: Parameters<typeof keeps>[0] }) => keeps(query.dimensionFilter, { platform: 'web', pagePath: '/', eventName: 'get_app' });
 function googleRoutes() {
   return {
     [`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${READER}:generateAccessToken`]: { body: { accessToken: 'reader-token' } },
     'https://analyticsdata.googleapis.com/v1beta/properties/42:runReport': (req: SeenRequest) => {
       const dim = JSON.parse(req.body).dimensions[0]?.name;
+      if (ofSite(JSON.parse(req.body))) return { body: {} }; // not counted yet
       if (!dim) return { body: gaRows([[['date_range_0'], [120]], [['date_range_1'], [40]]]) };
+      const first = firsts(JSON.parse(req.body));
+      if (first) {
+        // GA4's users of those events run a little over its new users. This week 4 of the web's were on the website first.
+        const more = first === 'any' ? 4 : 0;
+        if (dim === 'platform') return { body: gaRows([[['iOS', 'date_range_0'], [33]], [['web', 'date_range_0'], [22 + more]], [['iOS', 'date_range_1'], [6]]]) };
+        if (dim === 'countryId') return { body: gaRows([[['TW', 'date_range_0'], [31 + more]], [['HK', 'date_range_0'], [12]]]) };
+        return { body: gaRows([[['(direct)', 'date_range_0'], [41]], ...(more ? [[['instagram', 'date_range_0'], [more]] as [string[], number[]]] : [])]) };
+      }
       if (dim === 'platform') return { body: gaRows([[['iOS', 'date_range_0'], [70, 30]], [['web', 'date_range_0'], [50, 20]], [['iOS', 'date_range_1'], [30, 5]]]) };
       if (dim === 'eventName') return { body: gaRows([[['church_create', 'date_range_0'], [9]], [['church_create', 'date_range_1'], [2]]]) };
       if (dim === 'customUser:church_id') {
@@ -132,7 +148,7 @@ describe('週報', () => {
       active: [1234, 1190],
       platforms: active.map((a, i) => ({ label: `平台${i}`, active: a, fresh: [5, 3] })),
       events: events.map((count, i) => ({ label: `動作${i}`, count })),
-      countries: [], sources: [], languages: [],
+      countries: [], sources: [], languages: [], site: null,
     },
   }) as unknown as Parameters<typeof weeklyMail>[0];
   const eventsCard = (html: string) => html.slice(html.indexOf('各個動作的次數'), html.indexOf('</table>', html.indexOf('各個動作的次數')));
@@ -224,11 +240,11 @@ describe('週報', () => {
     assert.deepEqual(r.ga!.platforms, [
       { label: 'iOS', active: [70, 30], fresh: [30, 5] },
       { label: 'Android', active: [0, 0], fresh: [0, 0] },
-      { label: '網頁', active: [50, 0], fresh: [20, 0] },
-    ]);
+      { label: '網頁', active: [50, 0], fresh: [24, 0] },
+    ], 'the web: 20, and the 4 who were on the website first');
     assert.deepEqual(r.ga!.events[0], { label: '建立教會', count: [9, 2] });
-    assert.deepEqual(r.ga!.countries, [{ name: '台灣', n: 30 }, { name: '香港', n: 12 }, { name: '其他', n: 1 }]);
-    assert.deepEqual(r.ga!.sources, [{ name: '直接開啟', n: 40 }, { name: 'Facebook', n: 5 }]);
+    assert.deepEqual(r.ga!.countries, [{ name: '台灣', n: 34 }, { name: '香港', n: 12 }, { name: '其他', n: 1 }]);
+    assert.deepEqual(r.ga!.sources, [{ name: '直接開啟', n: 40 }, { name: 'Facebook', n: 5 }, { name: 'Instagram', n: 4 }]);
     assert.deepEqual(r.ga!.languages, [
       { name: '繁體中文', supported: true, n: [32, 60] },
       { name: '簡體中文', supported: true, n: [0, 32] },
@@ -258,32 +274,128 @@ describe('週報', () => {
     assert.deepEqual(r.gsc!.queries, [{ query: '馬大別忙', clicks: 20, impressions: 25, position: 1.2 }]);
   });
 
-  test('every GA4 count of app users leaves out visitors of the website, by page address', async () => {
+  /** The GA4 queries of a report: '<firsts> <dimension>'. */
+  async function gaQueries() {
     const f = fakeFetch(googleRoutes());
     await collectWeeklyReport({ ...deps, fetch: f.fetch, analytics });
-    const queries = new Map(f.requests.filter((q) => q.url.endsWith(':runReport')).map((q) => {
+    return new Map(f.requests.filter((q) => q.url.endsWith(':runReport')).map((q) => {
       const body = JSON.parse(q.body);
-      return [body.dimensions[0]?.name ?? 'total', body];
+      return [`${ofSite(body) ? 'site' : firsts(body) ?? 'all'} ${body.dimensions[0]?.name ?? 'total'}`, body];
     }));
-    assert.deepEqual([...queries.keys()].sort(), ['countryId', 'customUser:church_id', 'eventName', 'languageCode', 'platform', 'sessionSource', 'total']);
+  }
+  const FIRSTS = ['platform', 'countryId', 'firstUserSource'];
+
+  test('every GA4 count of app users leaves out visitors of the website, by page address', async () => {
+    const queries = await gaQueries();
     assert.equal(SITE_LANGUAGES.length, 9, 'landing/ was read');
     // The key events: the website sends none of them.
-    assert.equal(queries.get('eventName').dimensionFilter.filter.fieldName, 'eventName');
-    for (const name of ['total', 'platform', 'countryId', 'sessionSource', 'languageCode', 'customUser:church_id']) {
-      const filter = queries.get(name).dimensionFilter;
+    assert.equal(queries.get('all eventName').dimensionFilter.filter.fieldName, 'eventName');
+    for (const name of ['all total', 'all platform', 'all countryId', 'all firstUserSource', 'all languageCode', 'all customUser:church_id', ...FIRSTS.flatMap((d) => [`any ${d}`, `own ${d}`])]) {
+      const filter = queries.get(name)?.dimensionFilter;
       assert.ok(filter, `${name} has a filter`);
+      const eventName = 'first_visit';
       for (const url of SITE_URLS) {
-        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), false, `${name}: ${url} is the website`);
+        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url), eventName }), false, `${name}: ${url} is the website`);
       }
       for (const url of APP_URLS) {
-        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), true, `${name}: ${url} is the app`);
+        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url), eventName }), true, `${name}: ${url} is the app`);
       }
-      assert.equal(keeps(filter, { platform: 'web', pagePath: '' }), true, `${name}: a web event without an address is the app's`);
+      assert.equal(keeps(filter, { platform: 'web', pagePath: '', eventName }), true, `${name}: a web event without an address is the app's`);
       // A phone has no web address, whatever GA4 puts there.
       for (const platform of ['iOS', 'Android']) {
-        for (const path of ['', '(not set)', '/']) assert.equal(keeps(filter, { platform, pagePath: path }), true, `${name}: ${platform} ${path}`);
+        for (const path of ['', '(not set)', '/']) assert.equal(keeps(filter, { platform, pagePath: path, eventName: 'first_open' }), true, `${name}: ${platform} ${path}`);
       }
     }
+  });
+
+  test('new users who saw the website first are found by web_first_open, and not counted twice', async () => {
+    const queries = await gaQueries();
+    for (const dim of FIRSTS) {
+      const counted = (name: string, eventName: string) => keeps(queries.get(`${name} ${dim}`).dimensionFilter, { eventName, platform: 'web', pagePath: '/home' });
+      for (const name of ['any', 'own']) {
+        assert.deepEqual(queries.get(`${name} ${dim}`).metrics, [{ name: 'totalUsers' }], 'people, not events');
+        assert.ok(!counted(name, 'page_view'));
+      }
+      assert.ok(counted('any', 'web_first_open'));
+      assert.ok(!counted('own', 'web_first_open'));
+    }
+  });
+
+  test('while no one has sent web_first_open, new users are as GA4 counts them', async () => {
+    const routes = googleRoutes();
+    const url = 'https://analyticsdata.googleapis.com/v1beta/properties/42:runReport';
+    const run = routes[url] as (req: SeenRequest) => { body: object };
+    // Asked with or without it, the same people.
+    const f = fakeFetch({ ...routes, [url]: (req: SeenRequest) => run({ ...req, body: req.body.replace('"web_first_open"', '"first_visit"') }) });
+    const { ga } = await collectWeeklyReport({ ...deps, fetch: f.fetch, analytics });
+    assert.deepEqual(ga!.platforms.map((p) => p.fresh), [[30, 5], [0, 0], [20, 0]]);
+    assert.deepEqual(ga!.countries[0], { name: '台灣', n: 30 });
+    assert.deepEqual(ga!.sources, [{ name: '直接開啟', n: 40 }, { name: 'Facebook', n: 5 }]);
+  });
+
+  describe('the 官網 card', () => {
+    const GA_URL = 'https://analyticsdata.googleapis.com/v1beta/properties/42:runReport';
+    /** The routes with the website counted [since] a day, and what is asked about it. */
+    function siteRoutes({ since = '2026-11-01', storeRegistered = true } = {}) {
+      const routes = googleRoutes();
+      const app = routes[GA_URL] as (req: SeenRequest) => { body: object };
+      const asked: { dimensionFilter: Parameters<typeof keeps>[0]; dimensions: { name: string }[] }[] = [];
+      const answer = (req: SeenRequest) => {
+        const q = JSON.parse(req.body);
+        if (!ofSite(q)) return app(req);
+        asked.push(q);
+        const dim = q.dimensions[0]?.name;
+        if (!dim && q.dateRanges.length === 1) return { body: q.dateRanges[0].endDate >= since ? gaRows([[[], [7]]]) : {} };
+        if (!dim) return { body: gaRows([[['date_range_0'], [300]], [['date_range_1'], [250]]]) };
+        if (dim === 'sessionSource') return { body: gaRows([[['google', 'date_range_0'], [120]], [['ig', 'date_range_0'], [40]], [['l.instagram.com', 'date_range_0'], [10]], [['google', 'date_range_1'], [90]]]) };
+        if (dim === 'eventName') return { body: gaRows([[['get_app', 'date_range_0'], [31]], [['get_app', 'date_range_1'], [20]], [['use_web', 'date_range_0'], [12]]]) };
+        if (!storeRegistered) return { status: 400, body: { error: { message: 'Field customEvent:store is not a valid dimension.' } } };
+        assert.equal(dim, 'customEvent:store');
+        return { body: gaRows([[['appStore', 'date_range_0'], [20]], [['googlePlay', 'date_range_0'], [11]], [['appStore', 'date_range_1'], [20]]]) };
+      };
+      return { asked, fetch: fakeFetch({ ...routes, [GA_URL]: answer }).fetch };
+    }
+
+    test('counts visitors, where from, store buttons and the web app opened, on the website only', async () => {
+      const { asked, fetch } = siteRoutes();
+      const r = await collectWeeklyReport({ ...deps, fetch, analytics });
+      assert.deepEqual(r.ga!.site, {
+        visitors: [300, 250],
+        sources: [{ name: 'Google 搜尋', n: 120 }, { name: 'Instagram', n: 50 }],
+        stores: [{ label: '按 App Store', count: [20, 20] }, { label: '按 Google Play', count: [11, 0] }],
+        openedWeb: [12, 0],
+      });
+      assert.ok(asked.length >= 5);
+      for (const { dimensionFilter, dimensions } of asked) {
+        for (const url of SITE_URLS) assert.ok(keeps(dimensionFilter, { platform: 'web', pagePath: pagePath(url), eventName: 'get_app' }), `${dimensions[0]?.name}: ${url}`);
+        for (const url of APP_URLS) assert.ok(!keeps(dimensionFilter, { platform: 'web', pagePath: pagePath(url), eventName: 'get_app' }), `${dimensions[0]?.name}: ${url}`);
+        assert.ok(!keeps(dimensionFilter, { platform: 'iOS', pagePath: '/', eventName: 'get_app' }));
+      }
+      const mail = weeklyMail(r);
+      assert.match(mail.html, />官網訪客 300</);
+      assert.match(mail.html, /按 App Store/);
+      assert.match(mail.text, /官網訪客 300，比上週 \+50（\+20%）/);
+      assert.deepEqual(r.ga!.active, [120, 40], 'not among the users of the app');
+    });
+
+    test('a last week the website was not counted for all of is not compared with', async () => {
+      const r = await collectWeeklyReport({ ...deps, fetch: siteRoutes({ since: '2026-11-11' }).fetch, analytics });
+      assert.deepEqual(r.ga!.site!.visitors, [300, undefined]);
+      assert.deepEqual(r.ga!.site!.openedWeb, [12, undefined]);
+      assert.deepEqual(r.ga!.site!.stores.map((s) => s.count[1]), [undefined, undefined]);
+      assert.match(weeklyMail(r).text, /官網訪客 300，上週沒有資料/);
+    });
+
+    test('until GA4 has the store as a dimension, the buttons are counted together', async () => {
+      const r = await collectWeeklyReport({ ...deps, fetch: siteRoutes({ storeRegistered: false }).fetch, analytics });
+      assert.deepEqual(r.ga!.site!.stores, [{ label: '按商店按鈕', count: [31, 20] }]);
+    });
+
+    test('no visitors, as before the website is counted: no card', async () => {
+      const r = await collectWeeklyReport({ ...deps, fetch: fakeFetch(googleRoutes()).fetch, analytics });
+      assert.equal(r.ga!.site, null);
+      assert.doesNotMatch(weeklyMail(r).html, /官網訪客/);
+    });
   });
 
   test('the mail keeps names escaped', async () => {

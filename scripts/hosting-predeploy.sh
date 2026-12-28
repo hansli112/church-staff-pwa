@@ -9,6 +9,14 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 web="$root/app/build/web"
 
+# GA4 on the website (landing/analytics.js) goes with the consent box only.
+case "${SITE_ANALYTICS:-off}" in on|off) ;; *) echo "SITE_ANALYTICS is on or off, not \"$SITE_ANALYTICS\"" >&2; exit 1 ;; esac
+measurement_id=""
+if [ "${SITE_ANALYTICS:-off}" = on ]; then
+  if [ "${ANALYTICS_CONSENT:-off}" != on ]; then echo "SITE_ANALYTICS=on needs ANALYTICS_CONSENT=on" >&2; exit 1; fi
+  measurement_id="$(node "$root/scripts/site-analytics.mjs" id "$root/app/config" "$GCLOUD_PROJECT")"
+fi
+
 # Fail closed on unsupported build kinds before moving HTML or rewriting
 # fonts. Fingerprinting/snapshotting still happens only after font rewriting.
 node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
@@ -61,9 +69,10 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
 # Cookie consent for usage statistics (landing/consent.js): the same, with
 # ANALYTICS_CONSENT=on (deploy.sh builds the app with it too). REGION_URL:
 # where it asks which visitors to ask (scripts/region-url.mjs).
+# SITE_ANALYTICS=on: the website counts in GA4 too, as the web app does.
 pages="$(node "$root/scripts/build-site.mjs" "$web" --origin "$origin" --project "${GCLOUD_PROJECT:-}" \
   --payments "${SUPPORT_PAYMENTS:-off}" --consent "${ANALYTICS_CONSENT:-off}" \
-  --region-url "${REGION_URL:-/region.json}")"
+  --region-url "${REGION_URL:-/region.json}" --analytics "${SITE_ANALYTICS:-off}" --measurement-id "$measurement_id")"
 
 # Search engines see only the production site, and not the church pages
 # (a church's name is not meant to show up in search results).
