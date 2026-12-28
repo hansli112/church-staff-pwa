@@ -17,6 +17,7 @@ import 'router.dart';
 import 'state/fonts.dart';
 import 'state/app_update.dart';
 import 'state/calendar.dart';
+import 'state/consent.dart';
 import 'state/providers.dart';
 import 'state/push.dart';
 import 'state/saved_read.dart';
@@ -241,7 +242,9 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
       scaffoldMessengerKey: _messenger,
       builder: (context, child) => _LanguageShown(
         child: _SeenToday(
-          child: AppColumn(child: UpdateRequiredGate(child: child!)),
+          child: _RoomForConsent(
+            child: AppColumn(child: UpdateRequiredGate(child: child!)),
+          ),
         ),
       ),
     );
@@ -319,6 +322,7 @@ class _LanguageShownState extends ConsumerState<_LanguageShown> {
     final tag = AppLanguage.shownIn(context).tag;
     final prefs = ref.read(prefsProvider);
     if (prefs.getString(shownLanguagePref) != tag) unawaited(prefs.setString(shownLanguagePref, tag));
+    ref.watch(cookieConsentProvider)?.speak(tag);
     final profile = ref.watch(profileProvider).value;
     if (profile != null && profile.appLocale != tag && _sent != (profile.uid, tag)) {
       _sent = (profile.uid, tag);
@@ -330,5 +334,23 @@ class _LanguageShownState extends ConsumerState<_LanguageShown> {
       );
     }
     return widget.child;
+  }
+}
+
+/// While the cookie box first asks, pages keep clear of it at the bottom, so
+/// what it covers can be scrolled to.
+class _RoomForConsent extends ConsumerWidget {
+  const _RoomForConsent({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final height = ref.watch(consentBoxProvider);
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(padding: mq.padding.copyWith(bottom: mq.padding.bottom + height)),
+      child: child,
+    );
   }
 }

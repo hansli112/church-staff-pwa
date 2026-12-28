@@ -714,6 +714,9 @@ class L10nPt extends L10n {
   String get privacyPolicy => 'Política de privacidade';
 
   @override
+  String get cookieSettings => 'Definições de cookies';
+
+  @override
   String get termsOfService => 'Termos de utilização';
 
   @override

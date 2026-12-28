@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../deep_link.dart';
 import '../../env.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/consent.dart';
 import '../../state/app_build.dart';
 import '../../state/device_flag.dart';
 import '../../state/providers.dart';
@@ -37,7 +38,9 @@ final storeToOfferProvider = Provider<AppStore?>((ref) {
 /// [page] it was opened from.
 void openStore(WidgetRef ref, AppStore store, String page) {
   ref.read(telemetryProvider).logEvent('get_app', {'store': store.name, 'page': page});
-  openLink(store.page, mode: LaunchMode.externalApplication);
+  // Only with cookie consent on, which only the web app has.
+  final web = ref.read(cookieConsentProvider) != null;
+  openLink(web ? store.fromWeb(page) : store.page, mode: LaunchMode.externalApplication);
 }
 
 /// A church's link opened in a phone's browser (an invite link, a church

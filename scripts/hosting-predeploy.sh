@@ -58,8 +58,12 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
 # 線上支持 (ECPay) on the support page: off unless the deploy asks for it,
 # e.g. SUPPORT_PAYMENTS=on scripts/deploy.sh dev --only hosting. Turn it on
 # only where ecpayStart is set up (docs/firebase-setup.md).
+# Cookie consent for usage statistics (landing/consent.js): the same, with
+# ANALYTICS_CONSENT=on (deploy.sh builds the app with it too). REGION_URL:
+# where it asks which visitors to ask (scripts/region-url.mjs).
 pages="$(node "$root/scripts/build-site.mjs" "$web" --origin "$origin" --project "${GCLOUD_PROJECT:-}" \
-  --payments "${SUPPORT_PAYMENTS:-off}")"
+  --payments "${SUPPORT_PAYMENTS:-off}" --consent "${ANALYTICS_CONSENT:-off}" \
+  --region-url "${REGION_URL:-/region.json}")"
 
 # Search engines see only the production site, and not the church pages
 # (a church's name is not meant to show up in search results).

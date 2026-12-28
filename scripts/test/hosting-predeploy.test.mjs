@@ -17,7 +17,7 @@ function deployment(t) {
   const dir = mkdtempSync(join(tmpdir(), 'martha-hosting-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'scripts'));
-  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs']) {
+  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs', 'region-url.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
@@ -219,4 +219,17 @@ test('fingerprint-fonts still rejects an unfingerprinted Outlined font left in t
   const result = spawnSync('node', [join(dir, 'scripts/fingerprint-fonts.mjs'), web], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /unused Material Symbols font still in the build/);
+});
+
+test("ANALYTICS_CONSENT=on puts the consent script in the app's page, which its policy allows", (t) => {
+  const { dir, web } = deployment(t);
+  const placeholder = '<!--analytics-consent-->';
+  writeFileSync(join(web, 'index.html'), `<html><head><base href="/">${placeholder}</head><body><script src="martha_app.js"></script><script src="flutter_bootstrap.js" async></script></body></html>`);
+  predeploy(dir, { ANALYTICS_CONSENT: 'on' });
+  const app = readFileSync(join(web, 'app.html'), 'utf8');
+  const script = /<script>(\/\*martha-consent\*\/[\s\S]*?)<\/script>/.exec(app)?.[1];
+  assert.ok(script);
+  assert.ok(app.includes(`'sha256-${createHash('sha256').update(script).digest('base64')}'`));
+  predeploy(dir, { ANALYTICS_CONSENT: 'on' });
+  assert.equal(readFileSync(join(web, 'app.html'), 'utf8'), app);
 });

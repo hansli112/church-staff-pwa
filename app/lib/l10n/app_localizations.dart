@@ -1380,6 +1380,12 @@ abstract class L10n {
   /// **'隱私權政策'**
   String get privacyPolicy;
 
+  /// No description provided for @cookieSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'Cookie 設定'**
+  String get cookieSettings;
+
   /// No description provided for @termsOfService.
   ///
   /// In zh, this message translates to:

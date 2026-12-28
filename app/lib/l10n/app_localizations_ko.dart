@@ -706,6 +706,9 @@ class L10nKo extends L10n {
   String get privacyPolicy => '개인정보 처리방침';
 
   @override
+  String get cookieSettings => '쿠키 설정';
+
+  @override
   String get termsOfService => '서비스 이용약관';
 
   @override
