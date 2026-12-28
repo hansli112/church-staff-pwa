@@ -97,6 +97,21 @@ const NOBODY_ASKED = {
 };
 // The iOS and Android apps, as opposed to the web app.
 const MOBILE = { 'zh-Hant': '手機 App', 'zh-Hans': '手机 App', en: 'mobile apps', ja: 'モバイルアプリ', ko: '모바일 앱', it: 'app mobili', de: 'mobilen Apps', es: 'apps móviles', 'pt-PT': 'apps móveis' };
+// What the apps call the switch and the page it is on (app/lib/l10n).
+const APP = Object.fromEntries(
+  TAGS.map((tag) => [tag, JSON.parse(readFileSync(new URL(`../../app/lib/l10n/app_${{ 'zh-Hant': 'zh', 'zh-Hans': 'zh_Hans', 'pt-PT': 'pt' }[tag] ?? tag}.arb`, import.meta.url), 'utf8'))]),
+);
+const OFFLINE = { 'zh-Hant': '離線', 'zh-Hans': '离线', en: 'offline', ja: 'オフライン', ko: '오프라인', it: 'offline', de: 'offline', es: 'sin conexión', 'pt-PT': 'offline' };
+// A refusal outside Europe holds for good (app_consent.dart), unlike the website's.
+const NO_EXPIRY = {
+  'zh-Hant': /不在歐洲的人關掉後不會失效/, 'zh-Hans': /不在欧洲的人关闭后不会失效/, en: /Outside Europe, turning it off doesn’t expire/, ja: /ヨーロッパ以外では、オフにした選択は失効しません/, ko: /유럽 밖에서는 꺼 둔 선택이 만료되지 않습니다/,
+  it: /Fuori dall’Europa, la disattivazione non scade/, de: /Außerhalb Europas läuft das Ausschalten nicht ab/, es: /Fuera de Europa, la desactivación no caduca/, 'pt-PT': /Fora da Europa, a desativação não expira/,
+};
+// A new install first runs the store's version: an update by Shorebird waits for the next launch.
+const FIRST_LAUNCH = {
+  'zh-Hant': /剛安裝的 App，第一次打開時可能還是舊版/, 'zh-Hans': /刚安装的 App，第一次打开时可能还是旧版/, en: /newly installed app may still be an older version the first time you open it/, ja: /インストールしたばかりのアプリも、初めて開くときは古いバージョンの場合があり/, ko: /새로 설치한 앱도 처음 열 때는 이전 버전일 수 있습니다/,
+  it: /app appena installata può essere ancora una versione precedente la prima volta che la apri/, de: /neu installierte App kann beim ersten Öffnen noch eine ältere Version sein/, es: /app recién instalada puede ser todavía una versión anterior la primera vez que la abres/, 'pt-PT': /app acabada de instalar pode ainda ser uma versão anterior na primeira vez que a abre/,
+};
 
 for (const tag of TAGS) {
   describe(tag, () => {
@@ -257,15 +272,38 @@ for (const tag of TAGS) {
       const html = effective[tag];
       const rows = [...sections(html).get('3.6').matchAll(/<div><dt>.*?<\/dt><dd>(.*?)<\/dd><\/div>/g)].map(([, dd]) => dd);
       assert.ok(rows[0].includes(MOBILE[tag]), 'who leaves out the church ID');
-      assert.match(rows.at(-2), /iOS.*Android.*\bIP\b.*<strong>/, 'how the app tells where it is, and no switch elsewhere');
+      assert.match(rows.at(-2), /iOS.*Android.*\bIP\b/, 'how the app tells where it is');
+      assert.ok(sections(html).get('2').includes(MOBILE[tag]), 'section 2 says so too');
       const europe = /<h3 id="europe">[\s\S]*?(?=<h2)/.exec(html)[0];
       assert.equal(europe.split(MOBILE[tag]).length - 1, 2, 'how to withdraw, and the legal basis');
     });
 
-    test('in effect: cookies last 6 months, analytics data 14', () => {
+    test('in effect: the mobile apps’ switch, by the name and on the page the app has it; who doesn’t see it can write', () => {
+      const row = [...sections(effective[tag]).get('3.6').matchAll(/<dd>(.*?)<\/dd>/g)].at(-2)[1];
+      const notice = NOTICE.exec(announced[tag])[0].split('\n').find((line) => /iOS.*Android/.test(line));
+      for (const text of [row, notice]) {
+        assert.ok(text.split(APP[tag].shareUsage).length > 2, 'where to change it, and who sees it');
+        assert.ok(text.includes(APP[tag].about), APP[tag].about);
+        assert.doesNotMatch(text, /<strong>/, 'not that there is none');
+      }
+      assert.match(row, NO_EXPIRY[tag]);
+    });
+
+    test('in effect: offline, neither the web nor the mobile apps ask or count', () => {
+      const rows = [...sections(effective[tag]).get('3.6').matchAll(/<dd>(.*?)<\/dd>/g)].map(([, dd]) => dd);
+      assert.ok(rows.at(-5).includes(OFFLINE[tag]), rows.at(-5));
+      assert.ok(rows.at(-2).includes(OFFLINE[tag]), rows.at(-2));
+    });
+
+    test('in effect: the first launch after installing may count as older versions do', () => {
+      assert.match(sections(effective[tag]).get('3.6'), FIRST_LAUNCH[tag]);
+      assert.match(NOTICE.exec(announced[tag])[0], FIRST_LAUNCH[tag]);
+    });
+
+    test('in effect: cookies and choices last 6 months, analytics data 14', () => {
       const months = (text) => [...text.matchAll(MONTHS)].map(([, number]) => Number(number));
-      assert.deepEqual(months(sections(effective[tag]).get('3.6')), [6, 6, 14]);
-      assert.deepEqual(months(NOTICE.exec(announced[tag])[0]), [6, 6]);
+      assert.deepEqual(months(sections(effective[tag]).get('3.6')), [6, 6, 6, 14]);
+      assert.deepEqual(months(NOTICE.exec(announced[tag])[0]), [6, 6, 6]);
     });
 
     test('in effect: the language and the browser are among what the app sends', () => {

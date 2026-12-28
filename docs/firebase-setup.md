@@ -263,6 +263,7 @@ REGION_SITE=on scripts/deploy.sh dev --only hosting                             
    - iOS：`Info.plist` 加 `FIREBASE_ANALYTICS_COLLECTION_ENABLED`，值 `NO`（[Firebase 文件](https://firebase.google.com/docs/analytics/ios/configure-data-collection)）。
    - Android：`AndroidManifest.xml` 的 `<application>` 加 `<meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />`（[Firebase 文件](https://firebase.google.com/docs/analytics/android/configure-data-collection)）。
    - 要先做完第 2 步。`regionSite` 是 null 時，App 不會呼叫 `setAnalyticsCollectionEnabled(true)`，統計會整個停掉。
+   - 兩個平台都上架後，改九種語言隱私權政策第 3.6 節「手機 App」（公告還在的話也改公告）：拿掉「剛安裝的 App，第一次打開時可能還是舊版…」和「更新後第一次打開…也可能送出安裝或開啟…」兩句，「還沒更新的舊版會照舊統計」留著。`privacy.test.mjs` 的 `FIRST_LAUNCH` 一起拿掉。
 
 ### 請求 log 的排除規則
 
