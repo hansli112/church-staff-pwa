@@ -21,6 +21,79 @@
        the browser's 10, set before anything else runs. At 40 they stopped
        short of the route or widget the work started from. -->
   <script>Error.stackTraceLimit = 100;</script>
+  <!-- Before any other code, so from Google Analytics' first hit: an invite
+       link's code, which lets whoever has it join the church, is not sent
+       (docs/design.md, 數據與監控). gtag.js reads the address and referrer
+       itself, on page changes too, so what it sends is rewritten rather
+       than what it reads. The app's own requests are left alone. -->
+  <script>/*martha-ga*/
+    (function () {
+      // As typed, or percent-encoded any number of times: in `from` of
+      // /login, itself in the address of a hit.
+      var slash = '(?:\\/|%(?:25)*2F)';
+      var secret = new RegExp('(' + slash + '(?:join|ical)' + slash + ')[A-Za-z0-9_-]+', 'gi');
+      function clean(text) {
+        return typeof text === 'string' ? text.replace(secret, '$1_code_') : text;
+      }
+      // Where gtag.js sends: its events, its own diagnostics (/td on
+      // googletagmanager.com), and Google Signals on google.com and a
+      // country's.
+      var analytics = /(^|\.)(google-analytics\.com|analytics\.google\.com|doubleclick\.net|googletagmanager\.com|google(\.com?)?(\.[a-z]{2})?)$/;
+      function toAnalytics(url) {
+        try {
+          return analytics.test(new URL(String(url), location.href).hostname);
+        } catch (_) {
+          return false;
+        }
+      }
+      var nativeFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (!toAnalytics(input)) return nativeFetch.call(window, input, init);
+        if (init && init.body) init = Object.assign({}, init, { body: clean(init.body) });
+        return nativeFetch.call(window, clean(String(input)), init);
+      };
+      // gtag.js also sends with these.
+      var beacon = window.navigator.sendBeacon;
+      if (beacon) {
+        window.navigator.sendBeacon = function (url, data) {
+          if (!toAnalytics(url)) return beacon.call(window.navigator, url, data);
+          return beacon.call(window.navigator, clean(String(url)), clean(data));
+        };
+      }
+      var request = window.XMLHttpRequest.prototype;
+      var open = request.open;
+      var nativeSend = request.send;
+      var hits = new WeakSet();
+      request.open = function (method, url) {
+        var args = [].slice.call(arguments);
+        if (toAnalytics(url)) {
+          args[1] = clean(String(url));
+          hits.add(this);
+        } else {
+          hits.delete(this);
+        }
+        return open.apply(this, args);
+      };
+      request.send = function (body) {
+        return nativeSend.call(this, hits.has(this) ? clean(body) : body);
+      };
+      // And by loading an image or a script from the address. Any other
+      // `src` goes through as given (it may not be a string).
+      [window.HTMLImageElement, window.HTMLScriptElement].forEach(function (type) {
+        var src = type && Object.getOwnPropertyDescriptor(type.prototype, 'src');
+        if (!src) return;
+        Object.defineProperty(type.prototype, 'src', {
+          configurable: true,
+          enumerable: src.enumerable,
+          get: src.get,
+          set: function (value) {
+            if (toAnalytics(value) && clean(String(value)) !== String(value)) value = clean(String(value));
+            src.set.call(this, value);
+          },
+        });
+      });
+    })();
+  </script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <!-- Phone-sized from the start, so the loading screen is not drawn at a
        desktop's width and shrunk. Flutter puts in this same one later. -->
