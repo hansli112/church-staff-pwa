@@ -65,3 +65,19 @@ jobs:
           cache: true
       - run: cd functions && npm ci
       - run: scripts/check.sh contract
+
+  # The website build, CSP and deploy scripts (scripts/test). Flutter is only
+  # for flutter pub get: they read the app's firebase_core_web.
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: scripts/check.sh scripts

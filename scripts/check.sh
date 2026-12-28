@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Runs every check CI runs: Flutter analyze and tests, Cloud Functions
-# typecheck and tests, and the security-rules tests on the emulators.
+# typecheck and tests, the security-rules tests on the emulators, and the
+# tests of the scripts themselves.
 #
 #   scripts/check.sh            # everything
 #   scripts/check.sh app        # only the Flutter app
 #   scripts/check.sh functions  # only Cloud Functions
 #   scripts/check.sh rules      # only firestore.rules / storage.rules
 #   scripts/check.sh contract   # the Backend contract on the emulators, in Chrome
+#   scripts/check.sh scripts    # scripts/test: the website build, CSP, deploy
 #
 # CI splits the app's test files over several jobs: TEST_SHARDS=3 TEST_SHARD=0
 # runs one third of them. Without these, `app` runs every test.
@@ -45,6 +47,17 @@ run_rules() {
   npm test
 }
 
+# scripts/test. The website build reads the website's packages (landing/), the
+# Firebase preload the app's firebase_core_web (flutter pub get).
+run_scripts() {
+  cd "$root/landing"
+  [ -d node_modules ] || npm ci
+  cd "$root/app"
+  flutter pub get >/dev/null
+  cd "$root"
+  node --test scripts/test/*.test.mjs
+}
+
 # The contract tests (app/test/contract) on FirebaseBackend: all four
 # emulators with the built functions, the app's tests in Chrome. The same
 # cases run on MemoryBackend in `app`. The browser-only connectivity test
@@ -78,6 +91,7 @@ case "$what" in
   functions) run_functions ;;
   rules) run_rules ;;
   contract) run_contract ;;
-  all) run_app; run_functions; run_rules; run_contract ;;
+  scripts) run_scripts ;;
+  all) run_app; run_functions; run_rules; run_contract; run_scripts ;;
   *) echo "unknown target: $what" >&2; exit 2 ;;
 esac
