@@ -269,6 +269,7 @@
   "identityPastor": "Pastor",
   "identityLeadOf": "{group} lead",
   "identityLead": "Lead",
+  "identityServiceLead": "Service lead",
   "canAdmin": "Can manage everything",
   "canOffice": "Arranges every schedule, edits every event and team member, but not church roles or settings",
   "canServiceLead": "Arranges {service}'s schedules and adds or removes its team members",

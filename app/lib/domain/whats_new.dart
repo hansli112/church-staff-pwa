@@ -16,7 +16,7 @@ enum WhatsNewFor {
   offeringSwitch([WhatsNewRole.admin, WhatsNewRole.pastor]),
 
   /// Opens 人數統計's charts (Member.seesAttendanceOverview).
-  attendanceStats([WhatsNewRole.admin, WhatsNewRole.pastor, WhatsNewRole.office, WhatsNewRole.lead]),
+  attendanceStats([WhatsNewRole.admin, WhatsNewRole.pastor, WhatsNewRole.office, WhatsNewRole.serviceLead]),
 
   /// Arranges some 服事表, so may import one.
   rosterImport([WhatsNewRole.admin, WhatsNewRole.pastor, WhatsNewRole.office, WhatsNewRole.lead]);
@@ -27,7 +27,8 @@ enum WhatsNewFor {
   final List<WhatsNewRole> roles;
 }
 
-enum WhatsNewRole { admin, pastor, office, lead }
+/// [serviceLead] is a 聚會's 負責人 alone: [lead] a 事工's or a duty's too.
+enum WhatsNewRole { admin, pastor, office, lead, serviceLead }
 
 /// An item's name and its one sentence in each language of the app: every
 /// one required, so that none can be left out.
@@ -78,14 +79,21 @@ List<({Day date, List<WhatsNew> items})> whatsNewByDay(List<WhatsNew> items) {
 
 /// Whether [me] may use what is for [who], the church's [services] (their
 /// IDs) and [offering] settings as they are.
-bool mayUse(Member me, WhatsNewFor who, {required Iterable<String> services, required OfferingAccess offering}) =>
-    switch (who) {
-      WhatsNewFor.everyone => true,
-      WhatsNewFor.offeringSwitch => me.isAdmin || services.any((s) => me.switchesOffering(offering, s)),
-      WhatsNewFor.attendanceStats => me.seesAttendanceOverview,
-      WhatsNewFor.rosterImport =>
-        me.inGroup(Group.rosterEditors) || me.leadsAnyService(services) || me.leadDuties.isNotEmpty,
-    };
+bool mayUse(
+  Member me,
+  WhatsNewFor who, {
+  required Iterable<String> services,
+  required OfferingAccess offering,
+  required bool offeringOn,
+  required bool attendanceOn,
+}) => switch (who) {
+  WhatsNewFor.everyone => true,
+  // Off, only an admin is shown where to turn it on (me_screen.dart).
+  WhatsNewFor.offeringSwitch => me.isAdmin || (offeringOn && services.any((s) => me.switchesOffering(offering, s))),
+  WhatsNewFor.attendanceStats => me.seesAttendanceOverview && (me.isAdmin || attendanceOn),
+  WhatsNewFor.rosterImport =>
+    me.inGroup(Group.rosterEditors) || me.leadsAnyService(services) || me.leadDuties.isNotEmpty,
+};
 
 /// The IDs of [items] with a dot: [usable], out after the day they [joined]
 /// (null: long ago), not [viewed], and not [passedOver], one there while it

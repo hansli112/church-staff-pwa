@@ -806,6 +806,9 @@ class L10nKo extends L10n {
   String get identityLead => '리더';
 
   @override
+  String get identityServiceLead => '예배 리더';
+
+  @override
   String get canAdmin => '모든 것을 관리할 수 있어요';
 
   @override

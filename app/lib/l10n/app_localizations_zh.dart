@@ -805,6 +805,9 @@ class L10nZh extends L10n {
   String get identityLead => '負責人';
 
   @override
+  String get identityServiceLead => '聚會負責人';
+
+  @override
   String get canAdmin => '什麼都能管';
 
   @override
@@ -6274,6 +6277,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get identityLead => '负责人';
+
+  @override
+  String get identityServiceLead => '聚会负责人';
 
   @override
   String get canAdmin => '什么都能管';

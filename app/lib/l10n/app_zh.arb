@@ -507,6 +507,8 @@
   "@identityLeadOf": { "description": "A service's or ministry's lead, e.g. 敬拜團 負責人", "placeholders": { "group": { "type": "String", "example": "敬拜團" } } },
   "identityLead": "負責人",
   "@identityLead": { "description": "身分 #82, in the list to pick from: a service's or a ministry's lead" },
+  "identityServiceLead": "聚會負責人",
+  "@identityServiceLead": { "description": "新功能 #317: the tag of what only a 聚會's 負責人 may use, not a 事工's or a duty's" },
   "canAdmin": "什麼都能管",
   "@canAdmin": { "description": "What an admin can do; one sentence" },
   "canOffice": "排所有服事表、改所有活動和同工，不能給身分、改設定",

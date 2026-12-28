@@ -269,6 +269,7 @@
   "identityPastor": "Pastor",
   "identityLeadOf": "Responsable de {group}",
   "identityLead": "Responsable",
+  "identityServiceLead": "Responsable del culto",
   "canAdmin": "Puede administrar todo",
   "canOffice": "Organiza toda la programación, edita todos los eventos y personas del equipo, pero no los roles de la iglesia ni los ajustes",
   "canServiceLead": "Organiza la programación de {service} y añade o quita a su equipo",

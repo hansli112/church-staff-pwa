@@ -821,6 +821,9 @@ class L10nDe extends L10n {
   String get identityLead => 'Leitung';
 
   @override
+  String get identityServiceLead => 'Gottesdienstleitung';
+
+  @override
   String get canAdmin => 'Kann alles verwalten';
 
   @override

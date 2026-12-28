@@ -821,6 +821,9 @@ class L10nEs extends L10n {
   String get identityLead => 'Responsable';
 
   @override
+  String get identityServiceLead => 'Responsable del culto';
+
+  @override
   String get canAdmin => 'Puede administrar todo';
 
   @override

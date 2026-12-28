@@ -1560,6 +1560,12 @@ abstract class L10n {
   /// **'負責人'**
   String get identityLead;
 
+  /// 新功能 #317: the tag of what only a 聚會's 負責人 may use, not a 事工's or a duty's
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會負責人'**
+  String get identityServiceLead;
+
   /// What an admin can do; one sentence
   ///
   /// In zh, this message translates to:

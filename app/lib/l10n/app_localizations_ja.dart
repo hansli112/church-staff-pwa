@@ -805,6 +805,9 @@ class L10nJa extends L10n {
   String get identityLead => 'リーダー';
 
   @override
+  String get identityServiceLead => '集会リーダー';
+
+  @override
   String get canAdmin => 'すべて管理できる';
 
   @override

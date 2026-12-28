@@ -820,6 +820,9 @@ class L10nIt extends L10n {
   String get identityLead => 'Responsabile';
 
   @override
+  String get identityServiceLead => 'Responsabile del culto';
+
+  @override
   String get canAdmin => 'Può gestire tutto';
 
   @override

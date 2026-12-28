@@ -821,6 +821,9 @@ class L10nPt extends L10n {
   String get identityLead => 'Responsável';
 
   @override
+  String get identityServiceLead => 'Responsável do culto';
+
+  @override
   String get canAdmin => 'Pode gerir tudo';
 
   @override

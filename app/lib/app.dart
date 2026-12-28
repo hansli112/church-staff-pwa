@@ -88,7 +88,8 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
     unawaited(ref.read(originalFilesProvider).clear());
     // 新功能 not mine to use now gets no dot later (#317). Here, not on the
     // notification page: it may be opened only once I hold the 身分.
-    ref.listenManual(whatsNewUsableProvider, (_, usable) {
+    ref.listenManual(whatsNewUsableProvider, (_, answer) {
+      final usable = settledUsable(answer);
       // After the build this may be part of: it writes to providers.
       if (usable != null) {
         scheduleMicrotask(() {

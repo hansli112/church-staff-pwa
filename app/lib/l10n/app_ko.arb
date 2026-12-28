@@ -269,6 +269,7 @@
   "identityPastor": "목회자",
   "identityLeadOf": "{group} 리더",
   "identityLead": "리더",
+  "identityServiceLead": "예배 리더",
   "canAdmin": "모든 것을 관리할 수 있어요",
   "canOffice": "모든 봉사표, 일정, 멤버를 편집할 수 있지만 역할과 설정은 바꿀 수 없어요",
   "canServiceLead": "{service}의 봉사표를 편집하고 멤버를 추가하거나 뺄 수 있어요",

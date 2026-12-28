@@ -820,6 +820,9 @@ class L10nEn extends L10n {
   String get identityLead => 'Lead';
 
   @override
+  String get identityServiceLead => 'Service lead';
+
+  @override
   String get canAdmin => 'Can manage everything';
 
   @override

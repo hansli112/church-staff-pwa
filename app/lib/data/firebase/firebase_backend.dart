@@ -2151,6 +2151,26 @@ class _FirestoreReadOnce implements ReadOnceData {
 
   // One-off reads go to the server when online: a listener's first
   // snapshot may come from the offline cache and miss documents.
+  static const _server = GetOptions(source: Source.server);
+
+  @override
+  Future<Member?> member(String uid) => _guard(() async {
+    final d = await _c._col('members').doc(uid).get(_server);
+    return d.exists ? memberFromJson(uid, d.data()!) : null;
+  });
+
+  @override
+  Future<Church?> church() => _guard(() async {
+    final d = await _c._church.get(_server);
+    return d.exists ? churchFromJson(d.id, d.data()!) : null;
+  });
+
+  @override
+  Future<OfferingSettings?> offeringSettings() => _guard(() async {
+    final d = await _c._col('settings').doc('offering').get(_server);
+    return offeringSettingsFromJson(d.data());
+  });
+
   @override
   Future<List<Member>> members() => _guard(() async {
     final snap = await _c._col('members').get();

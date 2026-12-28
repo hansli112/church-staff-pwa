@@ -269,6 +269,7 @@
   "identityPastor": "牧師",
   "identityLeadOf": "{group} リーダー",
   "identityLead": "リーダー",
+  "identityServiceLead": "集会リーダー",
   "canAdmin": "すべて管理できる",
   "canOffice": "すべての奉仕表・行事・メンバーを編集できるが、役割と設定は変更できない",
   "canServiceLead": "{service}の奉仕表を編集し、メンバーを加えたり外したりできる",

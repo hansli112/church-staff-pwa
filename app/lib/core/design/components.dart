@@ -2566,6 +2566,23 @@ class DayTheme extends StatelessWidget {
   );
 }
 
+/// The blue dot of something not seen yet, read out as [label] (未讀).
+class UnreadDot extends StatelessWidget {
+  const UnreadDot({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(color: AppColors.of(context).accent, shape: BoxShape.circle),
+    ),
+  );
+}
+
 /// A small colored label: special events, "my service" badges.
 class Tag extends StatelessWidget {
   const Tag({

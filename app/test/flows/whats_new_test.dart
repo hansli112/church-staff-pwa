@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -52,6 +54,19 @@ Future<void> _back(WidgetTester tester) async {
   await settle(tester);
 }
 
+final _featureFixture = [..._fixture, _item('switch', '開關', 27, WhatsNewFor.offeringSwitch)];
+
+void _turnOn(MemoryBackend b) => b.churches['grace'] = b.churches['grace']!.copyWith(
+  attendanceSince: () => Day(2026, 9, 1),
+  offeringSince: () => Day(2026, 9, 1),
+);
+
+/// The item IDs this device has put away, seen or passed over.
+List<String> _kept(Map<String, Object> prefs) => [
+  for (final e in prefs.entries)
+    if (e.key.contains('whatsNew')) ...e.value as List<String>,
+];
+
 MemoryBackend _asStaff({DateTime? joined}) => seededChurch(as: staffMei)
   ..addMember(
     'grace',
@@ -70,7 +85,7 @@ void main() {
     await _switchTo(tester, '新功能');
     expect(find.byTooltip('通知設定'), findsNothing);
     expect(findShown('分享的說明'), findsOneWidget);
-    expect(findShown('管理員、牧者、行政、負責人'), findsOneWidget);
+    expect(findShown('管理員、牧者、行政、聚會負責人'), findsOneWidget);
     expect(findShown('9/27'), findsOneWidget);
     // By day, newest first; what everyone may use first.
     double y(String text) => tester.getTopLeft(findShown(text)).dy;
@@ -138,6 +153,87 @@ void main() {
     await _openList(tester);
     await _switchTo(tester, '新功能');
     expect(_dot('stats'), findsOneWidget);
+  });
+
+  for (final on in [false, true]) {
+    testWidgets('奉獻統計 and 人數統計 ${on ? 'on' : 'off'}: ${on ? 'dots' : 'no dot'} for one not an admin', (
+      tester,
+    ) async {
+      final b = _asStaff()
+        ..addMember('grace', Member(uid: staffMei.uid, name: staffMei.name, groups: const {Group.pastors}));
+      if (on) _turnOn(b);
+      await pumpApp(tester, b, whatsNew: _featureFixture);
+      await _openList(tester);
+      await _switchTo(tester, '新功能');
+      expect(_dot('share'), findsOneWidget);
+      expect(_dot('stats'), on ? findsOneWidget : findsNothing);
+      expect(_dot('switch'), on ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('an admin has the dots with both off', (tester) async {
+    await pumpApp(tester, seededChurch(), whatsNew: _featureFixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(_dot('stats'), findsOneWidget);
+    expect(_dot('switch'), findsOneWidget);
+  });
+
+  testWidgets('nothing is recorded before the server says who I am', (tester) async {
+    final b = _asStaff()..readOnceHeld = Completer<void>();
+    await pumpApp(tester, b, whatsNew: _fixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(findShown('圖表'), findsOneWidget);
+    expect(_dot('share'), findsNothing);
+    expect(_kept(await phonePrefs()), isEmpty);
+
+    // The phone's copy was old: the server has me an admin.
+    b.members['grace']![staffMei.uid] = Member(uid: staffMei.uid, name: staffMei.name, role: Role.admin);
+    b.readOnceHeld!.complete();
+    await settle(tester);
+    expect(_dot('stats'), findsOneWidget);
+    expect(_dot('share'), findsOneWidget);
+  });
+
+  testWidgets('offline 新功能 shows, nothing recorded; the dots come with the network', (tester) async {
+    final b = _asStaff();
+    b.setOnline(false);
+    await pumpApp(tester, b, whatsNew: _fixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(findShown('分享'), findsOneWidget);
+    expect(_dot('share'), findsNothing);
+    expect(_kept(await phonePrefs()), isEmpty);
+
+    b.setOnline(true);
+    await settle(tester);
+    expect(_dot('share'), findsOneWidget);
+  });
+
+  testWidgets('what arrives while 新功能 shows is read once 通知 does', (tester) async {
+    final b = _asStaff();
+    await pumpApp(tester, b, whatsNew: _fixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    final at = testNow.subtract(const Duration(minutes: 1));
+    b.addNotification(
+      staffMei.uid,
+      NotificationItem(
+        id: 'late',
+        churchId: 'grace',
+        kind: NotificationKind.reminder,
+        title: '恩典堂',
+        body: '這週的服事',
+        link: '/home',
+        at: at,
+      ),
+    );
+    await settle(tester);
+    expect(b.users[staffMei.uid]!.notificationsSeen['grace'], isNot(at));
+
+    await _switchTo(tester, '通知');
+    expect(b.users[staffMei.uid]!.notificationsSeen['grace'], at);
   });
 
   // The shipped list, on a 390-wide phone: a failing test on any overflow.

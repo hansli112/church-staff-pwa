@@ -7,36 +7,65 @@ import '../domain/models.dart';
 import '../domain/offering.dart';
 import '../domain/whats_new.dart';
 import '../domain/whats_new_list.dart';
-import 'offering.dart';
+import 'connectivity.dart';
 import 'providers.dart';
 
 final whatsNewItemsProvider = Provider<List<WhatsNew>>((ref) => whatsNewItems);
 
-/// The IDs of the items mine to use here; null until that is known, so that
-/// nothing is passed over for a doc not read yet. Listened to by the app
-/// itself (app.dart), so it is never paused on a tab out of sight.
-final whatsNewUsableProvider = Provider.autoDispose<Set<String>?>((ref) {
+/// The IDs of the items mine to use here, by what the server says now; null
+/// while it cannot be asked. A phone's copy of my 身分 may be old, and what
+/// is recorded from it (seen, passed over) is for good. Listened to by the
+/// app itself (app.dart), so it is never paused on a tab out of sight.
+final whatsNewUsableProvider = FutureProvider.autoDispose<Set<String>?>((ref) async {
   // As every church read (openChurch): none before the church is known open.
   if (!ref.watch(churchOpenProvider)) return null;
-  final meState = ref.watch(meProvider);
-  final servicesState = ref.watch(servicesProvider);
-  final me = meState.isLoading ? null : meState.value;
-  final services = servicesState.isLoading ? null : servicesState.value;
-  if (me == null || services == null) return null;
-  final ids = [for (final s in services.services) s.id];
-  var offering = const OfferingAccess();
-  // Who may switch a service's 奉獻統計 sets up its 人數: nobody else's answer
-  // turns on the church's settings, so theirs are not read for it.
-  if (!me.isAdmin && ids.any((s) => me.writesAttendance(ServiceGroup(s)))) {
-    final settings = ref.watch(offeringSettingsProvider);
-    if (settings.isLoading || settings.hasError) return null;
-    offering = settings.value?.access ?? offering;
+  final data = ref.watch(churchDataProvider);
+  final uid = ref.watch(uidProvider);
+  final items = ref.watch(whatsNewItemsProvider);
+  // Asked again as what it turns on changes, and as the network comes back.
+  ref.watch(onlineProvider);
+  ref.watch(churchProvider.select((c) => (c.value?.attendanceSince, c.value?.offeringSince)));
+  final known = ref.watch(meProvider.select((m) => m.value));
+  final serviceIds = ref.watch(
+    servicesProvider.select((s) => s.value == null ? null : [for (final x in s.value!.services) x.id].join('\u0000')),
+  );
+  if (data == null || uid == null || known == null || serviceIds == null) return null;
+  // All recorded already: no dot whatever the answer, so nothing is asked.
+  final kept = {...ref.read(whatsNewViewedProvider), ...ref.read(whatsNewPassedOverProvider)};
+  if (items.every((i) => kept.contains(i.id))) return {for (final i in items) i.id};
+  final ids = serviceIds.isEmpty ? const <String>[] : serviceIds.split('\u0000');
+  try {
+    final server = data.readOnce;
+    final me = await server.member(uid);
+    final church = await server.church();
+    if (me == null || church == null) return null;
+    final offeringOn = church.offeringSince != null;
+    var offering = const OfferingAccess();
+    // Who may switch a service's 奉獻統計 sets up its 人數: nobody else's
+    // answer turns on the church's settings, so theirs are not read for it.
+    if (offeringOn && !me.isAdmin && ids.any((s) => me.writesAttendance(ServiceGroup(s)))) {
+      offering = (await server.offeringSettings())?.access ?? offering;
+    }
+    return {
+      for (final i in items)
+        if (mayUse(
+          me,
+          i.who,
+          services: ids,
+          offering: offering,
+          offeringOn: offeringOn,
+          attendanceOn: church.attendanceSince != null,
+        ))
+          i.id,
+    };
+  } catch (_) {
+    // No answer: no dot and nothing recorded, until asked again.
+    return null;
   }
-  return {
-    for (final i in ref.watch(whatsNewItemsProvider))
-      if (mayUse(me, i.who, services: ids, offering: offering)) i.id,
-  };
 });
+
+/// [whatsNewUsableProvider]'s answer, unless it is being asked anew.
+Set<String>? settledUsable(AsyncValue<Set<String>?> usable) => usable.isLoading ? null : usable.value;
 
 /// Item IDs kept on this device under [_key].
 abstract class _KeptIds extends Notifier<Set<String>> {
@@ -81,7 +110,7 @@ void passOverWhatsNew(WidgetRef ref, Set<String> usable) => ref.read(whatsNewPas
 /// The IDs with a dot ([unseenWhatsNew]). Worked out by the widget, not in a
 /// provider of its own, which would be paused with the tab it is on.
 Set<String> watchUnseenWhatsNew(WidgetRef ref) {
-  final usable = ref.watch(whatsNewUsableProvider);
+  final usable = settledUsable(ref.watch(whatsNewUsableProvider));
   final viewed = ref.watch(whatsNewViewedProvider);
   final passedOver = ref.watch(whatsNewPassedOverProvider);
   final joinedAt = ref.watch(meProvider.select((m) => m.value?.joinedAt));

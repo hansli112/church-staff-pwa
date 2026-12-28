@@ -57,7 +57,8 @@ class NotificationBell extends ConsumerWidget {
 /// until opened themselves. Each opens the page its push opens. Swiped
 /// left it is deleted, with 復原; swiped right it is read (its dot goes).
 ///
-/// Its second tab is 新功能 (#317); it always opens on the first.
+/// Its second tab is 新功能 (#317); it always opens on the first, and only
+/// there is anything read.
 class NotificationListScreen extends ConsumerStatefulWidget {
   const NotificationListScreen({super.key});
 
@@ -95,7 +96,9 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final cid = ref.read(currentChurchIdProvider);
     _seenBefore = ref.read(profileProvider).value?.notificationsSeen[cid];
     // Seen as they show, the ones arriving while it is open too.
-    ref.listenManual(churchNotificationListProvider, (_, next) => _markSeen(next?.value), fireImmediately: true);
+    ref.listenManual(churchNotificationListProvider, (_, next) {
+      if (!_whatsNew) _markSeen(next?.value);
+    }, fireImmediately: true);
   }
 
   void _markSeen(NotificationList? list) {
@@ -208,7 +211,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
         spacing: Space.xs,
         children: [
           Text(text, maxLines: 1),
-          if (dot) const WhatsNewDot(key: ValueKey('whats-new-tab-dot')),
+          if (dot) UnreadDot(key: const ValueKey('whats-new-tab-dot'), label: l10n.notifUnread),
         ],
       ),
     );
@@ -226,7 +229,11 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
             ),
           ],
           selected: {_whatsNew},
-          onSelectionChanged: (v) => setState(() => _whatsNew = v.first),
+          onSelectionChanged: (v) {
+            setState(() => _whatsNew = v.first);
+            // Those that arrived while 新功能 showed.
+            if (!_whatsNew) _markSeen(ref.read(churchNotificationListProvider)?.value);
+          },
         ),
       ),
     );
@@ -294,16 +301,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     leading: Icon(notificationIcon(n)),
     title: headline,
     subtitle: [if (headline != n.body) n.body, when].join('\n'),
-    trailing: unread
-        ? Semantics(
-            label: l10n.notifUnread,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-            ),
-          )
-        : null,
+    trailing: unread ? UnreadDot(label: l10n.notifUnread) : null,
     chevron: true,
     onTap: () => _open(n),
   );

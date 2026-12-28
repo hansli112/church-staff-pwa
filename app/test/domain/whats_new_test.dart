@@ -33,9 +33,19 @@ Set<WhatsNewFor> _usable(
   Member me, {
   OfferingAccess offering = const OfferingAccess(),
   List<String> services = const ['sunday'],
+  bool offeringOn = true,
+  bool attendanceOn = true,
 }) => {
   for (final who in WhatsNewFor.values)
-    if (mayUse(me, who, services: services, offering: offering)) who,
+    if (mayUse(
+      me,
+      who,
+      services: services,
+      offering: offering,
+      offeringOn: offeringOn,
+      attendanceOn: attendanceOn,
+    ))
+      who,
 };
 
 void main() {
@@ -86,6 +96,24 @@ void main() {
     expect(_usable(_office, offering: const OfferingAccess(officeSees: true)), {...WhatsNewFor.values});
     expect(_usable(_lead), {WhatsNewFor.everyone, WhatsNewFor.attendanceStats, WhatsNewFor.rosterImport});
     expect(_usable(_dutyLead), {WhatsNewFor.everyone, WhatsNewFor.rosterImport});
+  });
+
+  test('a feature the church has not turned on is the admins\' alone', () {
+    final off = [WhatsNewFor.offeringSwitch, WhatsNewFor.attendanceStats];
+    for (final me in [_pastor, _office, _lead]) {
+      final usable = _usable(
+        me,
+        offering: const OfferingAccess(officeSees: true),
+        offeringOn: false,
+        attendanceOn: false,
+      );
+      expect(usable.intersection(off.toSet()), isEmpty, reason: me.name);
+      expect(usable, contains(WhatsNewFor.rosterImport));
+    }
+    expect(_usable(_pastor, offeringOn: false), containsAll([WhatsNewFor.attendanceStats]));
+    expect(_usable(_pastor, offeringOn: false), isNot(contains(WhatsNewFor.offeringSwitch)));
+    expect(_usable(_pastor, attendanceOn: false), contains(WhatsNewFor.offeringSwitch));
+    expect(_usable(_admin, offeringOn: false, attendanceOn: false), {...WhatsNewFor.values});
   });
 
   test('the list shipped: an id each, its own, and every language filled in', () {

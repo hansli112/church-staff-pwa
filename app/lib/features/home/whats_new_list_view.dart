@@ -59,6 +59,7 @@ class WhatsNewListView extends ConsumerWidget {
           WhatsNewRole.pastor => l10n.identityPastor,
           WhatsNewRole.office => l10n.identityOffice,
           WhatsNewRole.lead => l10n.identityLead,
+          WhatsNewRole.serviceLead => l10n.identityServiceLead,
         },
     ].join(l10n.listSeparator);
     final c = AppColors.of(context);
@@ -77,22 +78,9 @@ class WhatsNewListView extends ConsumerWidget {
               ],
             ),
       subtitle: body,
-      trailing: fresh.contains(item.id) ? WhatsNewDot(key: ValueKey('whats-new-dot-${item.id}')) : null,
+      trailing: fresh.contains(item.id)
+          ? UnreadDot(key: ValueKey('whats-new-dot-${item.id}'), label: l10n.notifUnread)
+          : null,
     );
   }
-}
-
-/// The blue dot of something not seen yet, read out as 未讀.
-class WhatsNewDot extends StatelessWidget {
-  const WhatsNewDot({super.key});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: L10n.of(context).notifUnread,
-    child: Container(
-      width: 9,
-      height: 9,
-      decoration: BoxDecoration(color: AppColors.of(context).accent, shape: BoxShape.circle),
-    ),
-  );
 }
