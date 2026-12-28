@@ -89,6 +89,12 @@ const OVERSEERS = {
   ja: ['リーダー', '牧師', '事務', '管理者', '結果'], ko: ['리더', '목회자', '행정', '관리자', '결과'], it: ['responsabili', 'pastori', 'segreteria', 'amministratori', 'esito'],
   de: ['Leitungen', 'Pastoren', 'Gemeindebüro', 'Admins', 'Ergebnis'], es: ['responsables', 'pastores', 'secretaría', 'administradores', 'resultado'], 'pt-PT': ['responsáveis', 'pastores', 'secretaria', 'administradores', 'resultado'],
 };
+// Whom swaps.ts's sendRequest tells of a cover that asks nobody: the others serving that day.
+const NOBODY_ASKED = {
+  'zh-Hant': /沒有指定要問誰時，當天的其他服事同工/, 'zh-Hans': /没有指定要问谁时，当天的其他服事同工/, en: /doesn’t name anyone to ask, the others serving that day/,
+  ja: /相手を指定しない場合は、当日のほかの奉仕者/, ko: /지정하지 않고 요청하면 그날 함께 봉사하는 다른 멤버/, it: /non indica a chi chiedere, anche gli altri di turno quel giorno/,
+  de: /niemanden, der gefragt werden soll, werden auch die anderen, die an dem Tag dienen/, es: /no indica a quién preguntar, los demás que sirven ese día/, 'pt-PT': /não indicar a quem perguntar, os outros escalados desse dia/,
+};
 // The iOS and Android apps, as opposed to the web app.
 const MOBILE = { 'zh-Hant': '手機 App', 'zh-Hans': '手机 App', en: 'mobile apps', ja: 'モバイルアプリ', ko: '모바일 앱', it: 'app mobili', de: 'mobilen Apps', es: 'apps móviles', 'pt-PT': 'apps móveis' };
 
@@ -191,6 +197,10 @@ for (const tag of TAGS) {
       const covers = sections(effective[tag]).get('3.15').split('<li>')[5];
       const said = covers.split(/(?<=[。；])|(?<=[.;]) /).find((sentence) => OVERSEERS[tag].every((who) => sentence.toLowerCase().includes(who.toLowerCase())));
       assert.ok(said, covers);
+    });
+
+    test('in effect: with nobody named to ask, the others serving that day hear who can’t', () => {
+      assert.match(sections(effective[tag]).get('3.15').split('<li>')[5], NOBODY_ASKED[tag]);
     });
 
     test('in effect: the calendar’s requests are no longer logged', () => {
