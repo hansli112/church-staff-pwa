@@ -5894,4 +5894,38 @@ class L10nIt extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from - $to';
   }
+
+  @override
+  String get heardFromQuestion => 'Come hai conosciuto Martha, sit?';
+
+  @override
+  String get heardFromFriend => 'Un amico o un’altra chiesa';
+
+  @override
+  String get heardFromChatGroup => 'Gruppo LINE o WhatsApp';
+
+  @override
+  String get heardFromSearch => 'Ricerca su Google';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'Ricerca su App Store',
+        'googlePlay': 'Ricerca su Google Play',
+        'other': 'Ricerca su App Store o Google Play',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => 'Altro';
+
+  @override
+  String get heardFromSkip => 'Salta';
+
+  @override
+  String get adminHeardFrom => 'Come ci ha conosciuto';
 }

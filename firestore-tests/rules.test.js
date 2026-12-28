@@ -238,6 +238,12 @@ describe('教會本身', () => {
     await assertFails(deleteDoc(doc(as(ADMIN_A), `churches/${A}`)));
   });
 
+  it('從哪裡知道我們：只有後端寫（setHeardFrom），管理員也不能從 App 改', async () => {
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { heardFrom: { answer: 'friend' } }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { 'heardFrom.answer': 'friend' }));
+    await assertFails(updateDoc(doc(as(ADMIN_A), `churches/${A}`), { homeName: '民生', heardFrom: { answer: 'friend' } }));
+  });
+
   // 字數上限（8 個字）由 App 把關；規則的 size() 算 UTF-16 code unit，
   // 只擋濫用：上限 × 4 = 32。
   it('主畫面名稱：只有該教會的管理員能設定，最多 32 個 UTF-16 單位，也能拿掉', async () => {
@@ -1940,6 +1946,7 @@ describe('平台統計與名稱保留', () => {
       await assertFails(setDoc(doc(db, 'platform/app'), { minBuild: { android: 1 } }));
       // Nor lower the web's, to keep an old tab running.
       await assertFails(updateDoc(doc(db, 'platform/app'), { 'minBuild.web': 0 }));
+      await assertFails(updateDoc(doc(db, 'platform/app'), { askHeardFrom: true }));
     }
   });
 

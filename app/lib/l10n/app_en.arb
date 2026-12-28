@@ -1565,5 +1565,13 @@
   "rosterTableDate": "Date",
   "rosterTableWeekday": "Day",
   "rosterTableTopic": "Theme and occasions",
-  "shareRosterFileRange": "{from} to {to}"
+  "shareRosterFileRange": "{from} to {to}",
+  "heardFromQuestion": "How did you hear about Martha, sit?",
+  "heardFromFriend": "A friend or another church",
+  "heardFromChatGroup": "LINE or WhatsApp group",
+  "heardFromSearch": "Google search",
+  "heardFromStoreSearch": "{store, select, appStore{App Store search} googlePlay{Google Play search} other{App Store or Google Play search}}",
+  "heardFromOther": "Other",
+  "heardFromSkip": "Skip",
+  "adminHeardFrom": "Heard about us from"
 }

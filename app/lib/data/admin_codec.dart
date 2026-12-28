@@ -18,6 +18,7 @@ List<ChurchSummary> churchSummariesFromJson(ReplyJson d) => [
         name: raw['name'] as String,
         status: ChurchStatus.values.firstWhere((s) => s.name == raw['status'], orElse: () => ChurchStatus.suspended),
         memberCount: (raw['memberCount'] as num?)?.toInt() ?? 0,
+        heardFrom: HeardFrom.fromCode(raw['heardFrom']),
         admins: [
           for (final a in raw['admins'] as List<dynamic>? ?? const [])
             if (a is Map) _member(a, role: Role.admin),
@@ -45,6 +46,7 @@ Map<String, Object?> churchSummariesToJson(List<ChurchSummary> churches) => {
         'name': c.name,
         'status': c.status.name,
         'memberCount': c.memberCount,
+        'heardFrom': ?c.heardFrom?.code,
         'admins': [for (final a in c.admins) _memberToJson(a)],
       },
   ],

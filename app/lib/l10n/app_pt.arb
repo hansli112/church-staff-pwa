@@ -1608,5 +1608,13 @@
   "rosterTableDate": "Data",
   "rosterTableWeekday": "Dia",
   "rosterTableTopic": "Tema e ocasiões especiais",
-  "shareRosterFileRange": "{from} a {to}"
+  "shareRosterFileRange": "{from} a {to}",
+  "heardFromQuestion": "Como você conheceu Martha, sit?",
+  "heardFromFriend": "Um amigo ou outra igreja",
+  "heardFromChatGroup": "Grupo do LINE ou WhatsApp",
+  "heardFromSearch": "Pesquisa no Google",
+  "heardFromStoreSearch": "{store, select, appStore{Pesquisa na App Store} googlePlay{Pesquisa no Google Play} other{Pesquisa na App Store ou no Google Play}}",
+  "heardFromOther": "Outro",
+  "heardFromSkip": "Pular",
+  "adminHeardFrom": "Como nos conheceu"
 }

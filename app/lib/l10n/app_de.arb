@@ -1608,5 +1608,13 @@
   "rosterTableDate": "Datum",
   "rosterTableWeekday": "Wochentag",
   "rosterTableTopic": "Thema und Anlässe",
-  "shareRosterFileRange": "{from} bis {to}"
+  "shareRosterFileRange": "{from} bis {to}",
+  "heardFromQuestion": "Wie hast du von Martha, sit erfahren?",
+  "heardFromFriend": "Freunde oder eine andere Gemeinde",
+  "heardFromChatGroup": "LINE- oder WhatsApp-Gruppe",
+  "heardFromSearch": "Google-Suche",
+  "heardFromStoreSearch": "{store, select, appStore{Suche im App Store} googlePlay{Suche bei Google Play} other{Suche im App Store oder Google Play}}",
+  "heardFromOther": "Sonstiges",
+  "heardFromSkip": "Überspringen",
+  "adminHeardFrom": "Erfahren über"
 }

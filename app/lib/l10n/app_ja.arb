@@ -1564,5 +1564,13 @@
   "rosterTableDate": "日付",
   "rosterTableWeekday": "曜日",
   "rosterTableTopic": "テーマ・特別行事",
-  "shareRosterFileRange": "{from}～{to}"
+  "shareRosterFileRange": "{from}～{to}",
+  "heardFromQuestion": "マルタ、ひと休みをどこで知りましたか？",
+  "heardFromFriend": "友人やほかの教会の紹介",
+  "heardFromChatGroup": "LINE や WhatsApp のグループ",
+  "heardFromSearch": "Google 検索",
+  "heardFromStoreSearch": "{store, select, appStore{App Store の検索} googlePlay{Google Play の検索} other{App Store や Google Play の検索}}",
+  "heardFromOther": "その他",
+  "heardFromSkip": "スキップ",
+  "adminHeardFrom": "知ったきっかけ"
 }
