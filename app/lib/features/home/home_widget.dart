@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -98,6 +97,8 @@ String _servicesData(
   ],
 });
 
+String _signedOutData(L10n l10n) => jsonEncode({'state': 'signedOut', 'message': l10n.homeWidgetSignedOut});
+
 /// Keeps the phone's home-screen widget (#318) on my days ahead, the same as
 /// 首頁's, in the church open and the language shown.
 class HomeWidgetUpdater extends ConsumerStatefulWidget {
@@ -110,44 +111,50 @@ class HomeWidgetUpdater extends ConsumerStatefulWidget {
 }
 
 class _HomeWidgetUpdaterState extends ConsumerState<HomeWidgetUpdater> {
-  /// What it was told last; null before that, or refused.
-  String? _told;
+  late final AppLifecycleListener _lifecycle;
 
-  /// Whose days it was last told.
-  String? _uid;
+  /// In the language shown last, for when nothing is drawn.
+  String _signedOut = _cleared;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => ref.read(homeWidgetWriterProvider).retry());
+    // Signed out, or the account deleted: my days go at once, not with the
+    // next frame, which is not drawn once the app has left the screen. On
+    // the account's own stream: what is derived from it waits for a frame.
+    ref.listenManual(authUserProvider, (before, next) {
+      final was = before?.value?.uid;
+      final uid = next.value?.uid;
+      if (was != null && uid != was) ref.read(homeWidgetWriterProvider).write(uid == null ? _signedOut : _cleared);
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    _signedOut = _signedOutData(l10n);
     // None in this build: nothing is read for it.
-    final had = ref.watch(homeWidgetShownProvider).value;
-    if (had == null) return widget.child;
-    final has = _told ?? had;
-    final next = _next(L10n.of(context), has);
-    if (next != null && next != has) {
-      _told = next;
-      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_tell(next)));
-    }
+    if (ref.watch(homeWidgetShownProvider).value == null) return widget.child;
+    final writer = ref.watch(homeWidgetWriterProvider);
+    if (_next(l10n, writer.holds) case final next?) writer.write(next);
     return widget.child;
   }
 
-  /// Best effort: refused, the next change tries again.
-  Future<void> _tell(String data) async {
-    if (!mounted) return;
-    try {
-      await ref.read(homeWidgetProvider).show(data);
-    } catch (_) {
-      if (_told == data) _told = null;
-    }
-  }
-
-  /// What the widget is to have now that it has [has]; null to leave it as
-  /// it is, while what it should be is on its way.
-  String? _next(L10n l10n, String has) {
+  /// What the widget is to have now that it has [has] (null: not known);
+  /// null to leave it as it is, while what it should be is on its way.
+  String? _next(L10n l10n, String? has) {
     switch (ref.watch(appStageProvider)) {
       case AppStage.loading:
         return null;
       case AppStage.signedOut || AppStage.unverified:
-        return jsonEncode({'state': 'signedOut', 'message': l10n.homeWidgetSignedOut});
+        return _signedOut;
       case AppStage.noChurch:
         // Also where the churches cannot be read.
         if (!ref.watch(membershipsProvider).hasValue) return null;
@@ -158,8 +165,8 @@ class _HomeWidgetUpdaterState extends ConsumerState<HomeWidgetUpdater> {
       case AppStage.ready:
         final church = ref.watch(churchProvider);
         final id = ref.watch(currentChurchIdProvider);
-        final uid = ref.watch(uidProvider);
-        final list = ref.watch(servingWithFamilyProvider).value;
+        // As saved: not what 安排服事 shows and may yet drop.
+        final list = ref.watch(storedServingWithFamilyProvider).value;
         final services = ref.watch(servicesProvider);
         final read = [
           church,
@@ -170,11 +177,10 @@ class _HomeWidgetUpdaterState extends ConsumerState<HomeWidgetUpdater> {
         ].every(isRead);
         final open = church.value;
         if (!read || list == null || open == null || open.id != id) {
-          // Never another church's days, or another person's, meanwhile.
-          final same = _churchOf(has) == id && (_uid == null || _uid == uid);
-          return same || !_hasServices(has) ? null : _cleared;
+          // Never another church's days meanwhile. Another person's went as
+          // the account changed.
+          return has != null && (_churchOf(has) ?? id) == id ? null : _cleared;
         }
-        _uid = uid;
         return _servicesData(
           l10n,
           list: list,
@@ -186,8 +192,7 @@ class _HomeWidgetUpdaterState extends ConsumerState<HomeWidgetUpdater> {
     }
   }
 
-  static bool _hasServices(String data) => _churchOf(data) != null;
-
+  /// The church whose days [data] is, if any.
   static String? _churchOf(String data) {
     try {
       return switch (jsonDecode(data)) {

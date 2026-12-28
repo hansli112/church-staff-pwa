@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The small widget: HomeWidgetSmall.kt has the sizes. -->
+<!-- The small widget: HomeWidgetSmall.kt has the sizes. Before Android 9, bold where there is a textFontWeight. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -39,6 +40,21 @@
         android:textColor="@color/widget_secondary"
         android:textSize="13dp" />
 
+    <!-- In its place, a family member's. -->
+    <TextView
+        android:id="@+id/small_who"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/widget_secondary"
+        android:textFontWeight="600"
+        android:textSize="13dp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:targetApi="p" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -56,7 +72,7 @@
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/small_more"
+        android:id="@+id/small_duty_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:includeFontPadding="false"
@@ -65,6 +81,19 @@
         android:textColor="@color/widget_label"
         android:textSize="22dp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/small_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/widget_label"
+        android:textFontWeight="600"
+        android:textSize="15dp"
+        android:textStyle="bold"
+        tools:targetApi="p" />
 
     <TextView
         android:id="@+id/small_title"

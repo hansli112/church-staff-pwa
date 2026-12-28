@@ -203,9 +203,19 @@ enum HomeWidgetStore {
       .appendingPathComponent("HomeWidget.json")
   }
 
-  /// Nil for nothing.
-  static func shown() -> Data? {
-    file.flatMap { try? Data(contentsOf: $0) }
+  /// Nil for nothing. Fails where there is something it cannot read, as
+  /// before the phone is first unlocked.
+  static func shown() throws -> Data? {
+    guard let file = file else { throw CocoaError(.fileNoSuchFile) }
+    return try read(file)
+  }
+
+  static func read(_ file: URL) throws -> Data? {
+    do {
+      return try Data(contentsOf: file)
+    } catch CocoaError.fileReadNoSuchFile {
+      return nil
+    }
   }
 
   /// `data` in place of what there was, empty for nothing.

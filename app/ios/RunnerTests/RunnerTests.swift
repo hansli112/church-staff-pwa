@@ -220,8 +220,12 @@ final class HomeWidgetSmallTests: XCTestCase {
     .fit(day, church: church, width: 126, height: 126, scale: scale, measure: measure)
   }
 
+  private func lines(_ small: HomeWidgetSmall) -> [Line] {
+    [small.church, small.first, small.second, small.others, small.title].compactMap { $0 } + small.duties
+  }
+
   private func height(_ small: HomeWidgetSmall) -> CGFloat {
-    ([small.church, small.first, small.second, small.title].compactMap { $0 } + small.duties)
+    lines(small)
       .reduce(0) { $0 + CGFloat(min(measure($1.text, $1.size, $1.bold, 126).lines, $1.lines)) * $1.size * 1.2 }
   }
 
@@ -230,7 +234,7 @@ final class HomeWidgetSmallTests: XCTestCase {
       fit(day("敬拜主領")),
       HomeWidgetSmall(
         church: nil, first: Line(text: "11月21日 週六", size: 17, bold: true), second: Line(text: "5 天後", size: 13),
-        duties: [Line(text: "敬拜主領", size: 30, bold: true)], title: Line(text: "青年崇拜", size: 14, lines: 2)))
+        duties: [Line(text: "敬拜主領", size: 30, bold: true)], others: nil, title: Line(text: "青年崇拜", size: 14, lines: 2)))
     XCTAssertEqual(fit(day("敬拜主領人")).duties, [Line(text: "敬拜主領人", size: 24, bold: true)])
     XCTAssertEqual(fit(day("投影直播與音控支援")).duties, [Line(text: "投影直播與音控支援", size: 22, lines: 2, bold: true)])
   }
@@ -243,19 +247,22 @@ final class HomeWidgetSmallTests: XCTestCase {
     XCTAssertEqual(
       fit(day("敬拜主領", "司琴")).duties,
       [Line(text: "敬拜主領", size: 22, bold: true), Line(text: "司琴", size: 22, bold: true)])
-    XCTAssertEqual(
-      fit(day("敬拜主領", "司琴", "招待")).duties,
-      [Line(text: "敬拜主領", size: 22, bold: true), Line(text: "另有 2 項", size: 15, bold: true)])
-    XCTAssertEqual(fit(day("司琴", "投影直播與音控支援")).duties.map(\.text), ["司琴", "另有 1 項"])
+    XCTAssertNil(fit(day("敬拜主領", "司琴")).others)
+    let three = fit(day("敬拜主領", "司琴", "招待"))
+    XCTAssertEqual(three.duties, [Line(text: "敬拜主領", size: 22, bold: true)])
+    XCTAssertEqual(three.others, Line(text: "另有 2 項", size: 15, bold: true))
+    let long = fit(day("司琴", "投影直播與音控支援"))
+    XCTAssertEqual(long.duties.map(\.text), ["司琴"])
+    XCTAssertEqual(long.others?.text, "另有 1 項")
   }
 
-  func testNoDutyNamedItIsTheGathering() {
+  func testNoDutyNamedItIsTheService() {
     let small = fit(day())
     XCTAssertEqual(small.duties.map(\.text), ["青年崇拜"])
     XCTAssertNil(small.title)
   }
 
-  func testTooHighTheGatheringGoesOnOneLine() {
+  func testTooHighTheServiceGoesOnOneLine() {
     let small = fit(day("投影直播與音控支援", title: "兒童主日學暨青少年聯合崇拜", who: "歐陽小美歐陽小美", second: "歐陽小美歐陽小美 · 41 天後"))
     XCTAssertEqual(small.title?.lines, 1)
     XCTAssertEqual(small.second.lines, 2)
@@ -271,5 +278,70 @@ final class HomeWidgetSmallTests: XCTestCase {
       XCTAssertLessThanOrEqual(height(small), 126, "\(scale)")
     }
     XCTAssertEqual(fit(day("司琴"), scale: 1.3).duties[0].size, 39, accuracy: 0.01)
+  }
+
+  private var crowded: HomeWidgetShown.Day {
+    day(
+      "投影直播與音控支援", "司琴", "招待", title: "兒童主日學暨青少年聯合崇拜", who: "歐陽小美歐陽小美",
+      second: "歐陽小美歐陽小美 · 41 天後")
+  }
+
+  func testNothingIsUnder11AndNoNameIsCut() {
+    for scale in [0.5, 0.85, 1, 1.3, 2] {
+      let small = fit(crowded, church: "竹溪恩典之家教會", scale: scale)
+      for line in lines(small) { XCTAssertGreaterThanOrEqual(line.size, 11, "\(scale): \(line)") }
+      XCTAssertLessThanOrEqual(height(small), 126, "\(scale)")
+      XCTAssertLessThanOrEqual(measure(small.second.text, small.second.size, true, 126).lines, small.second.lines, "\(scale)")
+    }
+  }
+
+  func testTheLowestThereIsStillHoldsIt() {
+    let small = HomeWidgetSmall.fit(
+      day("投影直播與音控支援", "司琴", who: "歐陽小美歐陽小美", second: "歐陽小美歐陽小美 · 41 天後"), church: "恩典之家",
+      width: 78, height: 78, scale: 1, measure: measure)
+    let height = lines(small).reduce(0) {
+      $0 + CGFloat(min(measure($1.text, $1.size, $1.bold, 78).lines, $1.lines)) * $1.size * 1.2
+    }
+    XCTAssertLessThanOrEqual(height, 78)
+    XCTAssertTrue(lines(small).allSatisfy { $0.size >= 11 })
+  }
+
+  func testTooHighTheChurchGoesBeforeTheRestIsSmall() {
+    XCTAssertEqual(fit(day("司琴"), church: "恩典之家").church?.text, "恩典之家")
+    let small = fit(crowded, church: "竹溪恩典之家教會")
+    XCTAssertNil(small.church)
+    XCTAssertGreaterThanOrEqual(small.duties[0].size, 17)
+  }
+
+  func testAMessageIsNotUnder11Either() {
+    func fit(_ scale: CGFloat, _ note: String? = "上次更新：12月28日") -> (text: Line, note: Line?) {
+      HomeWidgetSmall.message("打開 App 更新服事", note: note, width: 134, height: 94, scale: scale, measure: measure)
+    }
+    XCTAssertEqual(fit(1).text, Line(text: "打開 App 更新服事", size: 15, bold: true))
+    XCTAssertEqual(fit(1).note, Line(text: "上次更新：12月28日", size: 12))
+    XCTAssertNil(fit(1, nil).note)
+    for scale in [0.5, 1.4, 2] as [CGFloat] {
+      let (text, note) = fit(scale)
+      XCTAssertGreaterThanOrEqual(text.size, 11)
+      XCTAssertGreaterThanOrEqual(note!.size, 11)
+      XCTAssertEqual(note!.lines, 1)
+    }
+    // Too long for a line: on two, not cut nor smaller.
+    let long = fit(1, "Zuletzt aktualisiert: 28. Dezember").note!
+    XCTAssertEqual(long.lines, 2)
+    XCTAssertGreaterThanOrEqual(long.size, 11)
+  }
+}
+
+final class HomeWidgetStoreTests: XCTestCase {
+  func testNoFileIsNothingAndOneThatCannotBeReadIsNot() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    XCTAssertNil(try HomeWidgetStore.read(file))
+    try Data("{}".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    XCTAssertEqual(try HomeWidgetStore.read(file), Data("{}".utf8))
+    // As before the phone is first unlocked.
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+    XCTAssertThrowsError(try HomeWidgetStore.read(file))
   }
 }

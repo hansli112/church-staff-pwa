@@ -390,6 +390,36 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('back the next day: another month turned to stays, this month goes on with the day', (tester) async {
+    var now = ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 10, 30, 9));
+    final b = seededChurch(as: staffMei, clock: () => now);
+    b.connectCalendar('grace', calendarName: '教會行事曆');
+    await pumpApp(tester, b);
+    await openCalendar(tester);
+    Future<void> nextDay() async {
+      now = now.add(const Duration(days: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    await swipeMonth(tester, 1);
+    await settle(tester);
+    await swipeMonth(tester, 1);
+    await settle(tester);
+    expect(calendarMonth('12月 2026'), findsOneWidget);
+    await nextDay();
+    expect(calendarMonth('12月 2026'), findsOneWidget);
+    await nextDay();
+    expect(calendarMonth('12月 2026'), findsOneWidget, reason: 'into November too');
+
+    await tapText(tester, '今天');
+    expect(calendarMonth('11月 2026'), findsOneWidget);
+    now = now.add(const Duration(days: 29));
+    await nextDay();
+    expect(calendarMonth('12月 2026'), findsOneWidget, reason: 'not turned away from: the month it is');
+  });
+
   group('今天', () {
     Finder todayButton() => find.descendant(of: find.byType(AppBar), matching: find.widgetWithText(TextButton, '今天'));
 

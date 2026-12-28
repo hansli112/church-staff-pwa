@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -15,14 +16,24 @@ class FakeHomeWidget implements HomeWidget {
   /// Refuses what it is told.
   bool broken = false;
 
+  /// Cannot be read, as an iPhone's before it is first unlocked.
+  bool unread = false;
+
+  /// While set, what it is told waits for this.
+  Completer<void>? held;
+
   final told = <String>[];
 
   @override
-  Future<String?> shown() async => there ? data : null;
+  Future<String?> shown() async {
+    if (unread) throw PlatformException(code: 'home_widget');
+    return there ? data : null;
+  }
 
   @override
   Future<void> show(String next) async {
     told.add(next);
+    await held?.future;
     if (broken) throw PlatformException(code: 'home_widget');
     data = next;
   }

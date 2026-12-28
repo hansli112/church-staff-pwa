@@ -103,8 +103,13 @@ import WidgetKit
         switch call.method {
         case "shown":
           files.async {
-            let shown = String(decoding: HomeWidgetStore.shown() ?? Data(), as: UTF8.self)
-            DispatchQueue.main.async { result(shown) }
+            let shown = Result { String(decoding: try HomeWidgetStore.shown() ?? Data(), as: UTF8.self) }
+            DispatchQueue.main.async {
+              switch shown {
+              case .success(let shown): result(shown)
+              case .failure: result(FlutterError(code: "home_widget", message: nil, details: nil))
+              }
+            }
           }
         case "show":
           let data = Data((call.arguments as? String ?? "").utf8)

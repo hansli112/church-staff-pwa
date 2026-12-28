@@ -33,9 +33,10 @@ void main() {
     expect(await const PhoneHomeWidget().shown(), isNull);
   });
 
-  test('one that cannot be read is left alone', () async {
+  test('one that cannot be read is not one there is none of', () async {
     phone((_) => throw PlatformException(code: 'home_widget'));
-    expect(await const PhoneHomeWidget().shown(), isNull);
+    await expectLater(const PhoneHomeWidget().shown(), throwsA(isA<PlatformException>()));
+    expect(await HomeWidgetWriter(const PhoneHomeWidget()).atStart, '');
   });
 
   test('the web build has none', () {

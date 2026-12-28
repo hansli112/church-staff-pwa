@@ -114,7 +114,7 @@ xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey <金鑰 ID> --a
 | `app.marthasit.share` | Martha sit Share App Store | App Groups |
 | `app.marthasit.widget` | Martha sit Widget App Store | App Groups |
 
-App Group 要在 developer.apple.com 網頁上建和指定，App Store Connect API 沒有這個端點；描述檔可以用 API 建。憑證換新時三個描述檔都要重建。
+App Group 要在 developer.apple.com 網頁上建和指定，App Store Connect API 沒有這個端點；描述檔可以用 API 建。憑證換新時三個描述檔都要重建。三個 App ID 和描述檔都已建好（小工具的是 2026-12-29）；換電腦時三個描述檔都要放進上面的資料夾。
 
 API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，altool 會自己找到。`Info.plist` 寫了 `ITSAppUsesNonExemptEncryption = false`（只用 HTTPS），上傳後不用每次回答出口合規。
 

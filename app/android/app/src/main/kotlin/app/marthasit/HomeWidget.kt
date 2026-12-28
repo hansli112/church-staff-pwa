@@ -12,10 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Layout
-import android.text.SpannableString
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.StyleSpan
 import android.util.AtomicFile
 import android.util.SizeF
 import android.util.TypedValue
@@ -50,6 +48,13 @@ open class HomeWidget : AppWidgetProvider() {
         // Not backed up: another phone's own app says what is on it.
         private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "home_widget.json"))
 
+        /**
+         * Held from what it is given to its being drawn: the app gives it
+         * on another thread than the phone asks on, and what was cleared is
+         * not to be drawn over it again.
+         */
+        private val lock = Any()
+
         /** What it was given last, empty for nothing. */
         fun shown(context: Context): String = try {
             file(context).readFully().decodeToString()
@@ -58,7 +63,7 @@ open class HomeWidget : AppWidgetProvider() {
         }
 
         /** Gives it [data] in place of that, empty for nothing. */
-        fun show(context: Context, data: String) {
+        fun show(context: Context, data: String): Unit = synchronized(lock) {
             val file = file(context)
             if (data.isEmpty()) {
                 file.delete()
@@ -75,7 +80,8 @@ open class HomeWidget : AppWidgetProvider() {
             draw(context)
         }
 
-        private fun draw(context: Context) {
+        /** As the app is opened too: one force-stopped has lost its alarm. */
+        fun draw(context: Context): Unit = synchronized(lock) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = listOf(HomeWidget::class.java, HomeWidgetSmallProvider::class.java)
                 .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).asList() }
@@ -122,14 +128,9 @@ open class HomeWidget : AppWidgetProvider() {
 
         private fun message(context: Context, shown: HomeWidgetShown.Message, width: Float, height: Float): RemoteViews {
             val measure = Measure(context)
-            fun fits(by: Float): Boolean {
-                val text = measure.of(shown.text, 15 * by, true, width - 24)
-                val note = shown.note?.let { measure.of(it, 12 * by, false, width - 24) }
-                val high = text.lines * text.lineHeight + if (note == null) 0f else 4 + note.lineHeight
-                return text.whole && (note == null || note.lines == 1) && high <= height - 24 - 32
-            }
-            val scale = generateSequence(measure.scale.coerceAtMost(HomeWidgetSmall.LARGEST)) { it - 0.05f }
-                .takeWhile { it >= 0.7f }.firstOrNull(::fits) ?: 0.7f
+            // Less its margins, and the icon.
+            val (text, note) = HomeWidgetSmall.message(
+                shown.text, shown.note, width - 24, height - 24 - 32, measure.scale, measure)
             return RemoteViews(context.packageName, R.layout.widget_message).apply {
                 setImageViewResource(R.id.message_icon, when (shown.kind) {
                     HomeWidgetShown.Kind.EMPTY -> R.drawable.widget_empty
@@ -137,8 +138,8 @@ open class HomeWidget : AppWidgetProvider() {
                     HomeWidgetShown.Kind.NO_CHURCH -> R.drawable.widget_no_church
                     HomeWidgetShown.Kind.STALE -> R.drawable.widget_stale
                 })
-                text(R.id.message_text, shown.text, 15 * scale)
-                text(R.id.message_note, shown.note, 12 * scale)
+                line(R.id.message_text, text)
+                line(R.id.message_note, note)
                 opens(context, android.R.id.background, null)
             }
         }
@@ -150,9 +151,11 @@ open class HomeWidget : AppWidgetProvider() {
             return RemoteViews(context.packageName, R.layout.widget_small).apply {
                 line(R.id.small_church, small.church)
                 line(R.id.small_first, small.first)
-                line(R.id.small_second, small.second, boldened = true)
+                line(R.id.small_second, small.second.takeIf { !it.bold })
+                line(R.id.small_who, small.second.takeIf { it.bold })
                 line(R.id.small_duty, small.duties[0])
-                line(R.id.small_more, small.duties.getOrNull(1))
+                line(R.id.small_duty_2, small.duties.getOrNull(1))
+                line(R.id.small_more, small.others)
                 line(R.id.small_title, small.title)
                 setContentDescription(android.R.id.background, day.spoken)
                 opens(context, android.R.id.background, day.link)
@@ -164,13 +167,13 @@ open class HomeWidget : AppWidgetProvider() {
             val scale = measure.scale.coerceAtMost(HomeWidgetSmall.LARGEST)
             val church = shown.church
             // As many as there is height for; the block sets that, or larger text.
-            val text = measure.of("0字", 15 * scale, true, width).lineHeight + measure.of("0字", 12 * scale, false, width).lineHeight
-            val room = height - 16 - if (church == null) 0f else measure.of(church, 11 * scale, true, width).lineHeight
+            val text = measure.of("0字", 15 * scale, true, width).lineHeight + measure.of("0字", HomeWidgetSmall.sized(12f, scale), false, width).lineHeight
+            val room = height - 16 - if (church == null) 0f else measure.of(church, HomeWidgetSmall.sized(11f, scale), true, width).lineHeight
             val row = maxOf(BLOCK, text)
             val fitting = (room / (row + 4)).toInt().coerceIn(1, shown.days.size)
             val gap = ((room / fitting - row) / 2).coerceIn(0f, if (fitting == 3) 6f else 8f)
             return RemoteViews(context.packageName, R.layout.widget_medium).apply {
-                text(R.id.medium_church, church, 11 * scale)
+                text(R.id.medium_church, church, HomeWidgetSmall.sized(11f, scale))
                 removeAllViews(R.id.medium_days)
                 for (day in shown.days.take(fitting)) {
                     addView(R.id.medium_days, RemoteViews(context.packageName, R.layout.widget_day).apply {
@@ -179,8 +182,8 @@ open class HomeWidget : AppWidgetProvider() {
                         setTextViewText(if (day.isToday) R.id.today_block_month else R.id.day_block_month, day.month)
                         setTextViewText(if (day.isToday) R.id.today_block_number else R.id.day_block_number, day.number)
                         text(R.id.day_title, day.title, 15 * scale)
-                        text(R.id.day_line, day.line, 12 * scale)
-                        text(R.id.day_countdown, day.countdown, 12 * scale)
+                        text(R.id.day_line, day.line, HomeWidgetSmall.sized(12f, scale))
+                        text(R.id.day_countdown, day.countdown, HomeWidgetSmall.sized(12f, scale))
                         val pixels = (gap * context.resources.displayMetrics.density).toInt()
                         setViewPadding(R.id.day, 0, pixels, 0, pixels)
                         setContentDescription(R.id.day, day.spoken)
@@ -195,17 +198,14 @@ open class HomeWidget : AppWidgetProvider() {
         private const val BLOCK = 41f
 
         /** In dp, as it was measured: the phone's text size is in [size] already. */
-        private fun RemoteViews.text(id: Int, text: CharSequence?, size: Float) {
+        private fun RemoteViews.text(id: Int, text: String?, size: Float) {
             setViewVisibility(id, if (text == null) View.GONE else View.VISIBLE)
             setTextViewText(id, text ?: "")
             setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, size)
         }
 
-        private fun RemoteViews.line(id: Int, line: HomeWidgetSmall.Line?, boldened: Boolean = false) {
-            val text = if (line != null && line.bold && boldened) {
-                SpannableString(line.text).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, 0) }
-            } else line?.text
-            text(id, text, line?.size ?: 11f)
+        private fun RemoteViews.line(id: Int, line: HomeWidgetSmall.Line?) {
+            text(id, line?.text, line?.size ?: 11f)
             if (line != null) setInt(id, "setMaxLines", line.lines)
         }
 

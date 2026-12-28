@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/family.dart';
@@ -11,6 +14,7 @@ import 'package:martha/state/home_widget.dart';
 import '../support/harness.dart';
 import '../support/home_widget.dart';
 import '../support/seed.dart';
+import 'plan_weeks_test.dart' show cell, go, pick;
 
 // The phone's home-screen widget (#318): what the app gives it to show, and
 // when that goes. The tests start on Thursday 1 October 2026.
@@ -39,6 +43,43 @@ void serve(MemoryBackend b, Day day, {String church = 'grace', List<String> duti
     ],
   );
   b.notify();
+}
+
+/// Off the screen: nothing is drawn from now on, but what is on its way
+/// goes on. Not pumped: a test's pump draws regardless.
+void leave(WidgetTester tester) {
+  for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+}
+
+Future<void> comeBack(WidgetTester tester) async {
+  for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settle(tester);
+}
+
+/// One whose rosters, while [held], are still on their way.
+class SlowRosters extends MemoryBackend {
+  SlowRosters() : super(clock: testClock);
+
+  Completer<void>? held;
+
+  @override
+  ChurchData church(String churchId) => _SlowRosterData(this, churchId);
+}
+
+class _SlowRosterData extends MemoryChurchData {
+  _SlowRosterData(this.backend, String churchId) : super(backend, churchId);
+
+  final SlowRosters backend;
+
+  @override
+  Stream<List<Roster>> rosters({required Day from}) async* {
+    await backend.held?.future;
+    yield* super.rosters(from: from);
+  }
 }
 
 void main() {
@@ -211,10 +252,121 @@ void main() {
     }
   });
 
-  testWidgets('another church than the one it has, not read yet: cleared meanwhile', (tester) async {
-    final widget = FakeHomeWidget(data: '{"state":"services","church":{"id":"left","name":null},"services":[]}');
-    await open(tester, seededChurch(as: staffMei), widget);
+  testWidgets('another church, not read yet: cleared meanwhile', (tester) async {
+    final b = SlowRosters();
+    seededChurch(id: 'north', as: staffMei, into: b);
+    seededChurch(as: staffMei, into: b);
+    final widget = FakeHomeWidget();
+    await open(tester, b, widget);
+    await switchTo(tester, 'grace');
     expect(widget.says!['church']['id'], 'grace');
+    b.held = Completer();
+    await switchTo(tester, 'north');
+    expect(widget.says, isNull);
+    b.held!.complete();
+    await settle(tester);
+    expect(widget.says!['church']['id'], 'north');
+  });
+
+  testWidgets('opened with another church than the one it has: cleared till read', (tester) async {
+    final b = SlowRosters()..held = Completer();
+    seededChurch(as: staffMei, into: b);
+    final widget = FakeHomeWidget(data: '{"state":"services","church":{"id":"left","name":null},"services":[]}');
+    await open(tester, b, widget);
+    expect(widget.says, isNull);
+    b.held!.complete();
+    await settle(tester);
+    expect(widget.says!['church']['id'], 'grace');
+  });
+
+  testWidgets('opened with the church it has, not read yet: left as it is', (tester) async {
+    final b = SlowRosters()..held = Completer();
+    seededChurch(as: staffMei, into: b);
+    final widget = FakeHomeWidget(data: '{"state":"services","church":{"id":"grace","name":null},"services":[]}');
+    await open(tester, b, widget);
+    expect(widget.told, isEmpty);
+  });
+
+  testWidgets('another person signed in: cleared first, off the screen too, then theirs', (tester) async {
+    final b = seededChurch(as: staffMei);
+    final widget = FakeHomeWidget();
+    await open(tester, b, widget);
+    expect(widget.services.first['duties'], ['司琴', '招待']);
+    leave(tester);
+    b.auth.signInAs('hao@example.com', uid: 'hao');
+    await tester.idle();
+    expect(widget.says, isNull);
+    await comeBack(tester);
+    expect(widget.services.first['duties'], ['招待']);
+  });
+
+  testWidgets('signed out as the app leaves the screen, my days are gone from it before it is back', (tester) async {
+    final b = seededChurch(as: staffMei);
+    final widget = FakeHomeWidget();
+    await open(tester, b, widget);
+    leave(tester);
+    await b.auth.signOut();
+    await tester.idle();
+    expect(widget.says, {'state': 'signedOut', 'message': '登入後查看你的服事'});
+    await comeBack(tester);
+    expect(widget.says!['state'], 'signedOut');
+  });
+
+  testWidgets('signed out while my days are being written: they do not come after', (tester) async {
+    final b = seededChurch(as: staffMei);
+    final widget = FakeHomeWidget();
+    await open(tester, b, widget);
+    final held = widget.held = Completer<void>();
+    serve(b, Day(2026, 10, 4), duties: ['司會']);
+    await settle(tester);
+    await b.auth.signOut();
+    await settle(tester);
+    widget.held = null;
+    held.complete();
+    await settle(tester);
+    expect(widget.says!['state'], 'signedOut');
+  });
+
+  testWidgets('what it has cannot be read: signed out, it is cleared all the same', (tester) async {
+    final b = seededChurch(as: staffMei);
+    final widget = FakeHomeWidget(data: '{"state":"services"}')..unread = true;
+    await open(tester, b, widget);
+    await b.auth.signOut();
+    await settle(tester);
+    expect(widget.says!['state'], 'signedOut');
+  });
+
+  testWidgets('signing out refused by the phone is tried again once back', (tester) async {
+    // Signed out at the start too: what it had then is no sign of what it has.
+    final b = seededChurch(as: staffMei);
+    final widget = FakeHomeWidget(data: '{"state":"signedOut","message":"登入後查看你的服事"}');
+    await open(tester, b, widget);
+    expect(widget.services, isNotEmpty);
+    widget.broken = true;
+    await b.auth.signOut();
+    await settle(tester);
+    expect(widget.services, isNotEmpty);
+    widget.broken = false;
+    leave(tester);
+    await comeBack(tester);
+    expect(widget.says!['state'], 'signedOut');
+  });
+
+  testWidgets('what 安排服事 has not saved is not on it', (tester) async {
+    final b = seededChurch();
+    final widget = FakeHomeWidget();
+    await open(tester, b, widget);
+    final before = widget.data;
+    expect(widget.services.map((s) => '${s['duties']}'), ['[司會]']);
+    await go(tester, '/rosters/plan/sunday');
+    Finder me() => find.descendant(of: cell('司會', 11), matching: find.text('王牧師'));
+    expect(me(), findsOneWidget);
+    await pick(tester, '司會', 11, '林同工');
+    expect(me(), findsNothing);
+    expect(widget.data, before);
+    await tester.tap(find.text('完成'));
+    await settle(tester);
+    expect(widget.services, isEmpty);
   });
 
   testWidgets('the next day, it is as of that day', (tester) async {

@@ -115,7 +115,7 @@ class MainActivity : FlutterActivity() {
             if (call.method != "shown" && call.method != "show") return@setMethodCallHandler result.notImplemented()
             files.execute {
                 val answer = runCatching {
-                    if (call.method == "shown") HomeWidget.shown(applicationContext)
+                    if (call.method == "shown") HomeWidget.shown(applicationContext).also { HomeWidget.draw(applicationContext) }
                     else HomeWidget.show(applicationContext, call.arguments as String).let { null }
                 }
                 runOnUiThread {

@@ -24,18 +24,22 @@ struct Provider: TimelineProvider {
   func placeholder(in context: Context) -> Entry { Entry(date: Date(), shown: sample) }
 
   func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-    completion(context.isPreview ? placeholder(in: context) : entries().first!)
+    completion(context.isPreview ? placeholder(in: context) : entries(try? HomeWidgetStore.shown()).first!)
   }
 
   /// One for each day until what it has is stale: the app has it made anew
-  /// whenever there is something else to show.
+  /// whenever there is something else to show. What cannot be read yet, the
+  /// phone not unlocked since it started, is tried again.
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-    completion(Timeline(entries: entries(), policy: .never))
+    do {
+      completion(Timeline(entries: entries(try HomeWidgetStore.shown()), policy: .never))
+    } catch {
+      completion(Timeline(entries: entries(nil), policy: .after(Date().addingTimeInterval(15 * 60))))
+    }
   }
 
-  private func entries() -> [Entry] {
-    let data = HomeWidgetStore.shown().flatMap(HomeWidgetData.init)
-    guard let data = data else {
+  private func entries(_ shown: Data?) -> [Entry] {
+    guard let data = shown.flatMap(HomeWidgetData.init) else {
       // Never told anything, or cleared.
       return [Entry(date: Date(), shown: .message(.init(kind: .stale, text: words("open_app"))))]
     }
@@ -92,7 +96,11 @@ struct HomeWidgetView: View {
   private func content(_ size: CGSize) -> some View {
     switch shown {
     case .message(let message):
-      MessageView(message: message, scale: scale)
+      MessageView(
+        kind: message.kind,
+        lines: HomeWidgetSmall.message(
+          message.text, note: message.note, width: size.width - 2 * MessageView.margin,
+          height: size.height - 2 * MessageView.margin - MessageView.icon - MessageView.gap, scale: scale, measure: measured))
     case .days(let church, let days):
       if family == .systemSmall {
         SmallView(
@@ -137,8 +145,9 @@ private struct SmallView: View {
       line(small.second, .semibold).foregroundColor(Colors.secondary)
       Spacer(minLength: 0)
       ForEach(small.duties.indices, id: \.self) {
-        line(small.duties[$0], small.duties[$0].size < 20 && $0 > 0 ? .semibold : .bold).foregroundColor(Colors.label)
+        line(small.duties[$0], .bold).foregroundColor(Colors.label)
       }
+      if let others = small.others { line(others, .semibold).foregroundColor(Colors.label) }
       if let title = small.title { line(title, .regular).foregroundColor(Colors.secondary) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -163,14 +172,14 @@ private struct MediumView: View {
   private static let gap: CGFloat = 6
 
   var body: some View {
-    let name = church == nil ? 0 : 14 * scale + Self.gap
+    let name = church == nil ? 0 : 14 * max(1, scale) + Self.gap
     let room = height - 2 * Self.margin - name
     // As many as there is height for: larger text, fewer.
-    let fitting = min(days.count, max(1, Int((room + Self.gap) / (33 * scale + Self.gap))))
+    let fitting = min(days.count, max(1, Int((room + Self.gap) / (33 * max(1, scale) + Self.gap))))
     let row = min(max(41, 33 * scale), (room + Self.gap) / CGFloat(fitting) - Self.gap)
     VStack(alignment: .leading, spacing: 0) {
       if let church = church {
-        Text(church).font(.system(size: 11 * scale, weight: .semibold)).foregroundColor(Colors.secondary).lineLimit(1)
+        Text(church).font(.system(size: HomeWidgetSmall.sized(11, scale), weight: .semibold)).foregroundColor(Colors.secondary).lineLimit(1)
           .frame(height: name - Self.gap)
           .padding(.bottom, Self.gap)
       }
@@ -206,7 +215,6 @@ private struct DayRow: View {
             .accented()
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .frame(width: 44, height: height)
         .background(
           RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -214,11 +222,11 @@ private struct DayRow: View {
       }
       VStack(alignment: .leading, spacing: 0) {
         Text(day.title).font(.system(size: 15 * scale, weight: .bold)).foregroundColor(Colors.label)
-        Text(day.line).font(.system(size: 12 * scale)).foregroundColor(Colors.secondary)
+        Text(day.line).font(.system(size: HomeWidgetSmall.sized(12, scale))).foregroundColor(Colors.secondary)
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      Text(day.countdown).font(.system(size: 12 * scale)).foregroundColor(Colors.secondary).lineLimit(1).fixedSize()
+      Text(day.countdown).font(.system(size: HomeWidgetSmall.sized(12, scale))).foregroundColor(Colors.secondary).lineLimit(1).fixedSize()
     }
     .frame(height: height)
     .contentShape(Rectangle())
@@ -228,11 +236,15 @@ private struct DayRow: View {
 }
 
 private struct MessageView: View {
-  let message: HomeWidgetShown.Message
-  let scale: CGFloat
+  static let margin: CGFloat = 12
+  static let icon: CGFloat = 28
+  static let gap: CGFloat = 4
 
-  private var icon: String {
-    switch message.kind {
+  let kind: HomeWidgetShown.Kind
+  let lines: (text: HomeWidgetSmall.Line, note: HomeWidgetSmall.Line?)
+
+  private var image: String {
+    switch kind {
     case .empty: return "empty"
     case .signedOut: return "signed_out"
     case .noChurch: return "no_church"
@@ -241,18 +253,17 @@ private struct MessageView: View {
   }
 
   var body: some View {
-    VStack(spacing: 4) {
-      Image(icon).resizable().renderingMode(.template).foregroundColor(Colors.secondary).frame(width: 28, height: 28)
+    VStack(spacing: Self.gap) {
+      Image(image).resizable().renderingMode(.template).foregroundColor(Colors.secondary).frame(width: Self.icon, height: Self.icon)
         .accessibilityHidden(true)
-      Text(message.text).font(.system(size: 15 * scale, weight: .bold)).foregroundColor(Colors.label)
-        .minimumScaleFactor(0.6)
-      if let note = message.note {
-        Text(note).font(.system(size: 12 * scale)).foregroundColor(Colors.secondary)
-          .lineLimit(1).minimumScaleFactor(0.6)
+      Text(lines.text.text).font(.system(size: lines.text.size, weight: .bold)).foregroundColor(Colors.label)
+        .lineLimit(lines.text.lines)
+      if let note = lines.note {
+        Text(note.text).font(.system(size: note.size)).foregroundColor(Colors.secondary).lineLimit(note.lines)
       }
     }
     .multilineTextAlignment(.center)
-    .padding(12)
+    .padding(Self.margin)
   }
 }
 
