@@ -89,6 +89,25 @@ test("the app's page has a policy for its scripts, the same page in the release'
   assert.equal(readFileSync(join(web, 'calendar-done.html'), 'utf8'), done, 'a predeploy run again');
 });
 
+test("the region site's domain, which only the pages' policy names, makes another release; without one the release is as before", (t) => {
+  const release = (REGION_URL) => {
+    const { dir, web } = deployment(t);
+    for (const script of ['regions.mjs', 'region-url.mjs']) copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
+    const pack = () => {
+      predeploy(dir, { REGION_URL });
+      return { id: JSON.parse(readFileSync(join(web, 'release.json'), 'utf8')).id, html: readFileSync(join(web, 'app.html'), 'utf8') };
+    };
+    const first = pack();
+    assert.deepEqual(pack(), first, 'a predeploy run again');
+    return first;
+  };
+  const none = release('');
+  assert.doesNotMatch(none.html, /region/);
+  assert.equal(release('/region.json').id, none.id, 'this site, which the policy allows already');
+  const ids = ['https://marthasit-region-dev.web.app/region.json', 'https://region.marthasit.com/region.json'].map((url) => release(url).id);
+  assert.equal(new Set([none.id, ...ids]).size, 3);
+});
+
 test('security.txt says whom to tell, for less than a year from the deploy', (t) => {
   const { dir, web } = deployment(t);
   predeploy(dir);

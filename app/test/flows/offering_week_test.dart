@@ -203,6 +203,45 @@ void main() {
     expect(find.text('12月20日 – 12月26日'), findsOneWidget, reason: "last week's was 李美玉's: no week to turn to");
   });
 
+  testWidgets('turned off and on again, ‹ still turns back to what was filled in, and asks nothing from before', (
+    tester,
+  ) async {
+    final b = _church();
+    await pumpApp(tester, b);
+    await go(tester, '/me/offering');
+    final sw = find.descendant(of: find.widgetWithText(SwitchRow, '奉獻統計'), matching: find.byType(Switch));
+    for (var i = 0; i < 2; i++) {
+      await tester.scrollUntilVisible(sw, 100, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(sw);
+      await settle(tester);
+      await tester.tap(sw);
+      await settle(tester);
+    }
+    expect(b.churches['grace']!.offeringSince, Day(2026, 12, 20));
+    await go(tester, '/me');
+    await go(tester, '/me/offering');
+
+    Future<void> back() async {
+      await tester.tap(find.byTooltip('上一週'), warnIfMissed: false);
+      await settle(tester);
+    }
+
+    expect(find.text('12月20日 – 12月26日'), findsOneWidget);
+    await back();
+    expect(find.text('12月13日 – 12月19日'), findsOneWidget);
+    expect(_cardOf(tester, '主日崇拜'), ['主日崇拜'], reason: "青年崇拜's 12/19 was never filled in");
+    expect(inRow('主日崇拜', 'NT\$76,175'), findsOneWidget);
+    expect(find.textContaining('個未填'), findsNothing);
+    expect(find.text('提醒'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      await back();
+    }
+    expect(find.text('11月22日 – 11月28日'), findsOneWidget);
+    expect(inRow('主日崇拜', 'NT\$78,665'), findsOneWidget);
+    await back();
+    expect(find.text('11月22日 – 11月28日'), findsOneWidget, reason: 'the earliest filled in');
+  });
+
   testWidgets("a service's own page: who reports, its last 12 weeks, and a day further back", (tester) async {
     final b = _church();
     await pumpApp(tester, b);

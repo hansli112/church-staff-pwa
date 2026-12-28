@@ -5,6 +5,8 @@
 #
 #   scripts/deploy.sh dev
 #   scripts/deploy.sh prod [--only hosting]
+#   scripts/deploy.sh dev --only region   # the site that tells which visitors
+#                                         # to ask (scripts/regions.mjs)
 #
 # The rules go with the functions: a feature's rules left behind once kept
 # everyone from reading the 家人 its functions had saved.
@@ -19,7 +21,31 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 config="$root/app/config/$env_name.json"
 [ -f "$config" ] || { echo "No $config: run scripts/firebase-project.sh first" >&2; exit 1; }
 project="$(node -p "require('$config').FIREBASE_PROJECT_ID")"
+if [[ ",$only," == *",region,"* && "$only" != region ]]; then
+  echo "The region site deploys on its own: --only region" >&2
+  exit 1
+fi
+case "${REGION_SITE:-off}" in on|off) ;; *) echo "REGION_SITE is on or off, not \"$REGION_SITE\"" >&2; exit 1 ;; esac
 echo "Deploying $only to $project ($env_name)"
+# REGION_SITE=on: the pages ask this project's region site, which has to be
+# deployed first (--only region). Off, or REGION_URL given: as REGION_URL says.
+# All of it is checked here, before the build.
+if [[ ",$only," == *",hosting,"* ]]; then
+  if [ "${REGION_SITE:-off}" = on ] && [ -z "${REGION_URL:-}" ]; then
+    REGION_URL="$(node "$root/scripts/regions.mjs" url "$project")"
+  fi
+  if [ -n "${REGION_URL:-}" ]; then node "$root/scripts/regions.mjs" check "$project" "$REGION_URL"; fi
+  if [ "${REGION_SITE:-off}" = on ]; then
+    answer="$(curl -sS --max-time 20 -w ' %{http_code}' "$REGION_URL" || true)"
+    case "$answer" in
+      '{"ask":true} 200'|'{"ask":false} 200') ;;
+      *) echo "$REGION_URL does not answer as the region site (got: ${answer:0:200}). Deploy it first: scripts/deploy.sh $env_name --only region" >&2; exit 1 ;;
+    esac
+  fi
+  if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
+    echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2
+  fi
+fi
 # Git ignores this switch, so one left behind would bring the schedules back.
 if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]; then
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
@@ -105,6 +131,14 @@ if [[ ",$only," == *",hosting,"* && "${REGION_URL:-}" == https://* ]]; then
 fi
 
 policy
+
+# --only region: that site alone, from a config and files of its own.
+if [ "$only" = region ]; then
+  config_copy="$root/build/region-site/$project/firebase.json"
+  node "$root/scripts/regions.mjs" build "$project" "$(dirname "$config_copy")"
+  only=hosting
+fi
+
 # On a new project the first Functions deploy can fail while Eventarc
 # permissions propagate ("Retry the deployment in a few minutes"), and any
 # project can hit "Quota Exceeded" and quit without finishing.
