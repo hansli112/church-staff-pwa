@@ -75,8 +75,11 @@ describe('with consent off (the default)', () => {
   });
 });
 
-test('German words in the footer break with hyphens, not anywhere', () => {
-  assert.match(off('site.css'), /:lang\(de\) \.foot-links a \{[^}]*hyphens: auto;[^}]*overflow-wrap: normal;/);
+test('German words in the footer break with hyphens, not anywhere, when consent is on', () => {
+  const rule = /:lang\(de\) \.foot-links a \{[^}]*hyphens: auto;[^}]*overflow-wrap: normal;/;
+  assert.match(on('site.css'), rule);
+  assert.equal(off('site.css'), readFileSync(join(root, 'landing/site.css'), 'utf8'));
+  assert.doesNotMatch(off('site.css'), rule);
 });
 
 describe('where the region file is fetched from (REGION_URL)', () => {

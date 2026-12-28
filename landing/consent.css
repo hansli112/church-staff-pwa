@@ -33,6 +33,8 @@
   .ck-open:lang(pt) .app-icon { width: 64px; height: 64px; margin-bottom: 8px; border-radius: 14px; }
   .ck-open:lang(pt) .intro .lead { margin-bottom: 16px; }
 }
+/* 官網頁尾多了一個連結：窄的手機上 Datenschutzerklärung 放不下一欄，照音節斷，不斷在字中間。 */
+:lang(de) .foot-links a { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: normal; }
 @media (prefers-color-scheme: dark) {
   .ck { background: #1c1c1e; color: #fff; box-shadow: 0 0 0 1px #38383a, 0 12px 32px rgb(0 0 0 / 60%); }
   .ck a { color: #6ea2ff; }

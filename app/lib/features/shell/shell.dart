@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +33,6 @@ class AppShell extends ConsumerWidget {
     // The cookie box goes above the tab bar; the room it takes is the
     // pages', not the bar's.
     final consentBox = ref.watch(consentBoxProvider);
-    final mq = MediaQuery.of(context);
     return PopScope(
       canPop: shell.currentIndex == 0 || !isCurrent,
       onPopInvokedWithResult: (didPop, _) {
@@ -60,37 +61,46 @@ class AppShell extends ConsumerWidget {
             ],
           ),
         ),
-        bottomNavigationBar: MediaQuery(
-          data: mq.copyWith(padding: mq.padding.copyWith(bottom: mq.padding.bottom - consentBox)),
-          child: _ConsentAbove(
-            height: NavigationBarTheme.of(context).height!,
-            child: NavigationBar(
-              selectedIndex: shell.currentIndex,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Symbols.home_rounded),
-                  selectedIcon: const Icon(Symbols.home_rounded, fill: 1),
-                  label: l10n.tabHome,
+        bottomNavigationBar: _ConsentAbove(
+          height: NavigationBarTheme.of(context).height!,
+          // The inset as the Scaffold gives it to its bar (no status bar in
+          // it), without the box's room.
+          child: Builder(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(
+                  padding: mq.padding.copyWith(bottom: math.max(0, mq.padding.bottom - consentBox)),
                 ),
-                NavigationDestination(
-                  icon: const Icon(Symbols.view_agenda_rounded),
-                  selectedIcon: const Icon(Symbols.view_agenda_rounded, fill: 1),
-                  label: l10n.tabRosters,
+                child: NavigationBar(
+                  selectedIndex: shell.currentIndex,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                  destinations: [
+                    NavigationDestination(
+                      icon: const Icon(Symbols.home_rounded),
+                      selectedIcon: const Icon(Symbols.home_rounded, fill: 1),
+                      label: l10n.tabHome,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Symbols.view_agenda_rounded),
+                      selectedIcon: const Icon(Symbols.view_agenda_rounded, fill: 1),
+                      label: l10n.tabRosters,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Symbols.calendar_month_rounded),
+                      selectedIcon: const Icon(Symbols.calendar_month_rounded, fill: 1),
+                      label: l10n.tabCalendar,
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Symbols.settings_rounded),
+                      selectedIcon: const Icon(Symbols.settings_rounded, fill: 1),
+                      label: l10n.tabSettings,
+                    ),
+                  ],
                 ),
-                NavigationDestination(
-                  icon: const Icon(Symbols.calendar_month_rounded),
-                  selectedIcon: const Icon(Symbols.calendar_month_rounded, fill: 1),
-                  label: l10n.tabCalendar,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Symbols.settings_rounded),
-                  selectedIcon: const Icon(Symbols.settings_rounded, fill: 1),
-                  label: l10n.tabSettings,
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),

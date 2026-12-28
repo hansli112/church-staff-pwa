@@ -115,6 +115,28 @@ void main() {
     expect(bottomOf(tester, find.byType(Scrollable).first), page);
   });
 
+  // A phone with a status bar and a home indicator, as an iPhone.
+  for (final asks in [false, true]) {
+    testWidgets('the tab bar is as tall as ever ${asks ? 'with the box up' : 'without consent'}', (tester) async {
+      tester.view.padding = FakeViewPadding(
+        top: 59 * tester.view.devicePixelRatio,
+        bottom: 34 * tester.view.devicePixelRatio,
+      );
+      tester.view.viewPadding = tester.view.padding;
+      addTearDown(tester.view.reset);
+      final (:backend, :consent, :sdk) = web();
+      if (asks) {
+        await open(tester, backend, consent, sdk);
+        consent.takes(200);
+        await settle(tester);
+      } else {
+        await pumpApp(tester, backend);
+      }
+      // The bar's own 64 and the home indicator.
+      expect(tester.getSize(find.byType(NavigationBar)).height, 64 + 34);
+    });
+  }
+
   testWidgets("the box speaks the app's language", (tester) async {
     final (:backend, :consent, :sdk) = web();
     await open(tester, backend, consent, sdk);
