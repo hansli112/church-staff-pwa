@@ -80,7 +80,9 @@ class _UsageConsentAskState extends ConsumerState<UsageConsentAsk> with WidgetsB
     final delegate = widget.router.routerDelegate;
     final path = delegate.currentConfiguration.uri.path;
     final navigator = delegate.navigatorKey.currentState;
-    if (path == '/loading' || path == '/import' || navigator == null || navigator.canPop()) return;
+    if (path == '/loading' || path == '/import' || path.startsWith('/rosters/import/')) return;
+    // The delegate's own looks inside the tabs too: their pages and menus.
+    if (navigator == null || delegate.canPop()) return;
     final typing = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
     if (typing) return;
     _asked = true;
@@ -137,9 +139,14 @@ class _UsageConsentSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: Space.s),
                     centered(l10n.shareUsageBody, AppText.subheadline.copyWith(color: c.secondaryLabel)),
-                    SecondaryButton(
-                      label: l10n.privacyPolicy,
-                      onPressed: () => openSitePage(context, ref, '/privacy'),
+                    // Smaller rather than split: 「Datenschutzerklärung」 in
+                    // large text is wider than the sheet.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SecondaryButton(
+                        label: l10n.privacyPolicy,
+                        onPressed: () => openSitePage(context, ref, '/privacy'),
+                      ),
                     ),
                   ],
                 ),

@@ -145,6 +145,8 @@ Future<void> main() async {
     appConsent = AppConsent(prefs: prefs, region: () => readRegion(site));
     followAppConsent(appConsent, gated);
     gate = gated;
+  } else if (real && !kIsWeb) {
+    unawaited(countAgain(prefs, () => FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true)));
   }
   final Telemetry telemetry = real || (env == Env.emulator && kIsWeb)
       ? FirebaseTelemetry(

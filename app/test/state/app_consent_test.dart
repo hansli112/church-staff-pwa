@@ -191,6 +191,140 @@ void main() {
     });
   });
 
+  /// Answers every look-up as [region], a minute apart.
+  void looks(FakeAsync async, Region region, int times) {
+    for (var i = 0; i < times; i++) {
+      site.answer(region);
+      async.elapse(const Duration(minutes: 1));
+    }
+  }
+
+  test('a network, but no way to the region site: asked as in Europe at the third miss', () {
+    fakeAsync((async) {
+      late AppConsent consent;
+      open().then((c) => consent = c);
+      async.flushMicrotasks();
+      looks(async, Region.unreachable, 2);
+      expect(consent.state, isNull);
+      site.answer(Region.unreachable);
+      async.elapse(const Duration(seconds: 1));
+      expect(consent.state, ConsentState.ask);
+      expect(sdk.calls, ['enabled false']);
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('misses add up over launches too short for three', () async {
+    for (var i = 0; i < 2; i++) {
+      final consent = await open();
+      await site.answer(Region.unreachable);
+      expect(consent.state, isNull);
+      quit();
+    }
+    final consent = await open();
+    await site.answer(Region.unreachable);
+    expect(consent.state, ConsentState.ask);
+  });
+
+  test('without a network it is never asked, however long', () {
+    fakeAsync((async) {
+      late AppConsent consent;
+      open().then((c) => consent = c);
+      async.flushMicrotasks();
+      looks(async, Region.offline, 20);
+      expect(consent.state, isNull);
+      expect(sdk.calls, ['enabled false']);
+      consent.choose(false);
+      site.answer(Region.offline);
+      // Refused, there is nothing left to look up.
+      async.elapse(const Duration(minutes: 2));
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('an answer starts the misses over', () async {
+    for (final region in [Region.unreachable, Region.unreachable, Region.europe, Region.unreachable]) {
+      final consent = await open();
+      await site.answer(region);
+      expect(consent.state, region == Region.europe ? ConsentState.ask : null);
+      quit();
+    }
+  });
+
+  // The native SDK keeps "off" over launches, and through a build or patch
+  // that no longer asks (Env.regionSite null).
+  group('back to counting without asking', () {
+    late List<String> native;
+    setUp(() => native = []);
+    Future<void> back() async =>
+        countAgain(await SharedPreferences.getInstance(), () async => native.add('on'), clock: () => now);
+
+    test('a phone never turned off is left alone', () async {
+      await back();
+      expect(native, isEmpty);
+    });
+
+    test('one that always counted is left alone', () async {
+      SharedPreferences.setMockInitialValues({'analyticsRegion': 'elsewhere'});
+      await open();
+      await site.answer(Region.elsewhere);
+      await back();
+      expect(native, isEmpty);
+    });
+
+    test('one turned off while nobody had answered is turned on, once', () async {
+      await open();
+      await site.answer(Region.europe);
+      await back();
+      await back();
+      expect(native, ['on']);
+    });
+
+    test('one refused stays off, until the refusal runs out', () async {
+      final consent = await open();
+      await site.answer(Region.europe);
+      consent.choose(false);
+      await back();
+      expect(native, isEmpty);
+      now = now.add(const Duration(days: 180));
+      await back();
+      expect(native, ['on']);
+    });
+
+    test('turning on that fails is tried again at the next launch', () async {
+      await open();
+      final prefs = await SharedPreferences.getInstance();
+      await expectLater(countAgain(prefs, () => Future.error('no'), clock: () => now), throwsA('no'));
+      await back();
+      expect(native, ['on']);
+    });
+  });
+
+  test('turned off outside Europe: it stays off after 180 days', () async {
+    var consent = await open();
+    await site.answer(Region.elsewhere);
+    consent.choose(false);
+    now = now.add(const Duration(days: 400));
+    consent.resumed();
+    expect(consent.state, ConsentState.denied);
+    quit();
+    consent = await open();
+    expect(consent.state, ConsentState.denied);
+    expect(sdk.calls, ['enabled false']);
+  });
+
+  test('refused before the region was ever told: outside Europe it stays off too', () async {
+    var consent = await open();
+    await site.answer(Region.unknown);
+    consent.choose(false);
+    now = now.add(const Duration(days: 180));
+    quit();
+    consent = await open();
+    await site.answer(Region.elsewhere);
+    expect(consent.state, ConsentState.denied);
+    expect(sdk.calls, ['enabled false']);
+  });
+
   test('agreed before the region answers: never the church until it is known not to be Europe', () async {
     final consent = await open();
     consent.choose(true);
@@ -215,7 +349,36 @@ void main() {
     final consent = await open();
     await site.answer(Region.europe);
     expect(consent.state, ConsentState.ask);
-    expect(sdk.calls, containsAllInOrder(['enabled false', 'forget']));
+    expect(sdk.calls.last, 'enabled false');
+  });
+
+  test('a trip to Europe and back: the phone is counted as the same one', () async {
+    await open();
+    await site.answer(Region.elsewhere);
+    // Two launches there, neither answered.
+    for (var i = 0; i < 2; i++) {
+      quit();
+      final consent = await open();
+      await site.answer(Region.europe);
+      expect(consent.state, ConsentState.ask);
+      expect(sdk.calls, isNot(contains('forget')));
+    }
+    quit();
+    final consent = await open();
+    await site.answer(Region.elsewhere);
+    expect(consent.state, ConsentState.allowed);
+    expect(sdk.calls, contains('church_id grace'));
+    expect(sdk.calls, isNot(contains('forget')));
+  });
+
+  test('refused on a trip to Europe: forgotten', () async {
+    await open();
+    await site.answer(Region.elsewhere);
+    quit();
+    final consent = await open();
+    await site.answer(Region.europe);
+    consent.choose(false);
+    expect(sdk.calls.last, 'forget');
   });
 
   test('left open into another day and brought back in Europe: asked', () async {

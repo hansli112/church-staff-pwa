@@ -14,9 +14,39 @@ import '../domain/analytics_gate.dart';
 /// its page's cookie box (state/consent.dart).
 final appConsentProvider = Provider<AppConsent?>((ref) => null);
 
+// As landing/consent.js keeps it.
+const _choiceKey = 'analyticsConsent';
+
+/// One more only when what is counted, or why, changes: all asked again.
+const _version = 1;
+const _holds = Duration(days: 180);
+
+/// The [Region] last known: europe or elsewhere.
+const _regionKey = 'analyticsRegion';
+
+/// Whether the SDK was ever turned off, for [countAgain].
+const _offKey = 'analyticsOff';
+
+/// What was chosen on this phone, while it holds.
+bool? _readChoice(SharedPreferences prefs, DateTime now) {
+  try {
+    final kept = jsonDecode(prefs.getString(_choiceKey)!) as Map<String, dynamic>;
+    if (kept['v'] != _version) return null;
+    final ranOut = now.difference(DateTime.parse(kept['at'] as String)) >= _holds;
+    return switch (kept['choice']) {
+      'granted' when !ranOut => true,
+      'denied' when !ranOut || prefs.getString(_regionKey) == Region.elsewhere.name => false,
+      _ => null,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Whether a store app may count how it is used (#311), by the rules of the
 /// web's landing/consent.js: in Europe only once agreed to, elsewhere as
-/// ever. The choice is this phone's, whoever signs in, and holds 180 days.
+/// ever. The choice is this phone's, whoever signs in, and holds 180 days;
+/// a refusal outside Europe, where nobody would be asked again, for good.
 ///
 /// Until it is known where the phone is, nothing is counted. Known once not
 /// to be in Europe, it counts at the next launch without waiting.
@@ -27,18 +57,15 @@ class AppConsent extends ChangeNotifier {
     if (_choice != false) unawaited(_look());
   }
 
-  // As landing/consent.js keeps it.
-  static const _choiceKey = 'analyticsConsent';
-
-  /// One more only when what is counted, or why, changes: all asked again.
-  static const _version = 1;
-  static const _holds = Duration(days: 180);
-
-  /// The [Region] last known: europe or elsewhere.
-  static const _regionKey = 'analyticsRegion';
-
   static const _stale = Duration(days: 1);
   static const _lookAgain = Duration(minutes: 1);
+
+  /// How many look-ups in a row may miss the region site, with a network
+  /// there, before it is taken as not to be told. Two or more minutes in one
+  /// go, so that changing networks or signing in to a Wi-Fi does not bring
+  /// the question up; kept over launches ([_missedKey]), as most are shorter.
+  static const _misses = 3;
+  static const _missedKey = 'analyticsRegionMissed';
 
   final SharedPreferences _prefs;
   final Future<Region> Function() _region;
@@ -64,15 +91,19 @@ class AppConsent extends ChangeNotifier {
   bool get pressed => _pressed;
   bool _pressed = false;
 
+  /// What the phone is counted by goes, in the change being told: a refusal
+  /// was just pressed, or it was found in Europe before it was known to be
+  /// anywhere else. Not on a trip there, nor when only taken to be there: the
+  /// same phone would come back as a new one.
+  bool get forgets => _forgets;
+  bool _forgets = false;
+
   /// In Europe, or not known to be elsewhere: the church's ID stays out of
   /// what is counted.
-  bool get europe => _prefs.getString(_regionKey) != Region.elsewhere.name;
-
-  /// Known to be in Europe, not only taken to be.
-  bool get inEurope => _prefs.getString(_regionKey) == Region.europe.name;
+  bool get maybeInEurope => _prefs.getString(_regionKey) != Region.elsewhere.name;
 
   /// Whether 關於 has the switch: in Europe, and wherever a choice was made.
-  bool get offered => europe || _choice != null;
+  bool get offered => maybeInEurope || _choice != null;
 
   /// 同意 or 不同意, in the sheet or by the switch.
   void choose(bool agreed) {
@@ -87,7 +118,7 @@ class AppConsent extends ChangeNotifier {
         }),
       ),
     );
-    _settle(pressed: true);
+    _settle(pressed: true, forgets: !agreed);
     if (agreed && _told == null) unawaited(_look());
   }
 
@@ -105,19 +136,7 @@ class AppConsent extends ChangeNotifier {
     if (_choice != false && (told == null || _clock().difference(told) >= _stale)) unawaited(_look());
   }
 
-  bool? _read() {
-    try {
-      final kept = jsonDecode(_prefs.getString(_choiceKey)!) as Map<String, dynamic>;
-      if (kept['v'] != _version || _clock().difference(DateTime.parse(kept['at'] as String)) >= _holds) return null;
-      return switch (kept['choice']) {
-        'granted' => true,
-        'denied' => false,
-        _ => null,
-      };
-    } catch (_) {
-      return null;
-    }
-  }
+  bool? _read() => _readChoice(_prefs, _clock());
 
   Future<void> _look() async {
     if (_looking) return;
@@ -126,30 +145,45 @@ class AppConsent extends ChangeNotifier {
     final region = await _region();
     _looking = false;
     if (_disposed) return;
+    var firstInEurope = false;
     switch (region) {
       case Region.europe || Region.elsewhere:
         _told = _clock();
+        firstInEurope = region == Region.europe && _prefs.getString(_regionKey) == null;
         unawaited(_prefs.setString(_regionKey, region.name));
+        unawaited(_prefs.remove(_missedKey));
+        // A refusal that ran out holds on outside Europe.
+        _choice ??= _read();
       case Region.unknown:
         _untold = true;
+      case Region.unreachable:
+        final missed = (_prefs.getInt(_missedKey) ?? 0) + 1;
+        unawaited(_prefs.setInt(_missedKey, missed));
+        missed < _misses ? _lookLater() : _untold = true;
       case Region.offline:
-        _again = Timer(_lookAgain, _look);
+        _lookLater();
     }
-    _settle();
+    _settle(forgets: firstInEurope && _choice == null);
   }
 
-  void _settle({bool pressed = false}) {
+  void _lookLater() {
+    if (_choice != false) _again = Timer(_lookAgain, _look);
+  }
+
+  void _settle({bool pressed = false, bool forgets = false}) {
     _state = switch (_choice) {
       true => ConsentState.allowed,
       false => ConsentState.denied,
-      null when !europe => ConsentState.allowed,
+      null when !maybeInEurope => ConsentState.allowed,
       // Kept from before, it may have moved on: looked up first.
       null when _told != null || _untold => ConsentState.ask,
       null => null,
     };
+    if (_state != ConsentState.allowed) unawaited(_prefs.setBool(_offKey, true));
     _pressed = pressed;
+    _forgets = forgets;
     notifyListeners();
-    _pressed = false;
+    _pressed = _forgets = false;
   }
 
   @override
@@ -160,6 +194,20 @@ class AppConsent extends ChangeNotifier {
   }
 }
 
+/// Counting without asking (Env.regionSite null) on a phone a version that
+/// asked had turned off: the native SDK keeps that over launches and
+/// updates, so [enable] turns it on again. Not over a refusal that holds;
+/// and a phone never turned off is left alone.
+Future<void> countAgain(
+  SharedPreferences prefs,
+  Future<void> Function() enable, {
+  DateTime Function() clock = DateTime.now,
+}) async {
+  if (prefs.getBool(_offKey) != true || _readChoice(prefs, clock()) == false) return;
+  await enable();
+  await prefs.remove(_offKey);
+}
+
 /// Lets [gate] through as [consent] decides, now and at each change.
 void followAppConsent(AppConsent consent, GatedAnalytics gate) {
   void follow() {
@@ -167,13 +215,9 @@ void followAppConsent(AppConsent consent, GatedAnalytics gate) {
       case null:
         gate.hold();
       case ConsentState.allowed:
-        gate.allow(europe: consent.europe, pressed: consent.pressed);
-      // Taken to be Europe only for want of an answer, the phone may be
-      // anywhere: what it was counted by stays.
-      case ConsentState.ask:
-        gate.block(forget: consent.inEurope);
-      case ConsentState.denied:
-        gate.block(forget: consent.pressed);
+        gate.allow(europe: consent.maybeInEurope, pressed: consent.pressed);
+      case ConsentState.ask || ConsentState.denied:
+        gate.block(forget: consent.forgets);
     }
   }
 

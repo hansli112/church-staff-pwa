@@ -51,11 +51,13 @@ void main() {
     expect(await readRegion(url, within: const Duration(milliseconds: 200)), Region.unknown);
   });
 
-  test('no connection is offline', () async {
-    await serve((_) {});
-    await server.close(force: true);
-    expect(await readRegion(url), Region.offline);
-  });
+  for (final (online, region) in [(false, Region.offline), (true, Region.unreachable)]) {
+    test('no connection, the phone ${online ? 'on' : 'off'} a network, is ${region.name}', () async {
+      await serve((_) {});
+      await server.close(force: true);
+      expect(await readRegion(url, online: () async => online), region);
+    });
+  }
 
   // Turned on for prod only with its region site there: without the site
   // everyone everywhere is asked (docs/firebase-setup.md).

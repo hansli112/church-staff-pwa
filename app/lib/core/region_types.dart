@@ -7,6 +7,9 @@ enum Region {
   /// It answered with something else, or not in time.
   unknown,
 
-  /// There was no reaching it.
+  /// There was no reaching it, though the phone has a network.
+  unreachable,
+
+  /// The phone has no network.
   offline,
 }

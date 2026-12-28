@@ -15,11 +15,14 @@ import 'package:martha/domain/analytics_gate.dart';
 import 'package:martha/state/app_build.dart';
 import 'package:martha/state/app_consent.dart';
 import 'package:martha/state/session.dart';
+import 'package:martha/state/shared_import.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/consent.dart';
 import '../support/harness.dart';
 import '../support/seed.dart';
+import '../support/shared_images.dart';
+import 'shared_import_test.dart' show agreed;
 
 const title = '要分享使用狀況嗎？';
 const row = '分享使用狀況';
@@ -38,6 +41,7 @@ class Phone {
     AppBuild? build,
     double textScale = 1,
     List<Locale> deviceLocales = const [Locale('zh', 'TW')],
+    SharedBatch? shared,
   }) async {
     // Written by the last launch, through an instance of its own.
     await (await SharedPreferences.getInstance()).reload();
@@ -60,6 +64,7 @@ class Phone {
         telemetryProvider.overrideWithValue(FirebaseTelemetry(cloud: backend.cloud, gated: gate, web: true)),
         appConsentProvider.overrideWithValue(consent),
         appBuildProvider.overrideWithValue(build),
+        sharedImagesProvider.overrideWithValue(FakeSharedImages(shared)),
       ],
     );
   }
@@ -178,6 +183,51 @@ void main() {
     expect(find.text(title), findsOneWidget);
   });
 
+  for (final (what, over) in [
+    ('a page inside a tab', '/me/about'),
+    ('a roster import', '/rosters/import/sunday'),
+  ]) {
+    testWidgets('it does not come up over $what, but on the next page', (tester) async {
+      phone = Phone(agreed(editor));
+      await phone.open(tester);
+      await go(tester, over);
+      await phone.answer(tester, Region.europe);
+      expect(find.text(title), findsNothing);
+      await go(tester, '/rosters');
+      expect(find.text(title), findsOneWidget);
+    });
+  }
+
+  testWidgets('it does not come up over pictures shared to import, but on the next page', (tester) async {
+    phone = Phone(agreed(editor));
+    await phone.open(tester, shared: sharedBatch());
+    expect(find.text('匯入服事表'), findsWidgets);
+    await phone.answer(tester, Region.europe);
+    expect(find.text(title), findsNothing);
+    await go(tester, '/rosters');
+    expect(find.text(title), findsOneWidget);
+  });
+
+  testWidgets('it does not come up over a menu in a tab, but on the next page', (tester) async {
+    await phone.open(tester);
+    await go(tester, '/calendar');
+    // As a PopupMenuButton opens it: on the tab's own navigator.
+    unawaited(
+      showMenu<int>(
+        context: tester.element(find.byType(Scaffold).last),
+        position: const RelativeRect.fromLTRB(100, 100, 100, 100),
+        items: const [PopupMenuItem(value: 1, child: Text('a menu'))],
+      ),
+    );
+    await settle(tester);
+    expect(find.text('a menu'), findsOneWidget);
+    await phone.answer(tester, Region.europe);
+    expect(find.text(title), findsNothing);
+    await tap(tester, 'a menu');
+    await go(tester, '/rosters');
+    expect(find.text(title), findsOneWidget);
+  });
+
   // Signing out, or in as somebody else, changes who is counted, not the
   // choice, which is this phone's.
   testWidgets('signed out: the choice stays, the account goes', (tester) async {
@@ -255,6 +305,12 @@ void main() {
           expect(tester.getSize(text).height, lessThan(17 * scale * 2));
         }
         expect(tester.takeException(), isNull);
+        // Nor is the policy's name, whichever language's.
+        final policy = find.descendant(
+          of: find.descendant(of: find.byType(BottomSheet), matching: find.byType(SecondaryButton)),
+          matching: find.byType(Text),
+        );
+        expect(tester.getSize(policy).height, lessThan(17 * scale * 2));
         // No word of the question is split.
         if (locale.languageCode case 'en' || 'it' || 'de' || 'es' || 'pt') {
           final question = tester.renderObject<RenderParagraph>(
