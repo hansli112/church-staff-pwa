@@ -82,7 +82,7 @@ interface GscTotals {
   ctr: number;
   position: number;
 }
-/** Churches where someone opened the app or the website (GA4's church_id). */
+/** Churches where someone opened the app (GA4's church_id). */
 interface Use {
   churches: Pair;
   team: Pair;

@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { collectWeeklyReport, diffText, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
-import { APP_URLS, keeps, pagePath, SITE_URLS } from './gaFilterFixtures.js';
+import { APP_URLS, keeps, pagePath, SITE_LANGUAGES, SITE_URLS } from './gaFilterFixtures.js';
 import { clearFirestore, db, deps, fakeFetch, seedChurch, setNow, type SeenRequest } from './support.js';
 
 const ts = (iso: string) => Timestamp.fromDate(new Date(iso));
@@ -266,6 +266,7 @@ describe('週報', () => {
       return [body.dimensions[0]?.name ?? 'total', body];
     }));
     assert.deepEqual([...queries.keys()].sort(), ['countryId', 'customUser:church_id', 'eventName', 'languageCode', 'platform', 'sessionSource', 'total']);
+    assert.equal(SITE_LANGUAGES.length, 9, 'landing/ was read');
     // The key events: the website sends none of them.
     assert.equal(queries.get('eventName').dimensionFilter.filter.fieldName, 'eventName');
     for (const name of ['total', 'platform', 'countryId', 'sessionSource', 'languageCode', 'customUser:church_id']) {
@@ -277,6 +278,7 @@ describe('週報', () => {
       for (const url of APP_URLS) {
         assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), true, `${name}: ${url} is the app`);
       }
+      assert.equal(keeps(filter, { platform: 'web', pagePath: '' }), true, `${name}: a web event without an address is the app's`);
       // A phone has no web address, whatever GA4 puts there.
       for (const platform of ['iOS', 'Android']) {
         for (const path of ['', '(not set)', '/']) assert.equal(keeps(filter, { platform, pagePath: path }), true, `${name}: ${platform} ${path}`);

@@ -1,8 +1,23 @@
 /** What the site/app filter sent to GA4 is expected to keep and drop. */
+import { existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const landing = fileURLToPath(new URL('../../landing/', import.meta.url));
+/** The folders of landing/ with a page of their own: '' (繁中) and each language. */
+export const SITE_LANGUAGES = ['', ...readdirSync(landing).filter((d) => existsSync(`${landing}${d}/index.html`))];
+/** Every address of the website that loads GA4, from what is in landing/ (/support does not). */
 export const SITE_URLS = [
-  '/', '/?utm_source=facebook&utm_medium=social', '/index.html', '/features', '/features.html', '/privacy', '/terms/', '/delete-account',
-  '/blog/', '/blog/getting-started/', '/en/blog/roles/', '/ja/blog/', '/features?lang=ja&from=app',
-  '/zh-Hans/', '/en', '/en/', '/ja/features', '/ko/privacy', '/it/terms', '/de/delete-account', '/es/', '/pt-PT/index.html',
+  ...SITE_LANGUAGES.flatMap((language) => {
+    const dir = `${landing}${language}`;
+    const prefix = language ? `/${language}` : '';
+    const pages = readdirSync(dir)
+      .filter((f) => f.endsWith('.html') && f !== 'support.html')
+      .flatMap((f) => (f === 'index.html' ? [`${prefix}/`, `${prefix}/index.html`] : [`${prefix}/${f.slice(0, -5)}`, `${prefix}/${f}`]));
+    const posts = existsSync(`${dir}/blog`) ? readdirSync(`${dir}/blog`).filter((f) => f.endsWith('.md')) : [];
+    return [...pages, ...(posts.length ? [`${prefix}/blog/`, ...posts.map((f) => `${prefix}/blog/${f.slice(0, -3)}/`)] : [])];
+  }),
+  // As people also arrive: with a query, a slash more or less.
+  '/?utm_source=facebook&utm_medium=social', '/features?lang=ja&from=app', '/terms/', '/en',
 ];
 export const APP_URLS = [
   '/home', '/home?lang=en', '/c/abc123', '/c/abc123/join/XYZ', '/app.html', '/app', '/login', '/get-app', '/rosters',

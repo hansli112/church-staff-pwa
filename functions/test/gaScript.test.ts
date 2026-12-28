@@ -39,6 +39,7 @@ echo '{"rowCount":0}' > "$out"`);
     assert.ok(filter, `${name} has a filter`);
     for (const url of SITE_URLS) assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), false, `${name}: ${url}`);
     for (const url of APP_URLS) assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), true, `${name}: ${url}`);
+    assert.equal(keeps(filter, { platform: 'web', pagePath: '' }), true, `${name}: a web event without an address`);
     assert.equal(keeps(filter, { platform: 'iOS', pagePath: '/' }), true, name);
   }
   // Events only the app sends: asked for by name as before.
