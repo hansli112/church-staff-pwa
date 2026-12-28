@@ -828,7 +828,7 @@ const newPolicyInEffect = (privacyNext, today) => privacyPhase(privacyNext, toda
 /** Throws, once that policy is in effect: for a deploy of the production site that would not ask. */
 function checkAskingPolicy(privacyNext, today) {
   if (!newPolicyInEffect(privacyNext, today)) return;
-  throw new Error('The privacy policy in effect says visitors in Europe are asked before usage is counted. Deploy with REGION_SITE=on ANALYTICS_CONSENT=on');
+  throw new Error('The privacy policy in effect says visitors in Europe are asked before usage is counted. Deploy with REGION_SITE=on ANALYTICS_CONSENT=on scripts/deploy.sh prod');
 }
 
 /** Throws until that policy is in effect. For the production site. */

@@ -231,6 +231,19 @@ test('on prod, once the privacy policy that says Europe is asked is in effect, a
   }
 });
 
+test('once that policy is in effect, a deploy of only the functions goes on without the question', (t) => {
+  const dir = deployment(t);
+  writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');
+  const site = join(dir, 'scripts/build-site.mjs');
+  writeFileSync(site, dated(readFileSync(site, 'utf8'), '2026-12-25', "{ announced: '2026-01-01', effective: '2026-01-10' }"));
+  // Firebase runs the hosting hook only when it deploys the website.
+  writeFileSync(join(dir, 'scripts/firebase.sh'), '#!/usr/bin/env bash\nprintf "%s" "$*" > "$FAKE_FIREBASE_ARGS"\necho "Deploy complete!"\n', { mode: 0o755 });
+  const args = join(dir, 'firebase-args');
+  const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: '', REGION_SITE: '', REGION_URL: '', SITE_ANALYTICS: '', SKIP_LOG_EXCLUSIONS: '1', FAKE_FIREBASE_ARGS: args }, 'functions');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(args, 'utf8'), /--only functions/);
+});
+
 test('SITE_ANALYTICS=on on prod stops before the build until the privacy policy that says so is in effect', (t) => {
   const dir = counted(t);
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit","FIREBASE_MEASUREMENT_ID":"G-PROD1"}');
