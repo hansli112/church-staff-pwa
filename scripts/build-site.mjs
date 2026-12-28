@@ -778,6 +778,21 @@ function privacyPhase({ announced, effective }, today) {
 }
 
 /**
+ * Keeps the <!-- privacy:… --> parts of [html] that show in this [phase] and
+ * drops the others. A marker left over, on the page or within a part, is
+ * mistyped or has no pair, and would show text that isn't to be out yet.
+ */
+export function privacyParts(html, phase) {
+  const shown = { now: ['now'], upcoming: ['now', 'upcoming'], next: ['next'] }[phase];
+  const paired = (text) => {
+    const left = /<!--[^>]*privacy\s*:[^>]*>?/i.exec(text);
+    if (left) throw new Error(`${left[0]}: mistyped, or without its pair (<!-- privacy:now|upcoming|next --> … <!-- /privacy:… -->, each on its own line)`);
+    return text;
+  };
+  return paired(html.replace(/[ \t]*<!-- privacy:(now|upcoming|next) -->\n([\s\S]*?)[ \t]*<!-- \/privacy:\1 -->\n/g, (_, part, text) => (shown.includes(part) ? paired(text) : (paired(text), ''))));
+}
+
+/**
  * Builds the site; returns the paths for the sitemap, with lastmod: the day
  * each of the blog's last changed (hand-written pages carry no date).
  */
@@ -806,12 +821,6 @@ export function buildSite({ out, origin, project = '', payments = 'off', heroLoo
     return html
       .replace(new RegExp(`[ \\t]*<!-- payments:${other} -->[\\s\\S]*?<!-- /payments:${other} -->\\n?`, 'g'), '')
       .replace(new RegExp(`[ \\t]*<!-- /?payments:${payments} -->\\n?`, 'g'), '');
-  }
-
-  /** Keeps the <!-- privacy:… --> parts of [html] that show in this [phase] and drops the others. */
-  function privacyParts(html) {
-    const shown = { now: ['now'], upcoming: ['now', 'upcoming'], next: ['next'] }[phase];
-    return html.replace(/[ \t]*<!-- privacy:(now|upcoming|next) -->\n([\s\S]*?)[ \t]*<!-- \/privacy:\1 -->\n/g, (_, part, text) => (shown.includes(part) ? text : ''));
   }
 
   // On a custom domain, the project's Firebase hosts send visitors there with
@@ -874,7 +883,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return scriptPolicy(storeLinks(withoutComments(
-      clips(paymentParts(privacyParts(html)), language)
+      clips(paymentParts(privacyParts(html, phase)), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))

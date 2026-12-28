@@ -4,15 +4,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, test } from 'node:test';
+import { describe, mock, test } from 'node:test';
 
-import { LANGUAGES, buildSite, sitePath } from '../build-site.mjs';
+import { LANGUAGES, buildSite, privacyParts, sitePath } from '../build-site.mjs';
 
 const TAGS = Object.keys(LANGUAGES);
 const DATES = { announced: '2027-01-04', effective: '2027-01-12' };
 const UNSET = { announced: null, effective: null };
 
-/** The policy as built on [today], by language. */
+/** The policy as built on [today] (by default the clock's), by language. */
 function policies(privacyNext, today) {
   const out = mkdtempSync(join(tmpdir(), 'martha-privacy-'));
   try {
@@ -38,6 +38,17 @@ const DAY = {
 };
 // The languages of policies.google.com.
 const GOOGLE = { 'zh-Hant': 'zh-TW', 'zh-Hans': 'zh-CN', en: 'en', ja: 'ja', ko: 'ko', it: 'it', de: 'de', es: 'es', 'pt-PT': 'pt-PT' };
+
+// How each language writes: a number of months, "language", "browser".
+const MONTHS = /(\d+)\s?(?:個月|个月|か月|개월|months|mesi|Monate|meses)/g;
+const LANGUAGE = { 'zh-Hant': '語言', 'zh-Hans': '语言', en: 'language', ja: '言語', ko: '언어', it: 'lingua', de: 'Sprache', es: 'idioma', 'pt-PT': 'idioma' };
+const BROWSER = { 'zh-Hant': '瀏覽器', 'zh-Hans': '浏览器', en: 'browser', ja: 'ブラウザ', ko: '브라우저', it: 'browser', de: 'Browser', es: 'navegador', 'pt-PT': 'navegador' };
+
+/** The text of each numbered section (2, 3.4, …), and of the introduction, by number. */
+function sections(html) {
+  const parts = body(html.replace(NOTICE, '')).replace(/ id="[^"]*"/g, '').split(/(?=<h2>\d+\. |<h3>\d+\.\d+ )/);
+  return new Map(parts.map((part) => [/^<h\d>(\d+(?:\.\d+)?)/.exec(part)?.[1] ?? 'intro', part.replace(/<time[^>]*>[^<]*<\/time>/g, '')]));
+}
 
 for (const tag of TAGS) {
   describe(tag, () => {
@@ -80,6 +91,32 @@ for (const tag of TAGS) {
       const items = (html) => NOTICE.exec(html)[0].split('<li>').length;
       assert.equal(items(announced[tag]), items(announced['zh-Hant']));
     });
+
+    test('the notice names the sections that change, and no others', () => {
+      const [before, after] = [sections(now[tag]), sections(effective[tag])];
+      const changed = [...after.keys()].filter((number) => number !== 'intro' && after.get(number) !== before.get(number));
+      const named = /<\/ul>\s*<p>([^\n]*)<\/p>/.exec(NOTICE.exec(announced[tag])[0])[1].match(/\d+(?:\.\d+)?/g);
+      assert.deepEqual(named, changed);
+    });
+
+    test('in effect: cookies last 6 months, analytics data 14', () => {
+      const months = (text) => [...text.matchAll(MONTHS)].map(([, number]) => Number(number));
+      assert.deepEqual(months(sections(effective[tag]).get('3.6')), [6, 6, 14]);
+      assert.deepEqual(months(NOTICE.exec(announced[tag])[0]), [6, 6]);
+    });
+
+    test('in effect: the language and the browser are among what the app sends', () => {
+      const app = /<dl>\s*<div>(.*?)<\/div>/.exec(sections(effective[tag]).get('3.6'))[1];
+      assert.ok(app.includes(LANGUAGE[tag]), app);
+      assert.ok(app.includes(BROWSER[tag]), app);
+      const row = NOTICE.exec(announced[tag])[0].split('\n').find((line) => line.includes(LANGUAGE[tag]));
+      assert.ok(row?.includes(BROWSER[tag]), 'the notice says so too');
+    });
+
+    test('in effect: support in the app says what goes to Google Analytics', () => {
+      assert.match(sections(effective[tag]).get('3.11'), /Google Analytics.*href="#analytics"/);
+      assert.doesNotMatch(sections(now[tag]).get('3.11'), /Google Analytics/);
+    });
   });
 }
 
@@ -96,5 +133,67 @@ describe('the dates', () => {
   test('fewer than 7 whole days of notice, as section 10 promises, stops the build', () => {
     assert.throws(() => policies({ announced: '2027-01-04', effective: '2027-01-11' }, '2027-01-04'), /7/);
     assert.doesNotThrow(() => policies({ announced: '2027-02-25', effective: '2027-03-05' }, '2027-02-25'));
+  });
+});
+
+describe('the day it is', () => {
+  test("Taipei's, not UTC's", () => {
+    // Taipei's January 4 starts at 16:00 UTC on the 3rd.
+    for (const [clock, shown] of [['2027-01-03T15:59:00Z', false], ['2027-01-03T16:00:00Z', true]]) {
+      mock.timers.enable({ apis: ['Date'], now: Date.parse(clock) });
+      try {
+        assert.equal(policies(DATES)['zh-Hant'].includes('id="upcoming"'), shown, clock);
+      } finally {
+        mock.timers.reset();
+      }
+    }
+  });
+});
+
+describe('the markers', () => {
+  const page = `<p>a</p>
+    <!-- privacy:now -->
+    <p>old</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>new</p>
+    <!-- /privacy:next -->
+    <p>b</p>
+    <!-- privacy:now -->
+    <p>old 2</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>new 2</p>
+    <!-- /privacy:next -->
+`;
+  const PHASES = ['now', 'upcoming', 'next'];
+
+  test('well paired: one text or the other', () => {
+    assert.deepEqual(privacyParts(page, 'now').match(/<p>.*<\/p>/g), ['<p>a</p>', '<p>old</p>', '<p>b</p>', '<p>old 2</p>']);
+    assert.deepEqual(privacyParts(page, 'next').match(/<p>.*<\/p>/g), ['<p>a</p>', '<p>new</p>', '<p>b</p>', '<p>new 2</p>']);
+  });
+
+  test('a word that ends in privacy: is no marker', () => {
+    assert.equal(privacyParts('<p>La privacy: note</p>\n', 'now'), '<p>La privacy: note</p>\n');
+  });
+
+  // Every marker in turn, so the last of a kind (nothing after it to pair with) is among them.
+  const markers = [...page.matchAll(/<!-- (\/?)privacy:(\w+) -->\n/g)];
+  const broken = (marker, instead) => page.slice(0, marker.index) + instead + page.slice(marker.index + marker[0].length);
+
+  test('a mistyped one stops the build', () => {
+    for (const marker of markers) {
+      for (const phase of PHASES) assert.throws(() => privacyParts(broken(marker, `<!-- ${marker[1]}privacy:nxt -->\n`), phase), /privacy:/, `${marker[0]} at ${marker.index}, ${phase}`);
+    }
+    for (const phase of PHASES) {
+      assert.throws(() => privacyParts(page.replaceAll('privacy:next', 'privacy:nxt'), phase), /privacy:/, 'both of a pair');
+      assert.throws(() => privacyParts(page.replaceAll('<!-- privacy:next', '<!--privacy:next'), phase), /privacy:/, 'without the space');
+    }
+  });
+
+  test('a missing start or end stops the build', () => {
+    for (const marker of markers) {
+      for (const phase of PHASES) assert.throws(() => privacyParts(broken(marker, ''), phase), /privacy:/, `no ${marker[0]} at ${marker.index}, ${phase}`);
+    }
   });
 });

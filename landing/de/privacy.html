@@ -58,11 +58,11 @@
       <li>In den EU-Ländern, Island, Liechtenstein, Norwegen, dem Vereinigten Königreich, der Schweiz, Gibraltar, Guernsey, Jersey und auf der Isle of Man fragen Website und Web-App dich zuerst, messen die Nutzung nur, wenn du zustimmst, und verknüpfen die Gemeinde-ID nicht. Anderswo fragen wir nicht vorher, und die Web-App verknüpft weiterhin deine Konto-ID und die Gemeinde-ID.</li>
       <li>Überall kannst du die Statistiken von Website und Web-App unter „Cookie-Einstellungen“ ausschalten. Deine Auswahl wird 6 Monate gespeichert.</li>
       <li>Bei den iOS- und Android-Apps ändert sich diesmal nichts: Sie messen die Nutzung in allen Regionen ohne Nachfrage, verknüpfen deine Konto-ID und die Gemeinde-ID und haben noch keine Einstellung, um das auszuschalten.</li>
-      <li>Nachdem du eine Gemeinde erstellt hast, fragen wir dich, woher du Martha, sit kennst. Du kannst die Frage überspringen. Die Antwort wird mit den Gemeindedaten gespeichert und, wenn die Nutzung gemessen wird, auch an Google Analytics gesendet.</li>
-      <li>Die Erklärung beschreibt künftig auch, was wir schon jetzt tun: Die Statistiken enthalten deinen Status in der Gemeinde sowie Posten und Betrag, wenn du uns in der App unterstützt. Außerdem erklärt sie, wie Google diese Daten nutzen kann.</li>
+      <li>Nachdem du eine Gemeinde angelegt hast, fragen wir dich, woher du Martha, sit kennst. Du kannst die Frage überspringen. Die Antwort wird mit den Gemeindedaten gespeichert und, wenn die Nutzung gemessen wird, auch an Google Analytics gesendet.</li>
+      <li>Die Erklärung beschreibt künftig auch, was wir schon jetzt tun: Die Statistiken enthalten deine Sprache; in der Web-App deinen Browser, die Adresse der Seite und die Adresse, von der du kommst; deine Rolle in der Gemeinde sowie Posten und Betrag, wenn du uns in der App unterstützt. Außerdem erklärt sie, wie Google diese Daten nutzen kann.</li>
       <li>Die Erklärung nennt künftig die Rechte von Nutzenden in Europa, darunter den Widerruf der Einwilligung und die Beschwerde bei einer Aufsichtsbehörde.</li>
     </ul>
-    <p>Die Einleitung und die Abschnitte 2, 3.4, 3.6, 5, 7 und 10 dieser Erklärung werden am selben Tag aktualisiert.</p>
+    <p>Die Einleitung und die Abschnitte 2, 3.2, 3.4, 3.6, 3.11, 5, 7 und 10 dieser Erklärung werden am selben Tag aktualisiert.</p>
     <!-- /privacy:upcoming -->
     <p>Dies ist eine deutsche Übersetzung. Weicht sie von der <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (der Fassung in traditionellem Chinesisch) ab, gilt die Fassung in traditionellem Chinesisch.</p>
 
@@ -98,7 +98,12 @@
 
     <h3>3.2 Daten der Mitarbeitenden in einer Gemeinde</h3>
     <dl>
+    <!-- privacy:now -->
       <div><dt>Was</dt><dd>In jeder Gemeinde: dein Name, deine E-Mail-Adresse, dein Status (zum Beispiel Admin), Berechtigungsgruppen, die Dienste und Aufgaben, für die du eingeteilt bist, Benachrichtigungseinstellungen und der Zeitpunkt deines Beitritts.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Was</dt><dd>In jeder Gemeinde: dein Name, deine E-Mail-Adresse, deine Rolle in der Gemeinde (zum Beispiel Admin), Berechtigungsgruppen, die Dienste und Aufgaben, für die du eingeteilt bist, Benachrichtigungseinstellungen und der Zeitpunkt deines Beitritts.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Zweck</dt><dd>Die Mitarbeitenden zur Auswahl anzeigen, wenn der Dienstplan erstellt wird, festlegen, wer welche Dienstpläne erstellen darf, und dir die Benachrichtigungen schicken, die du erhalten möchtest.</dd></div>
       <div><dt>Wo</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
       <div><dt>Aufbewahrt bis</dt><dd>Du verlässt die Gemeinde, ein Admin entfernt dich, du löschst dein Konto oder die Gemeinde wird gelöscht.</dd></div>
@@ -118,7 +123,7 @@
       <div><dt>Was</dt><dd>Der Name und das Logo der Gemeinde (von einem Admin hochgeladen und auf 512 px verkleinert).</dd></div>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-      <div><dt>Was</dt><dd>Der Name und das Logo der Gemeinde (von einem Admin hochgeladen und auf 512 px verkleinert) sowie die Angabe, woher die Person, die die Gemeinde erstellt hat, Martha, sit kennt. Die Frage kann übersprungen werden; es gibt nur feste Antworten und kein Textfeld.</dd></div>
+      <div><dt>Was</dt><dd>Der Name und das Logo der Gemeinde (von einem Admin hochgeladen und auf 512 px verkleinert) sowie die Angabe, woher die Person, die die Gemeinde angelegt hat, Martha, sit kennt. Die Frage kann übersprungen werden; es gibt nur feste Antworten und kein Textfeld.</dd></div>
     <!-- /privacy:next -->
     <!-- privacy:now -->
       <div><dt>Zweck</dt><dd>Die Gemeinde in der App anzeigen.</dd></div>
@@ -152,7 +157,7 @@
     <!-- privacy:next -->
     <h3 id="analytics">3.6 Nutzungsstatistiken und Cookies</h3>
     <dl>
-      <div><dt>Apps und Web-App</dt><dd>Nutzungsereignisse, die Google Analytics (GA4) aufzeichnet, etwa welche Bildschirme du geöffnet und welche Funktionen du genutzt hast; Posten und Betrag, wenn du uns in der App unterstützt; die Antwort, woher du Martha, sit kennst (siehe Abschnitt 3.4); dazu das, was Google automatisch erfasst: Gerätemodell, Betriebssystem und App-Version, ungefähre Region und eine zufällige Kennung. In der Web-App gehören auch die Adresse der Seite und die Adresse, von der du kommst, dazu; Einladungscodes werden vorher unkenntlich gemacht. Zusätzlich verknüpfen wir deine Konto-ID (uid), deinen Status in der Gemeinde (zum Beispiel Admin) und die ID der Gemeinde, in der du gerade bist (<code>church_id</code>), um Nutzende zu zählen und zu messen, wie aktiv jede Gemeinde ist. In den europäischen Regionen verknüpft die Web-App die Gemeinde-ID nicht. Aus diesen IDs kann möglicherweise hervorgehen, zu welcher Gemeinde du gehörst. Die Statistiken enthalten weder deinen Namen noch deine E-Mail-Adresse noch den Inhalt von Dienstplänen.</dd></div>
+      <div><dt>Apps und Web-App</dt><dd>Nutzungsereignisse, die Google Analytics (GA4) aufzeichnet, etwa welche Bildschirme du geöffnet und welche Funktionen du genutzt hast; Posten und Betrag, wenn du uns in der App unterstützt; die Antwort, woher du Martha, sit kennst (siehe Abschnitt 3.4); dazu das, was Google automatisch erfasst: Gerätemodell, Betriebssystem und App-Version, Sprache, ungefähre Region und eine zufällige Kennung. In der Web-App gehören auch dein Browser, die Adresse der Seite und die Adresse, von der du kommst, dazu; Einladungscodes werden vorher unkenntlich gemacht. Zusätzlich verknüpfen wir deine Konto-ID (uid), deine Rolle in der Gemeinde (zum Beispiel Admin) und die ID der Gemeinde, in der du gerade bist (<code>church_id</code>), um Nutzende zu zählen und zu messen, wie aktiv jede Gemeinde ist. In den europäischen Regionen verknüpft die Web-App die Gemeinde-ID nicht. Aus diesen IDs kann möglicherweise hervorgehen, zu welcher Gemeinde du gehörst. Die Statistiken enthalten weder deinen Namen noch deine E-Mail-Adresse noch den Inhalt von Dienstplänen.</dd></div>
       <div><dt>Website</dt><dd>Welche Seiten du angesehen hast, ob du bis zum Seitenende gescrollt hast, von welcher Website oder welchem sozialen Netzwerk du kommst, welchen Download-Button eines Stores oder anderen externen Link du angetippt hast, ob du die Web-App geöffnet hast, sowie Browser, Gerätetyp, Sprache und ungefähre Region. Website und Web-App nutzen dieselbe Kennung. Daher wissen wir, wenn derselbe Browser die Website besucht und später die Web-App genutzt hat. Die Unterstützungsseite der Website lädt Google Analytics nicht.</dd></div>
       <div><dt>Zweck</dt><dd>Die Zahl der Nutzenden, Bindung, die Nutzung einzelner Funktionen und wie Menschen auf Martha, sit aufmerksam werden verstehen, um den Dienst und die Website zu verbessern.</dd></div>
       <div><dt>Was wir nicht tun</dt><dd>Wir verfolgen deine Aktivität nicht in anderen Apps oder auf anderen Websites, nutzen sie nicht für Werbung und verkaufen keine Daten. Deshalb fragt die iOS-App nicht nach der Erlaubnis zum App-Tracking (ATT).</dd></div>
@@ -200,7 +205,12 @@
     <h3>3.11 Unterstützung in der App</h3>
     <dl>
       <div><dt>Was</dt><dd>Einmalige und monatliche Unterstützung in den iOS- und Android-Apps wird über den Apple App Store und Google Play bezahlt. Deine Zahlungsdaten (etwa deine Kartennummer) erhalten wir nie.</dd></div>
+    <!-- privacy:now -->
       <div><dt>Wo</dt><dd>Ob du Unterstützer bist, wird nur auf deinem Gerät festgestellt und nicht an unsere Server gesendet. Apple und Google melden uns Betrag, Posten und Zeitpunkt jeder Transaktion, die wir nutzen, um den öffentlich auf unserer Website gezeigten Stand der Kosten zu berechnen. Diese Meldungen enthalten weder dein Konto noch deinen Namen.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Wo</dt><dd>Ob du Unterstützer bist, wird nur auf deinem Gerät festgestellt und nicht an unsere Server gesendet. Apple und Google melden uns Betrag, Posten und Zeitpunkt jeder Transaktion, die wir nutzen, um den öffentlich auf unserer Website gezeigten Stand der Kosten zu berechnen. Diese Meldungen enthalten weder dein Konto noch deinen Namen. Unabhängig davon senden die Nutzungsstatistiken Posten und Betrag zusammen mit deiner Konto-ID an Google Analytics; siehe <a href="#analytics">Abschnitt 3.6</a>.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <h3>3.12 Andere Systeme verbinden (Webhooks; nur für Gemeinden, die einen einrichten)</h3>
@@ -290,7 +300,7 @@
       <li>die Daten, die du uns gegeben hast, in einem gängigen elektronischen Format erhalten oder an einen anderen Dienst übertragen lassen;</li>
       <li>dich bei der örtlichen Datenschutzbehörde beschweren, etwa in den <a href="https://www.edpb.europa.eu/about-edpb/our-members_en">EU-Ländern</a>, im <a href="https://ico.org.uk/">Vereinigten Königreich</a> oder in der <a href="https://www.edoeb.admin.ch/en">Schweiz</a>.</li>
     </ul>
-    <p>Die Nutzungsstatistiken der Website und der Web-App beruhen auf deiner Einwilligung; wie du sie widerrufst, steht in <a href="#analytics">Abschnitt 3.6</a>. Andere Anfragen beantworten wir spätestens innerhalb eines Monats. Bei komplexen oder zahlreichen Anfragen können wir die Frist um bis zu zwei weitere Monate verlängern und teilen dir den Grund innerhalb des ersten Monats mit.</p>
+    <p>Die Nutzungsstatistiken der Website und der Web-App beruhen auf deiner Einwilligung; wie du sie widerrufst, steht in <a href="#analytics">Abschnitt 3.6</a>. Andere Anfragen beantworten wir spätestens innerhalb eines Monats; die oben genannten 15 und 30 Tage gelten hier nicht. Bei komplexen oder zahlreichen Anfragen können wir die Frist um bis zu zwei weitere Monate verlängern und teilen dir den Grund innerhalb des ersten Monats mit.</p>
 
     <!-- /privacy:next -->
     <h2 id="security">8. Datensicherheit</h2>
