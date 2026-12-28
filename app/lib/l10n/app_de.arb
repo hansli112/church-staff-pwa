@@ -1183,7 +1183,7 @@
   "notifJustNow": "Gerade eben",
   "notifMinutesAgo": "{count, plural, =1{vor 1 Minute} other{vor {count} Minuten}}",
   "notifHoursAgo": "{count, plural, =1{vor 1 Stunde} other{vor {count} Stunden}}",
-  "planWeeksAction": "Dienste planen",
+  "planWeeksAction": "Bearbeiten",
   "planWeeksTitle": "Dienste einteilen",
   "planShowPreviousMonth": "Vorherigen Monat anzeigen",
   "planWeeksTitleOne": "{duty} einteilen",

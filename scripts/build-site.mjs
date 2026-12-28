@@ -86,6 +86,8 @@ const PRIVACY_EFFECTIVE = '2026-12-25';
 // <!-- /privacy:… -->. While these are null no build has the notice or the
 // new text. Once in effect: move effective to PRIVACY_EFFECTIVE, back to
 // null here, and leave only the new text in the pages.
+// No dates before the iOS and Android apps that ask first in Europe are out in
+// both stores: the new text and the notice say they do.
 const PRIVACY_NEXT = { announced: null, effective: null };
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');

@@ -52,7 +52,7 @@ Um evento pode ter uma escala própria, separada da dos cultos. Um retiro de vá
 2. Toque em «Adicionar uma» e escolha uma das funções da igreja, ou escreva um nome e toque em «Adicionar». Pode também tocar em «Copiar de outro evento» para trazer as funções de um evento anterior, sem as pessoas.
 3. Toque numa função para escolher as pessoas, tal como na escala de um culto.
 
-![Editar evento para o ensaio do coro, com a linha Organizar escala](shot:calendar-event)
+![Editar evento para o ensaio do coro, com a linha Organizar a escala](shot:calendar-event)
 
 Depois de organizada, a linha «Escala» do evento mostra quantas pessoas há, e todos a podem ver ao tocar no evento.
 

@@ -1183,7 +1183,7 @@
   "notifJustNow": "Adesso",
   "notifMinutesAgo": "{count, plural, =1{1 minuto fa} other{{count} minuti fa}}",
   "notifHoursAgo": "{count, plural, =1{1 ora fa} other{{count} ore fa}}",
-  "planWeeksAction": "Pianifica turni",
+  "planWeeksAction": "Modifica",
   "planWeeksTitle": "Pianifica i turni",
   "planShowPreviousMonth": "Mostra il mese precedente",
   "planWeeksTitleOne": "Pianifica {duty}",

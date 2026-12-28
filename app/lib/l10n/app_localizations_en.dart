@@ -4239,7 +4239,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Arrange serving';
+  String get planWeeksAction => 'Edit';
 
   @override
   String get planWeeksTitle => 'Arrange serving';

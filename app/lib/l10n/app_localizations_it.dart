@@ -4250,7 +4250,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Pianifica turni';
+  String get planWeeksAction => 'Modifica';
 
   @override
   String get planWeeksTitle => 'Pianifica i turni';

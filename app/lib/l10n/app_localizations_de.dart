@@ -4263,7 +4263,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Dienste planen';
+  String get planWeeksAction => 'Bearbeiten';
 
   @override
   String get planWeeksTitle => 'Dienste einteilen';
