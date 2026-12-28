@@ -8,7 +8,7 @@ Diese Anleitung ist für alle, die den Dienstplan erstellen: Admins, das Gemeind
 
 ## „Dienste einteilen“ öffnen
 
-Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**.
+Geh zu **Dienstplan** und tippe oben rechts auf **Bearbeiten**.
 
 - Jede Zeile ist ein Tag, jede Spalte ein Dienst. Bei vielen Diensten wischst du zur Seite, um die anderen Spalten zu sehen.
 - Oben wechselst du zwischen den Gottesdiensten, etwa Sonntagsgottesdienst und Jugendgottesdienst.

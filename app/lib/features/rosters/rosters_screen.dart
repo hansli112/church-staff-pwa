@@ -14,6 +14,7 @@ import '../../state/providers.dart';
 import 'day_block.dart';
 import 'format.dart';
 import 'roster_card.dart';
+import 'service_switcher.dart';
 
 /// Remembers which service tab was open, per device.
 class SelectedService extends Notifier<String?> {
@@ -68,86 +69,100 @@ class RostersScreen extends ConsumerWidget {
     final selectedId = ref.watch(selectedServiceProvider);
     final shown = mine.where((s) => s.id == selectedId).firstOrNull ?? mine.firstOrNull;
     final canImport = shown != null && ref.watch(arrangesProvider(shown.id)).any;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.tabRosters),
-        actions: [
-          // In words: what an arranger opens every month. Photo import,
-          // used when starting out, is in its menu and on an empty service.
-          // Grows with the text only so far, like the bar's own buttons, so
-          // the title beside it keeps its room.
-          if (shown != null)
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.5,
-              child: canImport
-                  ? TextButton(
-                      onPressed: () => context.push('/rosters/plan/${shown.id}'),
-                      child: Text(l10n.planWeeksAction),
-                    )
-                  // Arranging none of it: the same table, to look at.
-                  : TextButton(
-                      onPressed: () => context.push('/rosters/table/${shown.id}'),
-                      child: Text(l10n.rosterTable),
-                    ),
+    void select(String id) => ref.read(selectedServiceProvider.notifier).select(id);
+    // In words: what an arranger opens every month. Photo import, used when
+    // starting out, is in its menu and on an empty service. Arranging none
+    // of it: the same table, to look at.
+    final label = canImport ? l10n.planWeeksAction : l10n.rosterTable;
+    // Grows with the text only so far, like the bar's own buttons, so the
+    // title beside it keeps its room.
+    final action = shown == null
+        ? null
+        : MediaQuery.withClampedTextScaling(
+            maxScaleFactor: _actionMaxScale,
+            child: TextButton(
+              onPressed: () => context.push('/rosters/${canImport ? 'plan' : 'table'}/${shown.id}'),
+              child: Text(label),
             ),
-        ],
-      ),
-      body: settings.when(
-        loading: () => DelayedSpinner(key: _waiting),
-        error: (_, _) => ErrorRetry(
-          message: l10n.loadFailed,
-          onRetry: () => ref.invalidate(servicesProvider),
-        ),
-        data: (settings) {
-          if (settings.services.isEmpty) {
-            return EmptyState(
-              icon: Symbols.view_agenda_rounded,
-              message: l10n.noServicesConfigured,
-              actionLabel: (me?.isAdmin ?? false) ? l10n.setUpServices : null,
-              onAction: () => context.push('/me/groups'),
-            );
-          }
-          // Which services are mine waits for my member doc.
-          if (meValue.hasError) {
-            return ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(meProvider));
-          }
-          if (me == null) return DelayedSpinner(key: _waiting);
-          if (shown == null) return EmptyState(icon: Symbols.group_rounded, message: l10n.noZoneYet);
-          return Column(
-            children: [
-              if (mine.length > 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.m,
-                    0,
-                    Space.m,
-                    Space.s,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final s in mine)
-                          ButtonSegment(
-                            value: s.id,
-                            label: Text(s.name, maxLines: 1),
-                          ),
-                      ],
-                      selected: {shown.id},
-                      onSelectionChanged: (v) {
-                        ref.read(selectedServiceProvider.notifier).select(v.first);
-                      },
-                    ),
-                  ),
-                ),
-              Expanded(child: ServiceRosterList(service: shown)),
-            ],
           );
-        },
-      ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth - MediaQuery.paddingOf(context).horizontal;
+        final many = mine.length > 1;
+        // The names do not fit a segmented control: the one shown is the
+        // title, in the middle, either side of it as wide as the button.
+        final titled = many && !ServiceSegments.fits(context, mine, width - 2 * Space.m);
+        var side = 0.0;
+        double? barHeight;
+        if (titled && action != null) {
+          final style = Theme.of(context).textButtonTheme.style?.textStyle?.resolve({});
+          final words = textSize(context, label, style, maxScale: _actionMaxScale).width;
+          side = (words + _actionPadding).clamp(kMinInteractiveDimension, _sideMax);
+          barHeight = math.max(
+            kToolbarHeight,
+            ServiceTitle.heightOf(context, shown!.name, width - 2 * side) + Space.s,
+          );
+        }
+        return Scaffold(
+          appBar: titled
+              ? AppBar(
+                  centerTitle: true,
+                  titleSpacing: 0,
+                  toolbarHeight: barHeight,
+                  automaticallyImplyLeading: false,
+                  leadingWidth: side,
+                  leading: const SizedBox.shrink(),
+                  title: ServiceTitle(services: mine, selected: shown!, onSelected: select),
+                  actions: [
+                    SizedBox(
+                      width: side,
+                      // Smaller still where its words would take the title's room.
+                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: action),
+                    ),
+                  ],
+                )
+              : AppBar(title: Text(l10n.tabRosters), actions: [?action]),
+          body: settings.when(
+            loading: () => DelayedSpinner(key: _waiting),
+            error: (_, _) => ErrorRetry(
+              message: l10n.loadFailed,
+              onRetry: () => ref.invalidate(servicesProvider),
+            ),
+            data: (settings) {
+              if (settings.services.isEmpty) {
+                return EmptyState(
+                  icon: Symbols.view_agenda_rounded,
+                  message: l10n.noServicesConfigured,
+                  actionLabel: (me?.isAdmin ?? false) ? l10n.setUpServices : null,
+                  onAction: () => context.push('/me/groups'),
+                );
+              }
+              // Which services are mine waits for my member doc.
+              if (meValue.hasError) {
+                return ErrorRetry(message: l10n.loadFailed, onRetry: () => ref.invalidate(meProvider));
+              }
+              if (me == null) return DelayedSpinner(key: _waiting);
+              if (shown == null) return EmptyState(icon: Symbols.group_rounded, message: l10n.noZoneYet);
+              return Column(
+                children: [
+                  if (many && !titled) ServiceSegments(services: mine, selected: shown.id, onSelected: select),
+                  Expanded(child: ServiceRosterList(service: shown)),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
+
+  static const _actionMaxScale = 1.5;
+
+  /// A TextButton's own, both sides.
+  static const _actionPadding = 24.0;
+
+  /// The most the button takes, and as much again left empty the other side.
+  static const _sideMax = 112.0;
 }
 
 /// The days of one service. Rebuilds only when the set of days changes;

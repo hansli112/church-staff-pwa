@@ -1170,7 +1170,7 @@
   "notifJustNow": "たった今",
   "notifMinutesAgo": "{count}分前",
   "notifHoursAgo": "{count}時間前",
-  "planWeeksAction": "奉仕を割り当てる",
+  "planWeeksAction": "編集",
   "planWeeksTitle": "奉仕を割り当てる",
   "planShowPreviousMonth": "前の月を表示",
   "planWeeksTitleOne": "{duty}を割り当てる",

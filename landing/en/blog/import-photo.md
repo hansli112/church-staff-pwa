@@ -11,7 +11,7 @@ This guide is for whoever plans the schedule: admins, office staff, and service 
 
 ## Where to start
 
-Go to **Schedule** and tap **Arrange serving** at the top right. If you have several services, switch to the one you’re importing at the top. Then tap **⋯** next to **Done** at the top right and choose **Import schedule**. You import one service at a time.
+Go to **Schedule** and tap **Edit** at the top right. If you have several services, switch to the one you’re importing at the top. Then tap **⋯** next to **Done** at the top right and choose **Import schedule**. You import one service at a time.
 
 For a service where no one is scheduled yet, the top of **Schedule** says **No one is scheduled yet**, and you can also tap **Import a schedule** below it.
 

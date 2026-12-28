@@ -49,15 +49,15 @@ Por isso, além de a publicar, lembre cada pessoa uns dias antes do seu turno. E
 O Martha, sit é uma aplicação gratuita para a escala de serviço da igreja, para iPhone, Android e web. Assim funciona na aplicação cada passo acima:
 
 - **Cultos e funções:** Um administrador cria os cultos em **Definições** → **Cultos e ministérios**, acrescenta as funções de cada culto e assinala as pessoas que as podem fazer. Essa é a sua lista.
-- **Perguntar quem não pode:** Em **Organizar escala**, toque em ⋯ no canto superior direito e escolha **Dias em que as pessoas não podem servir**, depois **Perguntar pelos dias em que não podem servir** e indique com quantos meses de antecedência. As pessoas da lista recebem uma notificação. Quando escolher alguém mais tarde, quem não puder nesse dia aparece como **Não pode servir neste dia**.
-- **Organizar várias semanas de uma vez:** **Organizar escala** é o modelo acima: uma linha por dia, uma coluna por função. Toque numa célula para escolher alguém. A lista mostra quem já fez essa função, quantas vezes já está escalado este mês e as outras funções que tem nesse dia.
+- **Perguntar quem não pode:** Em **Organizar a escala**, toque em ⋯ no canto superior direito e escolha **Dias em que as pessoas não podem servir**, depois **Perguntar pelos dias em que não podem servir** e indique com quantos meses de antecedência. As pessoas da lista recebem uma notificação. Quando escolher alguém mais tarde, quem não puder nesse dia aparece como **Não pode servir neste dia**.
+- **Organizar várias semanas de uma vez:** **Organizar a escala** é o modelo acima: uma linha por dia, uma coluna por função. Toque numa célula para escolher alguém. A lista mostra quem já fez essa função, quantas vezes já está escalado este mês e as outras funções que tem nesse dia.
 - **Trocar duas semanas:** Mantenha uma célula premida e arraste-a para outra semana. As duas semanas trocam de pessoas.
 - **Avisar a equipa:** Toque em **Concluído** e depois em **Avisar N pessoas**. Quem foi acrescentado ou retirado recebe uma notificação. Se passar, também está em **⋯**. Há outro lembrete todas as segundas-feiras ou uns dias antes.
 - **Alguém não pode vir:** A pessoa escalada toca em **Não posso** na escala desse dia. A aplicação pergunta às pessoas da lista que estão livres nesse dia. Quem tocar primeiro em **Eu fico com isso** fica com o turno, e a escala atualiza-se sozinha.
 - **Como cada um a vê:** Os membros da equipa abrem a aplicação e veem os próximos turnos no ecrã inicial. Para ver a escala toda, abra **Escala** e toque em **Tabela** no canto superior direito.
-- **Continuar a publicá-la no grupo de conversa:** Em ⋯ de **Organizar escala**, toque em **Partilhar escala** e escolha **Imagem**. Um mês de escala torna-se uma imagem para o grupo. Da próxima vez que a partilhar, a imagem assinala quem mudou desde a anterior.
+- **Continuar a publicá-la no grupo de conversa:** Em ⋯ de **Organizar a escala**, toque em **Partilhar escala** e escolha **Imagem**. Um mês de escala torna-se uma imagem para o grupo. Da próxima vez que a partilhar, a imagem assinala quem mudou desde a anterior.
 
-![A tabela de Organizar escala, uma coluna por semana, com algumas semanas de Apresentação já preenchidas](shot:plan-still)
+![A tabela de Organizar a escala, uma coluna por semana, com algumas semanas de Apresentação já preenchidas](shot:plan-still)
 
 Já tem a escala em Excel ou em papel? Não precisa de a escrever de novo. Tire uma fotografia ou uma captura de ecrã, ou escolha um ficheiro PDF, Word ou Excel, e importe, veja [Importar de uma foto: traga uma escala em papel ou em Excel](/pt-PT/blog/import-photo/).
 

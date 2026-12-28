@@ -45,6 +45,7 @@ import 'plan_layout.dart';
 import 'share_roster_sheet.dart';
 import 'serve_counts_sheet.dart';
 import 'unavailable_overview.dart';
+import 'service_switcher.dart';
 
 /// 安排服事 (#90): one service's days a month at a time, a row a duty I
 /// arrange and a column a day, ‹ › (or a swipe, when the days fit) to the
@@ -969,17 +970,28 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       [final one] => l10n.planWeeksTitleOne(one),
       _ => l10n.planWeeksTitle,
     };
+    // Services whose names do not fit a segmented control: the one shown is
+    // the title, what the page is under it (#310).
+    final screen = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal;
+    final titled =
+        mine.length > 1 && mine.any((s) => s.id == _type) && !ServiceSegments.fits(context, mine, screen - 2 * Space.m);
     // Either side of the title as wide as the other, so it stands in the
     // middle of the screen however long it is: room for two buttons, or
     // ⋯ and 完成 where wider.
     double sideFor(double done) =>
         math.max(2 * kMinInteractiveDimension, (arranging ? kMinInteractiveDimension : 0) + done);
-    final screen = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal;
+    final titleWidth = titled ? ServiceTitle.widthOf(context, service!.name, caption: title) : _titleWidth(title);
     // Words wider than the tick's room cut a title that needs theirs.
     bool cuts(double done) =>
-        sideFor(done) > sideFor(kMinInteractiveDimension) && _titleWidth(title) > screen - 2 * sideFor(done);
+        sideFor(done) > sideFor(kMinInteractiveDimension) && titleWidth > screen - 2 * sideFor(done);
     final (done, doneWidth) = view ? (null, 0.0) : _doneButton(l10n, cuts: cuts, onPressed: saving ? null : _finish);
     final side = sideFor(doneWidth);
+    final barHeight = titled
+        ? math.max(
+            kToolbarHeight,
+            ServiceTitle.heightOf(context, service!.name, screen - 2 * side, caption: title) + Space.s,
+          )
+        : null;
 
     return PopScope(
       // Changed and not saved: asked before going.
@@ -995,6 +1007,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
           centerTitle: true,
           // None: the buttons have their own room inside, and the title all it can.
           titleSpacing: 0,
+          toolbarHeight: barHeight,
           leadingWidth: side,
           automaticallyImplyLeading: false,
           leading: Row(
@@ -1003,7 +1016,9 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
               if (arranging) _undoButton(l10n, enabled: canUndo),
             ],
           ),
-          title: Text(title, textAlign: TextAlign.center), // cut short, centred still
+          title: titled
+              ? ServiceTitle(services: mine, selected: service!, onSelected: _switchTo, caption: title)
+              : Text(title, textAlign: TextAlign.center), // cut short, centred still
           actions: [
             SizedBox(
               width: side,
@@ -1028,24 +1043,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (mine.length > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
-                child: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [for (final s in mine) ButtonSegment(value: s.id, label: Text(s.name, maxLines: 1))],
-                  selected: {_type},
-                  onSelectionChanged: (v) {
-                    _turningTo.value = null;
-                    // The month looked at stays: the other's table opens at
-                    // it when it has days then.
-                    setState(() {
-                      _type = v.first;
-                      _window.switched();
-                    });
-                  },
-                ),
-              ),
+            if (mine.length > 1 && !titled) ServiceSegments(services: mine, selected: _type, onSelected: _switchTo),
             Expanded(
               child: Listener(
                 onPointerDown: _onPointer,
@@ -1059,6 +1057,16 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         ),
       ),
     );
+  }
+
+  /// Another service's days in place of these. The month looked at stays:
+  /// the other's table opens at it when it has days then.
+  void _switchTo(String type) {
+    _turningTo.value = null;
+    setState(() {
+      _type = type;
+      _window.switched();
+    });
   }
 
   /// The one duty's days down the months: as many as fill the screen twice

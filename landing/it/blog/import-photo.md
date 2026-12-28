@@ -11,7 +11,7 @@ Questa guida è per chi organizza i turni: admin, segreteria e responsabili di u
 
 ## Da dove iniziare
 
-Vai su **Turni** e tocca **Pianifica turni** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa turni**. Si importa un culto alla volta.
+Vai su **Turni** e tocca **Modifica** in alto a destra. Se hai più culti, passa in alto a quello che stai importando. Poi tocca **⋯** accanto a **Fine** in alto a destra e scegli **Importa turni**. Si importa un culto alla volta.
 
 Per un culto in cui nessuno è ancora in turno, in cima a **Turni** c’è scritto **Nessuno è ancora in turno** e puoi anche toccare **Importa i turni** sotto.
 
