@@ -12,8 +12,8 @@ import { dateKeyIn, timeZoneOf, timeZonesAt } from './timeZones.js';
 
 /**
  * 人數統計 (#85): a church that turned it on (`attendanceSince` on the
- * church doc, the day it did) asks the leads of each group how many came
- * to its meetings. A group is a service (`service:<id>`), a 小組
+ * church doc, the Sunday of the week it did, #316; before 2026-12-28, that
+ * day) asks the leads of each group how many came to its meetings. A group is a service (`service:<id>`), a 小組
  * (`small:<id>`), a 其他聚會 (`gathering:<id>`, churches/{cid}/gatherings,
  * nothing but its name and 聚會時間) or a 事工 (`ministry:<id>`, #74,
  * whose 聚會時間 is on attendance/{key}: `weekday`, `every`, `startsOn`,

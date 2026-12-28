@@ -35,7 +35,7 @@ import 'week_bar.dart';
 /// and 行政 add one, and 編輯 them all. A row opens its 填寫人數; its ⓘ, for
 /// who manages the group, its 人數 page, to set who fills it in
 /// (2026-12-06). Below, an admin turns it on (#85), from
-/// today, or off: with it off, that is all there is.
+/// the Sunday of this week (#316), or off: with it off, that is all there is.
 class AttendanceOverviewScreen extends ConsumerStatefulWidget {
   const AttendanceOverviewScreen({super.key});
 
@@ -67,6 +67,73 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     }
   }
 
+  /// 填寫其他日期, from the week [shown]: one of [groups], a day, its
+  /// 填寫人數; then that day's week.
+  Future<void> _fillOtherDay(List<AttendanceGroup> groups, Day shown) async {
+    final l10n = L10n.of(context);
+    final group = await pickIfMany(context, title: l10n.attendanceOtherDay, options: groups, label: (g) => g.name);
+    if (group == null || !mounted) return;
+    final today = ref.read(todayProvider);
+    final history = attendanceHistoryProvider(group.group.key);
+    // Listened to from here, to be read by the time a day is picked: the
+    // sheet starts from what the day has, however far back.
+    final listening = ref.listenManual(history, (_, _) {});
+    try {
+      final day = await pickPastDay(context, title: group.name, today: today);
+      if (day == null || !mounted) return;
+      final AttendanceRecord record;
+      try {
+        record = await ref.read(history.future);
+      } catch (e) {
+        if (mounted) showToast(context, errorText(l10n, e));
+        return;
+      }
+      if (!mounted) return;
+      final turning = turningTo(
+        day,
+        shown: shown,
+        today: today,
+        turned: () => _sunday,
+        turn: (sunday) => setState(() => _sunday = sunday),
+      );
+      await fillAttendance(
+        context,
+        ref,
+        group,
+        day,
+        record.days[day],
+        sayDay: turning.sayDay,
+        onSaving: turning.onSaving,
+        onFailed: turning.onFailed,
+      );
+    } finally {
+      listening.close();
+    }
+  }
+
+  /// With nobody to report any of [week]'s 未填 (負責人, 小組長, by name or on
+  /// a 服事項目): those of them I may set who does; else none.
+  List<AttendanceGroup> _unassigned(WidgetRef ref, AttendanceWeek week) {
+    final members = ref.watch(membersProvider);
+    // Who the 負責人 are is not known: nothing said of them.
+    if (!ref.watch(readsMembersProvider) || !members.hasValue || members.hasError) return const [];
+    final fillersOf = ref.watch(attendanceFillersProvider);
+    final mine = <String, AttendanceGroup>{};
+    for (final r in week.rows) {
+      final day = r.day;
+      if (day == null || r.off || day == week.today || r.value != null) continue;
+      final key = r.group.group.key;
+      final record = ref.watch(attendanceProvider(key)).value;
+      if (record == null) return const [];
+      final fills = fillersOf(r.group.group, record);
+      if (members.value!.any((m) => m.remindedOf(key, record.fillers, record.leadsOff) || fills.onDutyOn(m.uid, day))) {
+        return const [];
+      }
+      if (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false) mine[key] = r.group;
+    }
+    return mine.values.toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
@@ -80,6 +147,21 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
     final nameOf = attendanceGroupName(ref);
     final groups = ref.watch(attendanceGroupsProvider) ?? const <AttendanceGroup>[];
     final oversees = ref.watch(meProvider).value?.overseesAttendance ?? false;
+    final me = ref.watch(meProvider).value;
+    // Those I manage: whose other days I fill in from here.
+    final others = attendanceByService([
+      for (final g in ref.watch(attendanceStatsGroupsProvider) ?? const <AttendanceGroup>[])
+        if (me?.writesAttendance(g.group) ?? false) g,
+    ]);
+    final otherDay = others.isEmpty || week == null ? null : () => _fillOtherDay(others, week.sunday);
+    final nothingYet =
+        otherDay != null &&
+        range != null &&
+        justTurnedOn(
+          range.first,
+          range.last,
+          nothingListed: ref.watch(attendanceOverviewProvider(range.last))?.rows.isEmpty,
+        );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.attendance),
@@ -123,12 +205,23 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
                     // Its own Consumer: the week beside, as it turns, read here.
                     builder: (context, sunday) => Consumer(
                       builder: (context, ref, _) => switch (ref.watch(attendanceOverviewProvider(sunday))) {
-                        final week? => _week(context, week, today, groups, oversees, nameOf),
+                        final week? => _week(
+                          context,
+                          ref,
+                          week,
+                          today,
+                          groups,
+                          oversees,
+                          nameOf,
+                          onNothingYet: nothingYet ? otherDay : null,
+                        ),
                         null => const SizedBox.shrink(),
                       },
                     ),
                   ),
                 ],
+                if (on && range != null && !nothingYet)
+                  if (otherDay != null) OtherDayRow(onTap: otherDay),
                 // Set once, so below the week: with it off, alone on the page.
                 if (admin)
                   ListSection(
@@ -156,13 +249,16 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   /// and 提醒, then its meetings.
   Widget _week(
     BuildContext context,
+    WidgetRef ref,
     AttendanceWeek week,
     Day today,
     List<AttendanceGroup> groups,
     bool oversees,
-    String Function(String key) nameOf,
-  ) {
+    String Function(String key) nameOf, {
+    required VoidCallback? onNothingYet,
+  }) {
     final l10n = L10n.of(context);
+    final unassigned = _unassigned(ref, week);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -172,8 +268,19 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
             waiting: week.waiting,
             remind: () => ref.read(attendanceActionsProvider).remind(week),
             setupPage: attendancePage,
+            setUp: unassigned.isEmpty
+                ? null
+                : () => setFillers(
+                    context,
+                    options: unassigned,
+                    label: (g) => g.name,
+                    page: (g) => attendancePage(g.group),
+                  ),
           ),
-        if (week.rows.isEmpty) ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
+        if (week.rows.isEmpty)
+          onNothingYet != null
+              ? NothingYet(onFill: onNothingYet)
+              : ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
         for (final section in _sections(week.sections(groups), gatherings: oversees))
           ListSection(
             header: switch (section) {
@@ -252,14 +359,28 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
   /// A meeting of [week]: its 人數, 未填, or the day it next meets.
   Widget _row(BuildContext context, AttendanceRow r, Day sunday, Day today, String Function(String key) nameOf) {
     final l10n = L10n.of(context);
+    final day = r.day;
+    // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
+    final fills =
+        day != null && !r.off && ref.watch(fillsAttendanceOnProvider((group: r.group.group, day: day))) == true;
+    void fillIn() {
+      // Filled in, the week stays, though the page would open on another now.
+      setState(() => _sunday = sunday);
+      fillAttendance(context, ref, r.group, day!, r.value);
+    }
+
+    final button = fills && r.value == null ? FillButton(name: r.group.name, onPressed: fillIn) : null;
     return ListRow(
       title: r.group.name,
       dimmed: r.off || (r.value?.none ?? false),
-      subtitle: switch (r.day) {
+      tight: button != null,
+      subtitle: switch (day) {
         final day? => [
           dayLabel(l10n, day, today),
           ?attendanceExtrasText(l10n, r.value),
           ?attendanceTogetherText(l10n, r.value, nameOf),
+          // Said where the value was, the button being there.
+          if (button != null && r.nobodyOn.isNotEmpty) attendanceValue(l10n, null, nameOf, nobodyOn: r.nobodyOn),
         ].join(l10n.dotSeparator),
         // The day, as the meetings already met say theirs; the rule is for
         // where it is set.
@@ -268,37 +389,27 @@ class _AttendanceOverviewScreenState extends ConsumerState<AttendanceOverviewScr
           null => attendanceNotYet(l10n, ref.watch(meetingTimeProvider(r.group.group))),
         },
       },
-      note: r.day == null ? null : attendanceNoteText(r.value),
-      value: r.day == null
+      note: day == null ? null : attendanceNoteText(r.value),
+      value: day == null || button != null
           ? null
           : r.off
           ? l10n.noService
-          : attendanceValue(
-              l10n,
-              r.value,
-              nameOf,
-              nobodyOn: r.nobodyOn,
-            ),
+          : attendanceValue(l10n, r.value, nameOf, nobodyOn: r.nobodyOn),
       // ⓘ for who manages it: its 人數 page, where 負責回報 is set, as the
       // 提醒's 設定 goes. The rest of the row fills in.
-      trailing: r.day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
+      action: button,
+      trailing: day != null && !r.off && (ref.watch(meProvider).value?.writesAttendance(r.group.group) ?? false)
           ? RowInfoButton(
               label: l10n.attendanceInfoLabel(r.group.name),
               onPressed: () => context.push(attendancePage(r.group.group)),
             )
           : null,
-      onTap: switch (r.day) {
-        // 沒有聚會: nothing to fill in.
-        _ when r.off => null,
-        // A whole church's 牧者 sees a 其他聚會's 人數, and fills in none.
-        final d? when ref.watch(fillsAttendanceOnProvider((group: r.group.group, day: d))) != true => null,
-        final day? => () {
-          // Filled in, the week stays, though the page would open on another now.
-          setState(() => _sunday = sunday);
-          fillAttendance(context, ref, r.group, day, r.value);
-        },
-        null => () => context.push(attendancePage(r.group.group)),
-      },
+      // 沒有聚會: nothing to fill in.
+      onTap: day == null
+          ? () => context.push(attendancePage(r.group.group))
+          : fills
+          ? fillIn
+          : null,
     );
   }
 }

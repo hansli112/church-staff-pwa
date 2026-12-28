@@ -18,11 +18,20 @@ import '../common/errors.dart';
 import '../rosters/format.dart';
 import 'fill_sheet.dart';
 import 'service_staff.dart' show savedOrSaid;
+import 'week_bar.dart';
 
 /// 填寫奉獻: the sheet for [service]'s 奉獻 of [day], with what is there: who
 /// see the amounts read it; a filler asks the backend for the week she may
 /// change. A type taken away shows only where the day has an amount under it.
-Future<void> fillOffering(BuildContext context, WidgetRef ref, Service service, Day day) async {
+Future<void> fillOffering(
+  BuildContext context,
+  WidgetRef ref,
+  Service service,
+  Day day, {
+  VoidCallback? onSaving,
+  VoidCallback? onFailed,
+  bool sayDay = false,
+}) async {
   final l10n = L10n.of(context);
   final key = ServiceGroup(service.id).key;
   final settings = ref.read(offeringSettingsProvider).value;
@@ -61,8 +70,14 @@ Future<void> fillOffering(BuildContext context, WidgetRef ref, Service service, 
     ),
   );
   if (given == null || !context.mounted) return;
-  if (await savedOrSaid(context, data.offering.save(key, day, given)) && context.mounted) {
-    showToast(context, l10n.saved);
+  final saved = savedText(l10n, day, ref.read(todayProvider), sayDay: sayDay);
+  onSaving?.call();
+  final kept = await savedOrSaid(context, data.offering.save(key, day, given));
+  if (!context.mounted) return;
+  if (kept) {
+    showToast(context, saved);
+  } else {
+    onFailed?.call();
   }
 }
 
