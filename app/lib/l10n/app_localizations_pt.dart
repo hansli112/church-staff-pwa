@@ -714,6 +714,9 @@ class L10nPt extends L10n {
   String get privacyPolicy => 'Política de privacidade';
 
   @override
+  String get cookieSettings => 'Definições de cookies';
+
+  @override
   String get termsOfService => 'Termos de utilização';
 
   @override
@@ -4253,7 +4256,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Organizar escala';
+  String get planWeeksAction => 'Editar';
 
   @override
   String get planWeeksTitle => 'Organizar a escala';
@@ -5897,4 +5900,38 @@ class L10nPt extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from a $to';
   }
+
+  @override
+  String get heardFromQuestion => 'Como você conheceu Martha, sit?';
+
+  @override
+  String get heardFromFriend => 'Um amigo ou outra igreja';
+
+  @override
+  String get heardFromChatGroup => 'Grupo do LINE ou WhatsApp';
+
+  @override
+  String get heardFromSearch => 'Pesquisa no Google';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'Pesquisa na App Store',
+        'googlePlay': 'Pesquisa no Google Play',
+        'other': 'Pesquisa na App Store ou no Google Play',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => 'Outro';
+
+  @override
+  String get heardFromSkip => 'Pular';
+
+  @override
+  String get adminHeardFrom => 'Como nos conheceu';
 }

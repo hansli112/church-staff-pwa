@@ -239,6 +239,7 @@
   "about": "关于马大别忙",
   "deleteAccount": "删除账号",
   "privacyPolicy": "隐私政策",
+  "cookieSettings": "Cookie 设置",
   "termsOfService": "服务条款",
   "developer": "开发",
   "components": "组件",
@@ -1566,5 +1567,13 @@
   "rosterTableDate": "日期",
   "rosterTableWeekday": "星期",
   "rosterTableTopic": "主题、特别活动",
-  "shareRosterFileRange": "{from}到{to}"
+  "shareRosterFileRange": "{from}到{to}",
+  "heardFromQuestion": "你从哪里知道马大别忙？",
+  "heardFromFriend": "朋友或其他教会介绍",
+  "heardFromChatGroup": "LINE 或 WhatsApp 群组",
+  "heardFromSearch": "Google 搜索",
+  "heardFromStoreSearch": "{store, select, appStore{App Store 搜索} googlePlay{Google Play 搜索} other{App Store 或 Google Play 搜索}}",
+  "heardFromOther": "其他",
+  "heardFromSkip": "跳过",
+  "adminHeardFrom": "从哪里知道"
 }

@@ -31,3 +31,4 @@ Future<bool> showInstall() async => false;
 /// Calls [changed] whenever Chrome's install offer comes or goes, which
 /// only happens to a web page; the returned function stops it.
 void Function() watchInstallOffer(void Function() changed) => () {};
+void Function() watchPageRestored(void Function() restored) => () {};

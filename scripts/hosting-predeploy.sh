@@ -58,8 +58,12 @@ node "$root/scripts/fingerprint-web.mjs" "$web" \
 # 線上支持 (ECPay) on the support page: off unless the deploy asks for it,
 # e.g. SUPPORT_PAYMENTS=on scripts/deploy.sh dev --only hosting. Turn it on
 # only where ecpayStart is set up (docs/firebase-setup.md).
+# Cookie consent for usage statistics (landing/consent.js): the same, with
+# ANALYTICS_CONSENT=on (deploy.sh builds the app with it too). REGION_URL:
+# where it asks which visitors to ask (scripts/region-url.mjs).
 pages="$(node "$root/scripts/build-site.mjs" "$web" --origin "$origin" --project "${GCLOUD_PROJECT:-}" \
-  --payments "${SUPPORT_PAYMENTS:-off}")"
+  --payments "${SUPPORT_PAYMENTS:-off}" --consent "${ANALYTICS_CONSENT:-off}" \
+  --region-url "${REGION_URL:-/region.json}")"
 
 # Search engines see only the production site, and not the church pages
 # (a church's name is not meant to show up in search results).
@@ -85,6 +89,10 @@ if [ -f "$web/calendar-done.html" ]; then node "$root/scripts/csp.mjs" "$web/cal
 mkdir -p "$web/.well-known"
 printf 'Contact: mailto:support@marthasit.com\nExpires: %s\nPreferred-Languages: zh-TW, en\nCanonical: %s/.well-known/security.txt\n' \
   "$(node -p 'new Date(Date.now() + 360 * 86400e3).toISOString().slice(0, 10) + "T00:00:00Z"')" "$origin" > "$web/.well-known/security.txt"
+
+# A region site's domain is in the pages' policy (deploy.sh, REGION_URL): part
+# of the release, as the rest of the policy is.
+if [[ "${REGION_URL:-}" == https://* ]]; then node "$root/scripts/regions.mjs" mark "$REGION_URL" "$web/app.html"; fi
 
 # Freeze this boot's shell/engine/runtime and strict hashes. Initial offline
 # install leaves deferred modules optional; only an explicit update stages

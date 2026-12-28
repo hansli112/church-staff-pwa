@@ -68,6 +68,17 @@ String? pageChurchId() {
 /// Loads [location] as a new page, from the server.
 void loadPage(String location) => web.window.location.assign(location);
 
+/// Calls [restored] each time the browser's back or forward button brings
+/// this page back as it was left, not loaded anew (the back/forward cache).
+/// Returns what stops watching.
+void Function() watchPageRestored(void Function() restored) {
+  final listener = ((web.PageTransitionEvent event) {
+    if (event.persisted) restored();
+  }).toJS;
+  web.window.addEventListener('pageshow', listener);
+  return () => web.window.removeEventListener('pageshow', listener);
+}
+
 /// Chrome's offer to install the page (`beforeinstallprompt`), kept by
 /// web/index.html until used: it fires before the app starts.
 @JS('marthaInstallPrompt')

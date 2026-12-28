@@ -26,6 +26,11 @@ final addToHomeProvider = Provider<AddToHome?>(
   ),
 );
 
+/// Whether going on from joining or starting [churchId] loads the church's
+/// page anew from the server, which drops requests still on their way.
+bool joiningLoadsPage(WidgetRef ref, String churchId) =>
+    ref.read(addToHomeProvider) != null && ref.read(pageChurchProvider) != churchId;
+
 /// Only a church's own page installs with its name and icon. Load it first
 /// when needed; 稍後再說 leads on to its home page.
 void openAddToHome(BuildContext context, WidgetRef ref, String churchId, {bool push = true}) {

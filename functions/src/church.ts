@@ -126,6 +126,29 @@ export async function renameChurch(deps: Deps, caller: Caller | null, data: unkn
 }
 
 /**
+ * The answers to 你從哪裡知道馬大別忙 (HeardFrom in app/lib/data/backend.dart),
+ * in the order offered. Codes only: no free text, so nothing personal.
+ */
+export const HEARD_FROM = ['friend', 'chat_group', 'search', 'app_store', 'instagram', 'facebook', 'threads', 'youtube', 'other'] as const;
+
+/**
+ * Where the church's maker heard of the app (an admin), asked once after
+ * creating it: `heardFrom` on the church doc. Answering again replaces it.
+ */
+export async function setHeardFrom(deps: Deps, caller: Caller | null, data: unknown) {
+  const { cid } = await churchAccess(deps, caller, data, 'admin');
+  const answer = (data as { answer?: unknown }).answer;
+  if (!(HEARD_FROM as readonly unknown[]).includes(answer)) fail('invalid-argument', 'unknown');
+  await deps.db.runTransaction(async (tx) => {
+    const ref = deps.db.doc(`churches/${cid}`);
+    // Closed since the access check: as any write there.
+    if (!isChurchOpen(await tx.get(ref))) churchClosed();
+    tx.update(ref, { heardFrom: { answer, at: serverTime() } });
+  });
+  return {};
+}
+
+/**
  * Creates church [name] with [c] as its admin, in one transaction with the
  * name reservation. [services] and the admin's [zones] and [groups] come
  * from a move; [extra] goes on the church doc. Returns the church ID.

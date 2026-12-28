@@ -6,7 +6,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp, type CollectionReference } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
-import { churchPreview, createChurch, deleteChurch, purgeDeletedChurches, renameChurch, restoreChurch, setChurchTimeZone, type PurgeDeps } from '../src/church.js';
+import { churchPreview, createChurch, deleteChurch, purgeDeletedChurches, renameChurch, restoreChurch, setChurchTimeZone, setHeardFrom, type PurgeDeps } from '../src/church.js';
 import { memoryGoogle } from '../src/memoryGoogle.js';
 import { addPending, callerKey, waitingFor } from '../src/pendingMembers.js';
 import { seal } from '../src/sealing.js';
@@ -153,6 +153,45 @@ describe('renameChurch', () => {
     await rejectsWith(renameChurch(deps, caller('alice'), { churchId: 'C1', name: 'https://marthasit.com/c/x/join/ABC' }), 'unknown');
     await renameChurch(deps, caller('alice'), { churchId: 'C1', name: ' 恩典之家 ' });
     assert.equal((await db.doc('churches/C1').get()).get('name'), '恩典之家');
+  });
+});
+
+describe('setHeardFrom', () => {
+  const heard = async () => (await db.doc('churches/C1').get()).get('heardFrom');
+
+  test('an admin says where they heard of the app, and may say again', async () => {
+    await seedChurch('C1', { alice: 'admin' });
+    await setHeardFrom(deps, caller('alice'), { churchId: 'C1', answer: 'friend' });
+    assert.equal((await heard()).answer, 'friend');
+    assert.ok((await heard()).at instanceof Timestamp);
+    await setHeardFrom(deps, caller('alice'), { churchId: 'C1', answer: 'youtube' });
+    assert.equal((await heard()).answer, 'youtube');
+  });
+
+  test('takes each of the options offered, and nothing else', async () => {
+    await seedChurch('C1', { alice: 'admin' });
+    for (const answer of ['friend', 'chat_group', 'search', 'app_store', 'instagram', 'facebook', 'threads', 'youtube', 'other']) {
+      await setHeardFrom(deps, caller('alice'), { churchId: 'C1', answer });
+      assert.equal((await heard()).answer, answer);
+    }
+    for (const answer of ['ai', 'Friend', 'my neighbour 0912-345-678', '', 1, null, undefined, ['friend']]) {
+      await rejectsWith(setHeardFrom(deps, caller('alice'), { churchId: 'C1', answer }), 'unknown');
+    }
+    assert.equal((await heard()).answer, 'other');
+  });
+
+  test('only an admin of an open church', async () => {
+    await seedChurch('C1', { alice: 'admin', bob: 'staff' });
+    await seedChurch('C2', { eve: 'admin' });
+    const ask = (uid: string | null) => setHeardFrom(deps, uid ? caller(uid) : null, { churchId: 'C1', answer: 'friend' });
+    await rejectsWith(ask('bob'), 'permissionDenied');
+    await rejectsWith(ask('eve'), 'permissionDenied');
+    await assert.rejects(ask(null));
+    for (const status of ['suspended', 'deleted']) {
+      await db.doc('churches/C1').update({ status });
+      await assert.rejects(ask('alice'), status);
+    }
+    assert.equal(await heard(), undefined);
   });
 });
 

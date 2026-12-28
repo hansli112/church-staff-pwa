@@ -239,6 +239,7 @@
   "about": "Acerca de Martha, sit",
   "deleteAccount": "Eliminar cuenta",
   "privacyPolicy": "Política de privacidad",
+  "cookieSettings": "Configuración de cookies",
   "termsOfService": "Términos del servicio",
   "developer": "Desarrollador",
   "components": "Componentes",
@@ -1185,7 +1186,7 @@
   "notifJustNow": "Ahora mismo",
   "notifMinutesAgo": "{count, plural, =1{hace 1 minuto} other{hace {count} minutos}}",
   "notifHoursAgo": "{count, plural, =1{hace 1 hora} other{hace {count} horas}}",
-  "planWeeksAction": "Organizar turnos",
+  "planWeeksAction": "Editar",
   "planWeeksTitle": "Organizar la programación",
   "planShowPreviousMonth": "Mostrar el mes anterior",
   "planWeeksTitleOne": "Organizar {duty}",
@@ -1610,5 +1611,13 @@
   "rosterTableDate": "Fecha",
   "rosterTableWeekday": "Día",
   "rosterTableTopic": "Tema y ocasiones especiales",
-  "shareRosterFileRange": "{from} a {to}"
+  "shareRosterFileRange": "{from} a {to}",
+  "heardFromQuestion": "¿Cómo conociste Martha, sit?",
+  "heardFromFriend": "Un amigo u otra iglesia",
+  "heardFromChatGroup": "Grupo de LINE o WhatsApp",
+  "heardFromSearch": "Búsqueda en Google",
+  "heardFromStoreSearch": "{store, select, appStore{Búsqueda en App Store} googlePlay{Búsqueda en Google Play} other{Búsqueda en App Store o Google Play}}",
+  "heardFromOther": "Otro",
+  "heardFromSkip": "Omitir",
+  "adminHeardFrom": "Cómo nos conoció"
 }

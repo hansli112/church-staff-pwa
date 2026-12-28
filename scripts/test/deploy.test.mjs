@@ -17,11 +17,13 @@ function deployment(t) {
   // A Flutter build copies app/web, the app shell's runtime scripts included.
   for (const file of ['martha_app.js', 'martha_app_sw.js', 'favicon.png', 'manifest.json']) copyFileSync(join(root, 'app/web', file), join(dir, 'app/web', file));
   cpSync(join(root, 'app/web/icons'), join(dir, 'app/web/icons'), { recursive: true });
-  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs']) {
+  for (const script of ['deploy.sh', 'hosting-predeploy.sh', 'firebase-preload.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'build-site.mjs', 'release-web.mjs', 'wasm-names.mjs', 'prune-web-archive.mjs', 'web-archive.mjs', 'csp.mjs', 'region-url.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
   copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
+  // For a deploy given REGION_URL.
+  copyFileSync(join(root, 'scripts/regions.mjs'), join(dir, 'scripts/regions.mjs'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
   writeFileSync(join(dir, 'app/config/dev.json'), '{"FIREBASE_PROJECT_ID":"test-dev"}');
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"test-prod"}');
@@ -53,6 +55,10 @@ printf '%s' '[{"family":"Icons","fonts":[{"asset":"fonts/Icons.otf"}]}]' > build
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 GCLOUD_PROJECT="$1" bash "$root/scripts/hosting-predeploy.sh"
+if [ -n "\${FAKE_FIREBASE_ARGS:-}" ]; then
+  printf '%s' "$*" > "$FAKE_FIREBASE_ARGS"
+  while [ $# -gt 0 ]; do if [ "$1" = --config ]; then cp "$2" "$FAKE_FIREBASE_ARGS.config"; fi; shift; done
+fi
 # FAKE_DEPLOY_OUTCOMES: one word per attempt (ok, incomplete, fail); the last
 # repeats. Real firebase can quit 0 after Quota Exceeded without finishing.
 echo x >> "$root/deploy-attempts"
@@ -70,6 +76,11 @@ esac
 `, { mode: 0o755 });
   // Setting the bucket's CORS takes gcloud and the network.
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
+  // So do the log exclusions (log-exclusions.test.mjs): note who asked.
+  writeFileSync(join(dir, 'scripts/log-exclusions.mjs'), `import { appendFileSync } from 'node:fs';
+appendFileSync(${JSON.stringify(join(dir, 'log-exclusions'))}, process.argv.slice(2).join(' ') + '\\n');
+process.exit(process.env.FAKE_LOG_EXCLUSIONS_FAIL ? 1 : 0);
+`);
   // deploy.sh retries failed Firebase attempts; skip its wait in this isolated
   // harness, never invoke the real sleep or any deployment CLI.
   // A real npx running a fake firebase that waits, as scripts/firebase.sh does.
@@ -87,8 +98,8 @@ echo "$f"
   return dir;
 }
 
-function deploy(dir, environment, main, extra = {}) {
-  return spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', 'hosting'], {
+function deploy(dir, environment, main, extra = {}, only = 'hosting') {
+  return spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', only], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: main, SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: '', ...extra },
   });
@@ -123,6 +134,26 @@ test("the web app's support entry takes the website's payments switch", (t) => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(readFileSync(args, 'utf8'), new RegExp(`--dart-define=SUPPORT_PAYMENTS=${payments}( |$)`));
   }
+});
+
+test("the web app counts by consent only when the deploy asks for it, as the website", (t) => {
+  const dir = deployment(t);
+  const args = join(dir, 'flutter-args');
+  for (const consent of ['on', 'off']) {
+    const result = deploy(dir, 'dev', 'console.log("martha");', { ANALYTICS_CONSENT: consent, FAKE_FLUTTER_ARGS: args });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readFileSync(args, 'utf8'), new RegExp(`--dart-define=ANALYTICS_CONSENT=${consent}( |$)`));
+  }
+});
+
+test('REGION_URL on another domain deploys with a config whose policies allow it, and leaves none behind', (t) => {
+  const dir = deployment(t);
+  const args = join(dir, 'firebase-args');
+  const result = deploy(dir, 'dev', 'console.log("martha");', { REGION_URL: 'https://region.marthasit.com/region.json', FAKE_FIREBASE_ARGS: args });
+  assert.equal(result.status, 0, result.stderr);
+  const [, used] = /--config (\S+)/.exec(readFileSync(args, 'utf8'));
+  assert.match(readFileSync(`${args}.config`, 'utf8'), /connect-src [^;]*https:\/\/region\.marthasit\.com/);
+  assert.equal(existsSync(used), false);
 });
 
 test('the web app is told the last commit that changed app/, so its errors say which build they came from', (t) => {
@@ -230,6 +261,30 @@ test('a deploy that completes runs firebase once', (t) => {
   const result = deploy(dir, 'dev', 'console.log("martha");');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(attempts(dir), 1);
+});
+
+test('the log exclusions go to the project deployed to, and nothing is built or published without them', (t) => {
+  const dir = deployment(t);
+  const asked = () => readFileSync(join(dir, 'log-exclusions'), 'utf8');
+  assert.equal(deploy(dir, 'dev', 'console.log("martha");').status, 0);
+  assert.equal(asked(), 'test-dev\n');
+  const args = join(dir, 'flutter-args');
+  const failed = deploy(dir, 'prod', 'console.log("martha");', { FAKE_LOG_EXCLUSIONS_FAIL: '1', FAKE_FLUTTER_ARGS: args });
+  assert.notEqual(failed.status, 0);
+  assert.equal(asked(), 'test-dev\ntest-prod\n');
+  assert.equal(attempts(dir), 1, 'only the first deploy');
+  assert.equal(existsSync(args), false);
+});
+
+test('the log exclusions are for functions, one of them too, and hosting, not for rules alone', (t) => {
+  const dir = deployment(t);
+  // Nothing of the website here, so no predeploy.
+  writeFileSync(join(dir, 'scripts/firebase.sh'), '#!/usr/bin/env bash\necho "Deploy complete!"\n', { mode: 0o755 });
+  const run = (only) => assert.equal(deploy(dir, 'dev', '', {}, only).status, 0, only);
+  run('firestore,storage');
+  assert.equal(existsSync(join(dir, 'log-exclusions')), false);
+  run('functions:churchPage');
+  assert.equal(readFileSync(join(dir, 'log-exclusions'), 'utf8'), 'test-dev\n');
 });
 
 test('firebase exit code survives the retry', (t) => {

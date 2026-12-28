@@ -211,15 +211,60 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 
 - `/`：landing page。Flutter 的 `index.html` 改名成 `app.html`，App 的路徑（`firebase.json` 的 `rewrites` 逐一列出）rewrite 到它，其他網址回 404，所以網頁版從 `/home` 開始（manifest 的 `start_url`）。舊的 `/about` 轉到 `/`。
 - `/support`：支持頁。顯示這個月的雲端費用和每一項費用（不用登入就讀 `platform/funding`），以及網站的線上支持按鈕。線上支持預設關著（只寫「線上支持即將開放」，沒有按鈕），部署時加 `SUPPORT_PAYMENTS=on` 才有選金額和付款，見〈線上支持（綠界）〉。`/support/pay` rewrite 到 `ecpayStart`。
+- Cookie 同意框（`landing/consent.js`）：預設關著。Hosting 部署時加 `ANALYTICS_CONSENT=on`（例如 `REGION_SITE=on ANALYTICS_CONSENT=on scripts/deploy.sh dev --only hosting`；`REGION_SITE=on` 的意思和要先建好的網站見〈判斷要不要問統計同意的網站（region）〉）才放進官網和網頁版 App，每次部署都要加。哪些國家會自動跳框由 `/region.json` 決定；沒有這個檔時每個人都會被問。抓取網址預設是同網域的 `/region.json`；放在另一個 Hosting site 時用 `REGION_URL=https://…/region.json` 帶給 `deploy.sh`，它會一起放行該網域的 `connect-src`（`scripts/region-url.mjs`）。那個網站要回 `Access-Control-Allow-Origin`。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
-  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
+  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。`delete-account.html` 說的和政策第 6 節一樣，也用同樣的 `now`、`next` 標記，同一天換。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。這次的新版寫了歐洲的手機 App 會先問同意，要等有同意框的 iOS、Android 版都上架後才填。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
 
 本機預覽網站：`node scripts/build-site.mjs <資料夾> --origin http://localhost:8090`，再用任何靜態伺服器打開那個資料夾。
 
 改成這個配置後第一次部署，Functions 與 Hosting 要一起部署（`deploy.sh` 預設就是）。只部署 Hosting 的話，舊版 `churchPage` 會去抓 `index.html`，拿到 landing page；新版只接受 `app.html` 裡的 Flutter 頁。
 
 OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Google 不接受只有登入畫面的首頁。
+
+### 判斷要不要問統計同意的網站（region）
+
+每個專案另有一個 Hosting site，只回答一件事：這個訪客要不要先問統計同意。`/region.json` 依訪客 IP 回 `{"ask":true}`（歐洲名單的國家，或判斷不出來）或 `{"ask":false}`。
+
+| | site | 網址 |
+|---|---|---|
+| dev | `marthasit-region-dev` | <https://marthasit-region-dev.web.app/region.json> |
+| prod | `marthasit-region`（還沒建） | <https://marthasit-region.web.app/region.json> |
+
+不放在主站，是因為 Hosting 的 [`i18n`](https://firebase.google.com/docs/hosting/i18n-rewrites) 是整個 site 的設定：主站開了，每個檔的 CDN 快取都會依瀏覽器語言和國家拆開。
+
+第一次，每個專案一次：
+
+```sh
+scripts/firebase.sh marthasit-dev hosting:sites:create marthasit-region-dev --non-interactive  # 建 site
+scripts/deploy.sh dev --only region                                                            # 部署它
+REGION_SITE=on scripts/deploy.sh dev --only hosting                                            # 主站改用它
+```
+
+- site 名稱全球唯一。名稱被占用就換一個，並改 `scripts/regions.mjs` 的 `SITES`。
+- `--only region` 只能單獨用，不建 App，也不動主站。`deploy.sh` 平常不部署它，所以 site 還沒建也不影響主站部署。
+- **只有改了 `scripts/regions.mjs`（國家名單、標頭、site 名稱）才要重新部署。** 主站發版不用。
+- `REGION_SITE=on` 會把 `REGION_URL` 設成該專案的網址，並在這次部署的 `connect-src` 加上那一個網域（`scripts/region-url.mjs`）。每次部署主站都要加；自己給 `REGION_URL` 時以那個為準。沒加時主站和以前完全一樣，但若同時開了 `ANALYTICS_CONSENT=on` 會印警告，因為每個人都會被問。
+- 建置前會先檢查，不對就停：`REGION_SITE` 只能是 `on`、`off` 或空的；`REGION_URL` 不能是另一個專案的 region site；`REGION_SITE=on` 時會先抓一次 `region.json`，要回 200 和正確的內容。
+- region 網域會寫進 App 頁面（`<meta name="martha-region">`），所以只換網域也是新的 release，已安裝的 App 會拿到新的 CSP。
+- 標頭是 `no-store`、`noindex` 和 `Access-Control-Allow-Origin: *`。Hosting 的標頭是固定的，不能依來源網站改變，而這個標頭只能寫一個網域或 `*`；同一個 site 要給好幾個網域讀，內容又是公開的，所以用 `*`。
+- 測別的國家：`curl -b firebase-country-override=de https://marthasit-region-dev.web.app/region.json`。網頁抓的時候不帶 cookie（`credentials: 'omit'`），所以在瀏覽器設這個 cookie 沒有用。
+
+### 請求 log 的排除規則
+
+Cloud Run 會自動記下每個請求的網址和 referer。邀請連結的碼、行事曆訂閱的權杖都在網址裡，看得到 log 的人就能用，而 Cloud Logging 只能整筆不留，不能遮一部分。所以 `scripts/log-exclusions.mjs` 在 `_Default` sink 放兩條排除規則（#301）：
+
+| 名稱 | 不留的請求紀錄 |
+|---|---|
+| `calendarfeed-requests` | `calendarFeed` 的全部請求 |
+| `invite-link-requests` | 任何服務，只要網址或 referer 裡有 `/join/`（含 `%2Fjoin%2F` 和多重編碼） |
+
+- `deploy.sh` 部署 Functions 或 Hosting 時，在建置之前先跑它：規則相同就不動，不同或被停用就改回來，沒有就建立。不碰別的排除規則和 sink 自己的 filter。要改規則就改這支腳本，不要在 console 改，下次部署會被改回來。
+- 失敗會停下整個部署，這時什麼都還沒發布。帳號要有 `logging.sinks.get` 和 `logging.sinks.update`（擁有者有，或 `roles/logging.configWriter`）。
+- Logging API 故障、又有緊急修正要上時，才在指令前加 `SKIP_LOG_EXCLUSIONS=1`（只認 `1`）：這次不檢查也不設定規則，會印出警告。恢復後補跑 `node scripts/log-exclusions.mjs <專案>`。不要設成固定的環境變數。
+- 5xx 的請求也不留，因為一樣帶著碼。查邀請頁的錯誤時，看 `churchpage` 自己的 log（stderr）和 Error Reporting；請求數和狀態碼看 Cloud Run 的指標（`run.googleapis.com/request_count`），那不靠 log。例外是沒送到 instance 就被擋掉的請求（例如到了 instance 上限）：這個指標不算它們，邀請連結的這種失敗就查不到。
+- 只影響之後的 log，已經寫進去的要到保存期限才會消失。
+- 網址新增帶這類代碼的路徑時，這裡、`functions/src/redact.ts`、`app/web/index.html` 要一起加。
 
 ### 測試專案不部署排程
 

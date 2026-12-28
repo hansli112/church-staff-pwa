@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -15,6 +16,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/consent.dart';
+import 'domain/analytics_gate.dart';
 import 'core/design/phrases.dart';
 import 'core/design/tokens.dart';
 import 'data/backend.dart';
@@ -32,6 +35,7 @@ import 'data/firebase/permission_denied_report.dart';
 import 'core/web_page.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
+import 'state/consent.dart';
 import 'state/fonts.dart';
 import 'state/providers.dart';
 import 'state/purchase_revenue.dart';
@@ -105,10 +109,34 @@ Future<void> main() async {
   // the web error log runs (to the logClientError emulator); FCM, Crashlytics
   // and GA4 have no emulator.
   final real = env == Env.dev || env == Env.prod;
+  // The web build with ANALYTICS_CONSENT=on counts only as the page's
+  // cookie consent script allows (#306).
+  CookieConsent? consent;
+  GatedAnalytics? gate;
+  if (real && kIsWeb && const String.fromEnvironment('ANALYTICS_CONSENT') == 'on') {
+    consent = pageConsent(measurementId: Firebase.app().options.measurementId);
+    final firstOpen = WebFirstOpen(prefs);
+    late final GatedAnalytics gated;
+    gated = GatedAnalytics(
+      // The cookie kept 180 days from each visit, as the website's.
+      () => FirebaseSdkAnalytics(
+        FirebaseAnalytics.instanceFor(
+          app: Firebase.app(),
+          webOptions: const {
+            'config': {'cookie_expires': 15552000},
+          },
+        ),
+      ),
+      onAllowed: () => firstOpen.count(gated),
+    );
+    followConsent(consent, gated);
+    gate = gated;
+  }
   final Telemetry telemetry = real || (env == Env.emulator && kIsWeb)
       ? FirebaseTelemetry(
           cloud: backend.cloud,
-          analytics: real,
+          analytics: real && gate == null,
+          gated: gate,
           version: kIsWeb ? webErrorVersion(bootRelease() ?? 'development') : null,
         )
       : const NoTelemetry();
@@ -140,6 +168,7 @@ Future<void> main() async {
         backendProvider.overrideWithValue(backend),
         prefsProvider.overrideWithValue(prefs),
         telemetryProvider.overrideWithValue(telemetry),
+        cookieConsentProvider.overrideWithValue(consent),
         pushServiceProvider.overrideWithValue(push),
         supportStoreProvider.overrideWithValue(store),
         appIconSwitcherProvider.overrideWithValue(icons),

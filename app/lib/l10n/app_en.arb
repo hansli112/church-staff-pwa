@@ -239,6 +239,7 @@
   "about": "About Martha, sit",
   "deleteAccount": "Delete account",
   "privacyPolicy": "Privacy policy",
+  "cookieSettings": "Cookie settings",
   "termsOfService": "Terms of service",
   "developer": "Developer",
   "components": "Components",
@@ -1174,7 +1175,7 @@
   "notifJustNow": "Just now",
   "notifMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "notifHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
-  "planWeeksAction": "Arrange serving",
+  "planWeeksAction": "Edit",
   "planWeeksTitle": "Arrange serving",
   "planShowPreviousMonth": "Show previous month",
   "planWeeksTitleOne": "Arrange {duty}",
@@ -1567,5 +1568,13 @@
   "rosterTableDate": "Date",
   "rosterTableWeekday": "Day",
   "rosterTableTopic": "Theme and occasions",
-  "shareRosterFileRange": "{from} to {to}"
+  "shareRosterFileRange": "{from} to {to}",
+  "heardFromQuestion": "How did you hear about Martha, sit?",
+  "heardFromFriend": "A friend or another church",
+  "heardFromChatGroup": "LINE or WhatsApp group",
+  "heardFromSearch": "Google search",
+  "heardFromStoreSearch": "{store, select, appStore{App Store search} googlePlay{Google Play search} other{App Store or Google Play search}}",
+  "heardFromOther": "Other",
+  "heardFromSkip": "Skip",
+  "adminHeardFrom": "Heard about us from"
 }

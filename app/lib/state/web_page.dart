@@ -21,6 +21,12 @@ final pageChurchProvider = Provider<String?>((_) => page.pageChurchId());
 /// Loads a location as a new web page, from the server.
 final loadPageProvider = Provider<void Function(String location)>((_) => page.loadPage);
 
+/// Watches for the page coming back as it was left ([page.watchPageRestored]);
+/// returns what stops watching.
+final watchPageRestoredProvider = Provider<void Function() Function(void Function() restored)>(
+  (_) => page.watchPageRestored,
+);
+
 /// Whether Chrome is offering to install the web page right now. It can
 /// come at any moment, and goes once used.
 final installOfferProvider = NotifierProvider<InstallOffer, bool>(InstallOffer.new);
