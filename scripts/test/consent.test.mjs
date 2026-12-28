@@ -37,7 +37,17 @@ class Element {
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); this.parent = null; }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
-  focus() {}
+  contains(other) { return this.all().includes(other); }
+  querySelectorAll() { return this.all().filter((e) => e.tag === 'a' || e.tag === 'button'); }
+  get isConnected() { return this.tag === 'body' || !!this.parent?.isConnected; }
+  /** As in a browser: the document's focus moves, and focusin bubbles. */
+  focus() {
+    const page = this.page ?? this.ancestor('page');
+    const from = page.activeElement;
+    page.activeElement = this;
+    for (let e = this; e; e = e.parent) for (const fn of e.listeners.focusin ?? []) fn({ target: this, relatedTarget: from === page.body ? null : from });
+  }
+  ancestor(key) { return this[key] ?? this.parent?.ancestor(key); }
   click() { for (const fn of this.listeners.click ?? []) fn({ preventDefault() {}, target: this }); }
   all() { return [this, ...this.children.flatMap((c) => c.all())]; }
   text() { return this.textContent + this.children.map((c) => c.text()).join(''); }
@@ -59,6 +69,7 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
   const documentListeners = {};
   let now = NOW;
   const document = {
+    activeElement: body,
     body,
     documentElement: html,
     createElement: (tag) => new Element(tag),
@@ -72,6 +83,7 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
       if (/Max-Age=0/.test(value)) jar.delete(value.split('=')[0]);
     },
   };
+  body.page = document;
   const blocked = () => { throw new Error('SecurityError'); };
   const window = {
     addEventListener: (type, fn) => { (listeners[type] ??= []).push(fn); },
@@ -92,12 +104,14 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
       if (context.region === 'never') return new Promise(() => {});
       const answer = context.region;
       if (answer instanceof Error) throw answer;
+      // The headers come, the rest never does.
+      if (answer === 'stalled') return { ok: true, json: () => new Promise(() => {}) };
       if (typeof answer === 'number') return { ok: false, json: async () => ({}) };
       return { ok: true, json: async () => (typeof answer === 'string' ? JSON.parse(answer) : answer) };
     },
     region,
     setTimeout: (fn, ms) => timers.push([fn, ms]),
-    clearTimeout: () => {},
+    clearTimeout: (id) => { if (id) timers[id - 1] = [() => {}, 0]; },
     Date: class extends Date {
       constructor(...a) { super(...(a.length ? a : [now])); }
       static now() { return now; }
@@ -114,7 +128,16 @@ function open({ region = { ask: true }, stored, cookies = [], online = true, lan
   const box = () => body.children.find((c) => c.classList.contains('ck'));
   const buttons = () => box().all().filter((e) => e.tag === 'button' && e.getAttribute('data-choice'));
   return {
-    consent, window, context, navigator, jar, written, local, fetched, timers, changes, pressed, box, buttons, html, clicks,
+    consent, window, context, navigator, document, body,
+    /** A key pressed where the focus is (or on [target]): what became of it. */
+    key: (key, { shift = false, type = 'keydown' } = {}) => {
+      const event = { key, shiftKey: shift, type, target: document.activeElement, prevented: false, kept: false,
+        preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.kept = true; } };
+      for (const fn of listeners[type] ?? []) fn(event);
+      return event;
+    },
+    /** Something else on the page with the focus: the app, or a text field. */
+    focused: (tag) => { const element = body.appendChild(new Element(tag)); element.tagName = tag.toUpperCase(); element.focus(); return element; }, jar, written, local, fetched, timers, changes, pressed, box, buttons, html, clicks,
     later: (days) => { now += days * DAY; },
     /** The tab hidden, or back in front. */
     turn: (visibility) => {
@@ -166,13 +189,16 @@ describe('who is asked', () => {
     assert.deepEqual((await load()).fetched, [['/region.json', 'omit']]);
   });
 
-  test('no answer in time: asked', async () => {
-    const page = await load({ region: 'never' });
-    assert.equal(page.consent.state, null);
-    for (const [fn, ms] of page.timers) if (ms >= 1000) fn();
-    await settled();
-    assert.equal(page.consent.state, 'ask');
-  });
+  for (const [why, region] of [['no answer in time', 'never'], ['an answer that stops halfway', 'stalled']]) {
+    test(`${why}: asked`, async () => {
+      const page = await load({ region });
+      assert.equal(page.consent.state, null);
+      for (const [fn, ms] of page.timers) if (ms >= 1000) fn();
+      await settled();
+      assert.equal(page.consent.state, 'ask');
+      assert.ok(page.box());
+    });
+  }
 
   test('offline: neither counted nor asked until the connection is back', async () => {
     const page = await load({ region: new Error('offline'), online: false });
@@ -402,5 +428,93 @@ describe('the box', () => {
     page.window.marthaWeChat = true;
     await settled();
     assert.equal(page.box(), undefined);
+  });
+});
+
+describe('with a keyboard', () => {
+  const inBox = (page) => !!page.box()?.contains(page.document.activeElement);
+  const label = (page) => page.document.activeElement.text();
+
+  test('Cookie 設定 takes the focus, Escape closes it and gives the focus back, choosing nothing', async () => {
+    const page = await load({ app: true, stored: chosen('denied') });
+    const app = page.focused('flutter-view');
+    page.consent.open();
+    assert.ok(inBox(page));
+    assert.equal(page.box().getAttribute('role'), 'dialog');
+    // Not on a button: the Enter or Space that opened it must not press one.
+    assert.equal(page.document.activeElement, page.box());
+    const escape = page.key('Escape');
+    assert.ok(escape.prevented && escape.kept);
+    assert.equal(page.box(), undefined);
+    assert.equal(page.document.activeElement, app);
+    assert.equal(page.stored().choice, 'denied');
+  });
+
+  test('a click in the app takes the focus back right after: the box takes it again', async () => {
+    const page = await load({ app: true, stored: chosen('denied') });
+    const app = page.focused('flutter-view');
+    page.consent.open();
+    app.focus();
+    for (const [fn, ms] of page.timers) if (ms < 1000) fn();
+    assert.equal(page.document.activeElement, page.box());
+    assert.ok(page.key('Escape').kept);
+    assert.equal(page.document.activeElement, app);
+  });
+
+  test('Tab goes back into a reopened box however often the app has the focus', async () => {
+    const page = await load({ app: true, stored: chosen('denied') });
+    page.consent.open();
+    for (let i = 0; i < 2; i++) {
+      page.focused('flutter-view');
+      assert.ok(page.key('Tab').prevented);
+      assert.ok(inBox(page));
+    }
+  });
+
+  test('Escape does nothing to the first ask: neither yes nor no', async () => {
+    const page = await load({ app: true });
+    const escape = page.key('Escape');
+    assert.equal(escape.prevented, false);
+    assert.ok(page.box());
+    assert.equal(page.consent.state, 'ask');
+  });
+
+  test("in the app, the first ask takes no focus; Tab goes into it, once, unless someone is typing", async () => {
+    const page = await load({ app: true });
+    assert.equal(inBox(page), false);
+    const field = page.focused('input');
+    assert.equal(page.key('Tab').prevented, false);
+    assert.equal(page.document.activeElement, field);
+    const app = page.focused('flutter-view');
+    const tab = page.key('Tab');
+    assert.ok(tab.prevented && tab.kept);
+    assert.equal(label(page), '隱私權政策');
+    // Within the box the browser moves the focus, and the app hears no key.
+    for (const key of ['Tab', 'Enter', ' ']) {
+      const event = page.key(key);
+      assert.deepEqual([event.prevented, event.kept], [false, true], key);
+      assert.equal(page.key(key, { type: 'keyup' }).kept, true);
+    }
+    // Tab past the last button: back to the app, which has its Tab again.
+    page.button('granted').focus();
+    assert.ok(page.key('Tab').prevented);
+    assert.equal(page.document.activeElement, app);
+    assert.equal(page.key('Tab').kept, false);
+  });
+
+  test('choosing gives the focus back to where it was', async () => {
+    const page = await load({ app: true });
+    const app = page.focused('flutter-view');
+    page.key('Tab');
+    page.button('denied').focus();
+    page.button('denied').click();
+    assert.equal(page.document.activeElement, app);
+  });
+
+  test("on the website Tab is the browser's", async () => {
+    const page = await load();
+    page.focused('a');
+    const tab = page.key('Tab');
+    assert.deepEqual([tab.prevented, tab.kept], [false, false]);
   });
 });

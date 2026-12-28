@@ -37,6 +37,10 @@
   var boxListeners = [];
   var box = null;
   var reopened = false;
+  // Where the focus came from into the box, and whether Tab has taken it
+  // into the first ask.
+  var from = null;
+  var tabbedIn = false;
   var language = null;
   var lift = 0;
   var measurement = null;
@@ -130,15 +134,19 @@
     if (record.choice === 'granted' && !known && !asking) decide();
   }
 
-  /** The region file: false outside Europe, true in it or unreadable, null when nothing came. */
+  /** The region file: false outside Europe, true in it, unreadable or not all
+   *  here in time; null when nothing came. */
   function region() {
     var timer;
-    var late = new Promise(function (_, reject) { timer = setTimeout(reject, 10000); });
-    return Promise.race([fetch(REGION_URL, { cache: 'no-store', credentials: 'omit' }), late]).then(function (response) {
-      clearTimeout(timer);
+    var late = new Promise(function (resolve) { timer = setTimeout(function () { resolve(true); }, 10000); });
+    var answer = fetch(REGION_URL, { cache: 'no-store', credentials: 'omit' }).then(function (response) {
       if (!response.ok) return true;
       return response.json().then(function (data) { return !data || data.ask !== false; }, function () { return true; });
     }, function () { return null; });
+    return Promise.race([answer, late]).then(function (result) {
+      clearTimeout(timer);
+      return result;
+    });
   }
 
   function decide() {
@@ -172,10 +180,64 @@
 
   function hide() {
     if (!box) return;
+    var inside = box.contains(document.activeElement);
     box.remove();
     box = null;
+    if (inside) giveBack();
+    from = null;
+    tabbedIn = false;
     document.documentElement.classList.remove('ck-open');
     tellRoom();
+  }
+
+  function giveBack() {
+    if (from && from.isConnected) from.focus({ preventScroll: true });
+    else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  /** Whether the focus is where text is typed. */
+  function typing() {
+    var at = document.activeElement;
+    while (at && at.shadowRoot && at.shadowRoot.activeElement) at = at.shadowRoot.activeElement;
+    return !!at && (at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName));
+  }
+
+  // Before the app's own listeners, which take Tab for itself and would
+  // leave the box out of a keyboard's reach.
+  function key(e) {
+    if (!box) return;
+    var down = e.type === 'keydown';
+    if (down && e.key === 'Escape' && reopened) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return hide();
+    }
+    var inApp = !!document.querySelector('script[type="martha/boot"]');
+    var items = box.querySelectorAll('a, button');
+    if (box.contains(e.target)) {
+      e.stopImmediatePropagation();
+      var at = Array.prototype.indexOf.call(items, e.target);
+      // Past either end, in the app: back to it.
+      if (down && inApp && e.key === 'Tab' && (e.shiftKey ? at <= 0 : at === items.length - 1)) {
+        e.preventDefault();
+        giveBack();
+      }
+    } else if (down && inApp && e.key === 'Tab' && (reopened || (!tabbedIn && !typing()))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tabbedIn = true;
+      items[0].focus();
+    }
+  }
+  window.addEventListener('keydown', key, true);
+  window.addEventListener('keyup', key, true);
+
+  /** And once more: after a click the app takes the focus back to itself. */
+  function takeFocus(dialog) {
+    dialog.focus({ preventScroll: true });
+    setTimeout(function () {
+      if (box === dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    }, 100);
   }
 
   function add(parent, tag, attributes, text) {
@@ -208,12 +270,23 @@
       document.addEventListener('DOMContentLoaded', function () { show(again); });
       return;
     }
+    var inside = !!box && box.contains(document.activeElement);
     if (box) box.remove();
     reopened = again;
     var tag = tagNow();
     var words = WORDS[tag];
     var inApp = !!document.querySelector('script[type="martha/boot"]');
-    box = add(document.body, 'section', { class: 'ck', lang: tag, 'aria-label': words[0] });
+    var attributes = { class: 'ck', lang: tag, 'aria-label': words[0] };
+    // Opened again: a dialog that takes the focus. Not a button of it, which
+    // the key that opened it might press.
+    if (again) {
+      attributes.role = 'dialog';
+      attributes.tabindex = '-1';
+    }
+    box = add(document.body, 'section', attributes);
+    box.addEventListener('focusin', function (e) {
+      if (e.relatedTarget && !this.contains(e.relatedTarget)) from = e.relatedTarget;
+    }.bind(box));
     var text = add(box, 'div', { class: 'ck-text' });
     if (again) {
       var head = add(text, 'div', { class: 'ck-head' });
@@ -240,6 +313,9 @@
     });
     box.style.setProperty('--ck-lift', lift + 'px');
     if (!again) document.documentElement.classList.add('ck-open');
+    // Rebuilt under the focus (the language changed), it keeps it.
+    if (again) takeFocus(box);
+    else if (inside) box.querySelectorAll('a, button')[0].focus();
     tellRoom();
   }
 

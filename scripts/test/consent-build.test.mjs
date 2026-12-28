@@ -75,6 +75,27 @@ describe('with consent off (the default)', () => {
   });
 });
 
+test('「Cookie 設定」 reads the same on the box, at the foot of the website and in the app, in all nine languages', () => {
+  const js = readFileSync(join(root, 'landing/consent.js'), 'utf8');
+  const arb = { 'zh-Hant': 'zh', 'zh-Hans': 'zh_Hans', 'pt-PT': 'pt' };
+  assert.equal(Object.keys(LANGUAGES).length, 9);
+  for (const tag of Object.keys(LANGUAGES)) {
+    const title = new RegExp(`^ *'?${tag}'?: \\['([^']*)'`, 'm').exec(js)?.[1];
+    const app = JSON.parse(readFileSync(join(root, `app/lib/l10n/app_${arb[tag] ?? tag}.arb`), 'utf8')).cookieSettings;
+    const foot = /data-cookie-settings>([^<]*)<\/a>/.exec(on(`${tag === 'zh-Hant' ? '' : `${tag}/`}index.html`))?.[1];
+    assert.ok(title, tag);
+    assert.deepEqual({ foot, app }, { foot: title, app: title }, tag);
+  }
+});
+
+test("the box's text grows with the reader's font size, its buttons with it", () => {
+  const css = readFileSync(join(root, 'landing/consent.css'), 'utf8');
+  assert.doesNotMatch(css, /font-size: *[0-9.]+px/);
+  const button = /\.ck-btns button \{([^}]*)\}/.exec(css)[1];
+  assert.match(button, /(^|[ ;])min-height: 44px;/);
+  assert.doesNotMatch(button, /(^|[ ;])height:|white-space: nowrap/);
+});
+
 test('German words in the footer break with hyphens, not anywhere, when consent is on', () => {
   const rule = /:lang\(de\) \.foot-links a \{[^}]*hyphens: auto;[^}]*overflow-wrap: normal;/;
   assert.match(on('site.css'), rule);
