@@ -1563,5 +1563,13 @@
   "rosterTableDate": "날짜",
   "rosterTableWeekday": "요일",
   "rosterTableTopic": "주제·특별 순서",
-  "shareRosterFileRange": "{from}~{to}"
+  "shareRosterFileRange": "{from}~{to}",
+  "heardFromQuestion": "마르다의 쉼표를 어떻게 알게 되셨나요?",
+  "heardFromFriend": "지인이나 다른 교회의 소개",
+  "heardFromChatGroup": "LINE 또는 WhatsApp 그룹",
+  "heardFromSearch": "Google 검색",
+  "heardFromStoreSearch": "{store, select, appStore{App Store 검색} googlePlay{Google Play 검색} other{App Store 또는 Google Play 검색}}",
+  "heardFromOther": "기타",
+  "heardFromSkip": "건너뛰기",
+  "adminHeardFrom": "알게 된 경로"
 }

@@ -5436,6 +5436,40 @@ class L10nZh extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from到$to';
   }
+
+  @override
+  String get heardFromQuestion => '你從哪裡知道馬大別忙？';
+
+  @override
+  String get heardFromFriend => '朋友或其他教會介紹';
+
+  @override
+  String get heardFromChatGroup => 'LINE 或 WhatsApp 群組';
+
+  @override
+  String get heardFromSearch => 'Google 搜尋';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'App Store 搜尋',
+        'googlePlay': 'Google Play 搜尋',
+        'other': 'App Store 或 Google Play 搜尋',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => '其他';
+
+  @override
+  String get heardFromSkip => '略過';
+
+  @override
+  String get adminHeardFrom => '從哪裡知道';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -10870,4 +10904,38 @@ class L10nZhHans extends L10nZh {
   String shareRosterFileRange(String from, String to) {
     return '$from到$to';
   }
+
+  @override
+  String get heardFromQuestion => '你从哪里知道马大别忙？';
+
+  @override
+  String get heardFromFriend => '朋友或其他教会介绍';
+
+  @override
+  String get heardFromChatGroup => 'LINE 或 WhatsApp 群组';
+
+  @override
+  String get heardFromSearch => 'Google 搜索';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'App Store 搜索',
+        'googlePlay': 'Google Play 搜索',
+        'other': 'App Store 或 Google Play 搜索',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => '其他';
+
+  @override
+  String get heardFromSkip => '跳过';
+
+  @override
+  String get adminHeardFrom => '从哪里知道';
 }

@@ -306,7 +306,7 @@
         }
       },
       {
-        "regex": "^/(?:home|rosters|calendar|me|login|get-app|verify|welcome|loading|closed|import|add-to-home|turn-on-notifications|account|admin|dev|join|create|app)(?:/.*)?$",
+        "regex": "^/(?:home|rosters|calendar|me|login|get-app|verify|welcome|loading|closed|import|add-to-home|turn-on-notifications|heard-from|account|admin|dev|join|create|app)(?:/.*)?$",
         "destination": "/app.html"
       }
     ],

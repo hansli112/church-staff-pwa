@@ -5438,4 +5438,38 @@ class L10nKo extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from~$to';
   }
+
+  @override
+  String get heardFromQuestion => '마르다의 쉼표를 어떻게 알게 되셨나요?';
+
+  @override
+  String get heardFromFriend => '지인이나 다른 교회의 소개';
+
+  @override
+  String get heardFromChatGroup => 'LINE 또는 WhatsApp 그룹';
+
+  @override
+  String get heardFromSearch => 'Google 검색';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'App Store 검색',
+        'googlePlay': 'Google Play 검색',
+        'other': 'App Store 또는 Google Play 검색',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => '기타';
+
+  @override
+  String get heardFromSkip => '건너뛰기';
+
+  @override
+  String get adminHeardFrom => '알게 된 경로';
 }
