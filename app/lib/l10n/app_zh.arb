@@ -435,6 +435,8 @@
   "members": "同工",
   "invites": "邀請",
   "notifications": "通知",
+  "whatsNewTab": "新功能",
+  "@whatsNewTab": {"description": "Second tab of the 通知 page (#317): what each release added"},
   "account": "帳號",
   "about": "關於馬大別忙",
   "@about": { "description": "Row in 設定 and the title of its page: the version, updates, the privacy policy and the terms" },

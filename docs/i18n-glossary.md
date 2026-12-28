@@ -26,6 +26,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 行事曆 | 教會的行事曆（Google 日曆）；分頁名稱 | Calendar | 行事历 | カレンダー | 캘린더 |
 | 設定 | 第四個分頁：帳號、管理教會、通知等；以前叫「我的」 | Settings | 设置 | 設定 | 설정 |
 | 通知（列表） | 首頁鈴鐺打開的通知列表，畫面標題就叫「通知」；「設定 → 通知」那頁在列表上叫「通知設定」（#89） | Notifications / Notification settings | 通知 / 通知设置 | 通知 / 通知設定 | 알림 / 알림 설정 |
+| 新功能 | 通知列表的第二個頁籤：每次更新了什麼（#317）；用 App Store、Google Play 的說法 | What's New | 新功能 | 新機能 | 새로운 기능 |
 | 關於馬大別忙 | 設定裡的一列：版本、更新、隱私權政策、條款 | About Martha, sit | 关于马大别忙 | 「マルタ、ひと休み」について | 마르다의 쉼표 정보 |
 | 支持 | 支持這個平台的雲端費用，**不是**對教會的奉獻 | Support | 支持 | 応援 | 후원 |
 | 雲端費用 | 每月的雲端帳單 | Server costs | 云端费用 | サーバー費用 | 서버 비용 |
@@ -168,6 +169,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 完成 | Done | Fine | Fertig | Listo | Concluído |
 | 復原 | Undo | Annulla | Rückgängig | Deshacer | Anular |
 | 首頁 | Home | Home | Start | Inicio | Início |
+| 新功能 | What's New | Novità | Neue Funktionen | Novedades | Novidades |
 | 誰回報人數（事工頁，和人數頁的「負責回報」同一件事） | Who reports attendance | Chi segnala le presenze | Wer die Teilnehmerzahl meldet | Quién informa la asistencia | Quem regista a presença |
 
 - **德文**：聚會的「事件」叫 Anlass（不是 Besonderheit）；帳號用 Konto。

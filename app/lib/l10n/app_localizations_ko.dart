@@ -694,6 +694,9 @@ class L10nKo extends L10n {
   String get notifications => '알림';
 
   @override
+  String get whatsNewTab => '새로운 기능';
+
+  @override
   String get account => '계정';
 
   @override

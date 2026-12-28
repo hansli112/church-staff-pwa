@@ -693,6 +693,9 @@ class L10nZh extends L10n {
   String get notifications => '通知';
 
   @override
+  String get whatsNewTab => '新功能';
+
+  @override
   String get account => '帳號';
 
   @override
@@ -6125,6 +6128,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get notifications => '通知';
+
+  @override
+  String get whatsNewTab => '新功能';
 
   @override
   String get account => '账号';

@@ -701,6 +701,9 @@ class L10nDe extends L10n {
   String get notifications => 'Benachrichtigungen';
 
   @override
+  String get whatsNewTab => 'Neue Funktionen';
+
+  @override
   String get account => 'Konto';
 
   @override

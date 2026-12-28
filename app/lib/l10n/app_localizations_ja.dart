@@ -693,6 +693,9 @@ class L10nJa extends L10n {
   String get notifications => '通知';
 
   @override
+  String get whatsNewTab => '新機能';
+
+  @override
   String get account => 'アカウント';
 
   @override

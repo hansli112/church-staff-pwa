@@ -702,6 +702,9 @@ class L10nPt extends L10n {
   String get notifications => 'Notificações';
 
   @override
+  String get whatsNewTab => 'Novidades';
+
+  @override
   String get account => 'Conta';
 
   @override

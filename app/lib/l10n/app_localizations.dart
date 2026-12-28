@@ -1356,6 +1356,12 @@ abstract class L10n {
   /// **'通知'**
   String get notifications;
 
+  /// Second tab of the 通知 page (#317): what each release added
+  ///
+  /// In zh, this message translates to:
+  /// **'新功能'**
+  String get whatsNewTab;
+
   /// No description provided for @account.
   ///
   /// In zh, this message translates to:

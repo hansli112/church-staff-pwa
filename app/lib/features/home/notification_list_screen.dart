@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,10 +13,12 @@ import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/notifications.dart';
 import '../../state/providers.dart';
+import '../../state/whats_new.dart';
 import '../common/church_toast.dart';
 import '../common/errors.dart';
 import '../common/time_zones.dart';
 import '../me/turn_on_notifications.dart';
+import 'whats_new_list_view.dart';
 
 /// The bell on 首頁: opens the 通知列表, with a dot while this church's has
 /// something unread.
@@ -52,6 +56,8 @@ class NotificationBell extends ConsumerWidget {
 /// on the app icon; those unread when it opened keep a dot while it is open,
 /// until opened themselves. Each opens the page its push opens. Swiped
 /// left it is deleted, with 復原; swiped right it is read (its dot goes).
+///
+/// Its second tab is 新功能 (#317); it always opens on the first.
 class NotificationListScreen extends ConsumerStatefulWidget {
   const NotificationListScreen({super.key});
 
@@ -65,6 +71,23 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
 
   /// Opened from here: no dot when back.
   final _opened = <String>{};
+
+  var _whatsNew = false;
+
+  /// The 新功能 that were new as the tab showed: their dots stay while the
+  /// page is open.
+  final _fresh = <String>{};
+
+  /// 新功能 is showing [unseen]: seen from now on.
+  void _seeWhatsNew(Set<String> unseen) {
+    if (unseen.isEmpty) return;
+    _fresh.addAll(unseen);
+    // Not during the build this is called from.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      ref.read(whatsNewViewedProvider.notifier).add([for (final i in ref.read(whatsNewItemsProvider)) i.id]);
+    });
+  }
 
   @override
   void initState() {
@@ -132,11 +155,14 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     final all = ref.watch(churchNotificationListProvider)?.value;
     final seen = all?.seenAt(_seenBefore);
     final hasUnread = seen != null && all!.items.any((n) => seen.isUnread(n) && !_opened.contains(n.id));
+    final unseen = watchUnseenWhatsNew(ref);
+    if (_whatsNew) _seeWhatsNew(unseen);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notifications),
+        // 通知's own buttons.
         actions: [
-          if (all != null && all.items.isNotEmpty)
+          if (!_whatsNew && all != null && all.items.isNotEmpty)
             PopupMenuButton<String>(
               tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
               icon: const Icon(Symbols.more_horiz_rounded),
@@ -151,14 +177,63 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
                 PopupMenuItem(value: 'delete', child: Text(l10n.notifDeleteAll)),
               ],
             ),
-          IconButton(
-            tooltip: l10n.notifSettings,
-            icon: const Icon(Symbols.tune_rounded),
-            onPressed: () => context.push('/me/notifications'),
+          if (!_whatsNew)
+            IconButton(
+              tooltip: l10n.notifSettings,
+              icon: const Icon(Symbols.tune_rounded),
+              onPressed: () => context.push('/me/notifications'),
+            ),
+        ],
+      ),
+      body: Column(
+        children: [
+          _tabs(l10n, c, dot: !_whatsNew && unseen.isNotEmpty),
+          Expanded(
+            child: _whatsNew
+                ? WhatsNewListView(fresh: _fresh)
+                : _notifications(l10n, c, clock, now, turnOn, churchName),
           ),
         ],
       ),
-      body: (ref.watch(churchNotificationListProvider) ?? const AsyncLoading<NotificationList>()).when(
+    );
+  }
+
+  Widget _tabs(L10n l10n, AppColors c, {required bool dot}) {
+    // Scaled down, never cut or broken mid-word: a long language or large text.
+    Widget label(String text, {Key? key, bool dot = false}) => FittedBox(
+      key: key,
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.xs,
+        children: [
+          Text(text, maxLines: 1),
+          if (dot) const WhatsNewDot(key: ValueKey('whats-new-tab-dot')),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.s),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: label(l10n.notifications)),
+            ButtonSegment(
+              value: true,
+              label: label(l10n.whatsNewTab, key: const ValueKey('whats-new-tab'), dot: dot),
+            ),
+          ],
+          selected: {_whatsNew},
+          onSelectionChanged: (v) => setState(() => _whatsNew = v.first),
+        ),
+      ),
+    );
+  }
+
+  Widget _notifications(L10n l10n, AppColors c, ChurchClock clock, DateTime now, bool turnOn, String? churchName) =>
+      (ref.watch(churchNotificationListProvider) ?? const AsyncLoading<NotificationList>()).when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
         error: (_, _) => ErrorRetry(
@@ -197,9 +272,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
             ],
           );
         },
-      ),
-    );
-  }
+      );
 
   /// [child] swiped left to delete, right to read when [unread].
   Widget _swipeable(L10n l10n, NotificationItem n, {required bool unread, required Widget child}) => SwipeAction(

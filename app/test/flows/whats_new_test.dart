@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:martha/core/languages.dart';
+import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
+import 'package:martha/domain/models.dart';
+import 'package:martha/domain/whats_new.dart';
+import 'package:martha/domain/whats_new_list.dart';
+
+import '../support/harness.dart';
+import '../support/seed.dart';
+
+WhatsNew _item(String id, String name, int day, [WhatsNewFor who = WhatsNewFor.everyone]) => WhatsNew(
+  id: id,
+  date: Day(2026, 9, day),
+  who: who,
+  text: WhatsNewText(
+    zhHant: (name, '$name的說明'),
+    zhHans: (name, name),
+    en: (name, name),
+    ja: (name, name),
+    ko: (name, name),
+    it: (name, name),
+    de: (name, name),
+    es: (name, name),
+    pt: (name, name),
+  ),
+);
+
+final _fixture = [
+  _item('stats', '圖表', 27, WhatsNewFor.attendanceStats),
+  _item('share', '分享', 27),
+  _item('calendar', '日曆', 21),
+];
+
+Finder get _tabDot => find.byKey(const ValueKey('whats-new-tab-dot'));
+Finder _dot(String id) => find.byKey(ValueKey('whats-new-dot-$id'));
+
+Future<void> _openList(WidgetTester tester) async {
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/home/notifications');
+  await settle(tester);
+}
+
+Future<void> _switchTo(WidgetTester tester, String tab) async {
+  await tester.tap(find.descendant(of: find.byType(SegmentedButton<bool>), matching: find.text(tab)));
+  await settle(tester);
+}
+
+Future<void> _back(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
+  await settle(tester);
+}
+
+MemoryBackend _asStaff({DateTime? joined}) => seededChurch(as: staffMei)
+  ..addMember(
+    'grace',
+    Member(uid: staffMei.uid, name: staffMei.name, zones: staffMei.zones, joinedAt: joined),
+  );
+
+void main() {
+  testWidgets('通知 opens first; 新功能 lists every item by day, those not for all tagged, without 通知\'s buttons', (
+    tester,
+  ) async {
+    await pumpApp(tester, _asStaff(), whatsNew: _fixture);
+    await _openList(tester);
+    expect(find.byTooltip('通知設定'), findsOneWidget);
+    expect(findShown('分享'), findsNothing);
+
+    await _switchTo(tester, '新功能');
+    expect(find.byTooltip('通知設定'), findsNothing);
+    expect(findShown('分享的說明'), findsOneWidget);
+    expect(findShown('管理員、牧者、行政、負責人'), findsOneWidget);
+    expect(findShown('9/27'), findsOneWidget);
+    // By day, newest first; what everyone may use first.
+    double y(String text) => tester.getTopLeft(findShown(text)).dy;
+    expect(y('9/27'), lessThan(y('分享')));
+    expect(y('分享'), lessThan(y('圖表')));
+    expect(y('圖表'), lessThan(y('9/21')));
+    expect(y('9/21'), lessThan(y('日曆')));
+
+    await _switchTo(tester, '通知');
+    expect(find.byTooltip('通知設定'), findsOneWidget);
+  });
+
+  testWidgets('a dot on the tab and on what is new and mine, gone once seen, on this device', (tester) async {
+    final b = _asStaff();
+    await pumpApp(tester, b, whatsNew: _fixture);
+    // The bell's own dot is for notifications alone.
+    expect(find.byTooltip('通知'), findsOneWidget);
+    await _openList(tester);
+    expect(_tabDot, findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '未讀'), findsOneWidget);
+
+    await _switchTo(tester, '新功能');
+    expect(_tabDot, findsNothing);
+    expect(_dot('share'), findsOneWidget);
+    expect(_dot('calendar'), findsOneWidget);
+    expect(_dot('stats'), findsNothing, reason: 'not theirs');
+
+    await _back(tester);
+    await _openList(tester);
+    expect(findShown('分享'), findsNothing, reason: '通知 first again');
+    expect(_tabDot, findsNothing);
+    await _switchTo(tester, '新功能');
+    expect(_dot('share'), findsNothing);
+
+    // And after the app is opened again.
+    final saved = await phonePrefs();
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, b, whatsNew: _fixture, savedPrefs: saved);
+    await _openList(tester);
+    expect(_tabDot, findsNothing);
+  });
+
+  testWidgets('one who joined after they came out has no dot', (tester) async {
+    await pumpApp(tester, _asStaff(joined: DateTime.utc(2026, 9, 28)), whatsNew: _fixture);
+    await _openList(tester);
+    expect(_tabDot, findsNothing);
+    await _switchTo(tester, '新功能');
+    expect(findShown('分享'), findsOneWidget);
+  });
+
+  testWidgets('a 身分 given later lights nothing that was there before', (tester) async {
+    final b = _asStaff(joined: DateTime.utc(2026, 9, 26));
+    await pumpApp(tester, b, whatsNew: [_item('stats', '圖表', 27, WhatsNewFor.attendanceStats)]);
+    b.addMember(
+      'grace',
+      Member(uid: staffMei.uid, name: staffMei.name, role: Role.admin, joinedAt: DateTime.utc(2026, 9, 26)),
+    );
+    await settle(tester);
+    await _openList(tester);
+    expect(_tabDot, findsNothing);
+  });
+
+  testWidgets('an admin has dots on the admin items', (tester) async {
+    await pumpApp(tester, seededChurch(), whatsNew: _fixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(_dot('stats'), findsOneWidget);
+  });
+
+  // The shipped list, on a 390-wide phone: a failing test on any overflow.
+  for (final language in AppLanguage.values) {
+    for (final scale in [1.0, 2.0, 3.0]) {
+      testWidgets('新功能 fits in ${language.label} at $scale×', (tester) async {
+        await pumpApp(
+          tester,
+          seededChurch(),
+          deviceLocales: [language.locale],
+          textScale: scale,
+          whatsNew: whatsNewItems,
+        );
+        tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+        await _openList(tester);
+        await tester.tap(find.byKey(const ValueKey('whats-new-tab')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

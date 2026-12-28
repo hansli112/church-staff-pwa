@@ -25,6 +25,13 @@ if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
 fi
 
+# 新功能 (scripts/whats-new.mjs): a prod web release says what is new, or
+# WHATS_NEW=none that it has nothing to. Before the build, so it stops early.
+live="${WEB_LIVE_ORIGIN-https://$project.web.app}"
+if [ "$env_name" = prod ] && [[ ",$only," == *",hosting,"* ]] && [ -n "$live" ]; then
+  node "$root/scripts/whats-new.mjs" check "$live"
+fi
+
 if [[ ",$only," == *",hosting,"* ]]; then
   # Flutter removes only its tracked outputs. Start with a fresh generated
   # web directory so hashes/markers from dev cannot leak into prod (or vice

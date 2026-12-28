@@ -702,6 +702,9 @@ class L10nEs extends L10n {
   String get notifications => 'Notificaciones';
 
   @override
+  String get whatsNewTab => 'Novedades';
+
+  @override
   String get account => 'Cuenta';
 
   @override

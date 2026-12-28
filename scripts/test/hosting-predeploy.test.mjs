@@ -17,11 +17,13 @@ function deployment(t) {
   const dir = mkdtempSync(join(tmpdir(), 'martha-hosting-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'scripts'));
-  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs']) {
+  for (const script of ['hosting-predeploy.sh', 'firebase-preload.mjs', 'prune-web-archive.mjs', 'fingerprint-fonts.mjs', 'fingerprint-web.mjs', 'release-web.mjs', 'build-site.mjs', 'web-archive.mjs', 'csp.mjs', 'whats-new.mjs']) {
     copyFileSync(join(root, 'scripts', script), join(dir, 'scripts', script));
   }
   assert.ok(existsSync(join(root, 'landing/node_modules/marked')), 'use existing website dependencies; do not install in tests');
   copyFileSync(join(root, 'firebase.json'), join(dir, 'firebase.json'));
+  mkdirSync(join(dir, 'app/lib/domain'), { recursive: true });
+  copyFileSync(join(root, 'app/lib/domain/whats_new_list.dart'), join(dir, 'app/lib/domain/whats_new_list.dart'));
   cpSync(join(root, 'landing'), join(dir, 'landing'), { recursive: true });
   const web = join(dir, 'app/build/web');
   mkdirSync(join(web, 'assets/fonts'), { recursive: true });
