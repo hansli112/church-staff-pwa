@@ -91,6 +91,10 @@ final sessionEffectsProvider = Provider<void>((ref) {
   DateTime? refreshedAt;
   final lifecycle = AppLifecycleListener(
     onResume: () {
+      // A timer stands still while the phone sleeps: another day by now.
+      if (ref.read(churchTimeZoneProvider).today(ref.read(clockProvider)()) != ref.read(todayProvider)) {
+        ref.invalidate(todayProvider);
+      }
       final uid = ref.read(uidProvider);
       final wasOn = ref.read(pushPermissionProvider).value == PushPermission.granted;
       ref.invalidate(pushPermissionProvider);

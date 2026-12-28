@@ -1,0 +1,11 @@
+"name" = "내 봉사";
+"description" = "다가오는 내 봉사를 보여 줘요";
+"sample_service" = "주일예배";
+"sample_duty" = "찬양 인도";
+"sample_line" = "일 · 찬양 인도";
+"sample_month" = "10월";
+"sample_date" = "10월 4일 (일)";
+"sample_days_1" = "3일 후";
+"sample_days_2" = "10일 후";
+"sample_days_3" = "17일 후";
+"open_app" = "앱을 열고 봉사 일정을 새로 고치세요";

@@ -1582,5 +1582,11 @@
   "heardFromStoreSearch": "{store, select, appStore{App Store の検索} googlePlay{Google Play の検索} other{App Store や Google Play の検索}}",
   "heardFromOther": "その他",
   "heardFromSkip": "スキップ",
-  "adminHeardFrom": "知ったきっかけ"
+  "adminHeardFrom": "知ったきっかけ",
+  "homeWidgetInDays": "{days}日後",
+  "homeWidgetMoreDuties": "{names}など{count}件{others, select, other{}}",
+  "homeWidgetOtherDuties": "ほか{count}件",
+  "homeWidgetSignedOut": "ログインして奉仕の予定を確認",
+  "homeWidgetNoChurch": "アプリを開いて教会に参加",
+  "homeWidgetStale": "アプリを開いて奉仕の予定を更新"
 }

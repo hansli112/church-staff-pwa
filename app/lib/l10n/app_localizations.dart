@@ -9353,6 +9353,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'從哪裡知道'**
   String get adminHeardFrom;
+
+  /// 手機主畫面小工具 (#318): how far off a day of serving is, from two days on (今天, 明天 before that). The phone fills the number in, later than this is read, so it is never one
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天後'**
+  String homeWidgetInDays(String days);
+
+  /// 手機主畫面小工具: the duties of a day when there are more than fit: the first ones joined by listSeparator; count is all of them, others those not named. The phone fills these in
+  ///
+  /// In zh, this message translates to:
+  /// **'{names}等 {count} 項{others, select, other{}}'**
+  String homeWidgetMoreDuties(String names, String count, String others);
+
+  /// 手機主畫面小工具, small: under the first duty of a day, how many there are besides it. The phone fills it in
+  ///
+  /// In zh, this message translates to:
+  /// **'另有 {count} 項'**
+  String homeWidgetOtherDuties(String count);
+
+  /// 手機主畫面小工具, signed out: the one line on it
+  ///
+  /// In zh, this message translates to:
+  /// **'登入後查看你的服事'**
+  String get homeWidgetSignedOut;
+
+  /// 手機主畫面小工具, in no church yet: the one line on it
+  ///
+  /// In zh, this message translates to:
+  /// **'打開 App 加入教會'**
+  String get homeWidgetNoChurch;
+
+  /// 手機主畫面小工具, not updated for over 14 days: the one line on it, over linkSourceUpdated
+  ///
+  /// In zh, this message translates to:
+  /// **'打開 App 更新服事'**
+  String get homeWidgetStale;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

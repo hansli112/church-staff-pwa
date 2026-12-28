@@ -1582,5 +1582,11 @@
   "heardFromStoreSearch": "{store, select, appStore{App Store 검색} googlePlay{Google Play 검색} other{App Store 또는 Google Play 검색}}",
   "heardFromOther": "기타",
   "heardFromSkip": "건너뛰기",
-  "adminHeardFrom": "알게 된 경로"
+  "adminHeardFrom": "알게 된 경로",
+  "homeWidgetInDays": "{days}일 후",
+  "homeWidgetMoreDuties": "{names} 등 {count}개{others, select, other{}}",
+  "homeWidgetOtherDuties": "외 {count}개",
+  "homeWidgetSignedOut": "로그인하고 내 봉사를 확인하세요",
+  "homeWidgetNoChurch": "앱을 열고 교회에 가입하세요",
+  "homeWidgetStale": "앱을 열고 봉사 일정을 새로 고치세요"
 }

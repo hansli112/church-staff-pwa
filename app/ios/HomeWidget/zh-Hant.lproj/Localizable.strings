@@ -1,0 +1,11 @@
+"name" = "我的服事";
+"description" = "顯示你接下來的服事";
+"sample_service" = "主日崇拜";
+"sample_duty" = "敬拜主領";
+"sample_line" = "週日 · 敬拜主領";
+"sample_month" = "10月";
+"sample_date" = "10月4日 週日";
+"sample_days_1" = "3 天後";
+"sample_days_2" = "10 天後";
+"sample_days_3" = "17 天後";
+"open_app" = "打開 App 更新服事";

@@ -1,0 +1,11 @@
+"name" = "I miei turni";
+"description" = "I tuoi prossimi turni";
+"sample_service" = "Culto domenicale";
+"sample_duty" = "Guida della lode";
+"sample_line" = "dom · Guida della lode";
+"sample_month" = "ott";
+"sample_date" = "dom 4 ott";
+"sample_days_1" = "Tra 3 giorni";
+"sample_days_2" = "Tra 10 giorni";
+"sample_days_3" = "Tra 17 giorni";
+"open_app" = "Apri l’app per aggiornare i turni";

@@ -1,0 +1,11 @@
+"name" = "My schedule";
+"description" = "See when you’re serving next";
+"sample_service" = "Sunday Service";
+"sample_duty" = "Worship Leader";
+"sample_line" = "Sun · Worship Leader";
+"sample_month" = "Oct";
+"sample_date" = "Sun, Oct 4";
+"sample_days_1" = "In 3 days";
+"sample_days_2" = "In 10 days";
+"sample_days_3" = "In 17 days";
+"open_app" = "Open the app to refresh your schedule";

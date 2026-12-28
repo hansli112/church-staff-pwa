@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Where the app leaves what to show (Shared/HomeWidgetData.swift). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.app.marthasit</string>
+	</array>
+</dict>
+</plist>

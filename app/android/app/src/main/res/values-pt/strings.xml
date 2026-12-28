@@ -8,4 +8,15 @@
     <string name="share_pdf_too_large">O PDF tem mais de 20 MB. Use capturas de ecrã.</string>
     <string name="share_office_too_large">O ficheiro Word ou Excel tem mais de 10 MB. Guarde-o como PDF.</string>
     <string name="share_unsupported">Só é possível importar imagens, PDF, Word e Excel</string>
+    <string name="widget_name">As minhas escalas</string>
+    <string name="widget_description">As suas próximas escalas</string>
+    <string name="widget_sample_service">Culto de domingo</string>
+    <string name="widget_sample_duty">Louvor</string>
+    <string name="widget_sample_line">domingo · Louvor</string>
+    <string name="widget_sample_month">out.</string>
+    <string name="widget_sample_date">domingo, 4/10</string>
+    <string name="widget_sample_days_1">Daqui a 3 dias</string>
+    <string name="widget_sample_days_2">Daqui a 10 dias</string>
+    <string name="widget_sample_days_3">Daqui a 17 dias</string>
+    <string name="widget_open_app">Abra a app para atualizar as escalas</string>
 </resources>

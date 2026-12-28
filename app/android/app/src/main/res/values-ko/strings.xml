@@ -8,4 +8,15 @@
     <string name="share_pdf_too_large">PDF가 20 MB를 넘어요. 스크린샷을 사용해 주세요.</string>
     <string name="share_office_too_large">Word, Excel 파일이 10 MB를 넘어요. PDF로 저장해 주세요.</string>
     <string name="share_unsupported">이미지, PDF, Word, Excel만 가져올 수 있어요</string>
+    <string name="widget_name">내 봉사</string>
+    <string name="widget_description">다가오는 내 봉사를 보여 줘요</string>
+    <string name="widget_sample_service">주일예배</string>
+    <string name="widget_sample_duty">찬양 인도</string>
+    <string name="widget_sample_line">일 · 찬양 인도</string>
+    <string name="widget_sample_month">10월</string>
+    <string name="widget_sample_date">10월 4일 (일)</string>
+    <string name="widget_sample_days_1">3일 후</string>
+    <string name="widget_sample_days_2">10일 후</string>
+    <string name="widget_sample_days_3">17일 후</string>
+    <string name="widget_open_app">앱을 열고 봉사 일정을 새로 고치세요</string>
 </resources>

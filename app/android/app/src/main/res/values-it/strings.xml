@@ -8,4 +8,15 @@
     <string name="share_pdf_too_large">Il PDF supera i 20 MB. Usa degli screenshot.</string>
     <string name="share_office_too_large">Il file Word o Excel supera i 10 MB. Salvalo come PDF.</string>
     <string name="share_unsupported">Si possono importare solo immagini, PDF, Word ed Excel</string>
+    <string name="widget_name">I miei turni</string>
+    <string name="widget_description">I tuoi prossimi turni</string>
+    <string name="widget_sample_service">Culto domenicale</string>
+    <string name="widget_sample_duty">Guida della lode</string>
+    <string name="widget_sample_line">dom · Guida della lode</string>
+    <string name="widget_sample_month">ott</string>
+    <string name="widget_sample_date">dom 4 ott</string>
+    <string name="widget_sample_days_1">Tra 3 giorni</string>
+    <string name="widget_sample_days_2">Tra 10 giorni</string>
+    <string name="widget_sample_days_3">Tra 17 giorni</string>
+    <string name="widget_open_app">Apri l’app per aggiornare i turni</string>
 </resources>

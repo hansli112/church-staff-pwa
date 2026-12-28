@@ -110,6 +110,19 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        // What the home-screen widget is given to show (HomeWidget.kt).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "martha/home_widget").setMethodCallHandler { call, result ->
+            if (call.method != "shown" && call.method != "show") return@setMethodCallHandler result.notImplemented()
+            files.execute {
+                val answer = runCatching {
+                    if (call.method == "shown") HomeWidget.shown(applicationContext)
+                    else HomeWidget.show(applicationContext, call.arguments as String).let { null }
+                }
+                runOnUiThread {
+                    answer.fold({ result.success(it) }, { result.error("home_widget", null, null) })
+                }
+            }
+        }
         // Notifications turned off: the system does not ask again, so this
         // app's notification settings are the way back.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "martha/settings").setMethodCallHandler { call, result ->

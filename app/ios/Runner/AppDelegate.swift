@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -89,6 +90,34 @@ import UserNotifications
             return
           }
           result(original.open(path: path, title: title))
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MarthaHomeWidget") {
+      // What the home-screen widget is given to show (HomeWidgetData.swift).
+      let files = DispatchQueue(label: "martha.home_widget", qos: .utility)
+      let channel = FlutterMethodChannel(name: "martha/home_widget", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        switch call.method {
+        case "shown":
+          files.async {
+            let shown = String(decoding: HomeWidgetStore.shown() ?? Data(), as: UTF8.self)
+            DispatchQueue.main.async { result(shown) }
+          }
+        case "show":
+          let data = Data((call.arguments as? String ?? "").utf8)
+          files.async {
+            let kept = Result { try HomeWidgetStore.show(data) }
+            WidgetCenter.shared.reloadAllTimelines()
+            DispatchQueue.main.async {
+              switch kept {
+              case .success: result(nil)
+              case .failure: result(FlutterError(code: "home_widget", message: nil, details: nil))
+              }
+            }
+          }
         default:
           result(FlutterMethodNotImplemented)
         }

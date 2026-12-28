@@ -5960,4 +5960,34 @@ class L10nEs extends L10n {
 
   @override
   String get adminHeardFrom => 'Cómo nos conoció';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return 'En $days días';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      count,
+      {
+        'other': '',
+      },
+    );
+    return '$names y $others más$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return 'y $count más';
+  }
+
+  @override
+  String get homeWidgetSignedOut => 'Inicia sesión para ver cuándo sirves';
+
+  @override
+  String get homeWidgetNoChurch => 'Abre la app para unirte a una iglesia';
+
+  @override
+  String get homeWidgetStale => 'Abre la app para actualizar tus servicios';
 }

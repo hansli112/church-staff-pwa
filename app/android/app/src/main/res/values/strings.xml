@@ -16,4 +16,17 @@
     <string name="share_office_too_large">Word or Excel file is over 10 MB. Save it as a PDF.</string>
     <!-- Neither an image nor such a file. -->
     <string name="share_unsupported">Only images, PDF, Word, and Excel files can be imported</string>
+    <!-- The home-screen widget (HomeWidget.kt): in the phone's list of them,
+         where it shows a sample, and until the app is opened. -->
+    <string name="widget_name">My schedule</string>
+    <string name="widget_description">See when you’re serving next</string>
+    <string name="widget_sample_service">Sunday Service</string>
+    <string name="widget_sample_duty">Worship Leader</string>
+    <string name="widget_sample_line">Sun · Worship Leader</string>
+    <string name="widget_sample_month">Oct</string>
+    <string name="widget_sample_date">Sun, Oct 4</string>
+    <string name="widget_sample_days_1">In 3 days</string>
+    <string name="widget_sample_days_2">In 10 days</string>
+    <string name="widget_sample_days_3">In 17 days</string>
+    <string name="widget_open_app">Open the app to refresh your schedule</string>
 </resources>

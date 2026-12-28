@@ -1626,5 +1626,11 @@
   "heardFromStoreSearch": "{store, select, appStore{Ricerca su App Store} googlePlay{Ricerca su Google Play} other{Ricerca su App Store o Google Play}}",
   "heardFromOther": "Altro",
   "heardFromSkip": "Salta",
-  "adminHeardFrom": "Come ci ha conosciuto"
+  "adminHeardFrom": "Come ci ha conosciuto",
+  "homeWidgetInDays": "Tra {days} giorni",
+  "homeWidgetMoreDuties": "{names} +{others}{count, select, other{}}",
+  "homeWidgetOtherDuties": "+{count}",
+  "homeWidgetSignedOut": "Accedi per vedere i tuoi turni",
+  "homeWidgetNoChurch": "Apri l’app per unirti a una chiesa",
+  "homeWidgetStale": "Apri l’app per aggiornare i turni"
 }

@@ -1583,5 +1583,11 @@
   "heardFromStoreSearch": "{store, select, appStore{App Store search} googlePlay{Google Play search} other{App Store or Google Play search}}",
   "heardFromOther": "Other",
   "heardFromSkip": "Skip",
-  "adminHeardFrom": "Heard about us from"
+  "adminHeardFrom": "Heard about us from",
+  "homeWidgetInDays": "In {days} days",
+  "homeWidgetMoreDuties": "{names} + {others} more{count, select, other{}}",
+  "homeWidgetOtherDuties": "+{count} more",
+  "homeWidgetSignedOut": "Sign in to see when you’re serving",
+  "homeWidgetNoChurch": "Open the app to join a church",
+  "homeWidgetStale": "Open the app to refresh your schedule"
 }

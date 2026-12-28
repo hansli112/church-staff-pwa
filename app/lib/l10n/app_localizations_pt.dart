@@ -5956,4 +5956,34 @@ class L10nPt extends L10n {
 
   @override
   String get adminHeardFrom => 'Como nos conheceu';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return 'Daqui a $days dias';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      count,
+      {
+        'other': '',
+      },
+    );
+    return '$names e mais $others$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return 'e mais $count';
+  }
+
+  @override
+  String get homeWidgetSignedOut => 'Inicie sessão para ver quando está de serviço';
+
+  @override
+  String get homeWidgetNoChurch => 'Abra a app para se juntar a uma igreja';
+
+  @override
+  String get homeWidgetStale => 'Abra a app para atualizar as escalas';
 }

@@ -1626,5 +1626,11 @@
   "heardFromStoreSearch": "{store, select, appStore{Búsqueda en App Store} googlePlay{Búsqueda en Google Play} other{Búsqueda en App Store o Google Play}}",
   "heardFromOther": "Otro",
   "heardFromSkip": "Omitir",
-  "adminHeardFrom": "Cómo nos conoció"
+  "adminHeardFrom": "Cómo nos conoció",
+  "homeWidgetInDays": "En {days} días",
+  "homeWidgetMoreDuties": "{names} y {others} más{count, select, other{}}",
+  "homeWidgetOtherDuties": "y {count} más",
+  "homeWidgetSignedOut": "Inicia sesión para ver cuándo sirves",
+  "homeWidgetNoChurch": "Abre la app para unirte a una iglesia",
+  "homeWidgetStale": "Abre la app para actualizar tus servicios"
 }

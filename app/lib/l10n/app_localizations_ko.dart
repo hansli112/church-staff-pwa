@@ -5505,4 +5505,34 @@ class L10nKo extends L10n {
 
   @override
   String get adminHeardFrom => '알게 된 경로';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return '$days일 후';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      others,
+      {
+        'other': '',
+      },
+    );
+    return '$names 등 $count개$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return '외 $count개';
+  }
+
+  @override
+  String get homeWidgetSignedOut => '로그인하고 내 봉사를 확인하세요';
+
+  @override
+  String get homeWidgetNoChurch => '앱을 열고 교회에 가입하세요';
+
+  @override
+  String get homeWidgetStale => '앱을 열고 봉사 일정을 새로 고치세요';
 }
