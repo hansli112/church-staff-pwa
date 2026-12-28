@@ -72,6 +72,16 @@ test('Hosting CLI packages stable HTML/bootstrap with versioned JS and fonts, in
   assert.equal(readFileSync(join(web, 'flutter_bootstrap.js'), 'utf8'), bootstrap);
 });
 
+test('SITE_ANALYTICS=on without the consent box stops before the build is changed', (t) => {
+  const { dir, web } = deployment(t);
+  const html = readFileSync(join(web, 'index.html'), 'utf8');
+  for (const extra of [{ SITE_ANALYTICS: 'on', ANALYTICS_CONSENT: '' }, { SITE_ANALYTICS: 'yes', ANALYTICS_CONSENT: 'on' }]) {
+    assert.throws(() => predeploy(dir, extra), /SITE_ANALYTICS/);
+    assert.equal(readFileSync(join(web, 'index.html'), 'utf8'), html);
+    assert.equal(existsSync(join(web, 'app.html')), false);
+  }
+});
+
 test("the app's page has a policy for its scripts, the same page in the release's shell, and so has Google Calendar's last page", (t) => {
   const { dir, web } = deployment(t);
   copyFileSync(join(root, 'app/web/calendar-done.html'), join(web, 'calendar-done.html'));

@@ -27,14 +27,16 @@ export const APP_URLS = [
 interface Expression {
   notExpression?: Expression;
   andGroup?: { expressions: Expression[] };
-  filter?: { fieldName: string; stringFilter?: { matchType?: string; value: string } };
+  filter?: { fieldName: string; stringFilter?: { matchType?: string; value: string }; inListFilter?: { values: string[] } };
 }
 /** Reads a Data API FilterExpression as GA4 would, for the parts used here. */
 export function keeps(e: Expression, row: Record<string, string>): boolean {
   if (e.notExpression) return !keeps(e.notExpression, row);
   if (e.andGroup) return e.andGroup.expressions.every((x) => keeps(x, row));
-  const { fieldName, stringFilter } = e.filter!;
+  const { fieldName, stringFilter, inListFilter } = e.filter!;
   const v = row[fieldName];
+  if (inListFilter) return inListFilter.values.includes(v);
+  if (!stringFilter) throw new Error(`no filter on ${fieldName}`);
   if (!stringFilter.matchType || stringFilter.matchType === 'EXACT') return v === stringFilter.value;
   if (stringFilter.matchType === 'FULL_REGEXP') return new RegExp(`^(?:${stringFilter.value})$`).test(v);
   throw new Error(`matchType ${stringFilter.matchType}`);
