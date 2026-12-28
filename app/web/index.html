@@ -22,8 +22,8 @@
        short of the route or widget the work started from. -->
   <script>Error.stackTraceLimit = 100;</script>
   <!-- Before any other code, so from Google Analytics' first hit: an invite
-       link's code, which lets whoever has it join the church, is not sent
-       (docs/design.md, 數據與監控). gtag.js reads the address and referrer
+       link's code, which lets whoever has it join the church, is not sent,
+       nor is a name someone typed (docs/design.md, 數據與監控). gtag.js reads the address and referrer
        itself, on page changes too, so what it sends is rewritten rather
        than what it reads. The app's own requests are left alone. -->
   <script>/*martha-ga*/
@@ -35,9 +35,22 @@
       // In Europe (the consent script says so), no church ID either: in the
       // path (/c/ID) or the query (?church=ID).
       var church = new RegExp('(' + slash + 'c' + slash + '|(?:[?&]|%(?:25)*(?:3F|26))church(?:=|%(?:25)*3D))[A-Za-z0-9_-]+', 'gi');
+      // Nowhere, what a person typed: the duty's name in
+      // /me/groups/duty?name= (#313).
+      var typed = /((?:[?&]|%(?:25)*(?:3F|26))name(?:=|%((?:25)*)3D))([^&#\s]+)/gi;
+      function unnamed(text) {
+        return text.replace(typed, function (all, key, twentyFives, value) {
+          // The name ends at a & or # encoded less often than its `=`; one
+          // encoded as often is part of the name.
+          var depth = twentyFives === undefined ? 0 : twentyFives.length / 2 + 1;
+          var end = depth ? value.search(new RegExp('%(?:25){0,' + (depth - 1) + '}(?:26|23)', 'i')) : -1;
+          if (end === 0) return all;
+          return key + '_name_' + (end < 0 ? '' : unnamed(value.slice(end)));
+        });
+      }
       function clean(text) {
         if (typeof text !== 'string') return text;
-        text = text.replace(secret, '$1_code_');
+        text = unnamed(text.replace(secret, '$1_code_'));
         return window.marthaNoChurch ? text.replace(church, '$1_church_') : text;
       }
       // Where gtag.js sends: its events, its own diagnostics (/td on

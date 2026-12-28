@@ -176,3 +176,38 @@ test("in Europe, a church ID in the address's query (#307's /heard-from?church=)
   window.fetch(hit(heard));
   assert.equal(param(sent[1].url, 'dl'), heard);
 });
+
+test('a duty name in the address (#313, /me/groups/duty?name=) is not sent, wherever the visitor is', () => {
+  // As the app builds it (service_settings.dart): what a person typed.
+  const duty = `/me/groups/duty?${new URLSearchParams({ service: 'sunday', name: "王小明 & Mary's #1 = 50%" })}`;
+  const masked = '/me/groups/duty?service=sunday&name=_name_';
+  const login = `${APP}/login?from=${encodeURIComponent(duty)}`;
+  const twice = `${APP}/get-app?from=${encodeURIComponent(login)}`;
+  for (const europe of [false, true]) {
+    const { window, sent } = open();
+    window.marthaNoChurch = europe;
+    const body = new URLSearchParams({ en: 'click', 'ep.link_url': twice, 'ep.name': 'kept' }).toString();
+    window.fetch(hit(APP + duty, login), { body });
+    assert.equal(param(sent[0].url, 'dl'), APP + masked);
+    assert.equal(param(sent[0].url, 'dr'), `${APP}/login?from=${encodeURIComponent(masked)}`);
+    assert.equal(param(sent[0].url, 'tid'), 'G-TEST');
+    const fields = new URLSearchParams(sent[0].body);
+    assert.equal(
+      fields.get('ep.link_url'),
+      `${APP}/get-app?from=${encodeURIComponent(`${APP}/login?from=${encodeURIComponent(masked)}`)}`,
+    );
+    assert.equal(fields.get('ep.name'), 'kept');
+  }
+});
+
+test('what follows a masked name stays, at every depth, and the app\'s own request keeps the name', () => {
+  const { window, sent } = open();
+  const page = '/me/groups/duty?name=%E5%8F%B8%E7%90%B4&service=sunday#top';
+  const masked = '/me/groups/duty?name=_name_&service=sunday#top';
+  const login = (to) => `${APP}/login?from=${encodeURIComponent(to)}&utm_source=line`;
+  window.fetch(hit(APP + page, login(page)));
+  assert.equal(param(sent[0].url, 'dl'), APP + masked);
+  assert.equal(param(sent[0].url, 'dr'), login(masked));
+  window.fetch(APP + page);
+  assert.equal(sent[1].url, APP + page);
+});
