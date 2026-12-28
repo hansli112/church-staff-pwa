@@ -346,6 +346,16 @@
     hide();
     chosen();
   });
+  // Back on a page the browser had put away, which hears no storage event: a
+  // choice made on another page since is followed here too.
+  window.addEventListener('pageshow', function (e) {
+    var kept = e.persisted && read();
+    if (!kept) return;
+    record = kept;
+    if (api.state === (kept.choice === 'granted' ? 'allowed' : 'denied')) return;
+    hide();
+    chosen();
+  });
   // A tab left open past the 6 months: counting stops, and it is judged again.
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !record || holds(record)) return;

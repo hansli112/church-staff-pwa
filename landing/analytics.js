@@ -8,6 +8,18 @@
 (function () {
   // scripts/build-site.mjs fills this in.
   var SITE = {};
+
+  // Sent on from another language's page (chooser, scripts/build-site.mjs):
+  // the site the visitor came from, out of the address at once and held here
+  // only. Anyone can write an address: a site's name, or nothing.
+  var from = null;
+  var carried = /[#&]martha-from=([^&]*)$/.exec(location.hash);
+  if (carried) {
+    history.replaceState(history.state, '', location.pathname + location.search + location.hash.slice(0, carried.index));
+    try { from = decodeURIComponent(carried[1]); } catch (e) {}
+    if (!/^(?:https?|android-app):\/\/[^\/?#]+\/$/.test(from)) from = null;
+  }
+
   if (location.origin !== SITE.origin) return;
   var consent = window.marthaConsent;
   var allowed = false;
@@ -57,7 +69,9 @@
         window.dataLayer = [];
         gtag('js', new Date());
         // 180 days, as the choice is kept. Nothing for ads.
-        gtag('config', SITE.id, { cookie_expires: 15552000, allow_google_signals: false, allow_ad_personalization_signals: false });
+        var config = { cookie_expires: 15552000, allow_google_signals: false, allow_ad_personalization_signals: false };
+        if (from) config.page_referrer = from;
+        gtag('config', SITE.id, config);
       }
       later();
     } else if (before) {

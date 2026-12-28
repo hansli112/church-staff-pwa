@@ -17,6 +17,7 @@ import { withAnalytics } from '../site-analytics.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ID = 'G-TEST123';
+const IN_EFFECT = { announced: '2027-01-10', effective: '2027-01-20' };
 const TAGS = 'https://www.googletagmanager.com';
 const scratch = () => {
   const dir = mkdtempSync(join(tmpdir(), 'martha-site-ga-'));
@@ -25,7 +26,8 @@ const scratch = () => {
 };
 function build(options) {
   const out = scratch();
-  buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', heroLoop: false, ...options });
+  // On prod only with the policy that says what is counted in effect.
+  buildSite({ out, origin: 'https://marthasit.com', project: 'marthasit', heroLoop: false, privacyNext: IN_EFFECT, today: '2027-02-01', ...options });
   return (file) => readFileSync(join(out, file), 'utf8');
 }
 const on = build({ consent: 'on', analytics: 'on', measurementId: ID });
@@ -68,12 +70,14 @@ describe('what a build puts in the pages', () => {
 });
 
 /** The page [file] open, its counting script run. [state]: what consent says so far. */
-function visit(file = 'index.html', { state = null, search = '', origin = 'https://marthasit.com', kept = true } = {}) {
+function visit(file = 'index.html', { state = null, search = '', hash = '', referrer = '', origin = 'https://marthasit.com', kept = true } = {}) {
   let changed;
   let click;
   let reloads = 0;
   const waiting = [];
   const scripts = [];
+  const written = [];
+  let address = null;
   const used = [];
   const window = {
     addEventListener: (type, fn) => { if (type === 'load') waiting.push(fn); },
@@ -88,19 +92,24 @@ function visit(file = 'index.html', { state = null, search = '', origin = 'https
     window,
     document: {
       readyState: 'loading',
+      referrer,
       createElement: () => ({}),
       head: { appendChild: (s) => scripts.push(s) },
       addEventListener: (type, fn) => { if (type === 'click') click = fn; },
     },
-    location: { origin, search, reload: () => { reloads += 1; } },
-    localStorage: { getItem: () => { if (!kept) throw new Error('SecurityError'); return '{"choice":"denied"}'; } },
+    location: { origin, pathname: '/', search, hash, reload: () => { reloads += 1; } },
+    history: { state: null, replaceState: (state, title, url) => { address = url; } },
+    sessionStorage: { getItem: () => null, setItem: (k) => written.push(k) },
+    localStorage: { setItem: (k) => written.push(k),  getItem: () => { if (!kept) throw new Error('SecurityError'); return '{"choice":"denied"}'; } },
     URL,
     URLSearchParams,
     setTimeout: (fn) => waiting.push(fn),
   };
   runInNewContext(counter(on(file)), context);
   return {
-    used, scripts,
+    used, scripts, written,
+    /** What the address was changed to, if it was. */
+    get address() { return address; },
     get reloads() { return reloads; },
     decide: (next) => { window.marthaConsent.state = next; changed(next); },
     /** The page has loaded, and the browser is idle. */
@@ -203,6 +212,75 @@ describe('what is counted', () => {
     const page = visit('index.html', { state: 'allowed' });
     for (const href of [null, 'https://marthasit.com/features', 'https://marthasit.com/blog/home', 'https://line.me/home', 'mailto:support@marthasit.com']) page.press(href);
     assert.deepEqual(events(page), []);
+  });
+});
+
+describe('a visitor sent on to their language keeps where they came from', () => {
+  /** [file]'s language script in a browser that speaks German: where it sends them. */
+  const chosen = (html, { referrer, search = '', hash = '' }) => {
+    let sent = null;
+    const script = inline(html).find((s) => s.includes('function speaks'));
+    runInNewContext(script, {
+      location: { origin: 'https://marthasit.com', search, hash, replace: (to) => { sent = to; } },
+      navigator: { languages: ['de-DE'], userAgent: 'Mozilla/5.0' },
+      // Kept nowhere: whether it may be is not known yet.
+      localStorage: { getItem: () => null, setItem: () => assert.fail('kept') },
+      sessionStorage: { getItem: () => null, setItem: () => assert.fail('kept') },
+      document: { referrer, addEventListener() {} },
+      URL,
+    });
+    return sent;
+  };
+  const config = (page) => page.sent().find(([what]) => what === 'config')[2];
+
+  test('the site alone, without its path, in the address of the page they are sent to; nothing is kept', () => {
+    assert.equal(chosen(on('index.html'), { referrer: 'https://www.google.com/search?q=alice', search: '?a=1' }), '/de/?a=1#martha-from=https%3A%2F%2Fwww.google.com%2F');
+    assert.equal(chosen(on('index.html'), { referrer: 'android-app://com.google.android.gm/', hash: '#faq' }), '/de/#faq&martha-from=android-app%3A%2F%2Fcom.google.android.gm%2F');
+  });
+
+  test('not from a page of this site, nor from nowhere', () => {
+    for (const referrer of ['', 'https://marthasit.com/join/SECRET', 'https://marthasit.com', 'about:blank']) assert.equal(chosen(on('index.html'), { referrer }), '/de/', referrer);
+    assert.equal(chosen(on('index.html'), { referrer: 'https://marthasit.com.example/' }), '/de/#martha-from=https%3A%2F%2Fmarthasit.com.example%2F');
+  });
+
+  test('the support page, which counts nothing, is not told; nor is any page with it off', () => {
+    for (const html of [on('support.html'), off('index.html')]) assert.doesNotMatch(chosen(html, { referrer: 'https://www.google.com/' }), /martha-from/);
+  });
+
+  test('there it is taken out of the address at once, and counted only when allowed', () => {
+    const page = visit('de/index.html', { state: 'ask', search: '?a=1', hash: '#faq&martha-from=https%3A%2F%2Fwww.google.com%2F' });
+    assert.equal(page.address, '/?a=1#faq');
+    assert.deepEqual([page.sent(), page.written], [[], []]);
+    page.decide('allowed');
+    assert.equal(config(page).page_referrer, 'https://www.google.com/');
+    assert.deepEqual(page.written, []);
+  });
+
+  test('an address with none of it, or something else in it, counts as any', () => {
+    const plain = visit('index.html', { state: 'allowed', hash: '#faq' });
+    assert.equal(plain.address, null);
+    assert.equal('page_referrer' in config(plain), false);
+    for (const value of ['javascript%3Aalert(1)', '%E0%A4%A', 'https%3A%2F%2Fmarthasit.com%2Fjoin%2FSECRET', 'https%3A%2F%2Fa.example%2Fpath']) {
+      const page = visit('index.html', { state: 'allowed', hash: `#martha-from=${value}` });
+      assert.equal(page.address, '/', value);
+      assert.equal('page_referrer' in config(page), false, value);
+    }
+  });
+});
+
+describe('on prod only once the privacy policy that says so is in effect', () => {
+  const attempt = (options) => () => buildSite({ out: scratch(), origin: 'https://marthasit.com', project: 'marthasit', heroLoop: false, consent: 'on', analytics: 'on', measurementId: ID, ...options });
+
+  test('not before it is announced, nor before its day', () => {
+    assert.throws(attempt({ privacyNext: { announced: null, effective: null } }), /privacy policy/);
+    assert.throws(attempt({ privacyNext: IN_EFFECT, today: '2027-01-19' }), /privacy policy/);
+    assert.doesNotThrow(attempt({ privacyNext: IN_EFFECT, today: '2027-01-20' }));
+  });
+
+  test('dev is not held back, nor is prod with it off', () => {
+    const now = { announced: null, effective: null };
+    assert.doesNotThrow(attempt({ project: 'marthasit-dev', privacyNext: now }));
+    assert.doesNotThrow(attempt({ analytics: 'off', privacyNext: now }));
   });
 });
 

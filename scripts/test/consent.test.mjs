@@ -186,6 +186,49 @@ describe("the page's title, which GA4 reads and a church's page has the church's
   });
 });
 
+describe('back on a page the browser had put away (the back button)', () => {
+  const back = (page, persisted = true) => page.fire('pageshow', { persisted });
+
+  test('taken back on another page since: this one stops too', async () => {
+    for (const options of [{ stored: chosen('granted', 1) }, { region: { ask: false } }]) {
+      const page = await load({ cookies: ['_ga'], ...options });
+      page.consent.use('G-1');
+      assert.equal(page.consent.state, 'allowed');
+      page.local.set('analyticsConsent', chosen('denied'));
+      back(page);
+      assert.equal(page.consent.state, 'denied');
+      assert.equal(page.window['ga-disable-G-1'], true);
+      assert.equal(page.changes.at(-1)[0], 'denied');
+      assert.deepEqual([...page.jar], []);
+    }
+  });
+
+  test('agreed on another page since: counted here too, and no longer asked', async () => {
+    const page = await load();
+    assert.ok(page.box());
+    page.local.set('analyticsConsent', chosen('granted'));
+    back(page);
+    assert.equal(page.consent.state, 'allowed');
+    assert.equal(page.box(), undefined);
+  });
+
+  test('nothing changed, or a page opened as any: nothing happens', async () => {
+    const page = await load({ stored: chosen('granted', 1) });
+    const before = page.changes.length;
+    back(page);
+    page.local.set('analyticsConsent', chosen('denied'));
+    back(page, false);
+    assert.equal(page.changes.length, before);
+  });
+
+  test('a refusal only this page knows of (storage blocked) stands', async () => {
+    const page = await load({ storage: false });
+    page.consent.set('denied');
+    back(page);
+    assert.equal(page.consent.state, 'denied');
+  });
+});
+
 describe('who is asked', () => {
   test('in Europe with no choice: asked, nothing ticked, and cookies left from before are gone', async () => {
     const page = await load({ cookies: ['_ga', '_ga_ABC', 'other'] });

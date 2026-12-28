@@ -25,6 +25,7 @@ node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
 [ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
   node "$root/scripts/build-site.mjs" --check-dates
+  if [ "${SITE_ANALYTICS:-off}" = on ]; then node "$root/scripts/build-site.mjs" --check-counting; fi
   origin="https://marthasit.com"
 else
   origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"

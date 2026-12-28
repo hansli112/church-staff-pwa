@@ -47,6 +47,11 @@ if [[ ",$only," == *",hosting,"* ]]; then
   if [ "${SITE_ANALYTICS:-off}" = on ]; then
     if [ "${ANALYTICS_CONSENT:-off}" != on ]; then echo "SITE_ANALYTICS=on needs ANALYTICS_CONSENT=on" >&2; exit 1; fi
     node "$root/scripts/site-analytics.mjs" id "$root/app/config" "$project" > /dev/null
+    # On prod only with the privacy policy that says so in effect.
+    if [ "$project" = marthasit ]; then
+      [ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
+      node "$root/scripts/build-site.mjs" --check-counting
+    fi
   fi
   if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
     echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2

@@ -790,7 +790,7 @@ const originCard = (ga: Ga) => card('新使用者從哪來', `${sub('國家', 0)
 const languageCard = (ga: Ga) => (ga.languages.length ? card('使用者的裝置語言', languageRows(ga.languages)) : '');
 
 function siteCard(site: Site) {
-  const rows = [...site.stores, { label: '開啟網頁版', count: site.openedWeb }];
+  const rows = [...site.stores, { label: '按「開啟網頁版」', count: site.openedWeb }];
   const diffs = deltaCells(rows.map((r) => r.count));
   return card(`官網訪客 ${num(site.visitors[0])}`, `${sub('來源', 0)}${hbars(site.sources)}<div style="height:12px"></div>${table(['', '這週', '比上週'], rows.map((r, i) => [r.label, num(r.count[0]), diffs[i]]))}`, delta(...site.visitors));
 }

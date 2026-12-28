@@ -13,7 +13,9 @@
 //
 // --analytics (default off) counts the website's visitors in GA4 under
 // --measurement-id (landing/analytics.js), on the pages the consent box is
-// on, and only with it (--consent on): it asks that box.
+// on, and only with it (--consent on): it asks that box. On the production
+// site only once the privacy policy that says so is in effect
+// (--check-counting: whether it is).
 //
 // --payments (default off) turns on 線上支持 on the support page: the
 // amount picker and ECPay. Pages mark what shows only one way with
@@ -495,8 +497,13 @@ const LANGUAGE_SCRIPT = [speaks, browserLanguage].map((f) => f.toString().replac
  * foot of a page (or the app asked for with ?lang=), else their browser's,
  * else English. Search engines stay
  * (each page lists the others for them).
+ *
+ * [counts]: the page is counted in GA4, which would then see this page as
+ * where they came from. The site they did come from goes along in the
+ * address (its name only), and landing/analytics.js takes it out again:
+ * whether anything may be kept on the device is not known yet.
  */
-function chooser(language, pages) {
+function chooser(language, pages, counts) {
   return `<script>
 (function () {
   ${LANGUAGE_SCRIPT}
@@ -520,7 +527,11 @@ function chooser(language, pages) {
     if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
     picked = browserLanguage();
   }
-  if (picked !== ${JSON.stringify(language)} && pages[picked]) location.replace(pages[picked] + location.search + location.hash);
+  if (picked !== ${JSON.stringify(language)} && pages[picked]) ${counts ? `{
+    var from = (/^(?:https?|android-app):\\/\\/[^\\/?#]+/.exec(document.referrer) || [])[0];
+    var carried = from && from !== location.origin ? (location.hash ? '&' : '#') + 'martha-from=' + encodeURIComponent(from + '/') : '';
+    location.replace(pages[picked] + location.search + location.hash + carried);
+  }` : 'location.replace(pages[picked] + location.search + location.hash);'}
 })();
 </script>
 `;
@@ -805,6 +816,16 @@ function privacyPhase({ announced, effective }, today) {
 }
 
 /**
+ * Throws until the privacy policy that says the website counts its visitors
+ * is in effect: the one after 2026-12-25's, which said nothing of it. For the
+ * production site.
+ */
+function checkCountingPolicy(privacyNext, today) {
+  if (privacyPhase(privacyNext, today) === 'next' || PRIVACY_EFFECTIVE > '2026-12-25') return;
+  throw new Error(`SITE_ANALYTICS=on: the privacy policy that says the website counts its visitors is not in effect yet (PRIVACY_NEXT in scripts/build-site.mjs: ${privacyNext.effective ?? 'no day set'})`);
+}
+
+/**
  * Keeps the <!-- privacy:… --> parts of [html] that show in this [phase] and
  * drops the others. A marker left over, on the page or within a part, is
  * mistyped or has no pair, and would show text that isn't to be out yet.
@@ -918,6 +939,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   const counts = analytics === 'on';
   if (counts && !asks) throw new Error('--analytics on needs --consent on: nothing is counted without the consent box');
   if (counts && !/^G-[A-Z0-9]+$/.test(measurementId)) throw new Error(`--analytics on needs --measurement-id (G-…), not "${measurementId}"`);
+  if (counts && project === 'marthasit') checkCountingPolicy(privacyNext, today);
   const countingScripts = counts ? analyticsScripts(origin, measurementId) : null;
 
   /** What a page runs first for the consent box and, with it, GA4: nothing where neither is on. */
@@ -933,7 +955,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return scriptPolicy(storeLinks(withoutComments(
       clips(paymentParts(privacyParts(html, phase)), language)
-        .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}${statistics(language, page)}`)
+        .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages, counts && page !== '/support')}${FROM_APP}${statistics(language, page)}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
         .replace('<!-- site-footer -->', footer(language, page, available, asks))
@@ -1251,6 +1273,16 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   };
   if (args.includes('--check-dates')) {
     checkDates(flag('today') ?? todayInTaipei());
+    process.exit(0);
+  }
+  // What deploy.sh asks before it builds the app.
+  if (args.includes('--check-counting')) {
+    try {
+      checkCountingPolicy(PRIVACY_NEXT, todayInTaipei());
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
     process.exit(0);
   }
   const out = args[0];

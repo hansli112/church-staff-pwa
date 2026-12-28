@@ -195,6 +195,31 @@ test('SITE_ANALYTICS=on stops before anything is built without the consent box, 
   }
 });
 
+test('SITE_ANALYTICS=on on prod stops before the build until the privacy policy that says so is in effect', (t) => {
+  const dir = counted(t);
+  writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit","FIREBASE_MEASUREMENT_ID":"G-PROD1"}');
+  const site = join(dir, 'scripts/build-site.mjs');
+  const source = readFileSync(site, 'utf8');
+  const args = join(dir, 'flutter-args');
+  // The two dates as they were, whatever they are by now; then the ways the
+  // new policy is in effect: its day has come, or it is the one in force.
+  const dated = (now, next) => source.replace(/const PRIVACY_EFFECTIVE = .*;/, `const PRIVACY_EFFECTIVE = '${now}';`).replace(/const PRIVACY_NEXT = .*;/, `const PRIVACY_NEXT = ${next};`);
+  for (const [now, next, built] of [
+    ['2026-12-25', '{ announced: null, effective: null }', false],
+    ['2026-12-25', "{ announced: '2026-01-01', effective: '2999-01-01' }", false],
+    ['2026-12-25', "{ announced: '2026-01-01', effective: '2026-01-10' }", true],
+    ['2026-12-26', '{ announced: null, effective: null }', true],
+  ]) {
+    writeFileSync(site, dated(now, next));
+    rmSync(args, { force: true });
+    // Stopped at the build when it gets there.
+    const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: 'on', SITE_ANALYTICS: 'on', FAKE_FLUTTER_ARGS: args });
+    assert.equal(existsSync(args), built, `${now} ${next}: ${result.stderr}`);
+    if (!built) assert.match(result.stderr, /privacy policy/);
+    if (!built) assert.notEqual(result.status, 0);
+  }
+});
+
 test('the web app is told the last commit that changed app/, so its errors say which build they came from', (t) => {
   const dir = deployment(t);
   const args = join(dir, 'flutter-args');

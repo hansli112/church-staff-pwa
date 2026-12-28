@@ -374,6 +374,7 @@ describe('週報', () => {
       const mail = weeklyMail(r);
       assert.match(mail.html, />官網訪客 300</);
       assert.match(mail.html, /按 App Store/);
+      assert.match(mail.html, /按「開啟網頁版」/);
       assert.match(mail.text, /官網訪客 300，比上週 \+50（\+20%）/);
       assert.deepEqual(r.ga!.active, [120, 40], 'not among the users of the app');
     });
