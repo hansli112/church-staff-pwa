@@ -3682,10 +3682,19 @@ class L10nZh extends L10n {
   String get attendanceNoMeets => '還沒設聚會時間';
 
   @override
-  String get attendanceOtherDay => '新增一次聚會';
+  String get attendanceOtherDay => '填寫其他日期';
 
   @override
   String get attendanceOff => '未開啟';
+
+  @override
+  String get fill => '填寫';
+
+  @override
+  String get attendanceListedOnDay => '聚會當天才會列在這裡';
+
+  @override
+  String get attendanceSetFillers => '設定負責回報';
 
   @override
   String attendanceOverviewMissing(int count) {
@@ -9168,10 +9177,19 @@ class L10nZhHans extends L10nZh {
   String get attendanceNoMeets => '还没设聚会时间';
 
   @override
-  String get attendanceOtherDay => '新增一次聚会';
+  String get attendanceOtherDay => '填写其他日期';
 
   @override
   String get attendanceOff => '未开启';
+
+  @override
+  String get fill => '填写';
+
+  @override
+  String get attendanceListedOnDay => '聚会当天才会列在这里';
+
+  @override
+  String get attendanceSetFillers => '设置负责回报';
 
   @override
   String attendanceOverviewMissing(int count) {

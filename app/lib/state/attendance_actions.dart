@@ -178,9 +178,10 @@ class AttendanceActions {
     ], (key, day) async => (people: await _attendance.remind(key, day), late: false));
   }
 
-  /// Turns 人數統計 on for the whole church, from today, or off.
+  /// Turns 人數統計 on for the whole church, from the Sunday of today's week,
+  /// so that week's meetings are all asked for (#316), or off.
   Future<void> turnChurch({required bool on}) =>
-      _ref.churchData.save(ChurchFields(attendanceSince: (on ? _ref.read(todayProvider) : null,)));
+      _ref.churchData.save(ChurchFields(attendanceSince: (on ? weekOf(_ref.read(todayProvider)) : null,)));
 
   /// Adds a 其他聚會 named [name]; its ID.
   Future<String> addGathering(String name) => _attendance.saveGathering(Gathering(id: '', name: name));

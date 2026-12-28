@@ -3925,10 +3925,19 @@ class L10nPt extends L10n {
   String get attendanceNoMeets => 'Ainda não há horário de reunião definido';
 
   @override
-  String get attendanceOtherDay => 'Adicionar uma reunião';
+  String get attendanceOtherDay => 'Preencher outra data';
 
   @override
   String get attendanceOff => 'Desativado';
+
+  @override
+  String get fill => 'Preencher';
+
+  @override
+  String get attendanceListedOnDay => 'As reuniões aparecem aqui no próprio dia';
+
+  @override
+  String get attendanceSetFillers => 'Definir quem regista';
 
   @override
   String attendanceOverviewMissing(int count) {
@@ -5399,7 +5408,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get offeringFill => 'Registrar oferta';
+  String get offeringFill => 'Preencher oferta';
 
   @override
   String get offeringExport => 'Exportar';

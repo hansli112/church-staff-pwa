@@ -22,6 +22,7 @@ import 'fillers_sheet.dart';
 import 'offering_fill.dart';
 import 'service_staff.dart' show savedOrSaid;
 import 'unread_page.dart';
+import 'week_bar.dart';
 
 /// What a meeting's row says of its 奉獻: the amount for who see it, else
 /// only whether it is filled in; nothing while the amounts are being read.
@@ -170,12 +171,10 @@ class ServiceOfferingScreen extends ConsumerWidget {
     final from = ref.watch(offeringFromProvider(serviceId));
     final days = ref.watch(offeringMeetingsProvider(serviceId));
     if (days == null) {
-      return unreadPage(
-        context,
-        ref,
-        [offeringFilledProvider((key, from)), offeringPausesProvider(key)],
-        title: Text(l10n.offeringOf(service.name)),
-      );
+      return unreadPage(context, ref, [
+        offeringFilledProvider((key, from)),
+        offeringPausesProvider(key),
+      ], title: Text(l10n.offeringOf(service.name)));
     }
     final today = ref.watch(todayProvider);
     // Read, or [days] would be null.
@@ -212,11 +211,7 @@ class ServiceOfferingScreen extends ConsumerWidget {
                     context,
                     ref.churchData.offering.savePauses(
                       key,
-                      pausesTurned(
-                        pauses,
-                        on: on,
-                        today: today,
-                      ),
+                      pausesTurned(pauses, on: on, today: today),
                     ),
                   ),
                 ),
@@ -276,16 +271,14 @@ class ServiceOfferingScreen extends ConsumerWidget {
     await savedOrSaid(context, ref.churchData.offering.saveFillers(ServiceGroup(service.id).key, picked.people));
   }
 
-  /// 新增一次聚會: a day picked, back to a year ago, then 填寫奉獻 for it.
+  /// 填寫其他日期: a day picked, back to a year ago, then 填寫奉獻 for it.
   Future<void> _otherDay(BuildContext context, WidgetRef ref, Service service, Day today) async {
-    final picked = await pickDay(
+    final day = await pickPastDay(
       context,
       title: L10n.of(context).attendanceOtherDay,
-      initial: today.midnight,
-      first: today.addDays(-366).midnight,
-      last: today.midnight,
+      today: today,
     );
-    if (picked == null || !context.mounted) return;
-    await fillOffering(context, ref, service, Day(picked.year, picked.month, picked.day));
+    if (day == null || !context.mounted) return;
+    await fillOffering(context, ref, service, day);
   }
 }

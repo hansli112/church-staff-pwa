@@ -3929,10 +3929,19 @@ class L10nIt extends L10n {
   String get attendanceNoMeets => 'Ancora nessun orario di incontro impostato';
 
   @override
-  String get attendanceOtherDay => 'Aggiungi un incontro';
+  String get attendanceOtherDay => 'Compila un’altra data';
 
   @override
   String get attendanceOff => 'Disattivate';
+
+  @override
+  String get fill => 'Compila';
+
+  @override
+  String get attendanceListedOnDay => 'Gli incontri compaiono qui il giorno stesso';
+
+  @override
+  String get attendanceSetFillers => 'Scegli chi segnala';
 
   @override
   String attendanceOverviewMissing(int count) {
@@ -5403,7 +5412,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get offeringFill => 'Inserisci l’offerta';
+  String get offeringFill => 'Compila l’offerta';
 
   @override
   String get offeringExport => 'Esporta';
