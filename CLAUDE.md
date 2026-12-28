@@ -9,8 +9,9 @@
 - App：`cd app && flutter test --no-pub test/<相關的檔>`，再跑 `flutter analyze`。改了 `.arb` 先跑 `flutter gen-l10n`。
 - Functions：`cd functions && npm run typecheck`，測試只跑相關的檔：`npx firebase emulators:exec --only firestore,auth,storage --project demo-martha --config ../firebase.json "node --import tsx --test --test-concurrency=1 test/<相關的檔>.test.ts"`。
 - Rules：`cd firestore-tests && npm test`。
+- Scripts（`scripts/`、`landing/`、`firebase.json`）：`node --test scripts/test/<相關的檔>.test.mjs`（先在 `landing` 跑過 `npm ci`、在 `app` 跑過 `flutter pub get`），整套是 `scripts/check.sh scripts`。
 - 改到 Backend 介面時，才跑 `scripts/check.sh contract`。
-- commit 前，對改到的部分跑一次 `scripts/check.sh app`、`functions` 或 `rules`。
+- commit 前，對改到的部分跑一次 `scripts/check.sh app`、`functions`、`rules` 或 `scripts`。
 
 ## 長時間的指令
 
