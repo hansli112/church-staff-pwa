@@ -5951,6 +5951,17 @@ class L10nDe extends L10n {
   String get shareRosterNext7Days => 'Nächste 7 Tage';
 
   @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Monate',
+      one: '1 Monat',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String shareRosterPrevMonths(int count) {
     return 'Vorherige $count Monate';
   }
@@ -5964,7 +5975,7 @@ class L10nDe extends L10n {
   String get shareRosterNone => 'Kein Dienstplan in diesem Zeitraum';
 
   @override
-  String get shareRosterTooMany => 'Zu viele Termine. Wähle einen kürzeren Zeitraum';
+  String get shareRosterTooMany => 'Zu viele Termine. Wähle einen kürzeren Zeitraum.';
 
   @override
   String shareRosterShareCount(int count) {

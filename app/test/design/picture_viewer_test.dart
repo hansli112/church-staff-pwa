@@ -151,6 +151,24 @@ void main() {
     expect(zoom(tester), 2);
   });
 
+  testWidgets('closed, no picture is left in memory', (tester) async {
+    await open(tester);
+    final images = [for (final i in tester.widgetList<Image>(find.byType(Image, skipOffstage: false))) i.image];
+    expect(images, isNotEmpty);
+    // Decoded in real time, and so kept by the cache.
+    for (var i = 0; i < 20 && imageCache.currentSize == 0; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(images.any((i) => imageCache.statusForKey(i).keepAlive), isTrue);
+    await tester.tap(find.byTooltip('關閉'));
+    await settle(tester);
+    expect(viewer, findsNothing);
+    for (final image in images) {
+      expect(imageCache.statusForKey(image).tracked, isFalse);
+    }
+  });
+
   testWidgets('one picture has no count, and stays', (tester) async {
     await open(tester, count: 1);
     expect(find.text('1/1'), findsNothing);

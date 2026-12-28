@@ -5481,6 +5481,16 @@ class L10nKo extends L10n {
   String get shareRosterNext7Days => '앞으로 7일';
 
   @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개월',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String shareRosterPrevMonths(int count) {
     return '이전 $count개월';
   }
@@ -5494,7 +5504,7 @@ class L10nKo extends L10n {
   String get shareRosterNone => '이 기간의 봉사표가 없어요';
 
   @override
-  String get shareRosterTooMany => '날짜가 너무 많아요. 더 짧은 기간을 선택해 주세요';
+  String get shareRosterTooMany => '날짜가 너무 많아요. 더 짧은 기간을 선택해 주세요.';
 
   @override
   String shareRosterShareCount(int count) {

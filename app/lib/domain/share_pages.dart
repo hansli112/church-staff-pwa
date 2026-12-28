@@ -29,6 +29,11 @@ List<RosterRange> rosterRanges(Service? service) => [
     if (r != RosterRange.week || (service?.weekdays.length ?? 0) > 1) r,
 ];
 
+/// [picked], or 下次 where [service] has no such 範圍: 接下來 7 天 kept from
+/// one that meets more often. As [picked] until the service is read.
+RosterRange rangeFor(Service? service, RosterRange picked) =>
+    service == null || rosterRanges(service).contains(picked) ? picked : RosterRange.next;
+
 /// The 範圍 to open on, [last] being the one shared last on this phone and
 /// [first] the one for the first time. Opened from another month ([month])
 /// than this one and the [next] meeting's, 下次 and 接下來 7 天 give that

@@ -3293,6 +3293,8 @@
   "@shareRosterNext": {"description": "分享服事表 範圍: the next meeting only, with its date", "placeholders": {"date": {"type": "String", "example": "1月3日"}}},
   "shareRosterNext7Days": "接下來 7 天",
   "@shareRosterNext7Days": {"description": "分享服事表 範圍: the meetings of today and the six days after, for a service that meets more than once a week"},
+  "shareRosterMonths": "{count, plural, other{{count} 個月}}",
+  "@shareRosterMonths": {"description": "分享服事表: how many months the range takes in, in its menu", "placeholders": {"count": {"type": "int"}}},
   "shareRosterPrevMonths": "前 {count} 個月",
   "@shareRosterPrevMonths": {"description": "Accessibility label of ‹ by the months shown: turns back 3 or 6 months", "placeholders": {"count": {"type": "int"}}},
   "shareRosterNextMonths": "後 {count} 個月",

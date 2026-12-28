@@ -1577,6 +1577,7 @@
   "shareRosterFileRange": "{from}到{to}",
   "shareRosterNext": "下次・{date}",
   "shareRosterNext7Days": "接下来 7 天",
+  "shareRosterMonths": "{count, plural, other{{count} 个月}}",
   "shareRosterPrevMonths": "前 {count} 个月",
   "shareRosterNextMonths": "后 {count} 个月",
   "shareRosterNone": "这段时间没有服事表",

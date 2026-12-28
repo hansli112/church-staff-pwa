@@ -5479,6 +5479,16 @@ class L10nZh extends L10n {
   String get shareRosterNext7Days => '接下來 7 天';
 
   @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個月',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String shareRosterPrevMonths(int count) {
     return '前 $count 個月';
   }
@@ -11020,6 +11030,16 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get shareRosterNext7Days => '接下来 7 天';
+
+  @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个月',
+    );
+    return '$_temp0';
+  }
 
   @override
   String shareRosterPrevMonths(int count) {

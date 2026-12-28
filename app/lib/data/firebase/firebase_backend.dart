@@ -2125,22 +2125,24 @@ class _FirestoreShareSnapshots implements ShareSnapshotData {
   DocumentReference<Json> _doc(String id) => _c._col('shareSnapshots').doc(id);
 
   @override
-  Future<ShareSnapshot?> last(String service, Day month) => _guard(() async {
-    final data = (await _doc(SharedMonth.idFor(service, month)).get()).data();
+  Future<ShareSnapshot?> last(String service, Day month) =>
+      _guard(() async => _of((await _doc(SharedMonth.idFor(service, month)).get()).data()));
+
+  static ShareSnapshot? _of(Json? data) {
     final shared = data == null ? null : SharedMonth.fromJson(data);
     final at = data?['sharedAt'];
     if (shared == null || at is! Timestamp) return null;
     return ShareSnapshot(month: shared, at: at.toDate(), by: '${data!['by'] ?? ''}');
-  });
+  }
 
   @override
-  Future<void> keep(SharedMonth month) {
+  Future<void> keep(SharedMonth month, {required bool whole}) {
     final ref = _doc(month.id);
     final uid = _c._calls._auth.currentUser?.uid ?? '';
-    return _c._write(
-      ref,
-      (tx) => tx.set(ref, {...month.toJson(), 'sharedAt': FieldValue.serverTimestamp(), 'by': uid}),
-    );
+    return _c._transaction((tx) async {
+      final kept = month.keptOver(_of((await tx.get(ref)).data()), whole: whole);
+      tx.set(ref, {...kept.toJson(), 'sharedAt': FieldValue.serverTimestamp(), 'by': uid});
+    });
   }
 }
 

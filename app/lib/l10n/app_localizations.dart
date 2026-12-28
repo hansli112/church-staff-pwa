@@ -9318,6 +9318,12 @@ abstract class L10n {
   /// **'接下來 7 天'**
   String get shareRosterNext7Days;
 
+  /// 分享服事表: how many months the range takes in, in its menu
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 個月}}'**
+  String shareRosterMonths(int count);
+
   /// Accessibility label of ‹ by the months shown: turns back 3 or 6 months
   ///
   /// In zh, this message translates to:

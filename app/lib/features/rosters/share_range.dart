@@ -108,6 +108,16 @@ class ShareDates extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether 圖片 is on its way out: until then nothing of what is shared
+  /// changes ([HeldWhileSharing]).
+  bool get sharing => _sharing;
+  bool _sharing = false;
+  set sharing(bool on) {
+    if (on == _sharing) return;
+    _sharing = on;
+    notifyListeners();
+  }
+
   Set<Day> get picked => _picked;
   final _picked = <Day>{};
 
@@ -115,6 +125,26 @@ class ShareDates extends ChangeNotifier {
     if (!_picked.remove(day)) _picked.add(day);
     notifyListeners();
   }
+}
+
+/// [child], what is shared or how: neither tapped, swiped nor reached by
+/// keyboard while [dates] is being shared. It looks the same: 分享 says it
+/// is busy.
+class HeldWhileSharing extends StatelessWidget {
+  const HeldWhileSharing({super.key, required this.dates, required this.child});
+
+  final ShareDates dates;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: dates,
+    builder: (_, child) => AbsorbPointer(
+      absorbing: dates.sharing,
+      child: ExcludeFocus(excluding: dates.sharing, child: child!),
+    ),
+    child: child,
+  );
 }
 
 /// [copyDays] far enough on for [range] from [month], for [daysInRange].
@@ -193,23 +223,17 @@ String _span(Day first, Day last, DateFormat withYear, DateFormat without, Strin
   return join(of(first, year: !sameYear || _yearFirst), of(last, year: !sameYear || !_yearFirst));
 }
 
-/// [range] as the menu says it: with 下次's date, and its months by name.
-String rangeName(L10n l10n, RosterRange range, {required Day from, required Day today, required Day? next}) {
-  String month(Day day) => toBeginningOfSentenceCase(DateFormat.MMMM().format(day.midnight));
-  return switch (range) {
-    RosterRange.next =>
-      next == null ? l10n.copyTextNext : l10n.shareRosterNext(DateFormat.MMMd().format(next.midnight)),
-    RosterRange.week => l10n.shareRosterNext7Days,
-    RosterRange.month => from == today.firstOfMonth ? l10n.calThisMonth : month(from),
-    RosterRange.threeMonths || RosterRange.sixMonths => l10n.shareRosterFileRange(
-      month(from),
-      DateFormat.MMMM().format(addMonths(from, range.months - 1).midnight),
-    ),
-    RosterRange.picked => l10n.copyTextPickDates,
-  };
-}
+/// [range] as the menu says it: with 下次's date, or how many months. Which
+/// months, [ShareMonths] says.
+String rangeName(L10n l10n, RosterRange range, {required Day? next}) => switch (range) {
+  RosterRange.next => next == null ? l10n.copyTextNext : l10n.shareRosterNext(DateFormat.MMMd().format(next.midnight)),
+  RosterRange.week => l10n.shareRosterNext7Days,
+  RosterRange.month || RosterRange.threeMonths || RosterRange.sixMonths => l10n.shareRosterMonths(range.months),
+  RosterRange.picked => l10n.copyTextPickDates,
+};
 
-/// ‹ the months shown ›: a month, three or six at a time.
+/// ‹ the months shown ›: a month, three or six at a time. The only place
+/// that says which they are.
 class ShareMonths extends StatelessWidget {
   const ShareMonths({super.key, required this.from, required this.range, required this.onChanged});
 

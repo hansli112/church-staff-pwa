@@ -92,18 +92,22 @@ class _ShareRosterSheetState extends ConsumerState<_ShareRosterSheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.m),
-            child: SegmentedButton<ShareFormat>(
-              showSelectedIcon: false,
-              segments: [
-                for (final (format, label) in [
-                  (ShareFormat.image, l10n.shareRosterImage),
-                  (ShareFormat.text, l10n.shareRosterText),
-                  (ShareFormat.table, l10n.shareRosterTable),
-                ])
-                  ButtonSegment(value: format, label: Text(label, maxLines: 1)),
-              ],
-              selected: {_format},
-              onSelectionChanged: (v) => setState(() => _seen.add(_format = v.first)),
+            // 文字 turns the months of 圖片 too.
+            child: HeldWhileSharing(
+              dates: _dates,
+              child: SegmentedButton<ShareFormat>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final (format, label) in [
+                    (ShareFormat.image, l10n.shareRosterImage),
+                    (ShareFormat.text, l10n.shareRosterText),
+                    (ShareFormat.table, l10n.shareRosterTable),
+                  ])
+                    ButtonSegment(value: format, label: Text(label, maxLines: 1)),
+                ],
+                selected: {_format},
+                onSelectionChanged: (v) => setState(() => _seen.add(_format = v.first)),
+              ),
             ),
           ),
           Expanded(

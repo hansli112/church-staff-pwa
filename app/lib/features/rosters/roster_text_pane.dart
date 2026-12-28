@@ -56,9 +56,7 @@ class _RosterTextPaneState extends ConsumerState<RosterTextPane> {
     final service = services.value?.byId(widget.serviceType);
     final saved = ref.watch(savedRostersProvider);
     final arranges = widget.everyDuty ? const Arranges.all() : ref.watch(arrangesProvider(widget.serviceType));
-    // 接下來 7 天 kept from a service that meets more often: 下次 here.
-    final ranges = rosterRanges(service);
-    final range = service == null || ranges.contains(_range) ? _range : RosterRange.next;
+    final range = rangeFor(service, _range);
     // Null until both are read.
     List<Roster>? daysFrom(Day month) => service == null || saved.value == null
         ? null
@@ -107,12 +105,10 @@ class _RosterTextPaneState extends ConsumerState<RosterTextPane> {
       children: [
         ShareRange<RosterRange>(
           value: range,
-          options: ranges,
+          options: rosterRanges(service),
           label: (r) => rangeName(
             l10n,
             r,
-            from: dates.from,
-            today: today,
             next: days == null ? null : nextCopyDay(days)?.day,
           ),
           onChanged: (r) => setState(() => _range = r),

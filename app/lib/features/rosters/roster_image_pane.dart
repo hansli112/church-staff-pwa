@@ -69,6 +69,9 @@ typedef _Pictures = ({
   String? instead,
 });
 
+/// What is shown now, and the 範圍 it is of.
+typedef _Shown = ({_Pictures pictures, RosterRange range});
+
 /// What was saved in the months from the first day given, that many, before
 /// today, which savedRostersProvider leaves out: months gone by, or this
 /// one's first weeks, arranged.
@@ -127,7 +130,9 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
 
   /// The pictures shown, the first and the second.
   final _shown = [for (var i = 0; i < maxPages; i++) GlobalKey()];
-  bool _sharing = false;
+
+  /// As last built: painted, if at all, in the same frame.
+  late _Shown _now;
 
   /// 標出異動: on until turned off.
   bool _marking = true;
@@ -182,52 +187,65 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
     return png;
   }
 
-  /// Shares [shown]'s pictures, then keeps its days as last shared: the
+  /// Shares the pictures shown, then keeps their days as last shared: the
   /// next marks what changes after them. Not kept, the next marks from the
   /// ones before; the pictures went out either way.
-  Future<void> _share(_Pictures shown, RosterRange range) async {
-    if (_sharing) return;
-    setState(() => _sharing = true);
+  Future<void> _share() async {
+    final dates = widget.dates;
+    if (dates.sharing) return;
+    dates.sharing = true;
     try {
-      final count = shown.pictures.length;
-      // Drawn already, nothing is waited for between the tap and the share
-      // sheet, which a phone's browser asks.
+      // Someone else may change the roster while they are drawn, which takes
+      // a second or two: drawn again then, so that every picture and what is
+      // kept of them are the same. A few times: it does change once at most.
+      _Shown? drawn;
       final pngs = <Uint8List>[];
-      for (var i = 0; i < count; i++) {
-        final png = _drawn[i] ?? await _png(i);
-        if (png == null || !mounted) return;
-        pngs.add(png);
+      for (var tries = 0; drawn == null && tries < 5; tries++) {
+        final paint = _paints;
+        pngs.clear();
+        for (var i = 0; i < _now.pictures.pictures.length; i++) {
+          // Drawn already, nothing is waited for between the tap and the
+          // share sheet, which a phone's browser asks.
+          final png = _drawn[i] ?? await _png(i);
+          if (!mounted) return;
+          if (png == null) break;
+          pngs.add(png);
+        }
+        final now = _now;
+        final count = now.pictures.pictures.length;
+        if (paint == _paints && count > 0 && pngs.length == count && !now.pictures.reading) drawn = now;
       }
-      final names = uniqueFileNames([for (final p in shown.pictures) '${_fileName(p.name)}.png']);
+      if (drawn == null) throw StateError('the pictures were not drawn');
+      final (:pictures, :range) = drawn;
+      final names = uniqueFileNames([for (final p in pictures.pictures) '${_fileName(p.name)}.png']);
       final prefs = ref.read(prefsProvider);
       final saver = ref.read(fileSaverProvider);
-      final saved = count == 1
+      final saved = pngs.length == 1
           ? await saver.save(names.single, pngs.single, 'image/png')
           : await saver.saveAll(
               [for (final (i, name) in names.indexed) (name, pngs[i])],
               'image/png',
-              title: shown.service!.name,
+              title: pictures.service!.name,
             );
       if (!saved) return;
       await keepShareFormat(prefs, ShareFormat.image, range: range);
       if (!mounted) return;
       final church = ref.read(churchDataProvider);
       if (church == null || !ref.read(arrangesProvider(widget.serviceType)).any) return;
-      unawaited(_keep(church.shareSnapshots, shown, whole: range.months > 0 && shown.whole));
+      unawaited(_keep(church.shareSnapshots, pictures, whole: range.months > 0 && pictures.whole));
     } catch (e) {
       if (mounted) showToast(context, errorText(L10n.of(context), e));
     } finally {
-      if (mounted) setState(() => _sharing = false);
+      if (mounted) dates.sharing = false;
     }
   }
 
-  /// Keeps what [shown] shows, a month at a time, each over what is kept of
-  /// it now; a month that cannot be read is left as it is.
+  /// Keeps what [shown] shows, a month at a time; one whose last could not
+  /// be read, and so marked nothing, is left as it is.
   Future<void> _keep(ShareSnapshotData snapshots, _Pictures shown, {required bool whole}) async {
     for (final MapEntry(key: month, value: before) in shown.lastShared.entries) {
       if (!before.read) continue;
       try {
-        final last = await snapshots.last(widget.serviceType, month);
         await snapshots.keep(
           SharedMonth.of(
             service: widget.serviceType,
@@ -237,7 +255,8 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
               for (final d in shown.days)
                 if (d.day.firstOfMonth == month) d,
             ],
-          ).keptOver(last, whole: whole),
+          ),
+          whole: whole,
         );
         if (mounted) ref.invalidate(_lastSharedProvider((widget.serviceType, month)));
       } catch (_) {
@@ -412,62 +431,69 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
     final c = AppColors.of(context);
     final dates = widget.dates;
     final service = ref.watch(servicesProvider).value?.byId(widget.serviceType);
-    // 接下來 7 天 kept from a service that meets more often: 下次 here.
-    final ranges = rosterRanges(service);
-    final range = service == null || ranges.contains(_range) ? _range : RosterRange.next;
+    final range = rangeFor(service, _range);
     final shown = _picturesOf(ref, range, dates.from);
+    _now = (pictures: shown, range: range);
     final count = shown.pictures.length;
+    Widget held(Widget child) => HeldWhileSharing(dates: dates, child: child);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ShareRange<RosterRange>(
-          value: range,
-          options: ranges,
-          label: (r) => rangeName(l10n, r, from: dates.from, today: ref.watch(todayProvider), next: shown.next),
-          onChanged: (r) => setState(() => _range = r),
+        held(
+          ShareRange<RosterRange>(
+            value: range,
+            options: rosterRanges(service),
+            label: (r) => rangeName(l10n, r, next: shown.next),
+            onChanged: (r) => setState(() => _range = r),
+          ),
         ),
-        if (range.months > 0) ShareMonths(from: dates.from, range: range, onChanged: (month) => dates.from = month),
+        if (range.months > 0)
+          held(ShareMonths(from: dates.from, range: range, onChanged: (month) => dates.from = month)),
         // No taller than its days, and half the room at most.
         if (range == RosterRange.picked && shown.toPick.isNotEmpty)
           Flexible(
-            child: ShareDayList(days: shown.toPick, today: ref.watch(todayProvider), dates: dates),
+            child: held(ShareDayList(days: shown.toPick, today: ref.watch(todayProvider), dates: dates)),
           ),
         if (range.months == 0) const SizedBox(height: Space.m),
         Expanded(
-          child: Container(
-            color: c.background,
-            child: range.months == 0
-                ? _preview(shown, showing: true)
-                // Swiped sideways, the next months' picture follows the
-                // finger in; ‹ › slide it too.
-                : SwipePager<Day>(
-                    key: ValueKey(range),
-                    page: dates.from,
-                    step: (month, by) => addMonths(month, by * range.months),
-                    onChanged: (month) => dates.from = month,
-                    // Its own Consumer: the months beside, as they turn, read
-                    // here.
-                    builder: (context, month) => Consumer(
-                      builder: (context, ref, _) =>
-                          _preview(_picturesOf(ref, range, month), showing: month == dates.from),
+          child: held(
+            Container(
+              color: c.background,
+              child: range.months == 0
+                  ? _preview(shown, showing: true)
+                  // Swiped sideways, the next months' picture follows the
+                  // finger in; ‹ › slide it too.
+                  : SwipePager<Day>(
+                      key: ValueKey(range),
+                      page: dates.from,
+                      step: (month, by) => addMonths(month, by * range.months),
+                      onChanged: (month) => dates.from = month,
+                      // Its own Consumer: the months beside, as they turn, read
+                      // here.
+                      builder: (context, month) => Consumer(
+                        builder: (context, ref, _) =>
+                            _preview(_picturesOf(ref, range, month), showing: month == dates.from),
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
         if (shown.since case final since?)
-          SwitchRow(
-            title: l10n.rosterImageMarkChanges(since),
-            value: _marking,
-            onChanged: (on) => setState(() => _marking = on),
+          held(
+            SwitchRow(
+              title: l10n.rosterImageMarkChanges(since),
+              value: _marking,
+              onChanged: (on) => setState(() => _marking = on),
+            ),
           ),
         Padding(
           padding: const EdgeInsets.all(Space.m),
           child: PrimaryButton(
             label: count > 1 ? l10n.shareRosterShareCount(count) : l10n.share,
-            busy: _sharing,
+            busy: dates.sharing,
             // Not before the last ones are read: shared unmarked, what
             // changed since would never be marked.
-            onPressed: count == 0 || shown.reading ? null : () => _share(shown, range),
+            onPressed: count == 0 || shown.reading ? null : _share,
           ),
         ),
       ],
@@ -494,6 +520,7 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
                 if (i > 0) const SizedBox(width: Space.xl),
                 if (showing)
                   _Tapped(
+                    label: pictures.pictures.length > 1 ? p.label : null,
                     onTap: () => _look(pictures, i),
                     child: _PaintedBoundary(key: _shown[i], onPaint: _painted, child: p.image),
                   )
@@ -511,8 +538,10 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
 /// [child], a picture, tapped to look at it full screen. What it says is
 /// still read out; the button is one more stop after it.
 class _Tapped extends StatelessWidget {
-  const _Tapped({required this.onTap, required this.child});
+  const _Tapped({required this.label, required this.onTap, required this.child});
 
+  /// Which picture it is, where there are two.
+  final String? label;
   final VoidCallback onTap;
   final Widget child;
 
@@ -524,7 +553,7 @@ class _Tapped extends StatelessWidget {
         child: Semantics(
           container: true,
           button: true,
-          label: L10n.of(context).shareRosterFullScreen,
+          label: [?label, L10n.of(context).shareRosterFullScreen].join('\n'),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(onTap: onTap),
