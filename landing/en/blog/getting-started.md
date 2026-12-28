@@ -34,7 +34,7 @@ When you’re done, go back and tap **Next: Arrange the schedule** at the bottom
 
 ## 5. Arrange the schedule
 
-You can arrange people before they join. Tap **Arrange serving** at the top right of **Schedule**, tap a cell, type the team member’s name in the search box, and choose the first row to add them as a team member. Once they join, the serving you arranged is theirs. For someone helping just once, choose the next row to fill them in just this once.
+You can arrange people before they join. Tap **Edit** at the top right of **Schedule**, tap a cell, type the team member’s name in the search box, and choose the first row to add them as a team member. Once they join, the serving you arranged is theirs. For someone helping just once, choose the next row to fill them in just this once.
 
 ![Type a name when picking to add a team member who hasn’t joined yet](shot:start-arrange)
 

@@ -1171,7 +1171,7 @@
   "notifJustNow": "Just now",
   "notifMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "notifHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
-  "planWeeksAction": "Arrange serving",
+  "planWeeksAction": "Edit",
   "planWeeksTitle": "Arrange serving",
   "planShowPreviousMonth": "Show previous month",
   "planWeeksTitleOne": "Arrange {duty}",

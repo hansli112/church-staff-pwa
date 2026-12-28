@@ -1182,7 +1182,7 @@
   "notifJustNow": "Agora mesmo",
   "notifMinutesAgo": "{count, plural, =1{há 1 minuto} other{há {count} minutos}}",
   "notifHoursAgo": "{count, plural, =1{há 1 hora} other{há {count} horas}}",
-  "planWeeksAction": "Organizar escala",
+  "planWeeksAction": "Editar",
   "planWeeksTitle": "Organizar a escala",
   "planShowPreviousMonth": "Mostrar o mês anterior",
   "planWeeksTitleOne": "Organizar {duty}",

@@ -4246,7 +4246,7 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Organizar turnos';
+  String get planWeeksAction => 'Editar';
 
   @override
   String get planWeeksTitle => 'Organizar la programación';

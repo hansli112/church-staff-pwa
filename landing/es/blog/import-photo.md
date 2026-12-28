@@ -11,7 +11,7 @@ Esta guía es para quien organiza la programación: administradores, secretaría
 
 ## Por dónde empezar
 
-Ve a **Programación** y toca **Organizar turnos** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar programación**. Se importa un culto cada vez.
+Ve a **Programación** y toca **Editar** arriba a la derecha. Si tienes varios cultos, cambia arriba al que vas a importar. Luego toca **⋯** junto a **Listo** arriba a la derecha y elige **Importar programación**. Se importa un culto cada vez.
 
 En un culto donde todavía no hay nadie programado, arriba en **Programación** dice **Todavía no hay nadie programado**, y también puedes tocar **Importar una programación** debajo.
 

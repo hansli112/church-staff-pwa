@@ -4244,7 +4244,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Organizar escala';
+  String get planWeeksAction => 'Editar';
 
   @override
   String get planWeeksTitle => 'Organizar a escala';

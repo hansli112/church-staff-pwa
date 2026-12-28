@@ -3970,7 +3970,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get planWeeksAction => '奉仕を割り当てる';
+  String get planWeeksAction => '編集';
 
   @override
   String get planWeeksTitle => '奉仕を割り当てる';
