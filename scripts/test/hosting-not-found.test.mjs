@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 
 import { LANGUAGES, buildSite, sitePath } from '../build-site.mjs';
-import { redirect, rewrite } from './hosting.mjs';
+import { hosting, redirect, rewrite } from './hosting.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -70,6 +70,23 @@ describe('the website', () => {
       if (tag !== 'zh-Hant') assert.equal(redirect(`/${tag}`), `/${tag}/`);
     }
     assert.equal(redirect('/about'), '/');
+  });
+});
+
+describe("the short addresses the social accounts' profiles show", () => {
+  const short = { '/fb': 'facebook', '/yt': 'youtube' };
+
+  test('go to the home page saying which platform, with or without a slash, and not for good', () => {
+    for (const [path, source] of Object.entries(short)) {
+      for (const from of [path, `${path}/`]) {
+        assert.equal(redirect(from), `/?utm_source=${source}&utm_medium=social&utm_campaign=profile`, from);
+        assert.equal(hosting.redirects.find((r) => new RegExp(r.regex ?? '(?!)').test(from)).type, 302, from);
+      }
+    }
+  });
+
+  test('take no other address: not a longer one, the app, an invite or a page', () => {
+    for (const path of ['/fbx', '/ytx', '/fb/x', '/yt/x', '/a/fb', '/en/fb', '/c/fb', '/join', '/join/fb', '/features', '/']) assert.equal(redirect(path), undefined, path);
   });
 });
 

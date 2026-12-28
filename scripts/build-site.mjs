@@ -54,6 +54,10 @@
 // Chinese readers is only in landing/blog/ and landing/zh-Hans/blog/. A page
 // lists and links only the languages it is in.
 //
+// Store links say where a download came from: the guide or page they are on,
+// or, for a visitor who comes with ?utm_source= of one of the social
+// accounts, that platform (STORE_SOURCE).
+//
 // A page with <meta name="robots" content="noindex"> (how to delete an
 // account) is built but left out of the sitemap.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
@@ -628,34 +632,76 @@ function follow(language) {
 }
 
 /**
- * [html] with its Google Play links saying which guide they are in; Play
+ * [html] with its Google Play links that say nothing yet saying where on the
+ * site they are: a guide (medium blog) or a hand-written page (site). Play
  * hands the referrer to the store's and the app's reports (GA4).
  */
-function playLinks(html, language, slug) {
+function playLinks(html, language, name, medium) {
   const referrer = encodeURIComponent(new URLSearchParams({
-    utm_source: 'marthasit.com', utm_medium: 'blog', utm_campaign: slug, utm_content: language,
+    utm_source: 'marthasit.com', utm_medium: medium, utm_campaign: name, utm_content: language,
   }));
-  return html.replace(/href="(https:\/\/play\.google\.com\/store\/apps\/details\?[^"]*)"/g, `href="$1&amp;referrer=${referrer}"`);
+  return html.replace(/href="(https:\/\/play\.google\.com\/store\/apps\/details\?(?![^"]*referrer=)[^"]*)"/g, `href="$1&amp;referrer=${referrer}"`);
 }
 
 /** Guides whose "<slug>_<language>" would not fit a campaign name, by a shorter one. */
 const CAMPAIGN_SLUGS = { 'church-serving-schedule': 'serving-schedule', 'scheduling-tools-compared': 'tools-compared' };
 
-/** The App Store campaign (ct) of a guide: Play's utm_campaign and utm_content in Apple's 30 characters. */
+/** The App Store campaign (ct) of a guide or page: Play's utm_campaign and utm_content in Apple's 30 characters. */
 export function appStoreCampaign(slug, language) {
   const name = `${CAMPAIGN_SLUGS[slug] ?? slug}_${language}`;
   if (name.length > 30) throw new Error(`${name} is over 30 characters: give ${slug} a shorter name in CAMPAIGN_SLUGS`);
   return name;
 }
 
-/**
- * [html] with its App Store links as campaign links, for App Store Connect's
- * analytics; pt is the developer account's own number.
- */
-function appStoreLinks(html, language, slug) {
-  const url = `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&amp;ct=${appStoreCampaign(slug, language)}&amp;mt=8`;
-  return html.replaceAll('href="https://apps.apple.com/app/id6823826952"', `href="${url}"`);
+/** A campaign link to the app, for App Store Connect's analytics; pt is the developer account's own number. */
+const appStoreLink = (ct) => `https://apps.apple.com/app/apple-store/id6823826952?pt=129631762&ct=${ct}&mt=8`;
+
+/** [html] with its plain App Store links as campaign links named after [name]. */
+function appStoreLinks(html, language, name) {
+  return html.replaceAll('href="https://apps.apple.com/app/id6823826952"', () => `href="${appStoreLink(appStoreCampaign(name, language)).replaceAll('&', '&amp;')}"`);
 }
+
+/**
+ * [html], a whole page, with the store links no guide has named saying which
+ * page they are on (home, features).
+ */
+function storeLinks(html, language, page) {
+  const name = page.replace(/^\/|\/$/g, '') || 'home';
+  const out = appStoreLinks(playLinks(html, language, name, 'site'), language, name);
+  return /href="https:\/\/(?:apps\.apple|play\.google)\.com\//.test(out) ? out.replace('</body>', () => `${STORE_SOURCE}</body>`) : out;
+}
+
+/**
+ * A visitor who comes from one of the social accounts (?utm_source=) gets
+ * that platform's code on the store links of the page they land on, in place
+ * of the page's: by platform only, as Apple shows a campaign only once five
+ * have downloaded from it. Nothing is kept, so it does not follow them to
+ * the next page. The address is anyone's to write: the source is one of the
+ * list, the campaign plain and short, and neither changes where a link goes.
+ */
+const STORE_SOURCE = `<script id="store-source">
+(function () {
+  var query = new URLSearchParams(location.search);
+  var source = query.get('utm_source');
+  // Instagram writes ig on the link in a profile itself.
+  if (source === 'ig') source = 'instagram';
+  if (['instagram', 'facebook', 'threads', 'youtube'].indexOf(source) < 0) return;
+  var referrer = { utm_source: source, utm_medium: 'social' };
+  var campaign = query.get('utm_campaign') || '';
+  if (/^[A-Za-z0-9-]{1,40}$/.test(campaign)) referrer.utm_campaign = campaign;
+  var links = document.querySelectorAll('a[href]');
+  for (var i = 0; i < links.length; i++) {
+    if (links[i].href.indexOf('https://apps.apple.com/') === 0) {
+      links[i].href = '${appStoreLink("' + source + '")}';
+    } else if (links[i].href.indexOf('https://play.google.com/store/apps/details?') === 0) {
+      var url = new URL(links[i].href);
+      url.searchParams.set('referrer', new URLSearchParams(referrer).toString());
+      links[i].href = url.href;
+    }
+  }
+})();
+</script>
+`;
 
 /** [html] with its download:<name> links as buttons to the language's template. */
 function downloads(html, language) {
@@ -792,14 +838,14 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
-    return scriptPolicy(withoutComments(
+    return scriptPolicy(storeLinks(withoutComments(
       clips(paymentParts(html), language)
         .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
         .replace('<!-- site-footer -->', footer(language, page, available))
         .replace('<!-- site-languages -->', languageLinks(language, page, available)),
-    )
+    ), language, page)
       .replaceAll('__PRIVACY_EFFECTIVE_ISO__', PRIVACY_EFFECTIVE)
       .replaceAll('__PRIVACY_EFFECTIVE__', LANGUAGES[language].date(PRIVACY_EFFECTIVE))
       .replaceAll('__ORIGIN__', origin)
@@ -883,7 +929,7 @@ ${main}
     const words = /<script type="application\/json" id="intro-text">[^<]*<\/script>/.exec(readFileSync(join(from, 'index.html'), 'utf8'))[0];
     for (const post of posts) {
       const page = `/blog/${post.slug}/`;
-      const { html: body, videos } = embedVideos(downloads(appStoreLinks(playLinks(post.body, language, post.slug), language, post.slug), language), words);
+      const { html: body, videos } = embedVideos(downloads(appStoreLinks(playLinks(post.body, language, post.slug, 'blog'), language, post.slug), language), words);
       // Its first picture of the app (a clip's first frame), for a link to it.
       const image = /(?:poster|<img src)="(\/media\/[^"]+\.jpg)"/.exec(clips(body, language))?.[1];
       const maker = { '@type': 'Organization', name: w.appName, url: `__ORIGIN__${sitePath(language, '/')}` };
