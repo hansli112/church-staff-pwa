@@ -1419,8 +1419,9 @@ abstract interface class PlatformData {
   Stream<MinimumBuilds> minimumBuilds();
 }
 
-/// The lowest build each app may run; an older one asks for the update.
-/// 0, or unset, lets every build run.
+/// `platform/app`: the lowest build each app may run (an older one asks for
+/// the update; 0, or unset, lets every build run), and whether a new church
+/// is asked where its maker heard of the app.
 class MinimumBuilds {
   const MinimumBuilds({this.android = 0, this.ios = 0, this.web = 0, this.askHeardFrom = false});
 
@@ -1520,6 +1521,9 @@ enum WarmUp {
   joinChurch,
   askToJoin,
   createChurch,
+
+  /// 從哪裡知道, asked right after creating a church.
+  heardFrom,
   photoImport,
   timeZone,
   backOffice,

@@ -820,7 +820,7 @@ export function weeklyMail(r: WeeklyReport): Mail {
       ? `${T('', meter('有第二個人加入', r.fresh.invited, r.fresh.count) + meter('排了服事表', r.fresh.planned, r.fresh.count) + meter('10 人以上', r.fresh.tenPlus, r.fresh.count))}
 ${sub('人數最多的新教會')}${rank(r.fresh.biggest, (c) => c.members, (c) => `這週改了 ${c.edits} 份服事表`)}`
       : empty('沒有新教會'), r.fresh.before ? delta(r.fresh.count, r.fresh.before) : ''),
-    r.heardFrom?.length
+    r.heardFrom.length
       ? card('從哪裡知道我們', table(['', '這週新教會', '全部教會'], r.heardFrom.map((h) => [h.label, num(h.fresh), num(h.all)])))
       : '',
     r.ga ? originCard(r.ga) : '',
@@ -862,7 +862,7 @@ ${body}
     `新使用者 ${num(r.newUsers[0])}，${vs(r.newUsers[0], r.newUsers[1])}，還沒加入教會 ${num(r.noChurch)}`,
     `全部使用者 ${num(r.users[0])}、全部教會（不含停用）${num(r.churches[0])}、這週改過服事表的教會 ${num(r.editing[0])}`,
     `新教會 ${num(r.fresh.count)} 間：有第二個人加入 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
-    r.heardFrom?.length ? `從哪裡知道我們（這週／全部）：${r.heardFrom.map((h) => `${h.label} ${num(h.fresh)}／${num(h.all)}`).join('、')}` : '',
+    r.heardFrom.length ? `從哪裡知道我們（這週／全部）：${r.heardFrom.map((h) => `${h.label} ${num(h.fresh)}／${num(h.all)}`).join('、')}` : '',
     r.ga ? `打開 App 的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
     u?.stopped.length ? `上週有人打開 App、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',

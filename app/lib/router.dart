@@ -205,7 +205,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, _) => ref.read(sharedImportProvider) == null ? '/home' : null,
       ),
       page('/add-to-home', (_) => const AddToHomeScreen()),
-      page('/heard-from', (s) => HeardFromScreen(churchId: s.uri.queryParameters['church'] ?? ''), fade: true),
+      page(
+        '/heard-from',
+        (s) => WarmUpOnOpen(WarmUp.heardFrom, child: HeardFromScreen(churchId: s.uri.queryParameters['church'] ?? '')),
+        fade: true,
+      ),
       page('/turn-on-notifications', (_) => const TurnOnNotificationsScreen(), fade: true),
       page('/account', (_) => const AccountScreen(), routes: [page('sign-in', (_) => const SignInMethodsScreen())]),
       page(

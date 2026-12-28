@@ -2,15 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_build.dart';
+import '../../state/device_flag.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import 'add_to_home.dart';
+
+/// Whether this device has answered or skipped the question for a church:
+/// a reload or the browser's back button comes to the page again.
+final heardFromAskedProvider = NotifierProvider.family<DeviceFlag, bool, String>(
+  (churchId) => DeviceFlag('heard_from_asked_$churchId'),
+);
 
 /// [answer] as the screen words it. [store]: the phone's own, or null to
 /// name both.
@@ -27,8 +35,9 @@ String heardFromLabel(L10n l10n, HeardFrom answer, {AppStore? store}) => switch 
 };
 
 /// Right after creating church [churchId]: where its maker heard of the
-/// app. One tap answers and goes on; 略過 goes on too. Either way it is
-/// asked this once, and the answer is sent behind: nothing waits for it.
+/// app. One tap answers and goes on; 略過 goes on too. Either way this
+/// device asks once, and nothing waits for the answer's send, but for a
+/// short while before a page load would drop it.
 class HeardFromScreen extends ConsumerStatefulWidget {
   const HeardFromScreen({super.key, required this.churchId});
 
@@ -44,15 +53,41 @@ class _HeardFromScreenState extends ConsumerState<HeardFromScreen> {
   /// Long enough to see the tick before the page goes.
   static const _ticked = Duration(milliseconds: 300);
 
+  /// The longest the answer's send holds up a page load.
+  static const _sendWait = Duration(seconds: 3);
+
+  @override
+  void initState() {
+    super.initState();
+    // Back here after answering: home, not onward again, which on a
+    // phone's browser would load the page that 上一頁 just left.
+    if (ref.read(heardFromAskedProvider(widget.churchId))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go('/home');
+      });
+    }
+  }
+
+  void _markAsked() => ref.read(heardFromAskedProvider(widget.churchId).notifier).mark();
+
   void _goOn() => goAfterJoining(context, ref, widget.churchId);
+
+  void _skip() {
+    _markAsked();
+    _goOn();
+  }
 
   Future<void> _answer(HeardFrom answer) async {
     if (_picked != null) return;
     setState(() => _picked = answer);
+    _markAsked();
     // Lost if refused or offline: not worth holding anyone up, or asking again.
-    unawaited(ref.read(backendProvider).cloud.setHeardFrom(widget.churchId, answer).catchError((Object _) {}));
+    final send = ref.read(backendProvider).cloud.setHeardFrom(widget.churchId, answer).catchError((Object _) {});
     ref.read(telemetryProvider).logEvent('heard_from', {'answer': answer.code});
-    await Future<void>.delayed(_ticked);
+    await Future.wait([
+      Future<void>.delayed(_ticked),
+      if (joiningLoadsPage(ref, widget.churchId)) send.timeout(_sendWait, onTimeout: () {}),
+    ]);
     if (mounted) _goOn();
   }
 
@@ -64,7 +99,7 @@ class _HeardFromScreenState extends ConsumerState<HeardFromScreen> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
-          child: SecondaryButton(label: l10n.heardFromSkip, expand: true, onPressed: _picked == null ? _goOn : null),
+          child: SecondaryButton(label: l10n.heardFromSkip, expand: true, onPressed: _picked == null ? _skip : null),
         ),
       ),
       body: SafeArea(

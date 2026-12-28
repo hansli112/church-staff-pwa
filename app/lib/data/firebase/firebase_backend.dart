@@ -152,6 +152,7 @@ class FirebaseBackend implements Backend {
     WarmUp.joinChurch => const ['previewInvite', 'redeemInvite'],
     WarmUp.askToJoin => const ['requestToJoin'],
     WarmUp.createChurch => const ['createChurch'],
+    WarmUp.heardFrom => const ['setHeardFrom'],
     WarmUp.photoImport => const ['recognizeRoster'],
     WarmUp.timeZone => const ['setChurchTimeZone'],
     // The church list is read as the page opens; these are a tap away.

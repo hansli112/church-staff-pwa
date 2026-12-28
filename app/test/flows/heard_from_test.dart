@@ -21,6 +21,9 @@ import '../support/telemetry.dart';
 
 const question = '你從哪裡知道馬大別忙？';
 
+const iphone =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(findShown(text).last);
   await tester.tap(findShown(text).last);
@@ -138,13 +141,83 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the send is woken as the question opens', (tester) async {
+    final b = await create(tester);
+    expect(b.warmedUp, contains(WarmUp.heardFrom));
+  });
+
+  /// A new church's maker on a phone's browser, at the question: what goes
+  /// on from it loads the church's own page anew, which drops a request
+  /// still on its way. [pages]: the pages loaded so far.
+  Future<(MemoryBackend, List<String>)> onPhoneBrowser(WidgetTester tester) async {
+    final pages = <String>[];
+    final b = await create(
+      tester,
+      overrides: [
+        userAgentProvider.overrideWithValue(iphone),
+        pageChurchProvider.overrideWithValue(null),
+        loadPageProvider.overrideWithValue(pages.add),
+      ],
+    );
+    expect(find.text(question), findsOneWidget);
+    expect(pages, isEmpty);
+    return (b, pages);
+  }
+
+  testWidgets('a page about to load anew waits for the answer to be sent', (tester) async {
+    final (b, pages) = await onPhoneBrowser(tester);
+    b.writeHeld = Completer();
+    await tester.tap(findShown('其他'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(pages, isEmpty);
+    expect(find.byIcon(Symbols.check_rounded), findsOneWidget);
+    // Neither another answer nor 略過 while it waits.
+    await tester.tap(findShown('Threads'));
+    await tester.tap(findShown('略過'));
+    await tester.pump();
+    expect(pages, isEmpty);
+
+    b.writeHeld!.complete();
+    await settle(tester);
+    expect(pages, hasLength(1));
+    expect(b.heardFrom.values, [HeardFrom.other]);
+  });
+
+  testWidgets('but no longer than 3 seconds', (tester) async {
+    final (b, pages) = await onPhoneBrowser(tester);
+    b.writeHeld = Completer();
+    await tester.tap(findShown('其他'));
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(pages, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(pages, hasLength(1));
+  });
+
+  testWidgets('nor after a send that failed', (tester) async {
+    final (b, pages) = await onPhoneBrowser(tester);
+    b.failNextWrite = const CloudException(CloudErrorCode.unknown);
+    await tapText(tester, '其他');
+    expect(pages, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (how, tap) in [('answered', '其他'), ('skipped', '略過')]) {
+    testWidgets('once $how, going back to the question goes home instead', (tester) async {
+      final b = await create(tester);
+      await tapText(tester, tap);
+      final cid = b.churches.keys.single;
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/heard-from?church=$cid');
+      await settle(tester);
+      expect(find.text(question), findsNothing);
+      expect(find.text('開始使用'), findsOneWidget);
+    });
+  }
+
   testWidgets('on a phone browser it comes before 加入主畫面', (tester) async {
     await create(
       tester,
       overrides: [
-        userAgentProvider.overrideWithValue(
-          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-        ),
+        userAgentProvider.overrideWithValue(iphone),
         pageChurchProvider.overrideWithValue(null),
       ],
     );

@@ -127,7 +127,7 @@ describe('週報', () => {
     help: { people: [9, 7], churches: [4, 3], team: [3, 2], solo: [1, 1], reminded: [5, 4], servedOpened: [6, 5], acts: [] },
     newUsersByDay: Array(14).fill(1),
     fresh: { count: 0, before: 0, invited: 0, planned: 0, tenPlus: 0, biggest: [] },
-    editing: [1234, 1190], busiest: [], quiet: [], paid: { count: 0, amount: 0 }, noChurch: 77, funding: null, use: null, gsc: null,
+    heardFrom: [], editing: [1234, 1190], busiest: [], quiet: [], paid: { count: 0, amount: 0 }, noChurch: 77, funding: null, use: null, gsc: null,
     ga: {
       active: [1234, 1190],
       platforms: active.map((a, i) => ({ label: `平台${i}`, active: a, fresh: [5, 3] })),
