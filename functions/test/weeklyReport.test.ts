@@ -4,6 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
 
 import { collectWeeklyReport, diffText, lastSunday, sendWeeklyReport, weeklyMail, type Analytics } from '../src/weeklyReport.js';
+import { APP_URLS, keeps, pagePath, SITE_URLS } from './gaFilterFixtures.js';
 import { clearFirestore, db, deps, fakeFetch, seedChurch, setNow, type SeenRequest } from './support.js';
 
 const ts = (iso: string) => Timestamp.fromDate(new Date(iso));
@@ -161,7 +162,10 @@ describe('週報', () => {
     const mail = weeklyMail(sample([[1234, 1190]]));
     assert.match(mail.html, /比上週 \+44（\+4%）/);
     assert.match(mail.text, /新使用者 1,234，比上週 \+44（\+4%），還沒加入教會 77/);
-    assert.match(mail.text, /打開 App 或網站的人 1,234，比上週 \+44（\+4%）/);
+    assert.match(mail.text, /打開 App 的人 1,234，比上週 \+44（\+4%）/);
+    assert.match(mail.html, />打開 App 的人 1,234</);
+    assert.match(mail.html, /記錄誰打開 App；拒絕追蹤的人不算。App 的人數包含網頁版，不含官網。/);
+    assert.doesNotMatch(mail.html + mail.text, /App 或網站/, 'the website is not in these numbers');
     assert.doesNotMatch(mail.html, /活躍/, '活躍 is easily read as 有效使用');
     assert.doesNotMatch(mail.text, /上週 1,190/);
     const same = weeklyMail({ ...sample([]), newUsers: [5, 5] } as never);
@@ -252,6 +256,32 @@ describe('週報', () => {
     assert.deepEqual(r.gsc!.now, { clicks: 80, impressions: 130, ctr: 0.62, position: 2.9 });
     assert.equal(r.gsc!.before.clicks, 1);
     assert.deepEqual(r.gsc!.queries, [{ query: '馬大別忙', clicks: 20, impressions: 25, position: 1.2 }]);
+  });
+
+  test('every GA4 count of app users leaves out visitors of the website, by page address', async () => {
+    const f = fakeFetch(googleRoutes());
+    await collectWeeklyReport({ ...deps, fetch: f.fetch, analytics });
+    const queries = new Map(f.requests.filter((q) => q.url.endsWith(':runReport')).map((q) => {
+      const body = JSON.parse(q.body);
+      return [body.dimensions[0]?.name ?? 'total', body];
+    }));
+    assert.deepEqual([...queries.keys()].sort(), ['countryId', 'customUser:church_id', 'eventName', 'languageCode', 'platform', 'sessionSource', 'total']);
+    // The key events: the website sends none of them.
+    assert.equal(queries.get('eventName').dimensionFilter.filter.fieldName, 'eventName');
+    for (const name of ['total', 'platform', 'countryId', 'sessionSource', 'languageCode', 'customUser:church_id']) {
+      const filter = queries.get(name).dimensionFilter;
+      assert.ok(filter, `${name} has a filter`);
+      for (const url of SITE_URLS) {
+        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), false, `${name}: ${url} is the website`);
+      }
+      for (const url of APP_URLS) {
+        assert.equal(keeps(filter, { platform: 'web', pagePath: pagePath(url) }), true, `${name}: ${url} is the app`);
+      }
+      // A phone has no web address, whatever GA4 puts there.
+      for (const platform of ['iOS', 'Android']) {
+        for (const path of ['', '(not set)', '/']) assert.equal(keeps(filter, { platform, pagePath: path }), true, `${name}: ${platform} ${path}`);
+      }
+    }
   });
 
   test('the mail keeps names escaped', async () => {
