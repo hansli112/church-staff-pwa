@@ -30,11 +30,13 @@ import 'env.dart';
 import 'core/fonts.dart';
 import 'core/languages.dart';
 import 'core/orientation.dart';
+import 'core/region.dart';
 import 'core/telemetry.dart';
 import 'data/firebase/permission_denied_report.dart';
 import 'core/web_page.dart';
 import 'data/firebase/push_firebase.dart';
 import 'state/app_build.dart';
+import 'state/app_consent.dart';
 import 'state/consent.dart';
 import 'state/fonts.dart';
 import 'state/providers.dart';
@@ -132,6 +134,18 @@ Future<void> main() async {
     followConsent(consent, gated);
     gate = gated;
   }
+  // The store apps, where the project has a region site: in Europe only once
+  // agreed to (#311).
+  AppConsent? appConsent;
+  if (env.regionSite case final site? when real && !kIsWeb) {
+    final gated = GatedAnalytics(
+      () => FirebaseSdkAnalytics(FirebaseAnalytics.instance, inOrder: true),
+      running: true,
+    );
+    appConsent = AppConsent(prefs: prefs, region: () => readRegion(site));
+    followAppConsent(appConsent, gated);
+    gate = gated;
+  }
   final Telemetry telemetry = real || (env == Env.emulator && kIsWeb)
       ? FirebaseTelemetry(
           cloud: backend.cloud,
@@ -169,6 +183,7 @@ Future<void> main() async {
         prefsProvider.overrideWithValue(prefs),
         telemetryProvider.overrideWithValue(telemetry),
         cookieConsentProvider.overrideWithValue(consent),
+        appConsentProvider.overrideWithValue(appConsent),
         pushServiceProvider.overrideWithValue(push),
         supportStoreProvider.overrideWithValue(store),
         appIconSwitcherProvider.overrideWithValue(icons),

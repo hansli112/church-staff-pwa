@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:martha/core/consent.dart';
+import 'package:martha/core/region.dart';
 import 'package:martha/domain/analytics_gate.dart';
 
 /// The page's consent script, driven by the test.
@@ -36,7 +41,31 @@ class RecordingAnalytics implements Analytics {
   @override
   void logScreenView(String name) => calls.add('screen $name');
   @override
-  Future<void> logTransaction(String id) async {}
+  Future<void> logTransaction(String id) async => calls.add('transaction $id');
   @override
   void setCollectionEnabled(bool enabled) => calls.add('enabled $enabled');
+  @override
+  void forget() => calls.add('forget');
+}
+
+/// The region site, answering when the test says.
+class RegionSite {
+  int asked = 0;
+  Completer<Region>? _waiting;
+
+  Future<Region> call() {
+    asked++;
+    return (_waiting = Completer()).future;
+  }
+
+  Future<void> answer(Region region) async {
+    answerNow(region);
+    await pumpEventQueue();
+  }
+
+  /// In a widget test, whose own pump lets it arrive.
+  void answerNow(Region region) {
+    _waiting!.complete(region);
+    _waiting = null;
+  }
 }

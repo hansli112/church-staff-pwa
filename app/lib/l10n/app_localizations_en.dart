@@ -716,6 +716,22 @@ class L10nEn extends L10n {
   String get cookieSettings => 'Cookie settings';
 
   @override
+  String get shareUsage => 'Share usage data';
+
+  @override
+  String get shareUsageTitle => 'Share usage data?';
+
+  @override
+  String get shareUsageBody =>
+      'If you agree, we’ll use Google Analytics to measure how the app is used. You can change this anytime in About Martha, sit.';
+
+  @override
+  String get shareUsageDecline => 'Disagree';
+
+  @override
+  String get shareUsageAgree => 'Agree';
+
+  @override
   String get termsOfService => 'Terms of service';
 
   @override

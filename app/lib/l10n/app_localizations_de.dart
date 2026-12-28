@@ -716,6 +716,22 @@ class L10nDe extends L10n {
   String get cookieSettings => 'Cookie-Einstellungen';
 
   @override
+  String get shareUsage => 'Nutzungsdaten teilen';
+
+  @override
+  String get shareUsageTitle => 'Nutzungsdaten teilen?';
+
+  @override
+  String get shareUsageBody =>
+      'Wenn du zustimmst, messen wir mit Google Analytics, wie die App genutzt wird. Du kannst das jederzeit unter „Über Martha, sit“ ändern.';
+
+  @override
+  String get shareUsageDecline => 'Ablehnen';
+
+  @override
+  String get shareUsageAgree => 'Zustimmen';
+
+  @override
   String get termsOfService => 'Nutzungsbedingungen';
 
   @override

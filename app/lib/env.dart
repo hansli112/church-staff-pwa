@@ -31,6 +31,18 @@ enum Env {
   /// Show developer-only screens (the component gallery).
   bool get isDevelopment => this != Env.prod;
 
+  /// Where a store app asks whether this phone is in Europe, where counting
+  /// how it is used waits for a yes (#311): the project's region site
+  /// (scripts/regions.mjs). Null: counted without asking, as before.
+  ///
+  /// Prod's address (https://marthasit-region.web.app/region.json) goes here
+  /// only once that site answers (docs/firebase-setup.md): with no site there,
+  /// everyone everywhere would be asked.
+  Uri? get regionSite => switch (this) {
+    Env.dev => Uri.https('marthasit-region-dev.web.app', '/region.json'),
+    _ => null,
+  };
+
   /// Where invite links point. On the web it is wherever the app is served;
   /// native apps link to the hosted web app, which opens the app when it is
   /// installed.

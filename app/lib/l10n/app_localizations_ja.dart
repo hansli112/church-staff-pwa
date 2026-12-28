@@ -708,6 +708,21 @@ class L10nJa extends L10n {
   String get cookieSettings => 'Cookie の設定';
 
   @override
+  String get shareUsage => '使用状況を共有';
+
+  @override
+  String get shareUsageTitle => '使用状況を共有しますか？';
+
+  @override
+  String get shareUsageBody => '同意すると、Google Analytics でアプリの使用状況を測定します。設定は『「マルタ、ひと休み」について』でいつでも変更できます。';
+
+  @override
+  String get shareUsageDecline => '同意しない';
+
+  @override
+  String get shareUsageAgree => '同意する';
+
+  @override
   String get termsOfService => '利用規約';
 
   @override

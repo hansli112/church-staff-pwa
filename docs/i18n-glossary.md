@@ -27,6 +27,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 設定 | 第四個分頁：帳號、管理教會、通知等；以前叫「我的」 | Settings | 设置 | 設定 | 설정 |
 | 通知（列表） | 首頁鈴鐺打開的通知列表，畫面標題就叫「通知」；「設定 → 通知」那頁在列表上叫「通知設定」（#89） | Notifications / Notification settings | 通知 / 通知设置 | 通知 / 通知設定 | 알림 / 알림 설정 |
 | 關於馬大別忙 | 設定裡的一列：版本、更新、隱私權政策、條款 | About Martha, sit | 关于马大别忙 | 「マルタ、ひと休み」について | 마르다의 쉼표 정보 |
+| 分享使用狀況 | 關於頁的開關：同不同意統計使用狀況（歐洲） | Share usage data | 分享使用情况 | 使用状況を共有 | 사용 현황 공유 |
 | 支持 | 支持這個平台的雲端費用，**不是**對教會的奉獻 | Support | 支持 | 応援 | 후원 |
 | 雲端費用 | 每月的雲端帳單 | Server costs | 云端费用 | サーバー費用 | 서버 비용 |
 | 線上支持 | 在網站的支持頁付款支持（綠界） | Support online | 在线支持 | オンラインで応援 | 온라인 후원 |
@@ -167,6 +168,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 安排服事 | Arrange serving | Pianifica i turni | Dienste einteilen | Organizar la programación | Organizar a escala |
 | 完成 | Done | Fine | Fertig | Listo | Concluído |
 | 復原 | Undo | Annulla | Rückgängig | Deshacer | Anular |
+| 分享使用狀況 | Share usage data | Condividi dati di utilizzo | Nutzungsdaten teilen | Compartir datos de uso | Partilhar dados de utilização |
 | 首頁 | Home | Home | Start | Inicio | Início |
 | 誰回報人數（事工頁，和人數頁的「負責回報」同一件事） | Who reports attendance | Chi segnala le presenze | Wer die Teilnehmerzahl meldet | Quién informa la asistencia | Quem regista a presença |
 
