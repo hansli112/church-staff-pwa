@@ -372,6 +372,19 @@ void main() {
       expect(weeks([done], since: Day(2026, 12, 9)).first, Day(2026, 12, 6));
     });
 
+    test('who oversees turns back to the earliest week filled in before 奉獻統計 came on, 12 weeks at most', () {
+      Day first(List<Day> filled, {required Day since}) => offeringWeeks(
+        [
+          of(main, filled, {for (final d in filled) d: false}),
+        ],
+        since: since,
+        today: sunday,
+      ).first;
+      expect(first([Day(2026, 11, 22)], since: sunday), Day(2026, 11, 22));
+      expect(first([Day(2026, 12, 13)], since: Day(2026, 11, 29)), Day(2026, 11, 29), reason: 'since is earlier');
+      expect(first([Day(2026, 8, 30)], since: sunday), Day(2026, 10, 4));
+    });
+
     test('who only fills in turns between the weeks that ask her', () {
       OfferingOf mine(List<Day> days) => (service: main, days: days, filled: const {}, oversees: false);
       final weeks = offeringWeeks(

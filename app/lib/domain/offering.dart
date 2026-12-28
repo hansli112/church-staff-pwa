@@ -422,8 +422,10 @@ OfferingWeek offeringWeek(List<OfferingOf> records, {required Day sunday, requir
 }
 
 /// The weeks 奉獻統計 turns through, by their Sundays, and the one it opens
-/// on, as 人數統計's (attendanceOverviewWeeks): for who oversees none of
-/// [records], only those with a day she is asked.
+/// on, as 人數統計's (attendanceOverviewWeeks): for who oversees some of
+/// [records], from the earlier of the one 奉獻統計 came on in ([since]) and
+/// the earliest filled in, at most [attendanceWeeks] back; for who oversees
+/// none, only those with a day she is asked.
 ({Day first, Day last, Day opens}) offeringWeeks(
   List<OfferingOf> records, {
   required Day since,
@@ -432,9 +434,9 @@ OfferingWeek offeringWeek(List<OfferingOf> records, {required Day sunday, requir
   final last = weekOf(today);
   final back = last.addDays(-7 * (attendanceWeeks - 1));
   Day later(Day a, Day b) => a.isBefore(b) ? b : a;
-  final first = records.any((r) => r.oversees)
-      ? later(weekOf(since), back)
-      : records.expand((r) => r.days).map(weekOf).fold(last, (a, w) => w.isBefore(a) ? w : a);
+  Day earliest(Day from) => records.expand((r) => r.days).map(weekOf).fold(from, (a, w) => w.isBefore(a) ? w : a);
+  // Its days before [since] are those filled in ([offeringAsked]).
+  final first = records.any((r) => r.oversees) ? later(earliest(weekOf(since)), back) : earliest(last);
   OfferingWeek at(Day sunday) => offeringWeek(records, sunday: sunday, today: today);
   for (var w = last; !w.isBefore(first); w = w.addDays(-7)) {
     final week = at(w);
