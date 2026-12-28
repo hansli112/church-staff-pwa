@@ -77,6 +77,8 @@ if [[ ",$only," == *",hosting,"* ]]; then
   # wasm one, Safari, iOS and Firefox (which cannot) the JS one.
   # SUPPORT_PAYMENTS=on also puts 支持馬大別忙 in the web app, a link to the
   # website's support page (hosting-predeploy.sh turns the page's payments on).
+  # ANALYTICS_CONSENT=on: the web app counts only as the cookie consent
+  # script allows (hosting-predeploy.sh puts it in the page).
   # APP_COMMIT: the last commit that changed app/ (-dirty with changes or
   # new files not committed), which the errors the web app reports say they came from
   # with the release (logClientError's serviceContext.version). Not HEAD:
@@ -90,6 +92,7 @@ if [[ ",$only," == *",hosting,"* ]]; then
   app_built="${app_built:-0}"
   ( cd "$root/app" && flutter build web --wasm --no-strip-wasm --dart-define-from-file="config/$env_name.json" \
       --dart-define="SUPPORT_PAYMENTS=${SUPPORT_PAYMENTS:-off}" --dart-define="APP_COMMIT=$app_commit" \
+      --dart-define="ANALYTICS_CONSENT=${ANALYTICS_CONSENT:-off}" \
       --dart-define="APP_BUILT=$app_built" )
   # The functions' names stay here, out of what users download: the errors
   # the web app reports say wasm-function[4284], which

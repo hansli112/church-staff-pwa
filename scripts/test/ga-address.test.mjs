@@ -150,3 +150,64 @@ test('a browser without those element classes is left alone', () => {
   window.fetch(diagnostic('/c/grace/join/SECRET1'));
   assert.equal(sent[0].url, diagnostic('/c/grace/join/_code_'));
 });
+
+test('in Europe (#306, the consent script says so) the church in an address is not sent either', () => {
+  const { window, sent } = open();
+  const url = hit(`${APP}/c/grace/join/SECRET1`, `${APP}/login?from=${encodeURIComponent('/c/grace')}`);
+  window.fetch(url);
+  assert.equal(param(sent[0].url, 'dl'), `${APP}/c/grace/join/_code_`);
+  window.marthaNoChurch = true;
+  window.fetch(url);
+  assert.equal(param(sent[1].url, 'dl'), `${APP}/c/_church_/join/_code_`);
+  assert.equal(param(sent[1].url, 'dr'), `${APP}/login?from=%2Fc%2F_church_`);
+});
+
+test("in Europe, a church ID in the address's query (#307's /heard-from?church=) is masked too, however encoded", () => {
+  const { window, sent } = open();
+  window.marthaNoChurch = true;
+  const heard = `${APP}/heard-from?church=Ab3_x-9&church_kind=new`;
+  // As it is, inside /login's `from`, and both again in the fields of a hit.
+  const login = `${APP}/login?from=${encodeURIComponent('/heard-from?x=1&church=Ab3_x-9&y=2')}`;
+  window.fetch(hit(heard, login), { body: new URLSearchParams({ 'ep.link_url': login }).toString() });
+  assert.equal(param(sent[0].url, 'dl'), `${APP}/heard-from?church=_church_&church_kind=new`);
+  assert.equal(param(sent[0].url, 'dr'), `${APP}/login?from=${encodeURIComponent('/heard-from?x=1&church=_church_&y=2')}`);
+  assert.equal(new URLSearchParams(sent[0].body).get('ep.link_url'), param(sent[0].url, 'dr'));
+  window.marthaNoChurch = false;
+  window.fetch(hit(heard));
+  assert.equal(param(sent[1].url, 'dl'), heard);
+});
+
+test('a duty name in the address (#313, /me/groups/duty?name=) is not sent, wherever the visitor is', () => {
+  // As the app builds it (service_settings.dart): what a person typed.
+  const duty = `/me/groups/duty?${new URLSearchParams({ service: 'sunday', name: "王小明 & Mary's #1 = 50%" })}`;
+  const masked = '/me/groups/duty?service=sunday&name=_name_';
+  const login = `${APP}/login?from=${encodeURIComponent(duty)}`;
+  const twice = `${APP}/get-app?from=${encodeURIComponent(login)}`;
+  for (const europe of [false, true]) {
+    const { window, sent } = open();
+    window.marthaNoChurch = europe;
+    const body = new URLSearchParams({ en: 'click', 'ep.link_url': twice, 'ep.name': 'kept' }).toString();
+    window.fetch(hit(APP + duty, login), { body });
+    assert.equal(param(sent[0].url, 'dl'), APP + masked);
+    assert.equal(param(sent[0].url, 'dr'), `${APP}/login?from=${encodeURIComponent(masked)}`);
+    assert.equal(param(sent[0].url, 'tid'), 'G-TEST');
+    const fields = new URLSearchParams(sent[0].body);
+    assert.equal(
+      fields.get('ep.link_url'),
+      `${APP}/get-app?from=${encodeURIComponent(`${APP}/login?from=${encodeURIComponent(masked)}`)}`,
+    );
+    assert.equal(fields.get('ep.name'), 'kept');
+  }
+});
+
+test('what follows a masked name stays, at every depth, and the app\'s own request keeps the name', () => {
+  const { window, sent } = open();
+  const page = '/me/groups/duty?name=%E5%8F%B8%E7%90%B4&service=sunday#top';
+  const masked = '/me/groups/duty?name=_name_&service=sunday#top';
+  const login = (to) => `${APP}/login?from=${encodeURIComponent(to)}&utm_source=line`;
+  window.fetch(hit(APP + page, login(page)));
+  assert.equal(param(sent[0].url, 'dl'), APP + masked);
+  assert.equal(param(sent[0].url, 'dr'), login(masked));
+  window.fetch(APP + page);
+  assert.equal(sent[1].url, APP + page);
+});

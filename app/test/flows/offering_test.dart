@@ -55,7 +55,9 @@ void main() {
   layoutTests();
   pauseTests();
   churchSwitchTests();
-  testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (tester) async {
+  testWidgets('行政也能查看金額 is on at once, and off again if it cannot be', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
     await go(tester, '/me/offering/settings');
@@ -72,7 +74,9 @@ void main() {
     expect(findShownContaining('連不上網路'), findsOneWidget, reason: 'told it was not saved');
   });
 
-  testWidgets('奉獻統計 turned on is on at once, and off again if it cannot be', (tester) async {
+  testWidgets('奉獻統計 turned on is on at once, and off again if it cannot be', (
+    tester,
+  ) async {
     final b = seededChurch(clock: sundayEvening());
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
@@ -87,7 +91,9 @@ void main() {
     expect(b.churches['grace']!.offeringSince, isNull);
   });
 
-  testWidgets('負責回報 that cannot be saved goes back, and says so once', (tester) async {
+  testWidgets('負責回報 that cannot be saved goes back, and says so once', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     await pumpApp(tester, b);
     await go(tester, '/me/offering/service/sunday');
@@ -103,7 +109,9 @@ void main() {
     expect(findShownContaining('連不上網路'), findsOneWidget);
   });
 
-  testWidgets('an admin turns 奉獻統計 on, sets a type, and fills in Sunday', (tester) async {
+  testWidgets('an admin turns 奉獻統計 on, sets a type, and fills in Sunday', (
+    tester,
+  ) async {
     final b = seededChurch(clock: sundayEvening());
     await pumpApp(tester, b);
     await go(tester, '/me');
@@ -145,7 +153,7 @@ void main() {
     await pumpApp(tester, b);
     await go(tester, '/me/offering');
     expect(find.text('奉獻設定'), findsNothing, reason: "setting it up is an admin's");
-    expect(inRow('主日崇拜', '未填'), findsOneWidget);
+    expect(inRow('主日崇拜', '填寫'), findsOneWidget);
     await tapText(tester, '主日崇拜');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '200');
     await tester.pump();
@@ -189,7 +197,9 @@ void main() {
     expect(find.text('奉獻類型最多 20 個'), findsNothing);
   });
 
-  testWidgets('no day before 奉獻統計 came on is listed, nor a week to turn to', (tester) async {
+  testWidgets('no day before 奉獻統計 came on is listed, nor a week to turn to', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     b.churches['grace'] = b.churches['grace']!.copyWith(offeringSince: () => Day(2026, 9, 28));
     await pumpApp(tester, b);
@@ -210,7 +220,7 @@ void main() {
     await go(tester, '/me/offering');
     expect(find.text('統計'), findsNothing);
     expect(find.text('奉獻設定'), findsNothing);
-    expect(inRow('主日崇拜', '未填'), findsOneWidget);
+    expect(inRow('主日崇拜', '填寫'), findsOneWidget);
     await tapText(tester, '主日崇拜');
     await tester.enterText(find.widgetWithText(TextField, '十一奉獻'), '70');
     await tester.pump();
@@ -314,7 +324,9 @@ void moreTests() {
     expect(find.text('填寫奉獻'), findsNothing);
   });
 
-  testWidgets('no 填寫奉獻 on 首頁 for who is no filler, nor while it is off', (tester) async {
+  testWidgets('no 填寫奉獻 on 首頁 for who is no filler, nor while it is off', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(as: staffHao, clock: sundayEvening()));
     await pumpApp(tester, b);
     await go(tester, '/home');
@@ -363,7 +375,9 @@ void moreTests() {
     expect(find.widgetWithText(TextField, '感恩'), findsNothing);
   });
 
-  testWidgets('holding a type and dragging it puts it in another order', (tester) async {
+  testWidgets('holding a type and dragging it puts it in another order', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: const [tithe, thanks]);
     await pumpApp(tester, b);
@@ -393,9 +407,7 @@ void moreTests() {
 
     testWidgets(
       'the last six weeks a bar each, the total, and each type with its share; a taken-away type by its name',
-      (
-        tester,
-      ) async {
+      (tester) async {
         final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
         await pumpApp(tester, b);
         await go(tester, '/me/offering');
@@ -430,7 +442,9 @@ void moreTests() {
       );
     });
 
-    testWidgets('依月 and 依年 turn the bars over twelve months and five years', (tester) async {
+    testWidgets('依月 and 依年 turn the bars over twelve months and five years', (
+      tester,
+    ) async {
       final b = withWeeks(withOffering(seededChurch(clock: sundayEvening())));
       await pumpApp(tester, b);
       await go(tester, '/me/offering/stats');
@@ -548,9 +562,7 @@ void layoutTests() {
       });
     }
 
-    testWidgets('確認的人 and an amount taken out are changes; the same amount typed otherwise is not', (
-      tester,
-    ) async {
+    testWidgets('確認的人 and an amount taken out are changes; the same amount typed otherwise is not', (tester) async {
       await openFilled(tester);
       Future<void> asks() async {
         await tapText(tester, '取消');
@@ -617,7 +629,9 @@ void layoutTests() {
       });
     }
 
-    testWidgets('確認的人 counts its letters only near the most it takes', (tester) async {
+    testWidgets('確認的人 counts its letters only near the most it takes', (
+      tester,
+    ) async {
       await openFilled(tester);
       final by = find.widgetWithText(TextField, '確認的人');
       expect(find.text('3/40'), findsNothing);
@@ -638,7 +652,9 @@ void layoutTests() {
     }
   });
 
-  testWidgets('a type taken away says so, and 復原 puts it back where it was', (tester) async {
+  testWidgets('a type taken away says so, and 復原 puts it back where it was', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: sixTypes);
     await pumpApp(tester, b);
@@ -658,7 +674,9 @@ void layoutTests() {
     expect(find.text('感恩'), findsOneWidget);
   });
 
-  testWidgets('復原 is refused when the types are full again by then', (tester) async {
+  testWidgets('復原 is refused when the types are full again by then', (
+    tester,
+  ) async {
     final b = withOffering(seededChurch(clock: sundayEvening()));
     b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: const [tithe, thanks]);
     await pumpApp(tester, b);
@@ -713,9 +731,7 @@ void layoutTests() {
       for (final period in [null, '依月', '依年']) {
         testWidgets(
           '${period ?? '最近 6 週'}, text $scale: no words cut, shrunk small or run together; bars on one line',
-          (
-            tester,
-          ) async {
+          (tester) async {
             await open(tester, yearOfMillions(), scale: scale, period: period);
             final card = tester.getRect(find.ancestor(of: chart, matching: find.byType(ListSection)));
             final texts = find.descendant(of: chart, matching: find.byType(Text));
@@ -745,7 +761,9 @@ void layoutTests() {
       }
     }
 
-    testWidgets('a slow read turns a spinner after a while, not a blank page', (tester) async {
+    testWidgets('a slow read turns a spinner after a while, not a blank page', (
+      tester,
+    ) async {
       final read = Day(2026, 10, 4);
       await pumpApp(
         tester,
@@ -817,7 +835,9 @@ void layoutTests() {
       handle.dispose();
     });
 
-    testWidgets('with no type to count, no heading stands over nothing', (tester) async {
+    testWidgets('with no type to count, no heading stands over nothing', (
+      tester,
+    ) async {
       final b = withOffering(seededChurch(clock: sundayEvening()));
       b.offeringSettings['grace'] = b.offeringSettings['grace']!.copyWith(categories: const []);
       await open(tester, b);
@@ -884,7 +904,9 @@ void pauseTests() {
     expect(findShown('9月27日 – 10月3日'), findsOneWidget, reason: "today's is not listed, so it opens the week before");
   });
 
-  testWidgets('首頁 asks nothing of a filler for a meeting whose 奉獻統計 is off', (tester) async {
+  testWidgets('首頁 asks nothing of a filler for a meeting whose 奉獻統計 is off', (
+    tester,
+  ) async {
     final b = threeSundays(as: staffMei);
     b.offeringPauses['grace'] = {'service:sunday': _offFrom104};
     await pumpApp(tester, b);
@@ -946,7 +968,9 @@ void pauseTests() {
     expect(tester.widget<TextField>(find.widgetWithText(TextField, '十一奉獻')).controller!.text, '80');
   });
 
-  testWidgets('who sees the amounts is opened a day further back by its link', (tester) async {
+  testWidgets('who sees the amounts is opened a day further back by its link', (
+    tester,
+  ) async {
     final b = threeSundays();
     await pumpApp(tester, b);
     await go(tester, '/me/offering?fill=service:sunday&day=2026-09-20');

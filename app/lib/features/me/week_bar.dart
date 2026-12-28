@@ -5,12 +5,14 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/attendance_week.dart' show earliestWeekShown, weekOf;
 import '../../domain/day.dart';
 import '../../domain/models.dart';
 import '../../domain/offering.dart' show offeringFillerDays;
 import '../../l10n/app_localizations.dart';
 import '../../state/attendance_actions.dart';
 import '../common/errors.dart';
+import '../rosters/format.dart';
 
 /// 12月13日 – 12月19日: the week from [sunday], its year too once it is not
 /// [today]'s.
@@ -78,6 +80,7 @@ class WeekMissing extends StatefulWidget {
     required this.waiting,
     required this.remind,
     required this.setupPage,
+    this.setUp,
   });
 
   final int missing;
@@ -89,6 +92,10 @@ class WeekMissing extends StatefulWidget {
   /// Where a group's 負責回報 is set, for the toast's 設定 when nobody can be
   /// asked in it; null for who may not.
   final String? Function(ChurchGroup group) setupPage;
+
+  /// With nobody to report any of the 未填: sets who does, 設定負責回報 in
+  /// place of 提醒.
+  final VoidCallback? setUp;
 
   @override
   State<WeekMissing> createState() => _WeekMissingState();
@@ -114,7 +121,9 @@ class _WeekMissingState extends State<WeekMissing> {
             textAlign: TextAlign.center,
             style: AppText.footnote.copyWith(color: AppColors.of(context).secondaryLabel),
           ),
-          if ((widget.missing, widget.remind) case (> 0, final remind?))
+          if ((widget.missing, widget.setUp) case (> 0, final setUp?))
+            RowButton(label: l10n.attendanceSetFillers, onPressed: setUp)
+          else if ((widget.missing, widget.remind) case (> 0, final remind?))
             _reminding
                 ? const SizedBox.square(
                     dimension: 20,
@@ -185,3 +194,136 @@ class RowInfoButton extends StatelessWidget {
     );
   }
 }
+
+/// 填寫 at the end of an 未填 row of [name].
+class FillButton extends StatelessWidget {
+  const FillButton({super.key, required this.name, required this.onPressed});
+
+  final String name;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return RowButton(
+      compact: true,
+      label: l10n.fill,
+      semanticsLabel: [l10n.fill, name].join(l10n.dotSeparator),
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// 填寫其他日期, under the week.
+class OtherDayRow extends StatelessWidget {
+  const OtherDayRow({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListSection(
+    children: [
+      ListRow(
+        title: L10n.of(context).attendanceOtherDay,
+        leading: const Icon(Symbols.edit_calendar_rounded),
+        onTap: onTap,
+      ),
+    ],
+  );
+}
+
+/// In place of the week just turned on, with nothing to list yet.
+class NothingYet extends StatelessWidget {
+  const NothingYet({super.key, required this.onFill});
+
+  final VoidCallback onFill;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(Space.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.s,
+        children: [
+          BalancedText(
+            l10n.attendanceListedOnDay,
+            textAlign: TextAlign.center,
+            style: AppText.body.copyWith(color: AppColors.of(context).secondaryLabel),
+          ),
+          RowButton(label: l10n.attendanceOtherDay, onPressed: onFill),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one of [options], asked for under [title] only when there are more.
+Future<T?> pickIfMany<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required List<T> options,
+  required String Function(T option) label,
+}) async => options.length == 1
+    ? options.single
+    : await pickOne(context, title: title, options: options, label: label, opens: true);
+
+/// A day under [title], today's or back to a year ago; null when closed.
+Future<Day?> pickPastDay(BuildContext context, {required String title, required Day today}) async {
+  final picked = await pickDay(
+    context,
+    title: title,
+    initial: today.midnight,
+    first: today.addDays(-366).midnight,
+    last: today.midnight,
+  );
+  return picked == null ? null : Day(picked.year, picked.month, picked.day);
+}
+
+/// What turns the page as a [day] picked in 填寫其他日期 is saved, from the
+/// week [shown]: to its week as the save goes out, and back should it fail,
+/// unless the pages were turned meanwhile ([turned]). Further back than they
+/// turn to, the page stays, and which day was saved is to be said ([sayDay]).
+({bool sayDay, VoidCallback onSaving, VoidCallback onFailed}) turningTo(
+  Day day, {
+  required Day shown,
+  required Day today,
+  required Day? Function() turned,
+  required ValueChanged<Day> turn,
+}) {
+  final sunday = weekOf(day);
+  final sayDay = sunday.isBefore(earliestWeekShown(today));
+  final to = sayDay ? shown : sunday;
+  return (
+    sayDay: sayDay,
+    onSaving: () => turn(to),
+    onFailed: () {
+      if (turned() == to) turn(shown);
+    },
+  );
+}
+
+/// 設定負責回報: the [page] of one of [options], where that is set.
+Future<void> setFillers<T extends Object>(
+  BuildContext context, {
+  required List<T> options,
+  required String Function(T option) label,
+  required String Function(T option) page,
+}) async {
+  final picked = await pickIfMany(
+    context,
+    title: L10n.of(context).attendanceSetFillers,
+    options: options,
+    label: label,
+  );
+  if (picked != null && context.mounted) await context.push(page(picked));
+}
+
+/// Just turned on: the pages have one week, [first] the [last], and nothing
+/// is listed in it.
+bool justTurnedOn(Day first, Day last, {required bool? nothingListed}) => first == last && (nothingListed ?? false);
+
+/// 已儲存, and with [sayDay] which day.
+String savedText(L10n l10n, Day day, Day today, {required bool sayDay}) =>
+    sayDay ? [l10n.saved, dayLabel(l10n, day, today)].join(l10n.dotSeparator) : l10n.saved;

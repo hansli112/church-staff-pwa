@@ -3,6 +3,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/backend.dart';
+import '../domain/analytics_gate.dart';
 import 'web_page.dart';
 
 /// Crash and error reporting plus product analytics.
@@ -192,15 +193,17 @@ class FirebaseTelemetry implements Telemetry {
   /// [version]: the build web errors say they came from ([webErrorVersion]);
   /// native crashes carry the app's version and build number already, and
   /// the patch ([setPatch]). [web]: report as the web build does, in tests.
+  /// [gated]: analytics behind the cookie consent, in place of the SDK's.
   FirebaseTelemetry({
     required this._cloud,
     bool analytics = true,
+    Analytics? gated,
     this._version,
     @visibleForTesting this._web = kIsWeb,
-  }) : _analytics = analytics ? FirebaseAnalytics.instance : null;
+  }) : _analytics = gated ?? (analytics ? FirebaseSdkAnalytics(FirebaseAnalytics.instance) : null);
 
   final CloudApi _cloud;
-  final FirebaseAnalytics? _analytics;
+  final Analytics? _analytics;
   final String? _version;
   final bool _web;
   String? _churchId;
@@ -241,19 +244,19 @@ class FirebaseTelemetry implements Telemetry {
   @override
   void setChurch(String? churchId) {
     _churchId = churchId;
-    _analytics?.setUserProperty(name: 'church_id', value: churchId);
+    _analytics?.setUserProperty(churchIdKey, churchId);
     if (!_web) FirebaseCrashlytics.instance.setCustomKey('church_id', churchId ?? '');
   }
 
   @override
   void setUser(String? uid) {
-    _analytics?.setUserId(id: uid);
+    _analytics?.setUserId(uid);
     if (!_web) FirebaseCrashlytics.instance.setUserIdentifier(uid ?? '');
   }
 
   @override
   void setRole(String? role) {
-    _analytics?.setUserProperty(name: 'role', value: role);
+    _analytics?.setUserProperty('role', role);
   }
 
   @override
@@ -263,7 +266,7 @@ class FirebaseTelemetry implements Telemetry {
 
   @override
   void logEvent(String name, [Map<String, Object>? parameters]) {
-    _analytics?.logEvent(name: name, parameters: parameters);
+    _analytics?.logEvent(name, parameters);
   }
 
   @override
@@ -273,11 +276,36 @@ class FirebaseTelemetry implements Telemetry {
   void logScreen(String name) {
     _screen = name;
     _trail.add(name, _sinceStart.elapsed);
-    _analytics?.logScreenView(screenName: name, screenClass: name);
+    _analytics?.logScreenView(name);
   }
 
   @override
   void testCrash() {
     if (!_web) FirebaseCrashlytics.instance.crash();
   }
+}
+
+/// [Analytics] as the Firebase SDK has it.
+class FirebaseSdkAnalytics implements Analytics {
+  FirebaseSdkAnalytics(this._sdk);
+
+  final FirebaseAnalytics _sdk;
+
+  @override
+  void setUserId(String? id) => _sdk.setUserId(id: id);
+
+  @override
+  void setUserProperty(String name, String? value) => _sdk.setUserProperty(name: name, value: value);
+
+  @override
+  void logEvent(String name, [Map<String, Object>? parameters]) => _sdk.logEvent(name: name, parameters: parameters);
+
+  @override
+  void logScreenView(String name) => _sdk.logScreenView(screenName: name, screenClass: name);
+
+  @override
+  Future<void> logTransaction(String id) => _sdk.logTransaction(id);
+
+  @override
+  void setCollectionEnabled(bool enabled) => _sdk.setAnalyticsCollectionEnabled(enabled);
 }

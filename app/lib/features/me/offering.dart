@@ -76,6 +76,33 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
     }
   }
 
+  /// 填寫其他日期, from the week [shown]: one of [services], a day, its
+  /// 填寫奉獻; then that day's week.
+  Future<void> _fillOtherDay(List<Service> services, Day shown) async {
+    final l10n = L10n.of(context);
+    final service = await pickIfMany(context, title: l10n.attendanceOtherDay, options: services, label: (s) => s.name);
+    if (service == null || !mounted) return;
+    final today = ref.read(todayProvider);
+    final day = await pickPastDay(context, title: service.name, today: today);
+    if (day == null || !mounted) return;
+    final turning = turningTo(
+      day,
+      shown: shown,
+      today: today,
+      turned: () => _sunday,
+      turn: (sunday) => setState(() => _sunday = sunday),
+    );
+    await fillOffering(
+      context,
+      ref,
+      service,
+      day,
+      sayDay: turning.sayDay,
+      onSaving: turning.onSaving,
+      onFailed: turning.onFailed,
+    );
+  }
+
   /// What a service's rows are made of and could not be read, all of them.
   List<ProviderBase<AsyncValue<Object?>>> _failed() => [
     for (final s in ref.watch(offeringServicesProvider))
@@ -97,6 +124,21 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
     final range = ref.watch(offeringWeeksProvider);
     final sunday = _sunday ?? range?.opens;
     final failed = on ? _failed() : const <ProviderBase<AsyncValue<Object?>>>[];
+    // Whose amounts I see: whose other days I fill in.
+    final others = [
+      for (final s in ref.watch(offeringServicesProvider))
+        if (ref.watch(seesOfferingOfProvider(s.id))) s,
+    ];
+    final otherDay = others.isEmpty || sunday == null ? null : () => _fillOtherDay(others, sunday);
+    final nothingYet =
+        otherDay != null &&
+        failed.isEmpty &&
+        range != null &&
+        justTurnedOn(
+          range.first,
+          range.last,
+          nothingListed: ref.watch(offeringWeekProvider(range.last))?.rows.isEmpty,
+        );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.offering),
@@ -144,7 +186,13 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
                     // Its own Consumer: the week beside, as it turns, read here.
                     builder: (context, sunday) => Consumer(
                       builder: (context, ref, _) => switch (ref.watch(offeringWeekProvider(sunday))) {
-                        final week? => _week(context, ref, week, whole: failed.isEmpty),
+                        final week? => _week(
+                          context,
+                          ref,
+                          week,
+                          whole: failed.isEmpty,
+                          onNothingYet: nothingYet ? otherDay : null,
+                        ),
                         null => const SizedBox.shrink(),
                       },
                     ),
@@ -152,6 +200,8 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
                 ],
                 if (failed.isNotEmpty)
                   ErrorRetry(message: l10n.loadFailed, onRetry: () => failed.forEach(ref.invalidate)),
+                if (on && range != null && !nothingYet)
+                  if (otherDay != null) OtherDayRow(onTap: otherDay),
                 // Set once, so below the week: with it off, alone on the page.
                 if (admin)
                   ListSection(
@@ -163,7 +213,7 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
                         onChanged: (on) async {
                           await savedOrSaid(
                             context,
-                            ref.churchData.save(ChurchFields(offeringSince: (on ? today : null,))),
+                            ref.churchData.save(ChurchFields(offeringSince: (on ? weekOf(today) : null,))),
                           );
                         },
                       ),
@@ -177,8 +227,15 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
   /// [week]'s part of the page, turned with ‹ › or a swipe: what is 未填 and
   /// 提醒, then its meetings. Not [whole] with a service that could not be
   /// read: not said to be 都填好了, nor to have none.
-  Widget _week(BuildContext context, WidgetRef ref, OfferingWeek week, {required bool whole}) {
+  Widget _week(
+    BuildContext context,
+    WidgetRef ref,
+    OfferingWeek week, {
+    required bool whole,
+    required VoidCallback? onNothingYet,
+  }) {
     final l10n = L10n.of(context);
+    final unassigned = _unassigned(ref, week);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -186,6 +243,14 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
           WeekMissing(
             missing: week.missing,
             waiting: week.waiting,
+            setUp: unassigned.isEmpty
+                ? null
+                : () => setFillers(
+                    context,
+                    options: unassigned,
+                    label: (s) => s.name,
+                    page: (s) => '/me/offering/service/${s.id}',
+                  ),
             remind: ref.watch(offeringRemindsProvider(week.sunday))
                 ? () => ref.read(offeringActionsProvider).remind(week)
                 : null,
@@ -206,10 +271,35 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
           ),
         if (week.rows.isNotEmpty)
           ListSection(children: [for (final r in week.rows) _row(context, ref, r, week)])
+        else if (onNothingYet != null)
+          NothingYet(onFill: onNothingYet)
         else if (whole)
           ListSection(children: [ListRow(title: l10n.attendanceNoDays, chevron: false)]),
       ],
     );
+  }
+
+  /// With nobody to report any of [week]'s 未填: those of them where I may
+  /// set who does, and who is set could still fill the day in; else none.
+  List<Service> _unassigned(WidgetRef ref, OfferingWeek week) {
+    final missing = [
+      for (final r in week.rows)
+        if (r.filled == null && r.day != week.today) r,
+    ];
+    // Named, but gone from the church: nobody. Taken as here where the 同工
+    // cannot be read.
+    final members = ref.watch(membersProvider);
+    final known = ref.watch(readsMembersProvider) && members.hasValue && !members.hasError;
+    bool here(String uid) => !known || members.value!.any((m) => m.uid == uid);
+    final nobody = missing.every(
+      (r) => ref.watch(offeringFillersProvider(ServiceGroup(r.service.id).key)).value?.any(here) == false,
+    );
+    if (!nobody) return const [];
+    return {
+      for (final r in missing)
+        if (ref.watch(seesOfferingOfProvider(r.service.id)) && r.day.daysUntil(week.today) < offeringFillerDays)
+          r.service,
+    }.toList();
   }
 
   Widget _row(BuildContext context, WidgetRef ref, OfferingRow r, OfferingWeek week) {
@@ -222,34 +312,42 @@ class _OfferingScreenState extends ConsumerState<OfferingScreen> {
       wasBy: r.filled?.by,
       uid: ref.watch(uidProvider) ?? '',
     );
+    final amounts = sees ? ref.watch(offeringAmountsProvider(r.service.id)) : null;
+    void fillIn() {
+      // Filled in, the week stays, though the page would open on another now.
+      setState(() => _sunday = week.sunday);
+      fillOffering(context, ref, r.service, r.day);
+    }
+
+    final button = changes && r.filled == null && amounts?.value?[r.day] == null
+        ? FillButton(name: r.service.name, onPressed: fillIn)
+        : null;
     return ListRow(
       title: r.service.name,
       subtitle: dayLabel(l10n, r.day, week.today),
       dimmed: r.filled?.none ?? false,
-      value: offeringValue(
-        l10n,
-        r.filled,
-        amounts: sees ? ref.watch(offeringAmountsProvider(r.service.id)) : null,
-        day: r.day,
-        currency:
-            ref.watch(offeringSettingsProvider).value?.currency ??
-            OfferingCurrency.forLanguage(AppLanguage.shownIn(context)),
-      ),
+      tight: button != null,
+      value: button != null
+          ? null
+          : offeringValue(
+              l10n,
+              r.filled,
+              amounts: amounts,
+              day: r.day,
+              currency:
+                  ref.watch(offeringSettingsProvider).value?.currency ??
+                  OfferingCurrency.forLanguage(AppLanguage.shownIn(context)),
+            ),
       // With ⓘ there is no ›, as on 人數統計: the row itself fills in.
-      chevron: changes && !sees,
+      chevron: changes && !sees && button == null,
+      action: button,
       trailing: sees
           ? RowInfoButton(
               label: l10n.attendanceInfoLabel(r.service.name),
               onPressed: () => context.push('/me/offering/service/${r.service.id}'),
             )
           : null,
-      onTap: changes
-          ? () {
-              // Filled in, the week stays, though the page would open on another now.
-              setState(() => _sunday = week.sunday);
-              fillOffering(context, ref, r.service, r.day);
-            }
-          : null,
+      onTap: changes ? fillIn : null,
     );
   }
 }

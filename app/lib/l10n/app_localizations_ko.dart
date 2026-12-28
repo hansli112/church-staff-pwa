@@ -709,6 +709,9 @@ class L10nKo extends L10n {
   String get privacyPolicy => '개인정보 처리방침';
 
   @override
+  String get cookieSettings => '쿠키 설정';
+
+  @override
   String get termsOfService => '서비스 이용약관';
 
   @override
@@ -3633,7 +3636,7 @@ class L10nKo extends L10n {
   String get attendanceNone => '모임 없음';
 
   @override
-  String get attendanceFill => '인원 기록하기';
+  String get attendanceFill => '인원 입력하기';
 
   @override
   String get attendanceCountField => '인원';
@@ -3675,10 +3678,19 @@ class L10nKo extends L10n {
   String get attendanceNoMeets => '모임 시간이 아직 없어요';
 
   @override
-  String get attendanceOtherDay => '모임 추가';
+  String get attendanceOtherDay => '다른 날짜 입력';
 
   @override
   String get attendanceOff => '꺼짐';
+
+  @override
+  String get fill => '입력';
+
+  @override
+  String get attendanceListedOnDay => '모임은 당일에 여기에 표시돼요';
+
+  @override
+  String get attendanceSetFillers => '보고 담당 설정';
 
   @override
   String attendanceOverviewMissing(int count) {

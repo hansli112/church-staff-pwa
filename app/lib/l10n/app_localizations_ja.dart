@@ -708,6 +708,9 @@ class L10nJa extends L10n {
   String get privacyPolicy => 'プライバシーポリシー';
 
   @override
+  String get cookieSettings => 'Cookie の設定';
+
+  @override
   String get termsOfService => '利用規約';
 
   @override
@@ -3634,7 +3637,7 @@ class L10nJa extends L10n {
   String get attendanceNone => '集まりなし';
 
   @override
-  String get attendanceFill => '人数を記録';
+  String get attendanceFill => '人数を入力';
 
   @override
   String get attendanceCountField => '人数';
@@ -3676,10 +3679,19 @@ class L10nJa extends L10n {
   String get attendanceNoMeets => '集まりの日時がまだ未設定';
 
   @override
-  String get attendanceOtherDay => '集まりを追加';
+  String get attendanceOtherDay => '他の日を入力';
 
   @override
   String get attendanceOff => 'オフ';
+
+  @override
+  String get fill => '入力';
+
+  @override
+  String get attendanceListedOnDay => '集まりは当日にここに表示されます';
+
+  @override
+  String get attendanceSetFillers => '報告する人を設定';
 
   @override
   String attendanceOverviewMissing(int count) {

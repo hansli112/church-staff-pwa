@@ -717,6 +717,9 @@ class L10nEs extends L10n {
   String get privacyPolicy => 'Política de privacidad';
 
   @override
+  String get cookieSettings => 'Configuración de cookies';
+
+  @override
   String get termsOfService => 'Términos del servicio';
 
   @override
@@ -3914,10 +3917,19 @@ class L10nEs extends L10n {
   String get attendanceNoMeets => 'Todavía no hay horario de reunión';
 
   @override
-  String get attendanceOtherDay => 'Añadir una reunión';
+  String get attendanceOtherDay => 'Anotar otra fecha';
 
   @override
   String get attendanceOff => 'Desactivada';
+
+  @override
+  String get fill => 'Anotar';
+
+  @override
+  String get attendanceListedOnDay => 'Las reuniones aparecen aquí el mismo día';
+
+  @override
+  String get attendanceSetFillers => 'Elegir quién informa';
 
   @override
   String attendanceOverviewMissing(int count) {
@@ -5390,7 +5402,7 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get offeringFill => 'Registrar ofrenda';
+  String get offeringFill => 'Anotar ofrenda';
 
   @override
   String get offeringExport => 'Exportar';

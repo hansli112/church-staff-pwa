@@ -716,6 +716,9 @@ class L10nEn extends L10n {
   String get privacyPolicy => 'Privacy policy';
 
   @override
+  String get cookieSettings => 'Cookie settings';
+
+  @override
   String get termsOfService => 'Terms of service';
 
   @override
@@ -3906,10 +3909,19 @@ class L10nEn extends L10n {
   String get attendanceNoMeets => 'No meeting time set yet';
 
   @override
-  String get attendanceOtherDay => 'Add a meeting';
+  String get attendanceOtherDay => 'Fill in another date';
 
   @override
   String get attendanceOff => 'Off';
+
+  @override
+  String get fill => 'Fill in';
+
+  @override
+  String get attendanceListedOnDay => 'Meetings show up here on the day';
+
+  @override
+  String get attendanceSetFillers => 'Set who reports';
 
   @override
   String attendanceOverviewMissing(int count) {

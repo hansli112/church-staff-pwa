@@ -716,6 +716,9 @@ class L10nDe extends L10n {
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override
+  String get cookieSettings => 'Cookie-Einstellungen';
+
+  @override
   String get termsOfService => 'Nutzungsbedingungen';
 
   @override
@@ -3928,10 +3931,19 @@ class L10nDe extends L10n {
   String get attendanceNoMeets => 'Noch keine Treffzeit festgelegt';
 
   @override
-  String get attendanceOtherDay => 'Treffen hinzufügen';
+  String get attendanceOtherDay => 'Anderes Datum eintragen';
 
   @override
   String get attendanceOff => 'Aus';
+
+  @override
+  String get fill => 'Eintragen';
+
+  @override
+  String get attendanceListedOnDay => 'Treffen erscheinen hier am selben Tag';
+
+  @override
+  String get attendanceSetFillers => 'Zuständige festlegen';
 
   @override
   String attendanceOverviewMissing(int count) {

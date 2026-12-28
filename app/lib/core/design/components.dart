@@ -574,6 +574,7 @@ class ListRow extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.trailing,
+    this.action,
     this.value,
     this.valueDot,
     this.onTap,
@@ -625,6 +626,10 @@ class ListRow extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
 
+  /// A pill the row offers, such as 填寫: beside the text, before [trailing];
+  /// with large text under the text instead, not to squeeze the title.
+  final Widget? action;
+
   /// Short text on the trailing side, e.g. the current setting.
   final String? value;
 
@@ -634,7 +639,7 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// Shows a disclosure chevron. Defaults to true when [onTap] is set and
-  /// there is no [trailing] widget.
+  /// there is no [trailing] or [action] widget.
   final bool? chevron;
   final bool destructive;
 
@@ -688,8 +693,11 @@ class ListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final platform = Theme.of(context).platform;
-    final showChevron = chevron ?? (onTap != null && trailing == null && selected == null && !destructive && !tinted);
+    final showChevron =
+        chevron ?? (onTap != null && trailing == null && action == null && selected == null && !destructive && !tinted);
     final textScaler = MediaQuery.textScalerOf(context);
+    final largeText = textScaler.scale(1) > 1.3;
+    final actionUnder = action != null && largeText;
     final valueStyle = AppText.body.copyWith(color: c.secondaryLabel);
     final titleStyle = AppText.body.copyWith(
       color: destructive
@@ -716,7 +724,7 @@ class ListRow extends StatelessWidget {
             horizontal: Space.m,
             // Large text makes the button taller than the tap target, and
             // needs the room.
-            vertical: tight && textScaler.scale(1) <= 1.3 ? 2 : 11,
+            vertical: tight && !largeText ? 2 : 11,
           ),
           child: LayoutBuilder(
             builder: (context, box) {
@@ -755,91 +763,102 @@ class ListRow extends StatelessWidget {
                     const SizedBox(width: Space.m),
                   ],
                   Expanded(
-                    child: _RowText(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Balanced: when a row's text takes two lines, they
-                          // break at a phrase, not one word short.
-                          if (titleParts case final parts?)
-                            Semantics(
-                              label: title,
-                              child: ExcludeSemantics(
-                                child: DefaultTextStyle.merge(style: titleStyle, child: parts),
-                              ),
-                            )
-                          else
-                            BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
-                          if (stacked)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: dotted(
-                                BalancedText(value!, textAlign: TextAlign.start, style: valueStyle),
-                                mark: dot == null
-                                    ? null
-                                    : Padding(
-                                        padding: EdgeInsets.only(
-                                          top: math.max(
-                                            0,
-                                            (_lineHeight(context, valueStyle, textScaler) - _dotSize) / 2,
-                                          ),
-                                        ),
-                                        child: dot,
-                                      ),
-                              ),
-                            ),
-                          if (subtitle != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: subtitleParts != null
-                                  ? Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          for (final part in subtitleParts!)
-                                            TextSpan(
-                                              text: part.text,
-                                              style: part.strong
-                                                  ? TextStyle(color: c.destructive, fontWeight: FontWeight.w600)
-                                                  : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _RowText(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Balanced: when a row's text takes two lines, they
+                              // break at a phrase, not one word short.
+                              if (titleParts case final parts?)
+                                Semantics(
+                                  label: title,
+                                  child: ExcludeSemantics(
+                                    child: DefaultTextStyle.merge(style: titleStyle, child: parts),
+                                  ),
+                                )
+                              else
+                                BalancedText(title, textAlign: TextAlign.start, style: titleStyle),
+                              if (stacked)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: dotted(
+                                    BalancedText(value!, textAlign: TextAlign.start, style: valueStyle),
+                                    mark: dot == null
+                                        ? null
+                                        : Padding(
+                                            padding: EdgeInsets.only(
+                                              top: math.max(
+                                                0,
+                                                (_lineHeight(context, valueStyle, textScaler) - _dotSize) / 2,
+                                              ),
                                             ),
-                                        ],
-                                      ),
-                                      semanticsLabel: subtitle,
-                                      style: subtitleStyle,
-                                    )
-                                  : subtitleAction
-                                  ? Row(
-                                      children: [
-                                        Icon(
-                                          Symbols.edit_note_rounded,
-                                          size: textScaler.scale(18),
-                                          color: c.accent,
+                                            child: dot,
+                                          ),
+                                  ),
+                                ),
+                              if (subtitle != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: subtitleParts != null
+                                      ? Text.rich(
+                                          TextSpan(
+                                            children: [
+                                              for (final part in subtitleParts!)
+                                                TextSpan(
+                                                  text: part.text,
+                                                  style: part.strong
+                                                      ? TextStyle(color: c.destructive, fontWeight: FontWeight.w600)
+                                                      : null,
+                                                ),
+                                            ],
+                                          ),
+                                          semanticsLabel: subtitle,
+                                          style: subtitleStyle,
+                                        )
+                                      : subtitleAction
+                                      ? Row(
+                                          children: [
+                                            Icon(
+                                              Symbols.edit_note_rounded,
+                                              size: textScaler.scale(18),
+                                              color: c.accent,
+                                            ),
+                                            const SizedBox(width: Space.xs),
+                                            Flexible(child: Text(subtitle!, style: subtitleStyle)),
+                                          ],
+                                        )
+                                      : subtitleLines == null
+                                      ? BalancedText(
+                                          subtitle!,
+                                          textAlign: TextAlign.start,
+                                          style: subtitleStyle,
+                                        )
+                                      : Text(
+                                          subtitle!,
+                                          maxLines: subtitleLines,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: subtitleStyle,
                                         ),
-                                        const SizedBox(width: Space.xs),
-                                        Flexible(child: Text(subtitle!, style: subtitleStyle)),
-                                      ],
-                                    )
-                                  : subtitleLines == null
-                                  ? BalancedText(
-                                      subtitle!,
-                                      textAlign: TextAlign.start,
-                                      style: subtitleStyle,
-                                    )
-                                  : Text(
-                                      subtitle!,
-                                      maxLines: subtitleLines,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: subtitleStyle,
-                                    ),
-                            ),
-                          if (note != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: LinkedText(note!, maxLines: 2, style: subtitleStyle),
-                            ),
-                        ],
-                      ),
+                                ),
+                              if (note != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: LinkedText(note!, maxLines: 2, style: subtitleStyle),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (actionUnder)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Space.xs),
+                            child: action,
+                          ),
+                      ],
                     ),
                   ),
                   if (value != null && !stacked)
@@ -852,6 +871,11 @@ class ListRow extends StatelessWidget {
                           mark: dot,
                         ),
                       ),
+                    ),
+                  if (action != null && !actionUnder)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: Space.s),
+                      child: action,
                     ),
                   if (trailing != null)
                     Padding(

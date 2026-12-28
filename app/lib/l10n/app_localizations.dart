@@ -1386,6 +1386,12 @@ abstract class L10n {
   /// **'隱私權政策'**
   String get privacyPolicy;
 
+  /// No description provided for @cookieSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'Cookie 設定'**
+  String get cookieSettings;
+
   /// No description provided for @termsOfService.
   ///
   /// In zh, this message translates to:
@@ -6453,7 +6459,7 @@ abstract class L10n {
   /// Row under a group's 人數: pick any past day to fill in its 人數
   ///
   /// In zh, this message translates to:
-  /// **'新增一次聚會'**
+  /// **'填寫其他日期'**
   String get attendanceOtherDay;
 
   /// Value of the 人數統計 row in 設定 while it is off
@@ -6461,6 +6467,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未開啟'**
   String get attendanceOff;
+
+  /// The button on an 未填 row of 人數統計, 奉獻統計 and their cards on 首頁
+  ///
+  /// In zh, this message translates to:
+  /// **'填寫'**
+  String get fill;
+
+  /// 人數統計 or 奉獻統計 just turned on, with nothing to list yet
+  ///
+  /// In zh, this message translates to:
+  /// **'聚會當天才會列在這裡'**
+  String get attendanceListedOnDay;
+
+  /// In place of 提醒 when nobody reports any of the unfilled meetings
+  ///
+  /// In zh, this message translates to:
+  /// **'設定負責回報'**
+  String get attendanceSetFillers;
 
   /// Header of 人數總覽: how many groups have not filled in their latest meeting
   ///
