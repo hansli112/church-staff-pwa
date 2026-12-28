@@ -44,6 +44,16 @@ if (!project) {
   process.exit(2);
 }
 
+// Asked for outright, when Cloud Logging itself is down and a fix cannot wait.
+if (process.env.SKIP_LOG_EXCLUSIONS === '1') {
+  console.error(`
+WARNING: LOG EXCLUSIONS SKIPPED (SKIP_LOG_EXCLUSIONS=1) for ${project}, neither checked nor set.
+Its logs may be keeping invite codes and calendar tokens that anyone who reads the logs can use.
+Once Cloud Logging answers again, run: node scripts/log-exclusions.mjs ${project}
+`);
+  process.exit(0);
+}
+
 /** What `gcloud logging sinks [verb] _Default` prints, or the end of the run. */
 function sinks(verb, ...flags) {
   const run = spawnSync('gcloud', ['logging', 'sinks', verb, '_Default', `--project=${project}`, ...flags], {

@@ -6,9 +6,10 @@ const SLASH = String.raw`(?:/|%(?:25)*2F)`;
  * What follows these in an address or a document path lets whoever has it in:
  * an invite link's code (/c/ID/join/CODE, /welcome/join/CODE, invites/CODE)
  * joins the church, a calendar link's token (/ical/TOKEN.ics) reads its
- * events. Masked as app/web/index.html does for Google Analytics (#301).
+ * events. invites/CODE also without a / before it: the Firestore SDK names
+ * documents so. Masked as app/web/index.html does for Google Analytics (#301).
  */
-const SECRET = new RegExp(`(${SLASH}(?:join|ical|invites)${SLASH})[A-Za-z0-9_-]+`, 'gi');
+const SECRET = new RegExp(`((?:${SLASH}(?:join|ical|invites)|(?<!\\w)invites)${SLASH})[A-Za-z0-9_-]+`, 'gi');
 
 /** Removes invite codes, calendar tokens, and things that look like emails or phone numbers, not dates. */
 export function scrub(text: string): string {

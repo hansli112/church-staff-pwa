@@ -92,8 +92,8 @@ echo "$f"
   return dir;
 }
 
-function deploy(dir, environment, main, extra = {}) {
-  return spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', 'hosting'], {
+function deploy(dir, environment, main, extra = {}, only = 'hosting') {
+  return spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, '--only', only], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_MAIN: main, SUPPORT_PAYMENTS: 'off', WEB_LIVE_ORIGIN: '', ...extra },
   });
@@ -248,6 +248,17 @@ test('the log exclusions go to the project deployed to, and nothing is built or 
   assert.equal(asked(), 'test-dev\ntest-prod\n');
   assert.equal(attempts(dir), 1, 'only the first deploy');
   assert.equal(existsSync(args), false);
+});
+
+test('the log exclusions are for functions, one of them too, and hosting, not for rules alone', (t) => {
+  const dir = deployment(t);
+  // Nothing of the website here, so no predeploy.
+  writeFileSync(join(dir, 'scripts/firebase.sh'), '#!/usr/bin/env bash\necho "Deploy complete!"\n', { mode: 0o755 });
+  const run = (only) => assert.equal(deploy(dir, 'dev', '', {}, only).status, 0, only);
+  run('firestore,storage');
+  assert.equal(existsSync(join(dir, 'log-exclusions')), false);
+  run('functions:churchPage');
+  assert.equal(readFileSync(join(dir, 'log-exclusions'), 'utf8'), 'test-dev\n');
 });
 
 test('firebase exit code survives the retry', (t) => {

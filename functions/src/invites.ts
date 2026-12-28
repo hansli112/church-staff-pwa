@@ -22,6 +22,16 @@ export type InviteCheck =
   | { ok: true; code: string; cid: string; churchName: string; expiresAt: Timestamp; zoneTypes: unknown }
   | { ok: false; error: FunctionsErrorCode; reason: 'inviteInvalid' | 'inviteExpired' };
 
+/**
+ * [work] on an invite's document, its error masked: the Firestore SDK's names
+ * the document, so the code, and firebase-functions logs what a function
+ * throws as it is.
+ */
+const masked = <T>(work: Promise<T>): Promise<T> =>
+  work.catch((e: unknown) => {
+    throw loggable(e);
+  });
+
 /** Whether invite [raw] can be used now, and to join which church; never throws for a bad code. */
 export async function checkInvite(deps: Deps, raw: unknown): Promise<InviteCheck> {
   const no = (error: FunctionsErrorCode, reason: 'inviteInvalid' | 'inviteExpired' = 'inviteInvalid') =>
@@ -29,7 +39,7 @@ export async function checkInvite(deps: Deps, raw: unknown): Promise<InviteCheck
   if (typeof raw !== 'string') return no('invalid-argument');
   const code = raw.trim().toUpperCase();
   if (!/^[A-Z0-9]{6,16}$/.test(code)) return no('not-found');
-  const snap = await deps.db.doc(`invites/${code}`).get();
+  const snap = await masked(deps.db.doc(`invites/${code}`).get());
   if (!snap.exists || snap.get('revoked') === true) return no('not-found');
   const expiresAt = snap.get('expiresAt') as Timestamp | undefined;
   if (!expiresAt || expiresAt.toMillis() <= deps.now().getTime()) return no('failed-precondition', 'inviteExpired');
@@ -130,5 +140,5 @@ export function newStaff(uid: string, name: string, email: string, zoneTypes: st
 /** Deletes every invite to church [cid]: the church is purged. */
 export async function forgetInvites(deps: Deps, cid: string) {
   const invites = await deps.db.collection('invites').where('cid', '==', cid).get();
-  await Promise.all(invites.docs.map((d) => d.ref.delete()));
+  await Promise.all(invites.docs.map((d) => masked(d.ref.delete())));
 }

@@ -114,6 +114,16 @@ for (const fail of ['describe', 'update']) {
   });
 }
 
+test('SKIP_LOG_EXCLUSIONS=1 skips them with a warning, for an urgent deploy; any other value does not', (t) => {
+  const p = project(t, undefined, { fail: 'describe' });
+  const skipped = p.run({ SKIP_LOG_EXCLUSIONS: '1' });
+  assert.equal(skipped.status, 0, skipped.stderr);
+  assert.deepEqual(p.calls(), []);
+  assert.match(skipped.stderr, /WARNING.*SKIP_LOG_EXCLUSIONS=1.*test-dev/s);
+  assert.match(skipped.stderr, /node scripts\/log-exclusions\.mjs test-dev/);
+  for (const value of ['', '0', 'true']) assert.equal(p.run({ SKIP_LOG_EXCLUSIONS: value }).status, 1, value);
+});
+
 test('gcloud runs as the martha configuration, or the one asked for', (t) => {
   const p = project(t, [calendarFeed]);
   p.run();
