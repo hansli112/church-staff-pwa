@@ -83,6 +83,12 @@ const references = (text) => [...text.matchAll(SECTION)].map((match) => match[1]
 const numbers = (text) => (text.replace(/<[^>]*>|제3자/g, ' ').match(/\d+(?:\.\d+)?/g) ?? []).filter((number) => number !== '1').sort();
 // "Plain text", which is how the policy in force says names stay on schedules.
 const PLAIN = { 'zh-Hant': '純文字', 'zh-Hans': '纯文本', en: 'plain text', ja: 'テキストとして', ko: '일반 텍스트', it: 'semplice testo', de: 'einfacher Text', es: 'texto simple', 'pt-PT': 'texto simples' };
+// Whom swaps.ts's leadsFor tells (a service's or role's leads, the pastors, the office, the admins), and "outcome".
+const OVERSEERS = {
+  'zh-Hant': ['負責人', '牧者', '行政', '管理員', '結果'], 'zh-Hans': ['负责人', '牧者', '行政', '管理员', '结果'], en: ['leads', 'pastors', 'office', 'admins', 'outcome'],
+  ja: ['リーダー', '牧師', '事務', '管理者', '結果'], ko: ['리더', '목회자', '행정', '관리자', '결과'], it: ['responsabili', 'pastori', 'segreteria', 'amministratori', 'esito'],
+  de: ['Leitungen', 'Pastoren', 'Gemeindebüro', 'Admins', 'Ergebnis'], es: ['responsables', 'pastores', 'secretaría', 'administradores', 'resultado'], 'pt-PT': ['responsáveis', 'pastores', 'secretaria', 'administradores', 'resultado'],
+};
 // The iOS and Android apps, as opposed to the web app.
 const MOBILE = { 'zh-Hant': '手機 App', 'zh-Hans': '手机 App', en: 'mobile apps', ja: 'モバイルアプリ', ko: '모바일 앱', it: 'app mobili', de: 'mobilen Apps', es: 'apps móviles', 'pt-PT': 'apps móveis' };
 
@@ -179,6 +185,12 @@ for (const tag of TAGS) {
 
     test('in effect: how long a church’s records are kept is a list', () => {
       assert.equal(sections(effective[tag]).get('3.3').split('<li>').length - 1, 6);
+    });
+
+    test('in effect: leads, pastors, the office and admins may all hear how a cover or swap request ends', () => {
+      const covers = sections(effective[tag]).get('3.15').split('<li>')[5];
+      const said = covers.split(/(?<=[。；])|(?<=[.;]) /).find((sentence) => OVERSEERS[tag].every((who) => sentence.toLowerCase().includes(who.toLowerCase())));
+      assert.ok(said, covers);
     });
 
     test('in effect: the calendar’s requests are no longer logged', () => {
