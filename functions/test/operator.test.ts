@@ -213,6 +213,21 @@ describe('client error log', () => {
     assert.deepEqual(logClientError(caller('a'), { message: 'boom', stack: 'at main.dart' }), {});
   });
 
+  test('no field sent by the client logs an invite code', (t) => {
+    const lines: string[] = [];
+    for (const out of [process.stdout, process.stderr]) {
+      t.mock.method(out, 'write', (s: unknown) => (lines.push(String(s)), true));
+    }
+    const link = 'https://marthasit.com/c/grace/join/SECRET1';
+    logClientError(null, {
+      message: `boom ${link}`, stack: `at ${link}:1:2`, screen: link, during: link, library: link,
+      agent: link, trail: link, memory: link, version: link, churchId: link,
+    });
+    const logged = lines.join('');
+    assert.match(logged, /join\/_code_/);
+    assert.doesNotMatch(logged, /SECRET1/);
+  });
+
   test('where it happened goes along as fields, not in the message; what is not as sent is left out', (t) => {
     // The Functions logger writes through the console it kept at load time.
     const lines: string[] = [];
