@@ -260,8 +260,9 @@ class ImportPlan {
     this.notScheduled = const {},
   });
 
-  /// 照片上空白的服事項目: by the service's duty, in its order, the days to
-  /// write whose sheet leaves it blank, ticked to be scheduled or not.
+  /// 照片上空白的服事項目: by duty, the service's in its order and then those
+  /// it lacks, the days to write whose sheet leaves it blank, ticked to be
+  /// scheduled or not.
   final Map<String, List<Day>> blanks;
 
   /// Those of the blanks the day is written without.
