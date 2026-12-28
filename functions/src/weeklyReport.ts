@@ -71,6 +71,15 @@ interface Ga {
   sources: { name: string; n: number }[];
   /** Active users by phone language, this week and the last 4 weeks (each person once); most first. */
   languages: { name: string; supported: boolean; n: Pair }[];
+  site: Site | null;
+}
+/** The website (SITE_ANALYTICS); null when it had no visitors, as before it is counted. */
+interface Site {
+  visitors: Cmp;
+  sources: { name: string; n: number }[];
+  /** Its download buttons, by store. */
+  stores: { label: string; count: Cmp }[];
+  openedWeb: Cmp;
 }
 interface Gsc {
   now: GscTotals;
@@ -385,6 +394,8 @@ function churchUse(churches: (Church & { id: string })[], opens: Map<string, num
 
 // ---------------------------------------------------------------- GA4 and Search Console
 
+/** What APP_USERS leaves out: the website's pages. */
+const SITE_VISITORS = APP_USERS.notExpression;
 const KEY_EVENTS: [string, string][] = [
   ['church_create', '建立教會'], ['join_group', '加入教會'], ['roster_edit', '改服事表'], ['roster_import', '匯入服事表'],
   ['roster_notify', '通知同工'], ['swap_ask', '找人代或交換'], ['attendance_report', '回報人數'], ['support_paid', '支持'],
@@ -478,6 +489,63 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
     }
     return out;
   };
+  /**
+   * New users GA4's newUsers misses once the website counts its visitors too:
+   * their first_visit was there, and only web_first_open says they are new to
+   * the app. Per value of [dimension], those with any first time in the app
+   * less those with GA4's own; a web app that sends both is in both. None
+   * before web_first_open is first sent, so the number carries on from what it
+   * was, and two weeks compare whichever side of that each is on.
+   */
+  const newAfterSite = async (dimension: string) => {
+    const having = (values: string[]) =>
+      ga(dimension, ['totalUsers'], { dimensionFilter: { andGroup: { expressions: [APP_USERS, { filter: { fieldName: 'eventName', inListFilter: { values } } }] } } });
+    const [any, own] = await Promise.all([having(['first_open', 'first_visit', 'web_first_open']), having(['first_open', 'first_visit'])]);
+    return new Map([...any].map(([key, [n]]): [string, Pair[]] => {
+      const [m] = own.get(key) ?? [[0, 0]];
+      return [key, [[Math.max(0, n[0] - m[0]), Math.max(0, n[1] - m[1])]]];
+    }));
+  };
+  const top = (m: Map<string, number>, n: number) =>
+    [...m].map(([name, v]) => ({ name, n: v })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, n);
+  /** This week's numbers per source, by the name people know it by. */
+  const named = (rows: [string, Pair[]][]) => {
+    const out = new Map<string, number>();
+    for (const [src, [[n]]] of rows) {
+      const name = SOURCES.find(([re]) => re.test(src))?.[1] ?? src;
+      out.set(name, (out.get(name) ?? 0) + n);
+    }
+    return out;
+  };
+  const readSite = async (): Promise<Site | null> => {
+    const visitors = (await ga(null, ['activeUsers'], { dimensionFilter: SITE_VISITORS })).get('')?.[0];
+    if (!visitors?.[0]) return null;
+    const pressed = (events: string[]) => ({
+      dimensionFilter: { andGroup: { expressions: [SITE_VISITORS, { filter: { fieldName: 'eventName', inListFilter: { values: events } } }] } },
+    });
+    const [earlier, sources, events, stores] = await Promise.all([
+      ga(null, ['activeUsers'], { dimensionFilter: SITE_VISITORS, dateRanges: [{ startDate: shift(before.from, -28), endDate: before.from }] }),
+      ga('sessionSource', ['activeUsers'], { dimensionFilter: SITE_VISITORS }),
+      ga('eventName', ['eventCount'], pressed(['get_app', 'use_web'])),
+      // GA4 refuses a parameter nobody has registered as a custom dimension:
+      // the buttons are then counted together, not the whole mail lost.
+      ga('customEvent:store', ['eventCount'], pressed(['get_app'])).catch((e: Error) => {
+        if (e.message.includes(':runReport: 400 ')) return null;
+        throw e;
+      }),
+    ]);
+    // Counted from the middle of last week, that week says too little.
+    const compared = !!earlier.get('')?.[0][0];
+    const cmp = (pair: Pair = [0, 0]): Cmp => [pair[0], compared ? pair[1] : undefined];
+    return {
+      visitors: cmp(visitors),
+      sources: top(named([...sources]), 6),
+      stores: stores
+        ? [{ label: '按 App Store', count: cmp(stores.get('appStore')?.[0]) }, { label: '按 Google Play', count: cmp(stores.get('googlePlay')?.[0]) }]
+        : [{ label: '按商店按鈕', count: cmp(events.get('get_app')?.[0]) }],
+      openedWeb: cmp(events.get('use_web')?.[0]),
+    };
+  };
   type GscRow = { keys?: string[] } & GscTotals;
   const gsc = (w: Week, dimensions: string[] = [], rowLimit = 10) =>
     post<{ rows?: GscRow[] }>(`https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(a.gscSite)}/searchAnalytics/query`, accessToken, {
@@ -490,7 +558,8 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
     ga('platform', ['activeUsers', 'newUsers'], appUsers),
     ga('eventName', ['eventCount'], { dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: KEY_EVENTS.map(([e]) => e) } } } }),
     ga('countryId', ['newUsers'], appUsers),
-    ga('sessionSource', ['newUsers'], appUsers),
+    // How they first came, to the website or straight to the app.
+    ga('firstUserSource', ['newUsers'], appUsers),
     // [this week, the last 4 weeks] in place of [this week, last week]
     ga('languageCode', ['activeUsers'], { dateRanges: [{ startDate: now.from, endDate: now.to }, fourWeeks], ...appUsers }),
     churchOpens(),
@@ -498,19 +567,16 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
     gsc(before),
     gsc(now, ['query'], 8),
   ]);
+  // After those: GA4 answers 10 at a time.
+  const [platformAfterSite, countryAfterSite, sourceAfterSite] = await Promise.all(['platform', 'countryId', 'firstUserSource'].map(newAfterSite));
+
+  const site = await readSite();
 
   const regions = new Intl.DisplayNames(['zh-Hant'], { type: 'region' });
-  const top = (m: Map<string, number>, n: number) =>
-    [...m].map(([name, v]) => ({ name, n: v })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, n);
   const countries = new Map<string, number>();
-  for (const [id, [[n]]] of country) {
+  for (const [id, [[n]]] of [...country, ...countryAfterSite]) {
     const name = id && id !== '(not set)' ? (SHORT_REGIONS[id] ?? regions.of(id) ?? id) : '其他';
     countries.set(name, (countries.get(name) ?? 0) + n);
-  }
-  const sources = new Map<string, number>();
-  for (const [src, [[n]]] of source) {
-    const name = SOURCES.find(([re]) => re.test(src))?.[1] ?? src;
-    sources.set(name, (sources.get(name) ?? 0) + n);
   }
   const languages = new Map<string, { name: string; supported: boolean; n: Pair }>();
   for (const [code, [[n, n4]]] of language) {
@@ -528,15 +594,17 @@ async function readAnalytics(d: Deps, a: Analytics, now: Week, before: Week): Pr
       active: total.get('')?.[0] ?? [0, 0],
       platforms: PLATFORMS.map(([key, label]) => {
         const v = platform.get(key) ?? [[0, 0], [0, 0]];
-        return { label, active: v[0], fresh: v[1] };
+        const [more] = platformAfterSite.get(key) ?? [[0, 0]];
+        return { label, active: v[0], fresh: [v[1][0] + more[0], v[1][1] + more[1]] };
       }),
       events: KEY_EVENTS.map(([e, label]) => ({ label, count: events.get(e)?.[0] ?? [0, 0] })),
       countries: top(countries, 8),
-      sources: top(sources, 6),
+      sources: top(named([...source, ...sourceAfterSite]), 6),
       languages: [
         ...ranked.slice(0, 8),
         ...(rest.length ? [{ name: '其他', supported: true, n: [sum(rest.map((l) => l.n[0])), sum(rest.map((l) => l.n[1]))] as Pair }] : []),
       ],
+      site,
     },
     gsc: {
       now: totals(gNow),
@@ -721,6 +789,12 @@ const eventsCard = (ga: Ga) => {
 const originCard = (ga: Ga) => card('新使用者從哪來', `${sub('國家', 0)}${hbars(ga.countries)}${sub('來源')}${hbars(ga.sources)}`);
 const languageCard = (ga: Ga) => (ga.languages.length ? card('使用者的裝置語言', languageRows(ga.languages)) : '');
 
+function siteCard(site: Site) {
+  const rows = [...site.stores, { label: '按「開啟網頁版」', count: site.openedWeb }];
+  const diffs = deltaCells(rows.map((r) => r.count));
+  return card(`官網訪客 ${num(site.visitors[0])}`, `${sub('來源', 0)}${hbars(site.sources)}<div style="height:12px"></div>${table(['', '這週', '比上週'], rows.map((r, i) => [r.label, num(r.count[0]), diffs[i]]))}`, delta(...site.visitors));
+}
+
 function languageRows(list: Ga['languages']) {
   const max = Math.max(1, ...list.map((l) => l.n[1]));
   const tag = `<span style="font-size:11px;color:${C.label2};background:${C.fill};border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px">尚未支援</span>`;
@@ -833,6 +907,7 @@ ${sub('人數最多的新教會')}${rank(r.fresh.biggest, (c) => c.members, (c) 
     card(r.funding ? `${Number(r.funding.month.slice(5))}月的支持` : '網站線上支持', support),
     r.ga || r.gsc ? group('其他參考') : '',
     r.ga ? languageCard(r.ga) : '',
+    r.ga?.site ? siteCard(r.ga.site) : '',
     r.gsc ? gscSection(r.gsc) : '',
     `<tr><td style="font-size:12px;color:${C.label3};line-height:1.7;padding-top:8px">
 收到服事提醒的人：這週有服事、收到服事提醒、沒關掉提醒，手機也收得到推播的人。只收到提醒不算有效使用。${h.people[1] === undefined ? (h.since ? `${md(h.since)}起才有紀錄，上週的資料不完整，所以不和上週比。` : '上週還沒有紀錄，所以不和上週比。') : ''}<br>
@@ -864,6 +939,7 @@ ${body}
     `新教會 ${num(r.fresh.count)} 間：有第二個人加入 ${r.fresh.invited}、排了服事表 ${r.fresh.planned}、10 人以上 ${r.fresh.tenPlus}`,
     r.heardFrom.length ? `從哪裡知道我們（這週／全部）：${r.heardFrom.map((h) => `${h.label} ${num(h.fresh)}／${num(h.all)}`).join('、')}` : '',
     r.ga ? `打開 App 的人 ${num(r.ga.active[0])}，${vs(r.ga.active[0], r.ga.active[1])}` : '',
+    r.ga?.site ? `官網訪客 ${num(r.ga.site.visitors[0])}，${vs(...r.ga.site.visitors)}` : '',
     r.gsc ? `Google 搜尋：點擊 ${num(r.gsc.now.clicks)}、曝光 ${num(r.gsc.now.impressions)}` : '',
     u?.stopped.length ? `上週有人打開 App、這週沒有：${u.stopped.map((c) => c.name).join('、')}` : '',
     !u && r.quiet.length ? `上週改過服事表、這週沒改：${r.quiet.map((c) => c.name).join('、')}` : '',

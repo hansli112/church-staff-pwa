@@ -42,6 +42,17 @@ if [[ ",$only," == *",hosting,"* ]]; then
       *) echo "$REGION_URL does not answer as the region site (got: ${answer:0:200}). Deploy it first: scripts/deploy.sh $env_name --only region" >&2; exit 1 ;;
     esac
   fi
+  # GA4 on the website (landing/analytics.js) goes with the consent box only.
+  case "${SITE_ANALYTICS:-off}" in on|off) ;; *) echo "SITE_ANALYTICS is on or off, not \"$SITE_ANALYTICS\"" >&2; exit 1 ;; esac
+  if [ "${SITE_ANALYTICS:-off}" = on ]; then
+    if [ "${ANALYTICS_CONSENT:-off}" != on ]; then echo "SITE_ANALYTICS=on needs ANALYTICS_CONSENT=on" >&2; exit 1; fi
+    node "$root/scripts/site-analytics.mjs" id "$root/app/config" "$project" > /dev/null
+    # On prod only with the privacy policy that says so in effect.
+    if [ "$project" = marthasit ]; then
+      [ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
+      node "$root/scripts/build-site.mjs" --check-counting
+    fi
+  fi
   if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
     echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2
   fi
@@ -128,10 +139,19 @@ policy() {
 # The consent script's region file on another domain (REGION_URL) has to be
 # allowed by the pages' policies, which are firebase.json's: deploy a copy
 # that does, beside it, as its paths are relative (scripts/region-url.mjs).
-if [[ ",$only," == *",hosting,"* && "${REGION_URL:-}" == https://* ]]; then
-  export REGION_URL
-  config_copy="$root/firebase.region.json"
-  node "$root/scripts/region-url.mjs" "$REGION_URL" "$root/firebase.json" "$config_copy"
+# So has GA4 on the website's pages (SITE_ANALYTICS=on,
+# scripts/site-analytics.mjs), in the same copy.
+if [[ ",$only," == *",hosting,"* ]]; then
+  if [ "${SITE_ANALYTICS:-off}" = on ]; then
+    config_copy="$root/firebase.region.json"
+    node "$root/scripts/site-analytics.mjs" config "$root/firebase.json" "$config_copy"
+  fi
+  if [[ "${REGION_URL:-}" == https://* ]]; then
+    export REGION_URL
+    from="${config_copy:-$root/firebase.json}"
+    config_copy="$root/firebase.region.json"
+    node "$root/scripts/region-url.mjs" "$REGION_URL" "$from" "$config_copy"
+  fi
 fi
 
 policy
