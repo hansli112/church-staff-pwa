@@ -35,8 +35,10 @@
       function clean(text) {
         return typeof text === 'string' ? text.replace(secret, '$1_code_') : text;
       }
-      // Where gtag.js sends; Google Signals uses google.com and a country's.
-      var analytics = /(^|\.)(google-analytics\.com|analytics\.google\.com|doubleclick\.net|google(\.com?)?(\.[a-z]{2})?)$/;
+      // Where gtag.js sends: its events, its own diagnostics (/td on
+      // googletagmanager.com), and Google Signals on google.com and a
+      // country's.
+      var analytics = /(^|\.)(google-analytics\.com|analytics\.google\.com|doubleclick\.net|googletagmanager\.com|google(\.com?)?(\.[a-z]{2})?)$/;
       function toAnalytics(url) {
         try {
           return analytics.test(new URL(String(url), location.href).hostname);
@@ -44,13 +46,13 @@
           return false;
         }
       }
-      var send = window.fetch;
+      var nativeFetch = window.fetch;
       window.fetch = function (input, init) {
-        if (!toAnalytics(input)) return send.call(window, input, init);
+        if (!toAnalytics(input)) return nativeFetch.call(window, input, init);
         if (init && init.body) init = Object.assign({}, init, { body: clean(init.body) });
-        return send.call(window, clean(String(input)), init);
+        return nativeFetch.call(window, clean(String(input)), init);
       };
-      // gtag.js falls back to these.
+      // gtag.js also sends with these.
       var beacon = window.navigator.sendBeacon;
       if (beacon) {
         window.navigator.sendBeacon = function (url, data) {
@@ -60,7 +62,7 @@
       }
       var request = window.XMLHttpRequest.prototype;
       var open = request.open;
-      var post = request.send;
+      var nativeSend = request.send;
       var hits = new WeakSet();
       request.open = function (method, url) {
         var args = [].slice.call(arguments);
@@ -73,8 +75,23 @@
         return open.apply(this, args);
       };
       request.send = function (body) {
-        return post.call(this, hits.has(this) ? clean(body) : body);
+        return nativeSend.call(this, hits.has(this) ? clean(body) : body);
       };
+      // And by loading an image or a script from the address. Any other
+      // `src` goes through as given (it may not be a string).
+      [window.HTMLImageElement, window.HTMLScriptElement].forEach(function (type) {
+        var src = type && Object.getOwnPropertyDescriptor(type.prototype, 'src');
+        if (!src) return;
+        Object.defineProperty(type.prototype, 'src', {
+          configurable: true,
+          enumerable: src.enumerable,
+          get: src.get,
+          set: function (value) {
+            if (toAnalytics(value) && clean(String(value)) !== String(value)) value = clean(String(value));
+            src.set.call(this, value);
+          },
+        });
+      });
     })();
   </script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">

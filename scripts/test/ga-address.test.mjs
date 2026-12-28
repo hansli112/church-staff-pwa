@@ -15,7 +15,8 @@ const GA = 'https://www.google-analytics.com/g/collect?v=2&tid=G-TEST';
 const APP = 'https://marthasit.com';
 
 /** A page with the script run, and what then left the browser. */
-function open() {
+function open({ elements = true } = {}) {
+  assert.ok(script, 'index.html has the script');
   const sent = [];
   class XMLHttpRequest {
     open(method, url) { this.url = String(url); }
@@ -26,7 +27,16 @@ function open() {
     navigator: { sendBeacon(url, body) { assert.equal(this, window.navigator); sent.push({ url: String(url), body }); return true; } },
     XMLHttpRequest,
   };
-  runInNewContext(script ?? '', { window, URL, location: new URL(`${APP}/home`) });
+  // As in a browser, `src` is an accessor on the prototype that loads it.
+  const element = () => class {
+    set src(value) { this.loaded = value; sent.push({ url: String(value) }); }
+    get src() { return this.loaded ?? ''; }
+  };
+  if (elements) {
+    window.HTMLImageElement = element();
+    window.HTMLScriptElement = element();
+  }
+  runInNewContext(script, { window, URL, location: new URL(`${APP}/home`) });
   return { window, sent };
 }
 
@@ -96,4 +106,47 @@ test("screen names and the app's own pages are sent as they are", () => {
   const body = String(new URLSearchParams({ en: 'screen_view', 'ep.screen_name': '/c/:churchId/join/:code' }));
   window.fetch(url, { body });
   assert.deepEqual(sent[0], { url, body });
+});
+
+const DIAGNOSTIC = 'https://www.googletagmanager.com/td?id=G-TEST';
+const diagnostic = (path) => `${DIAGNOSTIC}&${new URLSearchParams({ dl: `marthasit.com${path}` })}`;
+
+test("gtag's diagnostics and fallback hits, sent as an image, a script or a fetch", () => {
+  for (const url of [diagnostic('/c/grace/join/SECRET1'), diagnostic('/welcome/join/SECRET1'), hit(`${APP}/c/grace/join/SECRET1`)]) {
+    const { window, sent } = open();
+    const image = new window.HTMLImageElement();
+    image.src = url;
+    const tag = new window.HTMLScriptElement();
+    // A TrustedScriptURL, as gtag.js may give: not a string.
+    tag.src = { toString: () => url };
+    window.fetch(url);
+
+    assert.equal(sent.length, 3);
+    for (const s of sent) assert.equal(s.url, url.replace('SECRET1', '_code_'));
+    assert.equal(image.src, sent[0].url);
+  }
+});
+
+test('other images and scripts are loaded as given', () => {
+  const { window } = open();
+  const given = [
+    '/main.dart.js',
+    `${APP}/c/grace/join/SECRET1`,
+    'https://lh3.googleusercontent.com/a/join/avatar',
+    { toString: () => 'https://apis.google.com/js/api.js?onload=x' },
+    'https://www.googletagmanager.com/gtag/js?id=G-TEST&l=dataLayer',
+  ];
+  for (const src of given) {
+    for (const type of [window.HTMLImageElement, window.HTMLScriptElement]) {
+      const element = new type();
+      element.src = src;
+      assert.equal(element.loaded, src);
+    }
+  }
+});
+
+test('a browser without those element classes is left alone', () => {
+  const { window, sent } = open({ elements: false });
+  window.fetch(diagnostic('/c/grace/join/SECRET1'));
+  assert.equal(sent[0].url, diagnostic('/c/grace/join/_code_'));
 });
