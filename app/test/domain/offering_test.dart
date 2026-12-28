@@ -385,6 +385,17 @@ void main() {
       expect(first([Day(2026, 8, 30)], since: sunday), Day(2026, 10, 4));
     });
 
+    test('turned on again with nothing since, it opens on this week, not on an older one filled in', () {
+      final weeks = offeringWeeks(
+        [
+          of(main, [Day(2026, 11, 22)], {Day(2026, 11, 22): false}),
+        ],
+        since: sunday,
+        today: sunday,
+      );
+      expect((weeks.first, weeks.opens), (Day(2026, 11, 22), sunday));
+    });
+
     test('who only fills in turns between the weeks that ask her', () {
       OfferingOf mine(List<Day> days) => (service: main, days: days, filled: const {}, oversees: false);
       final weeks = offeringWeeks(

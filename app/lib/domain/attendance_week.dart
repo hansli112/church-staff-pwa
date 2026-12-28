@@ -302,10 +302,11 @@ AttendanceWeek attendanceWeek(
 
 /// The weeks 人數總覽 turns through (#95), by their Sundays: from the earlier
 /// of the one 人數統計 came on in ([since]) and the earliest filled in, at
-/// most [attendanceWeeks] back, whose rosters are read, to this one; it opens on the latest with anything
-/// filled in or 未填, so not on a Monday's week of nothing yet; or on this
-/// one with a meeting today still to fill in, unless the week before still
-/// has some 未填.
+/// most [attendanceWeeks] back, whose rosters are read, to this one. It opens
+/// on the latest with anything filled in or 未填, so not on a Monday's week
+/// of nothing yet; or on this one with a meeting today still to fill in,
+/// unless the week before still has some 未填; never on one before [since]'s,
+/// which are only turned back to.
 ({Day first, Day last, Day opens}) attendanceOverviewWeeks(
   List<AttendanceOf> records, {
   required Day since,
@@ -315,7 +316,8 @@ AttendanceWeek attendanceWeek(
   final back = weekOf(today.addDays(-7 * (attendanceWeeks - 1)));
   final earliest = records.expand((r) => r.record.days.keys).fold(since, (a, d) => d.isBefore(a) ? d : a);
   final first = weekOf(earliest).isBefore(back) ? back : weekOf(earliest);
-  for (var w = last; !w.isBefore(first); w = w.addDays(-7)) {
+  final opensFrom = weekOf(since).isBefore(back) ? back : weekOf(since);
+  for (var w = last; !w.isBefore(opensFrom); w = w.addDays(-7)) {
     final week = attendanceWeek(records, sunday: w, since: since, today: today);
     if (week.reported) return (first: first, last: last, opens: w);
     if (w == last &&

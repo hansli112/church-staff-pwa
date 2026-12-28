@@ -308,6 +308,17 @@ void main() {
       expect(first(Day(2026, 7, 10), since: today), Day(2026, 7, 26));
     });
 
+    test('turned on again with nothing since, it opens on this week, not on an older one filled in', () {
+      final weeks = attendanceOverviewWeeks(
+        [
+          (group: small(joy), record: AttendanceRecord(days: {Day(2026, 9, 4): const AttendanceDay.count(9)})),
+        ],
+        since: today,
+        today: today,
+      );
+      expect((weeks.first, weeks.opens), (Day(2026, 8, 30), today));
+    });
+
     test('a break marked ahead opens no week; this week lists only who still meets in it', () {
       final records = <AttendanceOf>[
         (
