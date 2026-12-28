@@ -53,6 +53,11 @@ if [[ ",$only," == *",hosting,"* ]]; then
       node "$root/scripts/build-site.mjs" --check-counting
     fi
   fi
+  # Nor on prod without the question, once the policy in effect speaks of it.
+  if [ "$project" = marthasit ] && { [ "${ANALYTICS_CONSENT:-off}" != on ] || [[ "${REGION_URL:-}" != https://* ]]; }; then
+    [ -d "$root/landing/node_modules" ] || npm ci --prefix "$root/landing" --silent
+    node "$root/scripts/build-site.mjs" --check-asking
+  fi
   if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
     echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2
   fi

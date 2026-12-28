@@ -26,6 +26,8 @@ node "$root/scripts/fingerprint-web.mjs" "$web" --check-build
 if [ "${GCLOUD_PROJECT:-}" = marthasit ]; then
   node "$root/scripts/build-site.mjs" --check-dates
   if [ "${SITE_ANALYTICS:-off}" = on ]; then node "$root/scripts/build-site.mjs" --check-counting; fi
+  # Once the policy in effect says Europe is asked first, not without that.
+  if [ "${ANALYTICS_CONSENT:-off}" != on ] || [[ "${REGION_URL:-}" != https://* ]]; then node "$root/scripts/build-site.mjs" --check-asking; fi
   origin="https://marthasit.com"
 else
   origin="https://${GCLOUD_PROJECT:-marthasit-dev}.web.app"

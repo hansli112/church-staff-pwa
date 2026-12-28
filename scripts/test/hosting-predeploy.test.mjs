@@ -82,6 +82,23 @@ test('SITE_ANALYTICS=on without the consent box stops before the build is change
   }
 });
 
+test('on prod, a deploy by the Firebase CLI alone stops too without the question the privacy policy in effect speaks of', (t) => {
+  const { dir, web } = deployment(t);
+  const html = readFileSync(join(web, 'index.html'), 'utf8');
+  const site = join(dir, 'scripts/build-site.mjs');
+  const source = readFileSync(site, 'utf8');
+  const policy = (next) => writeFileSync(site, source.replace(/const PRIVACY_NEXT = .*;/, `const PRIVACY_NEXT = ${next};`));
+  const prod = { GCLOUD_PROJECT: 'marthasit', SITE_ANALYTICS: '', ANALYTICS_CONSENT: '', REGION_URL: '' };
+  policy("{ announced: '2026-01-01', effective: '2026-01-10' }");
+  for (const extra of [{}, { ANALYTICS_CONSENT: 'on' }, { REGION_URL: 'https://region.marthasit.com/region.json' }]) {
+    assert.throws(() => predeploy(dir, { ...prod, ...extra }), /REGION_SITE=on ANALYTICS_CONSENT=on/);
+    assert.equal(readFileSync(join(web, 'index.html'), 'utf8'), html);
+  }
+  policy('{ announced: null, effective: null }');
+  predeploy(dir, prod);
+  assert.ok(existsSync(join(web, 'app.html')), 'as before while it has no dates');
+});
+
 test("the app's page has a policy for its scripts, the same page in the release's shell, and so has Google Calendar's last page", (t) => {
   const { dir, web } = deployment(t);
   copyFileSync(join(root, 'app/web/calendar-done.html'), join(web, 'calendar-done.html'));

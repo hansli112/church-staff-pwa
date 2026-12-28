@@ -198,25 +198,73 @@ test('SITE_ANALYTICS=on stops before anything is built without the consent box, 
   }
 });
 
+// scripts/build-site.mjs's two dates as given, whatever they are by now.
+const dated = (source, now, next) => source.replace(/const PRIVACY_EFFECTIVE = .*;/, `const PRIVACY_EFFECTIVE = '${now}';`).replace(/const PRIVACY_NEXT = .*;/, `const PRIVACY_NEXT = ${next};`);
+
+test('on prod, once the privacy policy that says Europe is asked is in effect, a deploy of the website without the question stops before the build', (t) => {
+  const dir = deployment(t);
+  writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');
+  const site = join(dir, 'scripts/build-site.mjs');
+  const source = readFileSync(site, 'utf8');
+  const args = join(dir, 'flutter-args');
+  const REGION_URL = 'https://region.marthasit.com/region.json';
+  const none = '{ announced: null, effective: null }';
+  const inEffect = "{ announced: '2026-01-01', effective: '2026-01-10' }";
+  for (const [environment, now, next, extra, built] of [
+    ['prod', '2026-12-25', none, {}, true],
+    ['prod', '2026-12-25', "{ announced: '2026-01-01', effective: '2999-01-01' }", {}, true],
+    ['prod', '2026-12-25', inEffect, {}, false],
+    ['prod', '2026-12-25', inEffect, { ANALYTICS_CONSENT: 'on' }, false],
+    ['prod', '2026-12-25', inEffect, { REGION_URL }, false],
+    ['prod', '2026-12-25', inEffect, { ANALYTICS_CONSENT: 'on', REGION_URL }, true],
+    ['prod', '2026-12-26', none, {}, false],
+    ['dev', '2026-12-25', inEffect, {}, true],
+  ]) {
+    writeFileSync(site, dated(source, now, next));
+    rmSync(args, { force: true });
+    // Stopped at the build when it gets there.
+    const result = deploy(dir, environment, 'console.log("martha");', { ANALYTICS_CONSENT: '', REGION_SITE: '', REGION_URL: '', SITE_ANALYTICS: '', FAKE_FLUTTER_ARGS: args, ...extra });
+    const what = `${environment} ${now} ${next} ${JSON.stringify(extra)}: ${result.stderr}`;
+    assert.equal(existsSync(args), built, what);
+    if (built) assert.doesNotMatch(result.stderr, /privacy policy/, what);
+    else {
+      assert.match(result.stderr, /REGION_SITE=on ANALYTICS_CONSENT=on/, what);
+      assert.notEqual(result.status, 0);
+    }
+  }
+});
+
+test('once that policy is in effect, a deploy of only the functions goes on without the question', (t) => {
+  const dir = deployment(t);
+  writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');
+  const site = join(dir, 'scripts/build-site.mjs');
+  writeFileSync(site, dated(readFileSync(site, 'utf8'), '2026-12-25', "{ announced: '2026-01-01', effective: '2026-01-10' }"));
+  // Firebase runs the hosting hook only when it deploys the website.
+  writeFileSync(join(dir, 'scripts/firebase.sh'), '#!/usr/bin/env bash\nprintf "%s" "$*" > "$FAKE_FIREBASE_ARGS"\necho "Deploy complete!"\n', { mode: 0o755 });
+  const args = join(dir, 'firebase-args');
+  const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: '', REGION_SITE: '', REGION_URL: '', SITE_ANALYTICS: '', SKIP_LOG_EXCLUSIONS: '1', FAKE_FIREBASE_ARGS: args }, 'functions');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(args, 'utf8'), /--only functions/);
+});
+
 test('SITE_ANALYTICS=on on prod stops before the build until the privacy policy that says so is in effect', (t) => {
   const dir = counted(t);
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit","FIREBASE_MEASUREMENT_ID":"G-PROD1"}');
   const site = join(dir, 'scripts/build-site.mjs');
   const source = readFileSync(site, 'utf8');
   const args = join(dir, 'flutter-args');
-  // The two dates as they were, whatever they are by now; then the ways the
-  // new policy is in effect: its day has come, or it is the one in force.
-  const dated = (now, next) => source.replace(/const PRIVACY_EFFECTIVE = .*;/, `const PRIVACY_EFFECTIVE = '${now}';`).replace(/const PRIVACY_NEXT = .*;/, `const PRIVACY_NEXT = ${next};`);
+  // The dates as they were; then the ways the new policy is in effect: its
+  // day has come, or it is the one in force.
   for (const [now, next, built] of [
     ['2026-12-25', '{ announced: null, effective: null }', false],
     ['2026-12-25', "{ announced: '2026-01-01', effective: '2999-01-01' }", false],
     ['2026-12-25', "{ announced: '2026-01-01', effective: '2026-01-10' }", true],
     ['2026-12-26', '{ announced: null, effective: null }', true],
   ]) {
-    writeFileSync(site, dated(now, next));
+    writeFileSync(site, dated(source, now, next));
     rmSync(args, { force: true });
     // Stopped at the build when it gets there.
-    const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: 'on', SITE_ANALYTICS: 'on', FAKE_FLUTTER_ARGS: args });
+    const result = deploy(dir, 'prod', 'console.log("martha");', { ANALYTICS_CONSENT: 'on', SITE_ANALYTICS: 'on', REGION_URL: 'https://region.marthasit.com/region.json', FAKE_FLUTTER_ARGS: args });
     assert.equal(existsSync(args), built, `${now} ${next}: ${result.stderr}`);
     if (!built) assert.match(result.stderr, /privacy policy/);
     if (!built) assert.notEqual(result.status, 0);

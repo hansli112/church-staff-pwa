@@ -228,7 +228,7 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 - 官網的 GA4（`landing/analytics.js`）：預設關著。Hosting 部署時加 `SITE_ANALYTICS=on`，一定要和 `ANALYTICS_CONSENT=on` 一起，否則 `deploy.sh` 在建置前就停。measurement ID 取自 `app/config/<env>.json` 的 `FIREBASE_MEASUREMENT_ID`，沒有也會停。每次部署都要加，例如 `REGION_SITE=on ANALYTICS_CONSENT=on SITE_ANALYTICS=on SUPPORT_PAYMENTS=on scripts/deploy.sh prod --only hosting`；退回就是不加再部署一次。打開的條件：正式站要等寫明官網統計的新版隱私權政策生效（`build-site.mjs` 的 `PRIVACY_NEXT`，沒生效時 `deploy.sh prod` 在建置前就停，dev 不擋）。打開前先部署 Functions（週報），並在 GA4 後台把 `store`、`page`、`via` 登記成事件範圍的自訂維度：登記前收到的值不會補。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
-  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。`delete-account.html` 說的和政策第 6 節一樣，也用同樣的 `now`、`next` 標記，同一天換。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。這次的新版寫了歐洲的手機 App 會先問同意，要等有同意框的 iOS、Android 版都上架後才填。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
+  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。`delete-account.html` 說的和政策第 6 節一樣，也用同樣的 `now`、`next` 標記，同一天換。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。這次的新版寫了歐洲的手機 App 會先問同意，要等有同意框的修補在 iOS、Android 還在用的每個版本都推到 stable 才能填（見〈手機 App 的統計同意〉），不用等下一個商店版。生效日起，正式站每次部署都要帶 `REGION_SITE=on ANALYTICS_CONSENT=on`，少一個 `deploy.sh prod` 在建置前就停，直接用 Firebase CLI 部署也會停。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
 
 本機預覽網站：`node scripts/build-site.mjs <資料夾> --origin http://localhost:8090`，再用任何靜態伺服器打開那個資料夾。
 
@@ -276,6 +276,7 @@ REGION_SITE=on scripts/deploy.sh dev --only hosting                             
    - iOS：`Info.plist` 加 `FIREBASE_ANALYTICS_COLLECTION_ENABLED`，值 `NO`（[Firebase 文件](https://firebase.google.com/docs/analytics/ios/configure-data-collection)）。
    - Android：`AndroidManifest.xml` 的 `<application>` 加 `<meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />`（[Firebase 文件](https://firebase.google.com/docs/analytics/android/configure-data-collection)）。
    - 要先做完第 2 步。`regionSite` 是 null 時，App 不會呼叫 `setAnalyticsCollectionEnabled(true)`，統計會整個停掉。
+   - 兩個平台都上架後，改九種語言隱私權政策第 3.6 節「手機 App」（公告還在的話也改公告）：拿掉「剛安裝的 App，第一次打開時可能還是舊版…」那句；「更新後或選擇失效後第一次打開…」改成只寫「選擇失效後第一次打開…」，因為同意過的手機，SDK 會記住「打開」，失效後第一次啟動仍比我們早送。「還沒更新的舊版會照舊統計」留著。`privacy.test.mjs` 的 `SAYS` 一起改。
 
 ### 請求 log 的排除規則
 

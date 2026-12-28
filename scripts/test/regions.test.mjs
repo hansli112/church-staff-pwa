@@ -111,6 +111,9 @@ function deploy(t, environment, only, extra = {}) {
   writeFileSync(join(dir, 'app/config/prod.json'), '{"FIREBASE_PROJECT_ID":"marthasit"}');
   writeFileSync(join(dir, 'scripts/wasm-names.mjs'), '');
   writeFileSync(join(dir, 'scripts/log-exclusions.mjs'), '');
+  // What prod asks of the privacy policy's dates (deploy.test.mjs): nothing against it.
+  writeFileSync(join(dir, 'scripts/build-site.mjs'), '');
+  mkdirSync(join(dir, 'landing/node_modules'), { recursive: true });
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\n', { mode: 0o755 });
   writeFileSync(join(dir, 'bin/flutter'), '#!/usr/bin/env bash\ntouch ../built\n', { mode: 0o755 });
   // The region site's answer: FAKE_REGION is the body, a space and the status.
