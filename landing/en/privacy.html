@@ -49,9 +49,29 @@
     <main class="legal">
     <h1>Privacy Policy</h1>
     <p class="updated">Last updated: <time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
+    <!-- privacy:upcoming -->
+
+    <h3 id="upcoming">Upcoming change (effective <time datetime="__PRIVACY_NEXT_ISO__">__PRIVACY_NEXT__</time>)</h3>
+    <p>Until then, the current policy below still applies. From that date:</p>
+    <ul>
+      <li>The marthasit.com website will also use Google Analytics to measure which pages are viewed, where visitors come from, and which download buttons they tap. The support page isn’t measured. The website and the web app share one identifier, kept in cookies whose names start with <code>_ga</code>, which expire 6 months after your last visit.</li>
+      <li>In EU countries, Iceland, Liechtenstein, Norway, the United Kingdom, Switzerland, Gibraltar, Guernsey, Jersey, and the Isle of Man, the website and the web app will ask you first, measure usage only if you agree, and leave out the church ID. Elsewhere we won’t ask first, and the web app will still attach your account ID and church ID.</li>
+      <li>Wherever you are, you can turn off analytics on the website and in the web app under Cookie settings. Your choice is remembered for 6 months.</li>
+      <li>Nothing changes in the iOS and Android apps this time: in every region they measure usage without asking, attach your account ID and church ID, and don’t yet have a setting to turn this off.</li>
+      <li>After you create a church, we’ll ask where you heard about Martha, sit. You can skip the question. The answer is stored with the church data and, where usage is being measured, also sent to Google Analytics.</li>
+      <li>The policy will also describe things we already do: analytics data includes your language; in the web app, your browser, the page address, and the address you came from; your church role; and the item and amount when you give support in the app. It will explain how Google may use this data.</li>
+      <li>The policy will set out the rights of users in Europe, including withdrawing consent and complaining to a supervisory authority.</li>
+    </ul>
+    <p>The introduction and Sections 2, 3.2, 3.4, 3.6, 3.11, 5, 7, and 10 of this policy will be updated the same day.</p>
+    <!-- /privacy:upcoming -->
     <p>This is an English translation. If it differs from the <a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a> (the Traditional Chinese version), the Traditional Chinese version prevails.</p>
 
+    <!-- privacy:now -->
     <p>Martha, sit (the “Service”) is a serving schedule tool for church team members, made up of an iOS app, an Android app, and a web app. This policy explains what data the Service collects, why, where it’s stored, how long it’s kept, who can see it, and how you can delete it.</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>Martha, sit (the “Service”) is a serving schedule tool for church team members, made up of an iOS app, an Android app, and a web app. This policy explains what data the Service and the marthasit.com website collect, why, where it’s stored, how long it’s kept, who can see it, and how you can delete it.</p>
+    <!-- /privacy:next -->
 
     <h2 id="operator">1. Who runs the Service</h2>
     <p>The Service is run by an individual, Hsueh-Han Lee (the “Operator,” “we,” or “us”), not by a company or a church organization.</p>
@@ -59,7 +79,12 @@
 
     <h2 id="where">2. Where your data is stored</h2>
     <p>The Service uses Google Firebase. Apart from accounts, the main data (team member data, schedules, calendar events, church settings, and church logos) is stored in the Google Cloud <strong>asia-east1 (Taiwan)</strong> region.</p>
+    <!-- privacy:now -->
     <p>The following Google services are processed on Google’s global infrastructure, so data may be stored or processed outside Taiwan (for example, in the United States): Firebase Authentication (sign-in), Google Analytics for Firebase (usage analytics), Firebase Crashlytics (crash reports), Firebase Cloud Messaging (push notifications), and Gemini on Google Cloud Vertex AI (schedule recognition). All of these are covered by Google’s data processing terms and security measures. By using the Service, you understand that your data will be processed in these regions.</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>The following Google services are processed on Google’s global infrastructure, so data may be stored or processed outside Taiwan (for example, in the United States): Firebase Authentication (sign-in), Google Analytics (usage analytics), Firebase Crashlytics (crash reports), Firebase Cloud Messaging (push notifications), and Gemini on Google Cloud Vertex AI (schedule recognition). All of these are covered by Google’s data processing terms and security measures. By using the Service, you understand that your data will be processed in these regions. In the European regions listed in Section 3.6, usage analytics on the website and in the web app start only after you agree.</p>
+    <!-- /privacy:next -->
 
     <h2 id="data">3. Data we collect and how we use it</h2>
 
@@ -73,7 +98,12 @@
 
     <h3>3.2 Team member data in a church</h3>
     <dl>
+    <!-- privacy:now -->
       <div><dt>What</dt><dd>In each church: your name, email, status (for example, admin), permission groups, the services and roles you’re assigned to, notification settings, and when you joined.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>What</dt><dd>In each church: your name, email, church role (for example, admin), permission groups, the services and roles you’re assigned to, notification settings, and when you joined.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Purpose</dt><dd>Listing the team members to choose from when planning the schedule, deciding who can plan which schedules, and sending you the notifications you’ve chosen to receive.</dd></div>
       <div><dt>Where</dt><dd>Firestore, asia-east1 (Taiwan).</dd></div>
       <div><dt>Kept until</dt><dd>You leave the church, an admin removes you, you delete your account, or the church is deleted.</dd></div>
@@ -89,8 +119,18 @@
 
     <h3>3.4 Church data</h3>
     <dl>
+    <!-- privacy:now -->
       <div><dt>What</dt><dd>The church name and church logo (uploaded by an admin and resized to 512px).</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>What</dt><dd>The church name, the church logo (uploaded by an admin and resized to 512px), and where the person who created the church heard about Martha, sit. That question can be skipped; it only has fixed options, with no free text.</dd></div>
+    <!-- /privacy:next -->
+    <!-- privacy:now -->
       <div><dt>Purpose</dt><dd>Showing the church in the app.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Purpose</dt><dd>Showing the church in the app. The answer about where you heard of us helps us understand how people find Martha, sit; it isn’t shown on the church’s pages. Where usage is being measured, it’s also sent to Google Analytics; see <a href="#analytics">Section 3.6</a>.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Where</dt><dd>Firestore and Firebase Storage, asia-east1 (Taiwan).</dd></div>
       <div><dt>Kept until</dt><dd>The church is deleted (it can be restored within 30 days of deletion, then it’s permanently deleted).</dd></div>
     </dl>
@@ -103,7 +143,8 @@
       <div><dt>Kept until</dt><dd>You sign out, you delete your account, or the push service reports that the token is no longer valid.</dd></div>
     </dl>
 
-    <h3>3.6 Usage analytics</h3>
+    <!-- privacy:now -->
+    <h3 id="analytics">3.6 Usage analytics</h3>
     <dl>
       <div><dt>What</dt><dd>Usage events recorded by Google Analytics for Firebase (GA4), such as which screens you opened and which features you used, plus what Google collects automatically: device model, operating system and app version, approximate region, and a random installation ID. We also attach your account ID (uid) and the ID of the church you’re currently in (<code>church_id</code>) to count users and measure how active each church is. Analytics data doesn’t include your name, email, or schedule contents.</dd></div>
       <div><dt>Purpose</dt><dd>Understanding daily and monthly users, retention, and which features get used, to improve the Service.</dd></div>
@@ -112,6 +153,23 @@
       <div><dt>Kept until</dt><dd>Deleted after at most 14 months, per our Google Analytics data retention setting.</dd></div>
     </dl>
 
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <h3 id="analytics">3.6 Usage analytics and cookies</h3>
+    <dl>
+      <div><dt>Apps and web app</dt><dd>Usage events recorded by Google Analytics (GA4), such as which screens you opened and which features you used; the item and amount when you give support in the app; the answer about where you heard of Martha, sit (see Section 3.4); plus what Google collects automatically: device model, operating system and app version, language, approximate region, and a random identifier. In the web app this also includes your browser, the page address, and the address you came from, with invite codes masked first. We also attach your account ID (uid), your church role (such as admin), and the ID of the church you’re currently in (<code>church_id</code>) to count users and measure how active each church is. In the European regions, the web app doesn’t attach the church ID. These IDs may reveal which church you belong to. Analytics data doesn’t include your name, email, or schedule contents.</dd></div>
+      <div><dt>Website</dt><dd>Which pages you viewed, whether you scrolled to the bottom, which website or social network you came from, which store’s download button or other external link you tapped, whether you opened the web app, and your browser, device type, language, and approximate region. The website and the web app share one identifier, so we know when the same browser viewed the website and later used the web app. The website’s support page doesn’t load Google Analytics.</dd></div>
+      <div><dt>Purpose</dt><dd>Understanding user numbers, retention, which features get used, and how people find Martha, sit, to improve the Service and the website.</dd></div>
+      <div><dt>What we don’t do</dt><dd>We don’t track your activity in other apps or websites, use it for advertising, or sell data. That’s why the iOS app doesn’t ask for App Tracking Transparency (ATT) permission.</dd></div>
+      <div><dt>How Google uses it</dt><dd>We’ve turned off data sharing for “Google products &amp; services” and ads personalization. Google can still use the data in aggregated form, for example for benchmarks against similar businesses, and can access our Analytics account data to provide technical support and recommendations. See <a href="https://policies.google.com/technologies/partner-sites?hl=en">How Google uses information from sites or apps that use our services</a>.</dd></div>
+      <div><dt>Cookies</dt><dd>The website and the web app store two kinds of cookies: <code>_ga</code> tells browsers apart, and those starting with <code>_ga_</code> remember the state of the current visit. Both expire 6 months after your last visit. Your choice in Cookie settings is also stored in the browser and expires after 6 months. Your browser may clear this data sooner.</dd></div>
+      <div><dt>European regions</dt><dd>These are the EU countries, Iceland, Liechtenstein, Norway, the United Kingdom, Switzerland, Gibraltar, Guernsey, Jersey, and the Isle of Man. There, the website and the web app ask you first. Google Analytics is loaded and the cookies above are stored only after you agree; if you don’t, you can still use the Service as usual. We use your IP address to work out where you are, and we also ask first when we can’t tell. We ask again once your choice expires.</dd></div>
+      <div><dt>Other regions</dt><dd>Usage is measured without asking first. If you’ve turned analytics off, they start again when your choice expires, and you’ll need to turn them off again.</dd></div>
+      <div><dt>Turn off or withdraw consent</dt><dd>Wherever you are, you can open Cookie settings and choose to disagree: on the website it’s at the foot of the page; in the web app it’s in Settings, under About Martha, sit. Analytics stop and the cookies above are deleted. The website and the web app share your choice within the same browser; on another device or browser you’ll need to choose again. Data already sent isn’t deleted automatically; you can ask us to delete it as described in <a href="#contact">Section 11</a>.</dd></div>
+      <div><dt>Mobile apps</dt><dd>The iOS and Android apps currently <strong>don’t</strong> ask first and have <strong>no</strong> setting to turn off usage analytics. They measure usage and attach the church ID in every region, including the European regions. We plan to add the question and the setting in a later version. If you don’t agree, please don’t use the mobile apps, or email us.</dd></div>
+      <div><dt>Kept until</dt><dd>Deleted after at most 14 months, per our Google Analytics data retention setting. Reports that are already aggregated aren’t affected by this limit.</dd></div>
+    </dl>
+    <!-- /privacy:next -->
     <h3>3.7 Error logs</h3>
     <dl>
       <div><dt>What</dt><dd>Records from when the app crashes or hits an error: account ID (uid), church ID, the error stack trace, and device model, operating system, app version and fix number (see Section 3.8). Names, emails, and schedule contents aren’t recorded.</dd></div>
@@ -147,7 +205,12 @@
     <h3>3.11 Support in the app</h3>
     <dl>
       <div><dt>What</dt><dd>One-time and monthly support in the iOS and Android apps are paid through the Apple App Store and Google Play. We never receive your payment details (such as your card number).</dd></div>
+    <!-- privacy:now -->
       <div><dt>Where</dt><dd>Whether you’re a supporter is determined only on your device and isn’t sent to our servers. Apple and Google notify us of each transaction’s amount, item, and time, which we use to calculate the cost progress shown publicly on our website. These notifications don’t include your account or name.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Where</dt><dd>Whether you’re a supporter is determined only on your device and isn’t sent to our servers. Apple and Google notify us of each transaction’s amount, item, and time, which we use to calculate the cost progress shown publicly on our website. These notifications don’t include your account or name. Separately, usage analytics send the item and amount to Google Analytics with your account ID; see <a href="#analytics">Section 3.6</a>.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <h3>3.12 Connecting other systems (webhooks; only for churches that set one up)</h3>
@@ -187,7 +250,12 @@
     <h2 id="sharing">5. Sharing with third parties</h2>
     <p>We don’t sell your data. Data is handled only by the service providers needed to provide the Service:</p>
     <ul>
+    <!-- privacy:now -->
       <li><strong>Google</strong>: Firebase (database, sign-in, file storage, push notifications, analytics, error logs), Google Cloud (backend, logging), Gemini on Vertex AI (schedule recognition), and Google Calendar (only for churches that connect a calendar).</li>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <li><strong>Google</strong>: Firebase (database, sign-in, file storage, push notifications, error logs), Google Analytics (usage analytics for the apps, the web app, and the website; see Section 3.6), Google Cloud (backend, logging), Gemini on Vertex AI (schedule recognition), and Google Calendar (only for churches that connect a calendar).</li>
+    <!-- /privacy:next -->
       <li><strong>Apple and Google</strong>: Sign in with Apple, Google sign-in, and app store payments.</li>
       <li><strong>Shorebird</strong>: fixes for the iOS and Android apps; see Section 3.8.</li>
       <!-- payments:on -->
@@ -223,6 +291,18 @@
     </ul>
     <p>You can leave a church or delete your account directly in the app; without the app, you can make a request by following <a href="/en/delete-account">How to delete your account</a>. For other requests, contact us as described in <a href="#contact">Section 11</a>. We’ll reply within 15 days to requests to inquire, review, or get a copy, and within 30 days to requests to correct, stop using, or delete data. If necessary, we may extend this once by the same number of days, and we’ll tell you why. Data on a church’s schedules is managed by that church’s admins, so we may ask you to contact the admin first.</p>
 
+    <!-- privacy:next -->
+    <h3 id="europe">Users in Europe</h3>
+    <p>If you’re in one of the European regions listed in Section 3.6, local law usually also lets you:</p>
+    <ul>
+      <li>withdraw your consent at any time, without affecting processing that took place before;</li>
+      <li>ask us to restrict the processing of your data, or object to it;</li>
+      <li>get the data you gave us in a commonly used electronic format, or have it passed to another service;</li>
+      <li>complain to your local data protection authority, such as those of <a href="https://www.edpb.europa.eu/about-edpb/our-members_en">EU countries</a>, the <a href="https://ico.org.uk/">United Kingdom</a>, or <a href="https://www.edoeb.admin.ch/en">Switzerland</a>.</li>
+    </ul>
+    <p>Usage analytics on the website and in the web app are based on your consent; <a href="#analytics">Section 3.6</a> explains how to withdraw it. We’ll reply to other requests within one month at the latest, instead of the 15 and 30 days above. If requests are complex or numerous, we may extend this by up to two more months, and we’ll tell you why within the first month.</p>
+
+    <!-- /privacy:next -->
     <h2 id="security">8. Data security</h2>
     <ul>
       <li>All data in transit is encrypted with HTTPS.</li>
@@ -235,7 +315,12 @@
     <p>The Service is a tool for church team members and isn’t directed at children under 13. If you’re under 13, please don’t use it. If you’re 13 or older but a minor, or below the age at which local law lets you consent to the processing of your personal data yourself (as in some cases in Hong Kong and Malaysia), please use the Service with the consent of a parent or legal guardian. Church admins shouldn’t add children under 13 as team members. If we learn that we’ve collected data from a child under 13, we’ll delete it.</p>
 
     <h2 id="changes">10. Changes to this policy</h2>
+    <!-- privacy:now -->
     <p>We may change this policy. When we do, we’ll update the “Last updated” date on this page; for significant changes, we’ll post a notice on the Service’s website at least 7 days before they take effect. If you keep using the Service after a change, you agree to the updated policy.</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>We may change this policy. When we do, we’ll update the “Last updated” date on this page; for significant changes, we’ll post a notice on the Service’s website at least 7 days before they take effect. If you keep using the Service after a change, you agree to the updated policy. The previous sentence doesn’t apply to usage analytics that need your separate consent (see Section 3.6); we’ll ask you for that separately.</p>
+    <!-- /privacy:next -->
 
     <h2 id="contact">11. Contact</h2>
     <ul>

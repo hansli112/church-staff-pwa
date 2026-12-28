@@ -75,9 +75,18 @@ import { scriptPolicy } from './csp.mjs';
 import { DEFAULT_REGION_URL, regionOrigin } from './region-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-// The day the announced change to the privacy policy takes effect; its pages
-// say __PRIVACY_EFFECTIVE__.
+// The day the privacy policy in force took effect; its pages say
+// __PRIVACY_EFFECTIVE__.
 const PRIVACY_EFFECTIVE = '2026-12-25';
+// The next change to it, as YYYY-MM-DD in Taipei: the day the notice goes up
+// (the day it is deployed: put it off if the deploy is) and the day the
+// change takes effect, over 7 whole days later. The pages mark what shows
+// when with <!-- privacy:now -->, <!-- privacy:upcoming --> (the notice, which
+// says __PRIVACY_NEXT__) and <!-- privacy:next -->, each to its
+// <!-- /privacy:… -->. While these are null no build has the notice or the
+// new text. Once in effect: move effective to PRIVACY_EFFECTIVE, back to
+// null here, and leave only the new text in the pages.
+const PRIVACY_NEXT = { announced: null, effective: null };
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');
 // A guide's link off the site (Cloud Shell, GitHub) or to the web app opens a
@@ -769,11 +778,46 @@ function footer(language, page, available, consent) {
 </footer>`;
 }
 
+/** Today in Taipei, not on the machine (a CI runs in UTC). */
+const todayInTaipei = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+
+/** Which text of the privacy policy shows on [today]: 'now', 'upcoming' (now's, under the notice) or 'next'. */
+function privacyPhase({ announced, effective }, today) {
+  if (announced === null && effective === null) return 'now';
+  for (const day of [announced, effective]) {
+    const date = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) throw new Error(`PRIVACY_NEXT: ${day} is not a day (YYYY-MM-DD)`);
+  }
+  if (Date.parse(effective) - Date.parse(announced) < 8 * 86400e3) {
+    throw new Error('PRIVACY_NEXT: the policy promises at least 7 days of notice: effective is 8 days after announced, or later');
+  }
+  if (today < announced) return 'now';
+  return today < effective ? 'upcoming' : 'next';
+}
+
+/**
+ * Keeps the <!-- privacy:… --> parts of [html] that show in this [phase] and
+ * drops the others. A marker left over, on the page or within a part, is
+ * mistyped or has no pair, and would show text that isn't to be out yet.
+ */
+export function privacyParts(html, phase) {
+  const shown = { now: ['now'], upcoming: ['now', 'upcoming'], next: ['next'] }[phase];
+  const paired = (text) => {
+    const left = /<!--[^>]*privacy\s*:[^>]*>?/i.exec(text);
+    if (left) throw new Error(`${left[0]}: mistyped, or without its pair (<!-- privacy:now|upcoming|next --> … <!-- /privacy:… -->, each on its own line)`);
+    return text;
+  };
+  return paired(html.replace(/[ \t]*<!-- privacy:(now|upcoming|next) -->\n([\s\S]*?)[ \t]*<!-- \/privacy:\1 -->\n/g, (_, part, text) => (shown.includes(part) ? paired(text) : (paired(text), ''))));
+}
+
 /**
  * Builds the site; returns the paths for the sitemap, with lastmod: the day
  * each of the blog's last changed (hand-written pages carry no date).
  */
-export function buildSite({ out, origin, project = '', payments = 'off', consent = 'off', regionUrl = DEFAULT_REGION_URL, heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
+export function buildSite({ out, origin, project = '', payments = 'off', consent = 'off', regionUrl = DEFAULT_REGION_URL, heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')), privacyNext = PRIVACY_NEXT, today = todayInTaipei() }) {
+  const phase = privacyPhase(privacyNext, today);
+  const privacyEffective = phase === 'next' ? privacyNext.effective : PRIVACY_EFFECTIVE;
+
   /**
    * The home page's second phone picture as a short muted loop of the app, the
    * clip's first frame as its poster. Only in Traditional Chinese (the clip
@@ -866,7 +910,7 @@ ${image ? '' : `<meta property="og:image:width" content="512">
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return scriptPolicy(storeLinks(withoutComments(
-      clips(paymentParts(html), language)
+      clips(paymentParts(privacyParts(html, phase)), language)
         .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}${asks && page !== '/support' ? `${consentScript}\n` : ''}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
@@ -875,8 +919,10 @@ ${image ? '' : `<meta property="og:image:width" content="512">
         .replace(/(\n\s*)<\/nav>(?=\s*<!-- site-languages -->)/, (end, indent) => (asks ? `${indent}  ${cookieLink(language)}${end}` : end))
         .replace('<!-- site-languages -->', languageLinks(language, page, available)),
     ), language, page)
-      .replaceAll('__PRIVACY_EFFECTIVE_ISO__', PRIVACY_EFFECTIVE)
-      .replaceAll('__PRIVACY_EFFECTIVE__', LANGUAGES[language].date(PRIVACY_EFFECTIVE))
+      .replaceAll('__PRIVACY_EFFECTIVE_ISO__', privacyEffective)
+      .replaceAll('__PRIVACY_EFFECTIVE__', LANGUAGES[language].date(privacyEffective))
+      .replaceAll('__PRIVACY_NEXT_ISO__', () => privacyNext.effective)
+      .replaceAll('__PRIVACY_NEXT__', () => LANGUAGES[language].date(privacyNext.effective))
       .replaceAll('__ORIGIN__', origin)
       .replaceAll('__FIREBASE_PROJECT__', project));
   }
@@ -1162,8 +1208,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     return i >= 0 ? args[i + 1] : undefined;
   };
   if (args.includes('--check-dates')) {
-    // The church's day, not the machine's: a CI runs in UTC.
-    checkDates(flag('today') ?? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }));
+    checkDates(flag('today') ?? todayInTaipei());
     process.exit(0);
   }
   const out = args[0];

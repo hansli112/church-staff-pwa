@@ -214,6 +214,7 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 - Cookie 同意框（`landing/consent.js`）：預設關著。Hosting 部署時加 `ANALYTICS_CONSENT=on`（例如 `ANALYTICS_CONSENT=on scripts/deploy.sh dev --only hosting`）才放進官網和網頁版 App，每次部署都要加。哪些國家會自動跳框由 `/region.json` 決定；沒有這個檔時每個人都會被問。抓取網址預設是同網域的 `/region.json`；放在另一個 Hosting site 時用 `REGION_URL=https://…/region.json` 帶給 `deploy.sh`，它會一起放行該網域的 `connect-src`（`scripts/region-url.mjs`）。那個網站要回 `Access-Control-Allow-Origin`。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
+  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
 
 本機預覽網站：`node scripts/build-site.mjs <資料夾> --origin http://localhost:8090`，再用任何靜態伺服器打開那個資料夾。
 
