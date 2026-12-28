@@ -15,7 +15,9 @@
 // --measurement-id (landing/analytics.js), on the pages the consent box is
 // on, and only with it (--consent on): it asks that box. On the production
 // site only once the privacy policy that says so is in effect
-// (--check-counting: whether it is).
+// (--check-counting: whether it is). From then on the production site needs
+// the box and the region site, as that policy says too (--check-asking fails
+// once it is in effect: for a deploy without them).
 //
 // --payments (default off) turns on 線上支持 on the support page: the
 // amount picker and ECPay. Pages mark what shows only one way with
@@ -92,8 +94,9 @@ const PRIVACY_EFFECTIVE = '2026-12-25';
 // <!-- /privacy:… -->. While these are null no build has the notice or the
 // new text. Once in effect: move effective to PRIVACY_EFFECTIVE, back to
 // null here, and leave only the new text in the pages.
-// No dates before the iOS and Android apps that ask first in Europe are out in
-// both stores: the new text and the notice say they do.
+// No dates before the patches that ask first in Europe are out (stable) for
+// every version of the iOS and Android apps still in use: the new text and the
+// notice say they do. No need to wait for the next version in the stores.
 const PRIVACY_NEXT = { announced: null, effective: null };
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');
@@ -816,12 +819,21 @@ function privacyPhase({ announced, effective }, today) {
 }
 
 /**
- * Throws until the privacy policy that says the website counts its visitors
- * is in effect: the one after 2026-12-25's, which said nothing of it. For the
- * production site.
+ * Whether the privacy policy that says the website counts its visitors, and
+ * that Europe is asked first, is in effect: the one after 2026-12-25's, which
+ * said nothing of it.
  */
+const newPolicyInEffect = (privacyNext, today) => privacyPhase(privacyNext, today) === 'next' || PRIVACY_EFFECTIVE > '2026-12-25';
+
+/** Throws, once that policy is in effect: for a deploy of the production site that would not ask. */
+function checkAskingPolicy(privacyNext, today) {
+  if (!newPolicyInEffect(privacyNext, today)) return;
+  throw new Error('The privacy policy in effect says visitors in Europe are asked before usage is counted. Deploy with REGION_SITE=on ANALYTICS_CONSENT=on');
+}
+
+/** Throws until that policy is in effect. For the production site. */
 function checkCountingPolicy(privacyNext, today) {
-  if (privacyPhase(privacyNext, today) === 'next' || PRIVACY_EFFECTIVE > '2026-12-25') return;
+  if (newPolicyInEffect(privacyNext, today)) return;
   throw new Error(`SITE_ANALYTICS=on: the privacy policy that says the website counts its visitors is not in effect yet (PRIVACY_NEXT in scripts/build-site.mjs: ${privacyNext.effective ?? 'no day set'})`);
 }
 
@@ -1276,9 +1288,10 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     process.exit(0);
   }
   // What deploy.sh asks before it builds the app.
-  if (args.includes('--check-counting')) {
+  const check = args.includes('--check-counting') ? checkCountingPolicy : args.includes('--check-asking') ? checkAskingPolicy : null;
+  if (check) {
     try {
-      checkCountingPolicy(PRIVACY_NEXT, todayInTaipei());
+      check(PRIVACY_NEXT, todayInTaipei());
     } catch (error) {
       console.error(error.message);
       process.exit(1);
