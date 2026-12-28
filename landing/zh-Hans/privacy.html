@@ -49,9 +49,29 @@
     <main class="legal">
     <h1>隐私政策</h1>
     <p class="updated">最后更新：<time datetime="__PRIVACY_EFFECTIVE_ISO__">__PRIVACY_EFFECTIVE__</time></p>
+    <!-- privacy:upcoming -->
+
+    <h3 id="upcoming">即将变更（<time datetime="__PRIVACY_NEXT_ISO__">__PRIVACY_NEXT__</time>生效）</h3>
+    <p>在那之前，下面的现行内容仍然适用。生效日起：</p>
+    <ul>
+      <li>marthasit.com 网站也会用 Google Analytics 统计看了哪些页面、从哪里链接过来、点了哪些下载按钮。支持页不统计。网站和网页版 App 用同一组识别码，存在 <code>_ga</code> 开头的 cookie 里，最后一次访问后 6 个月失效。</li>
+      <li>在欧盟国家、冰岛、列支敦士登、挪威、英国、瑞士，以及直布罗陀、根西、泽西和马恩岛，网站和网页版 App 会先问你，同意后才统计，而且不附教会 ID。其他地区不会先问，网页版 App 照旧附上账号 ID 和教会 ID。</li>
+      <li>不管在哪个地区，都可以在“Cookie 设置”关闭网站和网页版 App 的统计。你的选择会记 6 个月。</li>
+      <li>iOS、Android App 这次不变：所有地区都直接统计，附上账号 ID 和教会 ID，还没有关闭的开关。</li>
+      <li>建立教会后，我们会问你从哪里知道马大别忙，可以跳过。答案和教会数据存在一起；有统计使用情况时，也会发送到 Google Analytics。</li>
+      <li>政策会补写现在就有的做法：分析数据也包含你在教会里的身份，以及在 App 内支持的项目和金额；另外说明 Google 可以怎样使用这些数据。</li>
+      <li>政策会加上欧洲地区用户的权利，包括撤回同意和向主管机关投诉。</li>
+    </ul>
+    <p>本政策的开头和第 2、3.4、3.6、5、7、10 节会在同一天更新。</p>
+    <!-- /privacy:upcoming -->
     <p>本页为译文；如与繁体中文版有出入，以<a href="/privacy" hreflang="zh-Hant" lang="zh-Hant" data-site-language="zh-Hant">繁體中文版</a>为准。</p>
 
+    <!-- privacy:now -->
     <p>“马大别忙”（以下称“本服务”）是给教会同工使用的服事表工具，包括 iOS App、Android App 与网页版。本政策说明本服务收集哪些数据、为什么收集、存放在哪里、保存多久、谁看得到，以及你可以怎样删除。</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>“马大别忙”（以下称“本服务”）是给教会同工使用的服事表工具，包括 iOS App、Android App 与网页版。本政策说明本服务和 marthasit.com 网站收集哪些数据、为什么收集、存放在哪里、保存多久、谁看得到，以及你可以怎样删除。</p>
+    <!-- /privacy:next -->
 
     <h2 id="operator">1. 谁运营本服务</h2>
     <p>本服务由个人运营，运营者为 Hsueh-Han Lee（以下称“运营者”或“我们”），不是公司或教会组织。</p>
@@ -59,7 +79,12 @@
 
     <h2 id="where">2. 数据存放在哪里</h2>
     <p>本服务使用 Google Firebase。账号以外的主要数据（同工信息、服事表、行事历活动、教会设置、教会 logo）存放在 Google Cloud <strong>asia-east1（台湾）</strong>区域。</p>
+    <!-- privacy:now -->
     <p>以下 Google 服务由 Google 的全球设施处理，数据可能存放或处理于台湾以外的地区（例如美国）：Firebase Authentication（登录）、Google Analytics for Firebase（使用分析）、Firebase Crashlytics（崩溃记录）、Firebase Cloud Messaging（推送通知）、Google Cloud Vertex AI 上的 Gemini（服事表识别）。这些服务都受 Google 的数据处理条款与安全措施保护。你使用本服务，即表示你了解你的数据会在这些地区处理。</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>以下 Google 服务由 Google 的全球设施处理，数据可能存放或处理于台湾以外的地区（例如美国）：Firebase Authentication（登录）、Google Analytics（使用分析）、Firebase Crashlytics（崩溃记录）、Firebase Cloud Messaging（推送通知）、Google Cloud Vertex AI 上的 Gemini（服事表识别）。这些服务都受 Google 的数据处理条款与安全措施保护。你使用本服务，即表示你了解你的数据会在这些地区处理。在第 3.6 节列出的欧洲地区，网站和网页版 App 要等你同意，才会开始使用分析。</p>
+    <!-- /privacy:next -->
 
     <h2 id="data">3. 收集的数据与用途</h2>
 
@@ -89,8 +114,18 @@
 
     <h3>3.4 教会数据</h3>
     <dl>
+    <!-- privacy:now -->
       <div><dt>内容</dt><dd>教会名称、教会 logo（管理员上传，压缩成 512px）。</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>内容</dt><dd>教会名称、教会 logo（管理员上传，压缩成 512px），以及建立教会的人从哪里知道马大别忙。这一题可以跳过，只有固定选项，不能自己输入文字。</dd></div>
+    <!-- /privacy:next -->
+    <!-- privacy:now -->
       <div><dt>用途</dt><dd>在 App 里显示教会。</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>用途</dt><dd>在 App 里显示教会。“从哪里知道”的答案让我们了解大家怎么认识马大别忙，教会的页面不会显示。有统计使用情况时，答案也会发送到 Google Analytics，见<a href="#analytics">第 3.6 节</a>。</dd></div>
+    <!-- /privacy:next -->
       <div><dt>存放</dt><dd>Firestore 与 Firebase Storage，asia-east1（台湾）。</dd></div>
       <div><dt>保存期限</dt><dd>直到教会被删除（删除后 30 天内可以恢复，之后永久删除）。</dd></div>
     </dl>
@@ -103,7 +138,8 @@
       <div><dt>保存期限</dt><dd>退出登录、删除账号，或推送服务报告 token 已失效时删除。</dd></div>
     </dl>
 
-    <h3>3.6 使用分析</h3>
+    <!-- privacy:now -->
+    <h3 id="analytics">3.6 使用分析</h3>
     <dl>
       <div><dt>内容</dt><dd>Google Analytics for Firebase（GA4）记录的使用事件，例如打开了哪个画面、用了哪个功能；以及 Google 自动收集的设备型号、操作系统与 App 版本、大致地区、一组随机的安装识别码。我们另外附上你的账号 ID（uid），以及你目前所在教会的 ID（<code>church_id</code>），用来计算使用人数与各教会的活跃度。分析数据不包含你的姓名、邮箱或服事表内容。</dd></div>
       <div><dt>用途</dt><dd>了解每日与每月使用人数、留存、哪些功能有人用，以改进本服务。</dd></div>
@@ -112,6 +148,23 @@
       <div><dt>保存期限</dt><dd>按 Google Analytics 的数据保留设置，最长 14 个月后删除。</dd></div>
     </dl>
 
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <h3 id="analytics">3.6 使用分析与 cookie</h3>
+    <dl>
+      <div><dt>App 和网页版</dt><dd>Google Analytics（GA4）记录的使用事件，例如打开了哪个画面、用了哪个功能；在 App 内支持的项目和金额；从哪里知道马大别忙的答案（见第 3.4 节）；以及 Google 自动收集的设备型号、操作系统与 App 版本、大致地区、一组随机的识别码。网页版还包括网址和来源网址，邀请码会先遮掉。我们另外附上你的账号 ID（uid）、你在教会里的身份（例如管理员），以及你目前所在教会的 ID（<code>church_id</code>），用来计算使用人数与各教会的活跃度。在欧洲地区，网页版不附教会 ID。从这些 ID 可能看得出你属于哪间教会。分析数据不包含你的姓名、邮箱或服事表内容。</dd></div>
+      <div><dt>网站</dt><dd>你看了哪些页面、有没有滚动到页面底部、从哪个网站或社交媒体链接过来、点了哪个商店的下载按钮或其他外部链接、有没有打开网页版，以及浏览器、设备类型、语言和大致地区。网站和网页版 App 用同一组识别码，所以我们知道同一个浏览器看过网站，后来也用了网页版。网站的支持页不加载 Google Analytics。</dd></div>
+      <div><dt>用途</dt><dd>了解使用人数、留存、哪些功能有人用，以及大家从哪里认识马大别忙，以改进本服务和网站。</dd></div>
+      <div><dt>不做的事</dt><dd>不追踪你在其他 App 或网站的活动，不用于广告，不出售数据。因此 iOS 版不会询问“App 跟踪透明度”（ATT）。</dd></div>
+      <div><dt>Google 的使用</dt><dd>我们关闭了“Google 产品和服务”数据共享和广告个性化。Google 仍可以把数据汇总后用来做同行比较等功能，也可以在提供技术支持和使用建议时查看我们的 Analytics 账号数据。详见 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN">Google 如何利用从使用 Google 服务的网站和应用中收集的信息</a>。</dd></div>
+      <div><dt>Cookie</dt><dd>网站和网页版 App 存放两种 cookie：<code>_ga</code> 用来分辨不同的浏览器，<code>_ga_</code> 开头的用来记住这次访问的状态。两种都在最后一次访问后 6 个月失效。你在“Cookie 设置”的选择也存在浏览器里，6 个月后失效。浏览器可能会提前清除这些数据。</dd></div>
+      <div><dt>欧洲地区</dt><dd>指欧盟国家、冰岛、列支敦士登、挪威、英国、瑞士，以及直布罗陀、根西、泽西和马恩岛。在这些地区，网站和网页版 App 会先问你。你同意之后，才会加载 Google Analytics、存放上面的 cookie；不同意也能照常使用本服务。我们用 IP 地址判断你在哪里，判断不出来时也会先问。选择失效后会再问一次。</dd></div>
+      <div><dt>其他地区</dt><dd>直接统计，不会先问。你关闭过的话，选择失效后会恢复统计，要再关一次。</dd></div>
+      <div><dt>关闭或撤回同意</dt><dd>不管在哪个地区，都可以打开“Cookie 设置”选不同意：网站在页脚，网页版 App 在设置的“关于马大别忙”。统计会停止，上面的 cookie 也会删除。在同一个浏览器里，网站和网页版 App 共用你的选择；换了设备或浏览器要再选一次。关闭之前已经发送的数据不会自动删除，你可以按<a href="#contact">第 11 节</a>要求我们删除。</dd></div>
+      <div><dt>手机 App</dt><dd>iOS、Android App 目前<strong>不会</strong>先问，也<strong>没有</strong>关闭使用分析的开关。所有地区都直接统计，并附上教会 ID，包括欧洲地区。我们准备在之后的版本加上询问和开关。如果你不同意，请不要使用手机 App，或来信告诉我们。</dd></div>
+      <div><dt>保存期限</dt><dd>按 Google Analytics 的数据保留设置，最长 14 个月后删除。已经汇总的报表不受这个期限影响。</dd></div>
+    </dl>
+    <!-- /privacy:next -->
     <h3>3.7 错误记录</h3>
     <dl>
       <div><dt>内容</dt><dd>App 崩溃或出错时的记录：账号 ID（uid）、教会 ID、错误堆栈，以及设备型号、操作系统、App 版本与修正编号（见第 3.8 节）。不记录姓名、邮箱或服事表内容。</dd></div>
@@ -187,7 +240,12 @@
     <h2 id="sharing">5. 与第三方共享</h2>
     <p>我们不出售你的数据。数据只交给为提供本服务所必要的服务商处理：</p>
     <ul>
+    <!-- privacy:now -->
       <li><strong>Google</strong>：Firebase（数据库、登录、文件存储、推送通知、分析、错误记录）、Google Cloud（后端程序、日志）、Vertex AI 上的 Gemini（服事表识别）、Google 日历（仅限连接日历的教会）。</li>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <li><strong>Google</strong>：Firebase（数据库、登录、文件存储、推送通知、错误记录）、Google Analytics（App、网页版和网站的使用分析，见第 3.6 节）、Google Cloud（后端程序、日志）、Vertex AI 上的 Gemini（服事表识别）、Google 日历（仅限连接日历的教会）。</li>
+    <!-- /privacy:next -->
       <li><strong>Apple、Google</strong>：Sign in with Apple、Google 登录，以及 App 商店的付款。</li>
       <li><strong>Shorebird</strong>：iOS、Android App 的修正更新，见第 3.8 节。</li>
       <!-- payments:on -->
@@ -223,6 +281,18 @@
     </ul>
     <p>退出教会、删除账号可以直接在 App 里完成；没有安装 App 也可以按<a href="/zh-Hans/delete-account">删除账号说明</a>申请。其他请求请按<a href="#contact">第 11 节</a>联系我们：查询、查阅或副本的请求，我们会在 15 天内回复；更正、停止使用或删除的请求，会在 30 天内回复。必要时可能延长一次相同天数，并会告诉你原因。教会服事表上的数据由该教会的管理员管理，我们可能会请你先联系管理员。</p>
 
+    <!-- privacy:next -->
+    <h3 id="europe">欧洲地区的用户</h3>
+    <p>如果你在第 3.6 节列出的欧洲地区，除了上面几项，根据当地法律通常还可以：</p>
+    <ul>
+      <li>随时撤回同意。撤回前已经做的处理仍然有效；</li>
+      <li>要求我们限制处理你的数据，或反对我们处理；</li>
+      <li>用常见的电子格式取得你提供给我们的数据，或转交给其他服务；</li>
+      <li>向当地的数据保护主管机关投诉，例如<a href="https://www.edpb.europa.eu/about-edpb/our-members_en">欧盟各国</a>、<a href="https://ico.org.uk/">英国</a>或<a href="https://www.edoeb.admin.ch/en">瑞士</a>的主管机关。</li>
+    </ul>
+    <p>网站和网页版 App 的使用分析以你的同意为依据，撤回的方式见<a href="#analytics">第 3.6 节</a>。其他请求我们最晚会在一个月内回复。请求复杂或数量多时，可能再延长最多两个月，我们会在第一个月内告诉你原因。</p>
+
+    <!-- /privacy:next -->
     <h2 id="security">8. 数据安全</h2>
     <ul>
       <li>传输全程使用 HTTPS 加密。</li>
@@ -235,7 +305,12 @@
     <p>本服务是给教会同工使用的工具，不以未满 13 岁的儿童为对象，未满 13 岁请不要使用。13 岁以上但未成年，或未达当地法律规定可以自行同意处理个人信息的年龄（例如香港、马来西亚的部分情况）者，请在父母或法定监护人同意下使用。教会管理员不应把未满 13 岁的儿童加入为同工。如果我们得知收集了未满 13 岁儿童的数据，会将其删除。</p>
 
     <h2 id="changes">10. 政策变更</h2>
+    <!-- privacy:now -->
     <p>我们可能修改本政策。修改后会更新本页的“最后更新”日期；重大变更会在生效前至少 7 天在本服务的网站公告。变更后继续使用本服务，即表示你同意修改后的政策。</p>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+    <p>我们可能修改本政策。修改后会更新本页的“最后更新”日期；重大变更会在生效前至少 7 天在本服务的网站公告。变更后继续使用本服务，即表示你同意修改后的政策。需要你另外同意的使用分析（见第 3.6 节）不适用上一句，我们会另外问你。</p>
+    <!-- /privacy:next -->
 
     <h2 id="contact">11. 联系方式</h2>
     <ul>

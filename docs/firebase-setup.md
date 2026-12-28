@@ -213,6 +213,7 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 - `/support`：支持頁。顯示這個月的雲端費用和每一項費用（不用登入就讀 `platform/funding`），以及網站的線上支持按鈕。線上支持預設關著（只寫「線上支持即將開放」，沒有按鈕），部署時加 `SUPPORT_PAYMENTS=on` 才有選金額和付款，見〈線上支持（綠界）〉。`/support/pay` rewrite 到 `ecpayStart`。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
+  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
 
 本機預覽網站：`node scripts/build-site.mjs <資料夾> --origin http://localhost:8090`，再用任何靜態伺服器打開那個資料夾。
 
