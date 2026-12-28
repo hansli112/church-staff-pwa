@@ -5,6 +5,8 @@
 #
 #   scripts/deploy.sh dev
 #   scripts/deploy.sh prod [--only hosting]
+#   scripts/deploy.sh dev --only region   # the site that tells which visitors
+#                                         # to ask (scripts/regions.mjs)
 #
 # The rules go with the functions: a feature's rules left behind once kept
 # everyone from reading the 家人 its functions had saved.
@@ -19,7 +21,31 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 config="$root/app/config/$env_name.json"
 [ -f "$config" ] || { echo "No $config: run scripts/firebase-project.sh first" >&2; exit 1; }
 project="$(node -p "require('$config').FIREBASE_PROJECT_ID")"
+if [[ ",$only," == *",region,"* && "$only" != region ]]; then
+  echo "The region site deploys on its own: --only region" >&2
+  exit 1
+fi
+case "${REGION_SITE:-off}" in on|off) ;; *) echo "REGION_SITE is on or off, not \"$REGION_SITE\"" >&2; exit 1 ;; esac
 echo "Deploying $only to $project ($env_name)"
+# REGION_SITE=on: the pages ask this project's region site, which has to be
+# deployed first (--only region). Off, or REGION_URL given: as REGION_URL says.
+# All of it is checked here, before the build.
+if [[ ",$only," == *",hosting,"* ]]; then
+  if [ "${REGION_SITE:-off}" = on ] && [ -z "${REGION_URL:-}" ]; then
+    REGION_URL="$(node "$root/scripts/regions.mjs" url "$project")"
+  fi
+  if [ -n "${REGION_URL:-}" ]; then node "$root/scripts/regions.mjs" check "$project" "$REGION_URL"; fi
+  if [ "${REGION_SITE:-off}" = on ]; then
+    answer="$(curl -sS --max-time 20 -w ' %{http_code}' "$REGION_URL" || true)"
+    case "$answer" in
+      '{"ask":true} 200'|'{"ask":false} 200') ;;
+      *) echo "$REGION_URL does not answer as the region site (got: ${answer:0:200}). Deploy it first: scripts/deploy.sh $env_name --only region" >&2; exit 1 ;;
+    esac
+  fi
+  if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
+    echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2
+  fi
+fi
 # Git ignores this switch, so one left behind would bring the schedules back.
 if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]; then
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
@@ -67,12 +93,13 @@ firebase() { "$root/scripts/firebase.sh" "$project" "$@"; }
 # Ctrl-C stops the script (a deploy interrupted is not one to retry), and the
 # temp file goes either way.
 deploy_log=""
-trap '[ -z "$deploy_log" ] || rm -f "$deploy_log"' EXIT
+config_copy=""
+trap '[ -z "$deploy_log" ] || rm -f "$deploy_log"; [ -z "$config_copy" ] || rm -f "$config_copy"' EXIT
 trap 'exit 130' INT TERM
 deploy() {
   local code=0
   deploy_log="$(mktemp)"
-  firebase deploy --only "$only" --non-interactive 2>&1 | tee "$deploy_log" || code="${PIPESTATUS[0]}"
+  firebase deploy --only "$only" --non-interactive ${config_copy:+--config "$config_copy"} 2>&1 | tee "$deploy_log" || code="${PIPESTATUS[0]}"
   if [ "$code" -eq 0 ] && ! grep -q "Deploy complete!" "$deploy_log"; then
     echo "firebase deploy exited 0 but did not print \"Deploy complete!\": treating it as failed" >&2
     code=1
@@ -91,7 +118,24 @@ policy() {
   firebase functions:artifacts:setpolicy --location asia-east1 --non-interactive --force || true
 }
 
+# The consent script's region file on another domain (REGION_URL) has to be
+# allowed by the pages' policies, which are firebase.json's: deploy a copy
+# that does, beside it, as its paths are relative (scripts/region-url.mjs).
+if [[ ",$only," == *",hosting,"* && "${REGION_URL:-}" == https://* ]]; then
+  export REGION_URL
+  config_copy="$root/firebase.region.json"
+  node "$root/scripts/region-url.mjs" "$REGION_URL" "$root/firebase.json" "$config_copy"
+fi
+
 policy
+
+# --only region: that site alone, from a config and files of its own.
+if [ "$only" = region ]; then
+  config_copy="$root/build/region-site/$project/firebase.json"
+  node "$root/scripts/regions.mjs" build "$project" "$(dirname "$config_copy")"
+  only=hosting
+fi
+
 # On a new project the first Functions deploy can fail while Eventarc
 # permissions propagate ("Retry the deployment in a few minutes"), and any
 # project can hit "Quota Exceeded" and quit without finishing.
