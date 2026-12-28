@@ -5439,4 +5439,38 @@ class L10nJa extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from～$to';
   }
+
+  @override
+  String get heardFromQuestion => 'マルタ、ひと休みをどこで知りましたか？';
+
+  @override
+  String get heardFromFriend => '友人やほかの教会の紹介';
+
+  @override
+  String get heardFromChatGroup => 'LINE や WhatsApp のグループ';
+
+  @override
+  String get heardFromSearch => 'Google 検索';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'App Store の検索',
+        'googlePlay': 'Google Play の検索',
+        'other': 'App Store や Google Play の検索',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => 'その他';
+
+  @override
+  String get heardFromSkip => 'スキップ';
+
+  @override
+  String get adminHeardFrom => '知ったきっかけ';
 }

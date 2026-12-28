@@ -111,6 +111,9 @@ class MemoryBackend implements Backend {
   /// The oldest store builds still allowed to run.
   MinimumBuilds minimumBuilds = const MinimumBuilds();
 
+  /// Each church's `heardFrom`, by church ID.
+  final heardFrom = <String, HeardFrom>{};
+
   /// How many times the app started reading [minimumBuilds].
   int minimumBuildsReads = 0;
 

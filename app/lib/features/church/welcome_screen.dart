@@ -12,6 +12,7 @@ import '../../domain/invite_link.dart';
 import '../../domain/limits.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_build.dart';
 import '../../state/providers.dart';
 import '../../state/session.dart';
 import '../common/errors.dart';
@@ -426,7 +427,13 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
           .createChurch(name, timeZone: timeZone, language: language, country: country);
       ref.read(telemetryProvider).logEvent('church_create', {'method': 'new'});
       ref.read(selectedChurchProvider.notifier).select(cid);
-      if (mounted) goAfterJoining(context, ref, cid);
+      if (!mounted) return;
+      // Not read yet counts as off: nothing waits for it.
+      if (ref.read(minimumBuildsProvider).value?.askHeardFrom ?? false) {
+        context.go('/heard-from?church=$cid');
+      } else {
+        goAfterJoining(context, ref, cid);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = errorText(L10n.of(context), e));
@@ -443,6 +450,10 @@ class _CreateChurchScreenState extends ConsumerState<CreateChurchScreen> {
       authUserProvider.select((u) => u.value?.verified ?? false),
     );
     final myName = joiningName(ref, _typedName);
+    // Read while the name is typed, so that 建立 knows whether to ask
+    // 從哪裡知道 without waiting (an app with no build number reads it
+    // nowhere else).
+    ref.watch(minimumBuildsProvider);
     // An invite link pasted as the name: offered joining, not creating.
     final inviteCode = inviteCodeInText(_churchName.text);
     final ready = verified && _churchName.text.trim().isNotEmpty && myName.isNotEmpty && inviteCode == null;

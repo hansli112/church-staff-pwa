@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../domain/day.dart';
 import '../../state/providers.dart';
 import '../../state/saved_read.dart';
+import '../church/heard_from.dart';
 import '../common/calendar_read_notice.dart';
 import '../common/errors.dart';
 import '../common/labels.dart';
@@ -230,7 +231,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             for (final c in churches)
               ListRow(
                 title: c.name,
-                subtitle: '${statusLabel(l10n, c.status)}${l10n.dotSeparator}${l10n.memberCount(c.memberCount)}',
+                subtitle: [
+                  statusLabel(l10n, c.status),
+                  l10n.memberCount(c.memberCount),
+                  if (c.heardFrom case final answer?) heardFromLabel(l10n, answer),
+                ].join(l10n.dotSeparator),
                 onTap: saved?.fresh ?? true
                     ? () async {
                         await Navigator.of(context).push(
@@ -473,6 +478,8 @@ class _AdminChurchScreenState extends ConsumerState<AdminChurchScreen> {
               ListRow(title: 'ID', value: c.id),
               ListRow(title: l10n.statsMembers, value: '${c.memberCount}'),
               ListRow(title: l10n.churchStatus, value: statusLabel(l10n, c.status)),
+              if (c.heardFrom case final answer?)
+                ListRow(title: l10n.adminHeardFrom, value: heardFromLabel(l10n, answer)),
               ListRow(
                 title: l10n.adminRename,
                 trailing: _spinner(_ChurchAction.rename),
