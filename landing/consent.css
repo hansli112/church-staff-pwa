@@ -5,7 +5,8 @@
 .ck:lang(ko) { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
 .ck p { margin: 0; }
 .ck a { color: #1f5fd1; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.ck-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+/* 兩個按鈕並排；字放大到放不下時上下排，一樣大，字不從中間斷。 */
+.ck-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); gap: 8px; margin-top: 12px; }
 .ck-btns button { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; min-height: 44px; margin: 0; padding: 4px 8px; border: 0; border-radius: 12px; background: #e3ecfb; color: #1f5fd1; font-family: inherit; font-size: 1.0625rem; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .ck-btns button svg { flex: none; }
 .ck-head { display: flex; align-items: center; justify-content: space-between; margin: -8px -10px 0 0; }
@@ -15,7 +16,7 @@
 @media (min-width: 920px) {
   .ck { bottom: calc(24px + var(--ck-lift, 0px)); max-width: 880px; padding: 20px 24px; display: flex; align-items: center; gap: 32px; }
   .ck-text { flex: 1; }
-  .ck-btns { flex: none; grid-template-columns: 144px 144px; margin-top: 0; }
+  .ck-btns { flex: none; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(144px, 1fr); margin-top: 0; }
   .ck-head { margin-right: 0; }
 }
 /* 可見高度不到 650（小手機）：字和間距縮小，官網首頁的商店按鈕留在框上面 */
