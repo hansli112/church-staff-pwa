@@ -243,7 +243,9 @@ REGION_SITE=on scripts/deploy.sh dev --only hosting                             
 - site 名稱全球唯一。名稱被占用就換一個，並改 `scripts/regions.mjs` 的 `SITES`。
 - `--only region` 只能單獨用，不建 App，也不動主站。`deploy.sh` 平常不部署它，所以 site 還沒建也不影響主站部署。
 - **只有改了 `scripts/regions.mjs`（國家名單、標頭、site 名稱）才要重新部署。** 主站發版不用。
-- `REGION_SITE=on` 會把 `REGION_URL` 設成該專案的網址，並在這次部署的 `connect-src` 加上那一個網域（`scripts/region-url.mjs`）。每次部署主站都要加；自己給 `REGION_URL` 時以那個為準。沒加時主站和以前完全一樣。
+- `REGION_SITE=on` 會把 `REGION_URL` 設成該專案的網址，並在這次部署的 `connect-src` 加上那一個網域（`scripts/region-url.mjs`）。每次部署主站都要加；自己給 `REGION_URL` 時以那個為準。沒加時主站和以前完全一樣，但若同時開了 `ANALYTICS_CONSENT=on` 會印警告，因為每個人都會被問。
+- 建置前會先檢查，不對就停：`REGION_SITE` 只能是 `on`、`off` 或空的；`REGION_URL` 不能是另一個專案的 region site；`REGION_SITE=on` 時會先抓一次 `region.json`，要回 200 和正確的內容。
+- region 網域會寫進 App 頁面（`<meta name="martha-region">`），所以只換網域也是新的 release，已安裝的 App 會拿到新的 CSP。
 - 標頭是 `no-store`、`noindex` 和 `Access-Control-Allow-Origin: *`。Hosting 的標頭是固定的，不能依來源網站改變，而這個標頭只能寫一個網域或 `*`；同一個 site 要給好幾個網域讀，內容又是公開的，所以用 `*`。
 - 測別的國家：`curl -b firebase-country-override=de https://marthasit-region-dev.web.app/region.json`。網頁抓的時候不帶 cookie（`credentials: 'omit'`），所以在瀏覽器設這個 cookie 沒有用。
 

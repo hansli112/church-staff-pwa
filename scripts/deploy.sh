@@ -25,7 +25,27 @@ if [[ ",$only," == *",region,"* && "$only" != region ]]; then
   echo "The region site deploys on its own: --only region" >&2
   exit 1
 fi
+case "${REGION_SITE:-off}" in on|off) ;; *) echo "REGION_SITE is on or off, not \"$REGION_SITE\"" >&2; exit 1 ;; esac
 echo "Deploying $only to $project ($env_name)"
+# REGION_SITE=on: the pages ask this project's region site, which has to be
+# deployed first (--only region). Off, or REGION_URL given: as REGION_URL says.
+# All of it is checked here, before the build.
+if [[ ",$only," == *",hosting,"* ]]; then
+  if [ "${REGION_SITE:-off}" = on ] && [ -z "${REGION_URL:-}" ]; then
+    REGION_URL="$(node "$root/scripts/regions.mjs" url "$project")"
+  fi
+  if [ -n "${REGION_URL:-}" ]; then node "$root/scripts/regions.mjs" check "$project" "$REGION_URL"; fi
+  if [ "${REGION_SITE:-off}" = on ]; then
+    answer="$(curl -sS --max-time 20 -w ' %{http_code}' "$REGION_URL" || true)"
+    case "$answer" in
+      '{"ask":true} 200'|'{"ask":false} 200') ;;
+      *) echo "$REGION_URL does not answer as the region site (got: ${answer:0:200}). Deploy it first: scripts/deploy.sh $env_name --only region" >&2; exit 1 ;;
+    esac
+  fi
+  if [ "${ANALYTICS_CONSENT:-off}" = on ] && [[ "${REGION_URL:-}" != https://* ]]; then
+    echo "Warning: ANALYTICS_CONSENT=on without REGION_SITE=on asks every visitor for consent, not only Europe's" >&2
+  fi
+fi
 # Git ignores this switch, so one left behind would bring the schedules back.
 if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]; then
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
@@ -64,12 +84,6 @@ if [[ ",$only," == *",hosting,"* ]]; then
   # `node scripts/wasm-names.mjs name .firebase/wasm-names/<project>` names.
   node "$root/scripts/wasm-names.mjs" strip "$root/app/build/web" "$root/.firebase/wasm-names/$project"
   "$root/scripts/storage-cors.sh" "$env_name"
-fi
-
-# REGION_SITE=on: the pages ask this project's region site, which has to be
-# deployed first (--only region). Off, or REGION_URL given: as REGION_URL says.
-if [ "${REGION_SITE:-off}" = on ] && [ -z "${REGION_URL:-}" ]; then
-  REGION_URL="$(node "$root/scripts/regions.mjs" url "$project")"
 fi
 
 firebase() { "$root/scripts/firebase.sh" "$project" "$@"; }

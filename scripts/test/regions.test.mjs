@@ -80,6 +80,7 @@ test('Hosting picks by country from i18n/, any page may read it, nobody keeps it
     assert.equal(header(path, 'cache-control', site.headers), 'no-store', path);
     assert.equal(header(path, 'access-control-allow-origin', site.headers), '*', path);
     assert.equal(header(path, 'x-robots-tag', site.headers), 'noindex', path);
+    assert.equal(header(path, 'x-content-type-options', site.headers), 'nosniff', path);
   }
 });
 
@@ -96,7 +97,7 @@ test('each project has its own site; another project has none', (t) => {
 test('the main site has no i18n and no region.json', () => {
   assert.equal(hosting.i18n, undefined);
   assert.ok(!JSON.stringify(hosting).includes('region.json'));
-  assert.doesNotMatch(readFileSync(join(root, 'scripts/hosting-predeploy.sh'), 'utf8'), /regions\.mjs/);
+  assert.doesNotMatch(readFileSync(join(root, 'scripts/hosting-predeploy.sh'), 'utf8'), /regions\.mjs" build/);
 });
 
 /** deploy.sh in a scratch repository, the build and Firebase replaced by scripts that note what they are given. */
@@ -110,6 +111,12 @@ function deploy(t, environment, only, extra = {}) {
   writeFileSync(join(dir, 'scripts/wasm-names.mjs'), '');
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\n', { mode: 0o755 });
   writeFileSync(join(dir, 'bin/flutter'), '#!/usr/bin/env bash\ntouch ../built\n', { mode: 0o755 });
+  // The region site's answer: FAKE_REGION is the body, a space and the status.
+  writeFileSync(join(dir, 'bin/curl'), `#!/usr/bin/env bash
+printf '%s' "\${@: -1}" > "${dir}/fetched"
+[ "\${FAKE_REGION-}" != unreachable ] || { echo 'curl: (6) no host' >&2; printf ' 000'; exit 6; }
+printf '%s' "\${FAKE_REGION-}"
+`, { mode: 0o755 });
   writeFileSync(join(dir, 'scripts/firebase.sh'), `#!/usr/bin/env bash
 cd "$(dirname "$0")/.."
 printf '%s' "$*" > args
@@ -117,7 +124,10 @@ printf '%s' "\${REGION_URL:-}" > region-url
 while [ $# -gt 0 ]; do if [ "$1" = --config ]; then cp "$2" config; ls "$(dirname "$2")/public" > public 2>/dev/null; fi; shift; done
 echo "Deploy complete!"
 `, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, REGION_SITE: '', REGION_URL: '', ...extra };
+  // Not set, rather than set to nothing: bash would export a value given to a
+  // variable that came from the environment, and hide a missing export.
+  const { REGION_SITE, REGION_URL, ANALYTICS_CONSENT, ...inherited } = process.env;
+  const env = { ...inherited, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_REGION: '{"ask":true} 200', ...extra };
   const result = spawnSync('bash', [join(dir, 'scripts/deploy.sh'), environment, ...(only ? ['--only', only] : [])], { encoding: 'utf8', env });
   const read = (file) => (existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8') : null);
   return { ...result, dir, read, config: JSON.parse(read('config')) };
@@ -164,5 +174,72 @@ test("REGION_SITE=on gives the main site that environment's address and lets its
     assert.ok(!JSON.stringify(result.config).includes(ORIGINS[other]));
     assert.deepEqual(result.config, withRegion(JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8')), `${ORIGINS[project]}/region.json`));
     assert.equal(existsSync(join(result.dir, 'firebase.region.json')), false, 'the copy is gone');
+  }
+});
+
+/** Stopped before the build, with [message]. */
+function refused(result, message) {
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, message);
+  assert.equal(result.read('built'), null, 'nothing built');
+  assert.equal(result.read('args'), null, 'nothing deployed');
+}
+
+test("REGION_URL left over from the other project stops the deploy, REGION_SITE on or not", (t) => {
+  for (const [environment, other] of [['prod', 'marthasit-region-dev'], ['dev', 'marthasit-region']]) {
+    for (const host of [`${other}.web.app`, `${other}.firebaseapp.com`, `${other}--preview-1a2b.web.app`]) {
+      for (const extra of [{}, { REGION_SITE: 'on' }]) {
+        refused(deploy(t, environment, 'hosting', { REGION_URL: `https://${host}/region.json`, ...extra }), /REGION_URL .*another project/);
+      }
+    }
+  }
+});
+
+test('REGION_URL that is no address stops the deploy; this project\'s own, or a domain of no project, does not', (t) => {
+  refused(deploy(t, 'dev', 'hosting', { REGION_URL: 'http://marthasit-region-dev.web.app/region.json' }), /REGION_URL/);
+  for (const url of ['https://marthasit-region-dev.web.app/region.json', 'https://region.marthasit.com/region.json']) {
+    const result = deploy(t, 'dev', 'hosting', { REGION_URL: url });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.read('region-url'), url);
+  }
+});
+
+test('REGION_URL does not matter to a deploy without the main site', (t) => {
+  for (const only of ['functions', 'region']) {
+    const result = deploy(t, 'prod', only, { REGION_URL: 'https://marthasit-region-dev.web.app/region.json' });
+    assert.equal(result.status, 0, result.stderr);
+  }
+});
+
+test('REGION_SITE is on, off or empty', (t) => {
+  for (const value of ['ON', 'yes', '1', 'true']) refused(deploy(t, 'dev', 'hosting', { REGION_SITE: value }), /REGION_SITE/);
+  for (const value of ['off', '']) {
+    const result = deploy(t, 'dev', 'hosting', { REGION_SITE: value });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.read('fetched'), null);
+    assert.equal(result.read('config'), null);
+  }
+});
+
+test('ANALYTICS_CONSENT=on with no region site is deployed, with a warning', (t) => {
+  const warning = /Warning: .*REGION_SITE=on/;
+  for (const extra of [{}, { REGION_SITE: 'off' }, { REGION_URL: '/region.json' }]) {
+    const result = deploy(t, 'dev', 'hosting', { ANALYTICS_CONSENT: 'on', ...extra });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, warning);
+  }
+  assert.doesNotMatch(deploy(t, 'dev', 'hosting', { ANALYTICS_CONSENT: 'on', REGION_SITE: 'on' }).stderr, warning);
+  assert.doesNotMatch(deploy(t, 'dev', 'hosting').stderr, warning);
+  assert.doesNotMatch(deploy(t, 'dev', 'functions', { ANALYTICS_CONSENT: 'on' }).stderr, warning);
+});
+
+test('REGION_SITE=on asks the region site first, and stops unless it answers', (t) => {
+  for (const answer of ['{"ask":true} 200', '{"ask":false} 200']) {
+    const result = deploy(t, 'dev', 'hosting', { REGION_SITE: 'on', FAKE_REGION: answer });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.read('fetched'), `${ORIGINS['marthasit-dev']}/region.json`);
+  }
+  for (const answer of ['unreachable', '{"ask":true} 404', '<html> 200', '{"ask":"no"} 200', '{} 200', ' 200']) {
+    refused(deploy(t, 'dev', 'hosting', { REGION_SITE: 'on', FAKE_REGION: answer }), /--only region/);
   }
 });

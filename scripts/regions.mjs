@@ -9,9 +9,13 @@
 //   node scripts/regions.mjs url <project>          where a page fetches it
 //   node scripts/regions.mjs build <project> <dir>  its firebase.json and files
 //                                 (scripts/deploy.sh <env> --only region does)
-import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+//   node scripts/regions.mjs check <project> <url>  fails unless the project's
+//                                 pages may be given this REGION_URL
+//   node scripts/regions.mjs mark <url> <app.html>  makes it part of the release
+import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { regionOrigin } from './region-url.mjs';
 
 /** Each project's Hosting site for it. */
 const SITES = { 'marthasit-dev': 'marthasit-region-dev', marthasit: 'marthasit-region' };
@@ -78,9 +82,42 @@ export function buildRegionSite(project, dir) {
   writeFileSync(join(dir, 'firebase.json'), `${JSON.stringify(config, null, 2)}\n`);
 }
 
+/** Throws for a REGION_URL that is no address, or another project's site (one left in the environment). */
+export function checkRegionUrl(project, url) {
+  const origin = regionOrigin(url);
+  if (!origin) return;
+  // A site also answers on firebaseapp.com, and its previews on <site>--<channel>.
+  const site = /^([a-z0-9-]+?)(?:--[a-z0-9-]+)?\.(?:web\.app|firebaseapp\.com)$/.exec(new URL(origin).hostname)?.[1];
+  const owner = Object.keys(SITES).find((name) => SITES[name] === site);
+  if (owner && owner !== project) throw new Error(`REGION_URL is the region site of another project (${owner}, not ${project}): ${url}`);
+}
+
+/**
+ * Names [url]'s domain in the app's page, so a deploy that changes only that
+ * (in the policy) is another release, and the app's worker fetches the page
+ * and its headers again. release-web.mjs counts firebase.json's headers, not
+ * the copy's deploy.sh deploys with; its own text counts too, so a change
+ * there would make a new release of every deploy.
+ */
+export function markRegion(url, file) {
+  const origin = regionOrigin(url);
+  if (!origin) return;
+  const html = readFileSync(file, 'utf8');
+  const mark = `<meta name="martha-region" content="${origin}">`;
+  if (html.includes(mark)) return;
+  if (html.includes('name="martha-region"') || !html.includes('</head>')) throw new Error(`${file} cannot be marked with ${origin}: build it again`);
+  writeFileSync(file, html.replace('</head>', () => `${mark}</head>`));
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
-  const [command, project, dir] = process.argv.slice(2);
-  if (command === 'url' && project) console.log(regionUrl(project));
-  else if (command === 'build' && project && dir) buildRegionSite(project, dir);
-  else throw new Error('usage: regions.mjs url <project> | build <project> <dir>');
+  const [command, ...args] = process.argv.slice(2);
+  const commands = { url: [1, (project) => console.log(regionUrl(project))], build: [2, buildRegionSite], check: [2, checkRegionUrl], mark: [2, markRegion] };
+  const [count, run] = commands[command] ?? [];
+  if (!run || args.length !== count || args.includes('')) throw new Error('usage: regions.mjs url <project> | build <project> <dir> | check <project> <url> | mark <url> <app.html>');
+  try {
+    run(...args);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
