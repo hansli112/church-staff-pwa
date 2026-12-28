@@ -26,6 +26,7 @@ import 'state/session.dart';
 import 'state/original_file.dart';
 import 'state/shared_import.dart';
 import 'state/web_page.dart';
+import 'state/whats_new.dart';
 
 /// Lets app-wide events (a notification arriving) show a toast without a
 /// screen's context.
@@ -87,6 +88,17 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     // Left there if the app was killed with one open.
     unawaited(ref.read(originalFilesProvider).clear());
+    // 新功能 not mine to use now gets no dot later (#317). Here, not on the
+    // notification page: it may be opened only once I hold the 身分.
+    ref.listenManual(whatsNewUsableProvider, (_, answer) {
+      final usable = settledUsable(answer);
+      // After the build this may be part of: it writes to providers.
+      if (usable != null) {
+        scheduleMicrotask(() {
+          if (mounted) passOverWhatsNew(ref, usable);
+        });
+      }
+    }, fireImmediately: true);
   }
 
   @override

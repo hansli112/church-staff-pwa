@@ -953,6 +953,14 @@ void contractTests(Future<ContractWorld> Function() open) {
       await expectLater(g.church.readOnce.members(), denied());
     });
 
+    test('anyone reads their own doc, the church and 奉獻 settings once', () async {
+      final g = await Grace.open(w);
+      await w.signIn(Grace.meiEmail);
+      expect((await g.church.readOnce.member(g.mei))!.role, Role.staff);
+      expect((await g.church.readOnce.church())!.name, (await g.church.church().first)!.name);
+      expect(await g.church.readOnce.offeringSettings(), await g.church.offering.settings().first);
+    });
+
     test('an admin edits members, but never demotes themself', () async {
       final g = await Grace.open(w);
       final edited = Member(

@@ -62,6 +62,14 @@ if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
 fi
 
+# 新功能 (scripts/whats-new.mjs): a prod web release says what is new, or
+# WHATS_NEW=none that it has nothing to. It only reads, so it stops
+# the deploy before anything on the live project is changed.
+live="${WEB_LIVE_ORIGIN-https://$project.web.app}"
+if [ "$env_name" = prod ] && [[ ",$only," == *",hosting,"* ]] && [ -n "$live" ]; then
+  node "$root/scripts/whats-new.mjs" check "$live"
+fi
+
 # The platform's request logs would keep invite codes and calendar tokens.
 # Before anything is built or published, so that a failure stops the deploy.
 if [[ "$only" == *functions* || "$only" == *hosting* ]]; then node "$root/scripts/log-exclusions.mjs" "$project"; fi

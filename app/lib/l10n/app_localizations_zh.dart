@@ -693,6 +693,9 @@ class L10nZh extends L10n {
   String get notifications => '通知';
 
   @override
+  String get whatsNewTab => '新功能';
+
+  @override
   String get account => '帳號';
 
   @override
@@ -818,6 +821,9 @@ class L10nZh extends L10n {
 
   @override
   String get identityLead => '負責人';
+
+  @override
+  String get identityServiceLead => '聚會負責人';
 
   @override
   String get canAdmin => '什麼都能管';
@@ -6188,6 +6194,9 @@ class L10nZhHans extends L10nZh {
   String get notifications => '通知';
 
   @override
+  String get whatsNewTab => '新功能';
+
+  @override
   String get account => '账号';
 
   @override
@@ -6313,6 +6322,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get identityLead => '负责人';
+
+  @override
+  String get identityServiceLead => '聚会负责人';
 
   @override
   String get canAdmin => '什么都能管';

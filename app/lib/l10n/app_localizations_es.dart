@@ -702,6 +702,9 @@ class L10nEs extends L10n {
   String get notifications => 'Notificaciones';
 
   @override
+  String get whatsNewTab => 'Novedades';
+
+  @override
   String get account => 'Cuenta';
 
   @override
@@ -835,6 +838,9 @@ class L10nEs extends L10n {
 
   @override
   String get identityLead => 'Responsable';
+
+  @override
+  String get identityServiceLead => 'Responsable del culto';
 
   @override
   String get canAdmin => 'Puede administrar todo';

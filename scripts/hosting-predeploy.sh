@@ -94,6 +94,9 @@ fi
 # as the website's pages and the shell have theirs (scripts/csp.mjs).
 if [ -f "$web/calendar-done.html" ]; then node "$root/scripts/csp.mjs" "$web/calendar-done.html"; fi
 
+# The 新功能 this release has, for the next one's check (scripts/deploy.sh).
+node "$root/scripts/whats-new.mjs" publish "$web"
+
 # Whom to tell about a security problem (RFC 9116, which wants it renewed
 # within a year: each deploy does).
 mkdir -p "$web/.well-known"

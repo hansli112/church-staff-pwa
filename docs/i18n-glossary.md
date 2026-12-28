@@ -26,6 +26,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 行事曆 | 教會的行事曆（Google 日曆）；分頁名稱 | Calendar | 行事历 | カレンダー | 캘린더 |
 | 設定 | 第四個分頁：帳號、管理教會、通知等；以前叫「我的」 | Settings | 设置 | 設定 | 설정 |
 | 通知（列表） | 首頁鈴鐺打開的通知列表，畫面標題就叫「通知」；「設定 → 通知」那頁在列表上叫「通知設定」（#89） | Notifications / Notification settings | 通知 / 通知设置 | 通知 / 通知設定 | 알림 / 알림 설정 |
+| 新功能 | 通知列表的第二個頁籤：每次更新了什麼（#317）；用 App Store、Google Play 的說法 | What's New | 新功能 | 新機能 | 새로운 기능 |
 | 關於馬大別忙 | 設定裡的一列：版本、更新、隱私權政策、條款 | About Martha, sit | 关于马大别忙 | 「マルタ、ひと休み」について | 마르다의 쉼표 정보 |
 | 分享使用狀況 | 關於頁的開關：同不同意統計使用狀況（歐洲） | Share usage data | 分享使用情况 | 使用状況を共有 | 사용 현황 공유 |
 | 支持 | 支持這個平台的雲端費用，**不是**對教會的奉獻 | Support | 支持 | 応援 | 후원 |
@@ -54,6 +55,7 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 牧者 | 身分之一：負責全部聚會，扣掉管理員移出的 | Pastor | 牧者 | 牧師 | 목회자 |
 | 全教會 | 牧者每個聚會都負責時，同工頁「牧者」下面寫的字 | Whole church | 全教会 | 教会全体 | 교회 전체 |
 | 負責人 | 聚會或事工的負責人 | Lead | 负责人 | リーダー | 리더 |
+| 聚會負責人 | 只指聚會的負責人，事工、服事項目的不算（新功能的小標籤） | Service lead | 聚会负责人 | 集会リーダー | 예배 리더 |
 | 事工 | 例如敬拜團、音控組 | Ministry | 事工 | ミニストリー | 사역팀 |
 | 聚會與事工 | 管理教會裡的頁面 | Services & ministries | 聚会与事工 | 集会とミニストリー | 예배와 사역팀 |
 | 一般同工 | 舊的身分標示，畫面上不再出現 | Regular team member | 一般同工 | 一般メンバー | 일반 멤버 |
@@ -171,6 +173,8 @@ App、後端、網站翻譯時用的詞（#71）。每個詞都上網查過各�
 | 復原 | Undo | Annulla | Rückgängig | Deshacer | Anular |
 | 分享使用狀況 | Share usage data | Condividi dati di utilizzo | Nutzungsdaten teilen | Compartir datos de uso | Partilhar dados de utilização |
 | 首頁 | Home | Home | Start | Inicio | Início |
+| 新功能 | What's New | Novità | Neue Funktionen | Novedades | Novidades |
+| 聚會負責人 | Service lead | Responsabile del culto | Gottesdienstleitung | Responsable del culto | Responsável do culto |
 | 誰回報人數（事工頁，和人數頁的「負責回報」同一件事） | Who reports attendance | Chi segnala le presenze | Wer die Teilnehmerzahl meldet | Quién informa la asistencia | Quem regista a presença |
 
 - **德文**：聚會的「事件」叫 Anlass（不是 Besonderheit）；帳號用 Konto。

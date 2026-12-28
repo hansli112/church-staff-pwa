@@ -16,9 +16,11 @@ import 'package:martha/core/languages.dart';
 import 'package:martha/deferred_pages.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/church_time.dart';
+import 'package:martha/domain/whats_new.dart';
 import 'package:martha/features/common/time_zones.dart';
 import 'package:martha/l10n/app_localizations.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/state/whats_new.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -39,6 +41,7 @@ Future<List<Override>> testOverrides(
   ChurchTimeZone phoneTimeZone = ChurchTimeZone.taipei,
   String? phoneZoneId,
   Map<String, Object> savedPrefs = const {},
+  List<WhatsNew> whatsNew = const [],
 }) async {
   // On the real clock, what a test sees would change from day to day.
   if (identical(backend.clock, DateTime.now)) {
@@ -49,6 +52,8 @@ Future<List<Override>> testOverrides(
   return [
     backendProvider.overrideWithValue(backend),
     prefsProvider.overrideWithValue(prefs),
+    // None unless a test is about 新功能: the shipped list grows each release.
+    whatsNewItemsProvider.overrideWithValue(whatsNew),
     deviceOffsetProvider.overrideWithValue((_) => phoneOffset),
     deviceTimeZoneProvider.overrideWithValue(() async => phoneTimeZone),
     // Its own IANA zone, [phoneTimeZone]'s unless one only near it.
@@ -77,6 +82,7 @@ Future<void> pumpApp(
   String? phoneZoneId,
   Map<String, Object> savedPrefs = const {},
   bool settled = true,
+  List<WhatsNew> whatsNew = const [],
 }) async {
   // VM deferred snapshots use real async work, not the widget test's fake
   // clock. Download delays/failures are injected at loadPageLibraryProvider;
@@ -104,6 +110,7 @@ Future<void> pumpApp(
           phoneTimeZone: phoneTimeZone,
           phoneZoneId: phoneZoneId,
           savedPrefs: savedPrefs,
+          whatsNew: whatsNew,
         ),
         ...overrides,
       ],
