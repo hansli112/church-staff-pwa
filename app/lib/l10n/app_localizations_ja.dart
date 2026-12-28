@@ -705,6 +705,9 @@ class L10nJa extends L10n {
   String get privacyPolicy => 'プライバシーポリシー';
 
   @override
+  String get cookieSettings => 'Cookie の設定';
+
+  @override
   String get termsOfService => '利用規約';
 
   @override

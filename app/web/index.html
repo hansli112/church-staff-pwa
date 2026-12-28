@@ -32,8 +32,13 @@
       // /login, itself in the address of a hit.
       var slash = '(?:\\/|%(?:25)*2F)';
       var secret = new RegExp('(' + slash + '(?:join|ical)' + slash + ')[A-Za-z0-9_-]+', 'gi');
+      // In Europe (the consent script says so), no church ID either: in the
+      // path (/c/ID) or the query (?church=ID).
+      var church = new RegExp('(' + slash + 'c' + slash + '|(?:[?&]|%(?:25)*(?:3F|26))church(?:=|%(?:25)*3D))[A-Za-z0-9_-]+', 'gi');
       function clean(text) {
-        return typeof text === 'string' ? text.replace(secret, '$1_code_') : text;
+        if (typeof text !== 'string') return text;
+        text = text.replace(secret, '$1_code_');
+        return window.marthaNoChurch ? text.replace(church, '$1_church_') : text;
       }
       // Where gtag.js sends: its events, its own diagnostics (/td on
       // googletagmanager.com), and Google Signals on google.com and a
@@ -133,6 +138,10 @@
   <!-- The Firebase JS SDK the app imports once its code runs, downloading
        with the page instead (scripts/firebase-preload.mjs fills it in). -->
   <!--firebase-preload-->
+  <!-- Cookie consent for usage statistics, in a build with
+       ANALYTICS_CONSENT=on (scripts/build-site.mjs fills it in from
+       landing/consent.js). -->
+  <!--analytics-consent-->
 
   <!-- The loading screen: a first visit downloads a few MB before the app
        draws anything. The app removes it once past its own loading page;

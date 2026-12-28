@@ -211,6 +211,7 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 
 - `/`：landing page。Flutter 的 `index.html` 改名成 `app.html`，App 的路徑（`firebase.json` 的 `rewrites` 逐一列出）rewrite 到它，其他網址回 404，所以網頁版從 `/home` 開始（manifest 的 `start_url`）。舊的 `/about` 轉到 `/`。
 - `/support`：支持頁。顯示這個月的雲端費用和每一項費用（不用登入就讀 `platform/funding`），以及網站的線上支持按鈕。線上支持預設關著（只寫「線上支持即將開放」，沒有按鈕），部署時加 `SUPPORT_PAYMENTS=on` 才有選金額和付款，見〈線上支持（綠界）〉。`/support/pay` rewrite 到 `ecpayStart`。
+- Cookie 同意框（`landing/consent.js`）：預設關著。Hosting 部署時加 `ANALYTICS_CONSENT=on`（例如 `ANALYTICS_CONSENT=on scripts/deploy.sh dev --only hosting`）才放進官網和網頁版 App，每次部署都要加。哪些國家會自動跳框由 `/region.json` 決定；沒有這個檔時每個人都會被問。抓取網址預設是同網域的 `/region.json`；放在另一個 Hosting site 時用 `REGION_URL=https://…/region.json` 帶給 `deploy.sh`，它會一起放行該網域的 `connect-src`（`scripts/region-url.mjs`）。那個網站要回 `Access-Control-Allow-Origin`。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
 

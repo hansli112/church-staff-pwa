@@ -3,7 +3,13 @@
 // language of LANGUAGES. Prints the path of every page search engines may
 // list, for the sitemap.
 //
-//   node scripts/build-site.mjs <out> --origin https://marthasit.com --project marthasit [--payments on|off]
+//   node scripts/build-site.mjs <out> --origin https://marthasit.com --project marthasit [--payments on|off] [--consent on|off]
+//   [--region-url /region.json]
+//
+// --consent (default off) asks for cookie consent (landing/consent.js, its
+// looks landing/consent.css): on every page but the support page (it takes
+// payments) and the 404 page, and in the app's page (app.html); and 「Cookie
+// 設定」 at the foot of pages.
 //
 // --payments (default off) turns on 線上支持 on the support page: the
 // amount picker and ECPay. Pages mark what shows only one way with
@@ -66,6 +72,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { scriptPolicy } from './csp.mjs';
+import { DEFAULT_REGION_URL, regionOrigin } from './region-url.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The day the announced change to the privacy policy takes effect; its pages
@@ -81,6 +88,16 @@ marked.use({
 
 /** The picture links to the site show (the app's icon, app/web/icons/Icon-maskable-512.png), at the site's root. */
 const OG_IMAGE = 'og-image.png';
+
+/** 「Cookie 設定」 at the foot of pages, as consent.js titles its box. */
+const COOKIE_SETTINGS = {
+  'zh-Hant': 'Cookie 設定', 'zh-Hans': 'Cookie 设置', en: 'Cookie settings', ja: 'Cookie の設定', ko: '쿠키 설정',
+  it: 'Impostazioni cookie', de: 'Cookie-Einstellungen', es: 'Configuración de cookies', 'pt-PT': 'Definições de cookies',
+};
+
+/** Where 「Cookie 設定」 leads: without the script (the support page), the privacy policy. */
+const cookieLink = (language, attribute = ' data-cookie-settings') =>
+  `<a href="${sitePath(language, '/privacy')}#analytics"${attribute}>${COOKIE_SETTINGS[language]}</a>`;
 
 const zhDate = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -712,7 +729,7 @@ function downloads(html, language) {
 const LINE_COMMUNITY = 'https://line.me/ti/g2/irPvG8tKHa9Iwf2hK7D9lcjdW5O-DUx4Coafcg';
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/G0HElUfVXs52OvW2hkMVN6';
 
-function footer(language, page, available) {
+function footer(language, page, available, consent) {
   const w = LANGUAGES[language];
   const at = (p) => sitePath(language, p);
   const current = (p) => (p === page ? ' aria-current="page"' : '');
@@ -738,6 +755,7 @@ function footer(language, page, available) {
       ${column(w.policies, [
         `<a href="${at('/privacy')}">${w.privacy}</a>`,
         `<a href="${at('/terms')}">${w.terms}</a>`,
+        ...(consent ? [cookieLink(language, page === '/support' ? '' : undefined)] : []),
       ])}
     </nav>
     <div class="foot-end">
@@ -755,7 +773,7 @@ function footer(language, page, available) {
  * Builds the site; returns the paths for the sitemap, with lastmod: the day
  * each of the blog's last changed (hand-written pages carry no date).
  */
-export function buildSite({ out, origin, project = '', payments = 'off', heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
+export function buildSite({ out, origin, project = '', payments = 'off', consent = 'off', regionUrl = DEFAULT_REGION_URL, heroLoop = existsSync(join(landing, 'media', 'hero-loop.mp4')) }) {
   /**
    * The home page's second phone picture as a short muted loop of the app, the
    * clip's first frame as its poster. Only in Traditional Chinese (the clip
@@ -835,15 +853,26 @@ ${image ? '' : `<meta property="og:image:width" content="512">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 `;
 
+  const asks = consent === 'on';
+  const consentCss = readFileSync(join(landing, 'consent.css'), 'utf8');
+  // Where the script asks whether to ask (scripts/region-url.mjs).
+  regionOrigin(regionUrl);
+  const consentJs = readFileSync(join(landing, 'consent.js'), 'utf8');
+  const marker = `var REGION_URL = '${DEFAULT_REGION_URL}';`;
+  if (!consentJs.includes(marker)) throw new Error('consent.js has no REGION_URL to fill in');
+  const consentScript = `<script>${consentJs.replace(marker, () => `var REGION_URL = '${regionUrl}';`)}</script>`;
+
   /** A page from landing/ in [language] with the shared parts and this project's values. */
   function fill(html, language, page, image) {
     const pages = Object.fromEntries(available(page).map((tag) => [tag, sitePath(tag, page)]));
     return scriptPolicy(storeLinks(withoutComments(
       clips(paymentParts(html), language)
-        .replace('<head>\n', `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}`)
+        .replace('<head>\n', () => `<head>\n${toOrigin}${chooser(language, pages)}${FROM_APP}${asks && page !== '/support' ? `${consentScript}\n` : ''}`)
         .replace('</head>', `${shared(language, page, image)}${alternates(page)}</head>`)
         .replace('<!-- site-header -->', header(language, page))
-        .replace('<!-- site-footer -->', footer(language, page, available))
+        .replace('<!-- site-footer -->', footer(language, page, available, asks))
+        // The legal pages have their own foot, with no way to the support page.
+        .replace(/(\n\s*)<\/nav>(?=\s*<!-- site-languages -->)/, (end, indent) => (asks ? `${indent}  ${cookieLink(language)}${end}` : end))
         .replace('<!-- site-languages -->', languageLinks(language, page, available)),
     ), language, page)
       .replaceAll('__PRIVACY_EFFECTIVE_ISO__', PRIVACY_EFFECTIVE)
@@ -991,6 +1020,14 @@ ${some.map((post) => `      <li>
     }));
     listed.lastmod[sitePath(language, '/blog/')] = posts.map(changed).sort().at(-1);
   }
+  if (asks) {
+    writeFileSync(join(out, 'site.css'), `${readFileSync(join(landing, 'site.css'), 'utf8')}\n${consentCss}`);
+    // The app's page, moved to app.html by hosting-predeploy.sh.
+    const shell = join(out, 'app.html');
+    if (existsSync(shell)) {
+      writeFileSync(shell, readFileSync(shell, 'utf8').replace('<!--analytics-consent-->', () => `<style>\n${consentCss}</style>\n  ${consentScript}`));
+    }
+  }
   return listed;
 }
 
@@ -1132,10 +1169,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const out = args[0];
   const origin = flag('origin');
   const payments = flag('payments') ?? 'off';
-  if (!out || out.startsWith('--') || !origin || !['on', 'off'].includes(payments)) {
-    throw new Error('usage: build-site.mjs <out> --origin <https://…> [--project <id>] [--payments on|off]');
+  const consent = flag('consent') ?? 'off';
+  if (!out || out.startsWith('--') || !origin || ![payments, consent].every((v) => ['on', 'off'].includes(v))) {
+    throw new Error('usage: build-site.mjs <out> --origin <https://…> [--project <id>] [--payments on|off] [--consent on|off] [--region-url <path or https://…>]');
   }
   // A line each for the sitemap: the path, then when it last changed if known.
-  const paths = buildSite({ out, origin, project: flag('project') ?? '', payments });
+  const paths = buildSite({ out, origin, project: flag('project') ?? '', payments, consent, regionUrl: flag('region-url') ?? DEFAULT_REGION_URL });
   for (const path of paths) console.log(paths.lastmod[path] ? `${path} ${paths.lastmod[path]}` : path);
 }

@@ -713,6 +713,9 @@ class L10nDe extends L10n {
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override
+  String get cookieSettings => 'Cookie-Einstellungen';
+
+  @override
   String get termsOfService => 'Nutzungsbedingungen';
 
   @override

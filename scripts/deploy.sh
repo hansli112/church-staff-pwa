@@ -39,6 +39,8 @@ if [[ ",$only," == *",hosting,"* ]]; then
   # wasm one, Safari, iOS and Firefox (which cannot) the JS one.
   # SUPPORT_PAYMENTS=on also puts 支持馬大別忙 in the web app, a link to the
   # website's support page (hosting-predeploy.sh turns the page's payments on).
+  # ANALYTICS_CONSENT=on: the web app counts only as the cookie consent
+  # script allows (hosting-predeploy.sh puts it in the page).
   # APP_COMMIT: the last commit that changed app/ (-dirty with changes or
   # new files not committed), which the errors the web app reports say they came from
   # with the release (logClientError's serviceContext.version). Not HEAD:
@@ -52,6 +54,7 @@ if [[ ",$only," == *",hosting,"* ]]; then
   app_built="${app_built:-0}"
   ( cd "$root/app" && flutter build web --wasm --no-strip-wasm --dart-define-from-file="config/$env_name.json" \
       --dart-define="SUPPORT_PAYMENTS=${SUPPORT_PAYMENTS:-off}" --dart-define="APP_COMMIT=$app_commit" \
+      --dart-define="ANALYTICS_CONSENT=${ANALYTICS_CONSENT:-off}" \
       --dart-define="APP_BUILT=$app_built" )
   # The functions' names stay here, out of what users download: the errors
   # the web app reports say wasm-function[4284], which
@@ -67,12 +70,13 @@ firebase() { "$root/scripts/firebase.sh" "$project" "$@"; }
 # Ctrl-C stops the script (a deploy interrupted is not one to retry), and the
 # temp file goes either way.
 deploy_log=""
-trap '[ -z "$deploy_log" ] || rm -f "$deploy_log"' EXIT
+config_copy=""
+trap '[ -z "$deploy_log" ] || rm -f "$deploy_log"; [ -z "$config_copy" ] || rm -f "$config_copy"' EXIT
 trap 'exit 130' INT TERM
 deploy() {
   local code=0
   deploy_log="$(mktemp)"
-  firebase deploy --only "$only" --non-interactive 2>&1 | tee "$deploy_log" || code="${PIPESTATUS[0]}"
+  firebase deploy --only "$only" --non-interactive ${config_copy:+--config "$config_copy"} 2>&1 | tee "$deploy_log" || code="${PIPESTATUS[0]}"
   if [ "$code" -eq 0 ] && ! grep -q "Deploy complete!" "$deploy_log"; then
     echo "firebase deploy exited 0 but did not print \"Deploy complete!\": treating it as failed" >&2
     code=1
@@ -90,6 +94,15 @@ policy() {
   [[ ",$only," == *",functions,"* ]] || return 0
   firebase functions:artifacts:setpolicy --location asia-east1 --non-interactive --force || true
 }
+
+# The consent script's region file on another domain (REGION_URL) has to be
+# allowed by the pages' policies, which are firebase.json's: deploy a copy
+# that does, beside it, as its paths are relative (scripts/region-url.mjs).
+if [[ ",$only," == *",hosting,"* && "${REGION_URL:-}" == https://* ]]; then
+  export REGION_URL
+  config_copy="$root/firebase.region.json"
+  node "$root/scripts/region-url.mjs" "$REGION_URL" "$root/firebase.json" "$config_copy"
+fi
 
 policy
 # On a new project the first Functions deploy can fail while Eventarc

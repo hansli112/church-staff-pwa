@@ -288,6 +288,8 @@ button.btn:disabled { opacity: 0.6; cursor: default; filter: none; }
 @media (min-width: 720px) { .foot-links { grid-template-columns: repeat(3, minmax(0, 200px)); gap: 24px 48px; } }
 .foot-links h2 { margin: 0 0 4px; font-size: 0.9375rem; font-weight: 600; color: var(--text); }
 .foot-links a { display: flex; align-items: center; min-height: 40px; line-height: 1.35; color: var(--text2); text-decoration: none; }
+/* 窄的手機上 Datenschutzerklärung 放不下一欄：照音節斷，不斷在字中間。 */
+:lang(de) .foot-links a { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: normal; }
 .foot a:hover { color: var(--text); }
 .foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--fill); }
 .foot p { margin: 0; }

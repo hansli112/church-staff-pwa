@@ -713,6 +713,9 @@ class L10nEn extends L10n {
   String get privacyPolicy => 'Privacy policy';
 
   @override
+  String get cookieSettings => 'Cookie settings';
+
+  @override
   String get termsOfService => 'Terms of service';
 
   @override

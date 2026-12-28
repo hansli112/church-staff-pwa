@@ -714,6 +714,9 @@ class L10nEs extends L10n {
   String get privacyPolicy => 'Política de privacidad';
 
   @override
+  String get cookieSettings => 'Configuración de cookies';
+
+  @override
   String get termsOfService => 'Términos del servicio';
 
   @override

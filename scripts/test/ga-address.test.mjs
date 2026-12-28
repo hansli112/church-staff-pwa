@@ -150,3 +150,29 @@ test('a browser without those element classes is left alone', () => {
   window.fetch(diagnostic('/c/grace/join/SECRET1'));
   assert.equal(sent[0].url, diagnostic('/c/grace/join/_code_'));
 });
+
+test('in Europe (#306, the consent script says so) the church in an address is not sent either', () => {
+  const { window, sent } = open();
+  const url = hit(`${APP}/c/grace/join/SECRET1`, `${APP}/login?from=${encodeURIComponent('/c/grace')}`);
+  window.fetch(url);
+  assert.equal(param(sent[0].url, 'dl'), `${APP}/c/grace/join/_code_`);
+  window.marthaNoChurch = true;
+  window.fetch(url);
+  assert.equal(param(sent[1].url, 'dl'), `${APP}/c/_church_/join/_code_`);
+  assert.equal(param(sent[1].url, 'dr'), `${APP}/login?from=%2Fc%2F_church_`);
+});
+
+test("in Europe, a church ID in the address's query (#307's /heard-from?church=) is masked too, however encoded", () => {
+  const { window, sent } = open();
+  window.marthaNoChurch = true;
+  const heard = `${APP}/heard-from?church=Ab3_x-9&church_kind=new`;
+  // As it is, inside /login's `from`, and both again in the fields of a hit.
+  const login = `${APP}/login?from=${encodeURIComponent('/heard-from?x=1&church=Ab3_x-9&y=2')}`;
+  window.fetch(hit(heard, login), { body: new URLSearchParams({ 'ep.link_url': login }).toString() });
+  assert.equal(param(sent[0].url, 'dl'), `${APP}/heard-from?church=_church_&church_kind=new`);
+  assert.equal(param(sent[0].url, 'dr'), `${APP}/login?from=${encodeURIComponent('/heard-from?x=1&church=_church_&y=2')}`);
+  assert.equal(new URLSearchParams(sent[0].body).get('ep.link_url'), param(sent[0].url, 'dr'));
+  window.marthaNoChurch = false;
+  window.fetch(hit(heard));
+  assert.equal(param(sent[1].url, 'dl'), heard);
+});

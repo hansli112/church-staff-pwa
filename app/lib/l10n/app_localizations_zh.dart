@@ -705,6 +705,9 @@ class L10nZh extends L10n {
   String get privacyPolicy => '隱私權政策';
 
   @override
+  String get cookieSettings => 'Cookie 設定';
+
+  @override
   String get termsOfService => '服務條款';
 
   @override
@@ -6137,6 +6140,9 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get privacyPolicy => '隐私政策';
+
+  @override
+  String get cookieSettings => 'Cookie 设置';
 
   @override
   String get termsOfService => '服务条款';

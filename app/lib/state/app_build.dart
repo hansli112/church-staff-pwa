@@ -22,6 +22,26 @@ enum AppStore {
     appStore => Uri.https('apps.apple.com', '/app/id$appleAppId'),
   };
 
+  /// [page] as a button in the web app links to it, saying so to the
+  /// store's reports, as the website's links do (scripts/build-site.mjs):
+  /// the App Store's campaign, Google Play's referrer with where on the web
+  /// app it was.
+  Uri fromWeb(String from) => switch (this) {
+    googlePlay => page.replace(
+      queryParameters: {
+        ...page.queryParameters,
+        'referrer': Uri(
+          queryParameters: {'utm_source': 'marthasit.com', 'utm_medium': 'web_app', 'utm_campaign': from},
+        ).query,
+      },
+    ),
+    appStore => Uri.https('apps.apple.com', '/app/apple-store/id$appleAppId', {
+      'pt': '129631762',
+      'ct': 'web_app',
+      'mt': '8',
+    }),
+  };
+
   /// Where to rate the app: the App Store opens its review form; Google
   /// Play has none to link to, only the page with its ratings.
   Uri get review => switch (this) {

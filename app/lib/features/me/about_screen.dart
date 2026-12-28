@@ -5,6 +5,7 @@ import '../../core/design/components.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_build.dart';
 import '../../state/app_update.dart';
+import '../../state/consent.dart';
 import '../../state/providers.dart';
 import '../common/site_pages.dart';
 
@@ -16,6 +17,7 @@ class AboutScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
+    final consent = ref.watch(cookieConsentProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.about)),
       body: ListView(
@@ -29,6 +31,7 @@ class AboutScreen extends ConsumerWidget {
                 title: l10n.privacyPolicy,
                 onTap: () => openSitePage(context, ref, '/privacy'),
               ),
+              if (consent != null) ListRow(title: l10n.cookieSettings, onTap: consent.open),
               ListRow(
                 title: l10n.termsOfService,
                 onTap: () => openSitePage(context, ref, '/terms'),
