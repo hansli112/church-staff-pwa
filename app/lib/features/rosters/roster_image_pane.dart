@@ -187,6 +187,16 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
     return png;
   }
 
+  /// Waits for the next frame, and while what was last shared is being read
+  /// for more of them, a second's at most; false once this is gone.
+  Future<bool> _nextFrame() async {
+    var frames = 0;
+    do {
+      await WidgetsBinding.instance.endOfFrame;
+    } while (mounted && _now.pictures.reading && ++frames < 60);
+    return mounted;
+  }
+
   /// Shares the pictures shown, then keeps their days as last shared: the
   /// next marks what changes after them. Not kept, the next marks from the
   /// ones before; the pictures went out either way.
@@ -201,6 +211,8 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
       _Shown? drawn;
       final pngs = <Uint8List>[];
       for (var tries = 0; drawn == null && tries < 5; tries++) {
+        // Not the first time, which is still the tap's own (below).
+        if (tries > 0 && !await _nextFrame()) return;
         final paint = _paints;
         pngs.clear();
         for (var i = 0; i < _now.pictures.pictures.length; i++) {

@@ -50,33 +50,43 @@ class Saver implements FileSaver {
 
 /// A church where some months' last shared cannot be read.
 class _Unread extends MemoryBackend {
-  _Unread(this.months) : super(clock: testClock);
+  _Unread(this.months, {this.until}) : super(clock: testClock);
 
   /// Emptied, they can be read again.
   final Set<int> months;
+
+  /// Given, they are only slow: read once it completes.
+  final Future<void>? until;
 
   @override
   ChurchData church(String churchId) => _UnreadData(this, churchId);
 }
 
 class _UnreadData extends MemoryChurchData {
-  _UnreadData(_Unread super.backend, super.churchId) : _months = backend.months;
+  _UnreadData(_Unread super.backend, super.churchId) : _months = backend.months, _until = backend.until;
 
   final Set<int> _months;
+  final Future<void>? _until;
 
   @override
-  ShareSnapshotData get shareSnapshots => _UnreadSnapshots(super.shareSnapshots, _months);
+  ShareSnapshotData get shareSnapshots => _UnreadSnapshots(super.shareSnapshots, _months, _until);
 }
 
 class _UnreadSnapshots implements ShareSnapshotData {
-  _UnreadSnapshots(this._all, this._months);
+  _UnreadSnapshots(this._all, this._months, this._until);
 
   final ShareSnapshotData _all;
   final Set<int> _months;
+  final Future<void>? _until;
 
   @override
-  Future<ShareSnapshot?> last(String service, Day month) =>
-      _months.contains(month.month) ? Future.error(StateError('offline')) : _all.last(service, month);
+  Future<ShareSnapshot?> last(String service, Day month) async {
+    if (_months.contains(month.month)) {
+      if (_until == null) throw StateError('offline');
+      await _until;
+    }
+    return _all.last(service, month);
+  }
 
   @override
   Future<void> keep(SharedMonth month, {required bool whole}) => _all.keep(month, whole: whole);
@@ -481,6 +491,39 @@ void main() {
       expect(saver.files, hasLength(4));
       expect(listEquals(saver.files[0], saver.files[2]), isTrue);
       expect(listEquals(saver.files[1], saver.files[3]), isTrue);
+    });
+
+    testWidgets('read again and only frames later there: waited for, shared as it is now', (tester) async {
+      const lead = Member(uid: 'mei', name: '李美玉', identities: [DutyLead('sunday', '司會')]);
+      final slow = <int>{};
+      final read = Completer<void>();
+      final b = seededChurch(
+        as: lead,
+        into: _Unread(slow, until: read.future),
+      );
+      final saver = Saver();
+      await sharing(tester, saver, church: b);
+      // Now arranging all of it, what was last shared is read again.
+      slow.add(10);
+      b.members['grace']!['mei'] = const Member(uid: 'mei', name: '李美玉', role: Role.admin);
+      b.rosters['grace']!['2026-10-04_sunday'] = sunday(10, 4, ['陳志豪']);
+      b.notify();
+      final failed = find.text('發生錯誤，請再試一次');
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+        expect(failed, findsNothing, reason: 'frame $i');
+      }
+      expect(saver.shares, isEmpty, reason: 'still being read');
+      read.complete();
+      await drawn(tester, () => saver.shares.isNotEmpty);
+      expect(failed, findsNothing);
+      expect(saver.shares, hasLength(1));
+      final kept = b.shareSnapshots['grace']!['sunday_2026-10']!;
+      expect(on(kept, '2026-10-04'), ['陳志豪']);
+      // Nothing changed since: the same pictures, so those had it too.
+      await share(tester, saver);
+      expect(listEquals(saver.files[0], saver.files[2]), isTrue);
     });
 
     testWidgets('nothing left to draw: said, nothing shared nor kept', (tester) async {
