@@ -242,6 +242,19 @@ void main() {
   Finder button(String name, String label) =>
       find.descendant(of: find.widgetWithText(ListRow, name), matching: find.widgetWithText(TextButton, label));
 
+  testWidgets('a church shows where its maker heard of the app, in the list and on its page', (tester) async {
+    final b = seededChurch();
+    b.auth.operators.add('pastor');
+    b.heardFrom['grace'] = HeardFrom.appStore;
+    await pumpApp(tester, b);
+    await go(tester, '/admin');
+    expect(findShownContaining('App Store 或 Google Play 搜尋'), findsOneWidget);
+    await tester.tap(find.text('恩典堂'));
+    await settle(tester);
+    expect(findShown('從哪裡知道'), findsOneWidget);
+    expect(findShownContaining('App Store 或 Google Play 搜尋'), findsOneWidget);
+  });
+
   testWidgets('設為管理員 shows at once and goes through in the background; 復原 takes it back', (tester) async {
     final b = seededChurch();
     await openGrace(tester, b);

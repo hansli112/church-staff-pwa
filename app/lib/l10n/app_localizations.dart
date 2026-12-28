@@ -9245,6 +9245,54 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{from}到{to}'**
   String shareRosterFileRange(String from, String to);
+
+  /// No description provided for @heardFromQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'你從哪裡知道馬大別忙？'**
+  String get heardFromQuestion;
+
+  /// No description provided for @heardFromFriend.
+  ///
+  /// In zh, this message translates to:
+  /// **'朋友或其他教會介紹'**
+  String get heardFromFriend;
+
+  /// No description provided for @heardFromChatGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'LINE 或 WhatsApp 群組'**
+  String get heardFromChatGroup;
+
+  /// No description provided for @heardFromSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 搜尋'**
+  String get heardFromSearch;
+
+  /// The app store searched: the phone's own, or both on the web and in the back office
+  ///
+  /// In zh, this message translates to:
+  /// **'{store, select, appStore{App Store 搜尋} googlePlay{Google Play 搜尋} other{App Store 或 Google Play 搜尋}}'**
+  String heardFromStoreSearch(String store);
+
+  /// No description provided for @heardFromOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get heardFromOther;
+
+  /// No description provided for @heardFromSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'略過'**
+  String get heardFromSkip;
+
+  /// No description provided for @adminHeardFrom.
+  ///
+  /// In zh, this message translates to:
+  /// **'從哪裡知道'**
+  String get adminHeardFrom;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

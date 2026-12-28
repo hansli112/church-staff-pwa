@@ -972,6 +972,7 @@ class ChurchSummary {
     required this.status,
     required this.memberCount,
     required this.admins,
+    this.heardFrom,
   });
 
   final String id;
@@ -979,6 +980,31 @@ class ChurchSummary {
   final ChurchStatus status;
   final int memberCount;
   final List<Member> admins;
+
+  /// Where its maker heard of the app; null when they did not say.
+  final HeardFrom? heardFrom;
+}
+
+/// The answers to 你從哪裡知道馬大別忙, asked after creating a church, in
+/// the order offered. [code] is what the backend keeps (HEARD_FROM in
+/// functions/src/church.ts).
+enum HeardFrom {
+  friend('friend'),
+  chatGroup('chat_group'),
+  search('search'),
+  appStore('app_store'),
+  instagram('instagram'),
+  facebook('facebook'),
+  threads('threads'),
+  youtube('youtube'),
+  other('other');
+
+  const HeardFrom(this.code);
+
+  final String code;
+
+  /// Null for a code this build does not know.
+  static HeardFrom? fromCode(Object? code) => values.where((a) => a.code == code).firstOrNull;
 }
 
 /// A page of the back office's churches: [adminChurchPage] of them at most.
@@ -1276,6 +1302,10 @@ abstract interface class CloudApi {
     HolidayCountry? country,
   });
 
+  /// Records where the maker of church [churchId] heard of the app (its
+  /// admins). Answering again replaces it.
+  Future<void> setHeardFrom(String churchId, HeardFrom answer);
+
   Future<Invite> previewInvite(String code);
 
   /// The church an invite is for, by name only; works signed out, for the
@@ -1389,10 +1419,15 @@ abstract interface class PlatformData {
   Stream<MinimumBuilds> minimumBuilds();
 }
 
-/// The lowest build each app may run; an older one asks for the update.
-/// 0, or unset, lets every build run.
+/// `platform/app`: the lowest build each app may run (an older one asks for
+/// the update; 0, or unset, lets every build run), and whether a new church
+/// is asked where its maker heard of the app.
 class MinimumBuilds {
-  const MinimumBuilds({this.android = 0, this.ios = 0, this.web = 0});
+  const MinimumBuilds({this.android = 0, this.ios = 0, this.web = 0, this.askHeardFrom = false});
+
+  /// The same document's `askHeardFrom`: whether making a church is followed
+  /// by 你從哪裡知道馬大別忙. Off until the backend turns it on.
+  final bool askHeardFrom;
 
   /// The store apps': pubspec's build number (`+N`).
   final int android;
@@ -1486,6 +1521,9 @@ enum WarmUp {
   joinChurch,
   askToJoin,
   createChurch,
+
+  /// 從哪裡知道, asked right after creating a church.
+  heardFrom,
   photoImport,
   timeZone,
   backOffice,

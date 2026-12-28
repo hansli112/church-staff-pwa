@@ -11,7 +11,7 @@ Este guia é para quem organiza a escala: administradores, secretaria e respons�
 
 ## Por onde começar
 
-Vá a **Escala** e toque em **Organizar escala** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar escala**. Importa-se um culto de cada vez.
+Vá a **Escala** e toque em **Editar** no canto superior direito. Se tiver vários cultos, mude no topo para aquele que vai importar. Depois toque em **⋯** junto a **Concluído**, no canto superior direito, e escolha **Importar escala**. Importa-se um culto de cada vez.
 
 Num culto em que ainda ninguém está escalado, o topo de **Escala** diz **Ainda ninguém foi escalado**, e também pode tocar em **Importar uma escala** por baixo.
 

@@ -40,7 +40,7 @@ Once they’re added, they can see that service’s schedule, and they show up i
 
 ## Arrange serving
 
-Go to **Schedule** and tap **Arrange serving** at the top right. It puts several weeks in one table. When you’re finished, tap **Done**, then **Notify N People**, and each team member gets just one notification.
+Go to **Schedule** and tap **Edit** at the top right. It puts several weeks in one table. When you’re finished, tap **Done**, then **Notify N People**, and each team member gets just one notification.
 
 ![Tap Host for two weeks, pick someone for each, then tap Done](media:plan)
 

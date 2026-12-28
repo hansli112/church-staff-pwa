@@ -3272,5 +3272,14 @@
   "rosterTableTopic": "主題、特別活動",
   "@rosterTableTopic": {"description": "Table column: the 主題 and 特別活動, or why there is no meeting"},
   "shareRosterFileRange": "{from}到{to}",
-  "@shareRosterFileRange": {"description": "The months of a CSV file name", "placeholders": {"from": {"type": "String", "example": "2027年1月"}, "to": {"type": "String", "example": "3月"}}}
+  "@shareRosterFileRange": {"description": "The months of a CSV file name", "placeholders": {"from": {"type": "String", "example": "2027年1月"}, "to": {"type": "String", "example": "3月"}}},
+  "heardFromQuestion": "你從哪裡知道馬大別忙？",
+  "heardFromFriend": "朋友或其他教會介紹",
+  "heardFromChatGroup": "LINE 或 WhatsApp 群組",
+  "heardFromSearch": "Google 搜尋",
+  "heardFromStoreSearch": "{store, select, appStore{App Store 搜尋} googlePlay{Google Play 搜尋} other{App Store 或 Google Play 搜尋}}",
+  "heardFromOther": "其他",
+  "heardFromSkip": "略過",
+  "adminHeardFrom": "從哪裡知道",
+  "@heardFromStoreSearch": {"description": "The app store searched: the phone's own, or both on the web and in the back office", "placeholders": {"store": {"type": "String"}}}
 }

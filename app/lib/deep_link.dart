@@ -63,8 +63,8 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
       if (at('/verify') || at('/account')) return _stay;
       return away('/verify');
     case AppStage.noChurch:
-      // 加入主畫面 and 開啟通知 come right after joining, maybe before the
-      // church has come in.
+      // 加入主畫面, 開啟通知 and 從哪裡知道 come right after joining or
+      // creating, maybe before the church has come in.
       // 平台後台 is no church's: it opens in none.
       // Images shared to the app: their page says to join one first.
       if (at('/welcome') ||
@@ -74,6 +74,7 @@ LinkTarget resolveLink(AppStage stage, List<Membership> memberships, Uri link) {
           at('/dev') ||
           at('/add-to-home') ||
           at('/turn-on-notifications') ||
+          at('/heard-from') ||
           at('/import')) {
         return _stay;
       }

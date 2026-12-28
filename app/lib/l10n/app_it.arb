@@ -1183,7 +1183,7 @@
   "notifJustNow": "Adesso",
   "notifMinutesAgo": "{count, plural, =1{1 minuto fa} other{{count} minuti fa}}",
   "notifHoursAgo": "{count, plural, =1{1 ora fa} other{{count} ore fa}}",
-  "planWeeksAction": "Pianifica turni",
+  "planWeeksAction": "Modifica",
   "planWeeksTitle": "Pianifica i turni",
   "planShowPreviousMonth": "Mostra il mese precedente",
   "planWeeksTitleOne": "Pianifica {duty}",
@@ -1608,5 +1608,13 @@
   "rosterTableDate": "Data",
   "rosterTableWeekday": "Giorno",
   "rosterTableTopic": "Tema e occasioni speciali",
-  "shareRosterFileRange": "{from} - {to}"
+  "shareRosterFileRange": "{from} - {to}",
+  "heardFromQuestion": "Come hai conosciuto Martha, sit?",
+  "heardFromFriend": "Un amico o un’altra chiesa",
+  "heardFromChatGroup": "Gruppo LINE o WhatsApp",
+  "heardFromSearch": "Ricerca su Google",
+  "heardFromStoreSearch": "{store, select, appStore{Ricerca su App Store} googlePlay{Ricerca su Google Play} other{Ricerca su App Store o Google Play}}",
+  "heardFromOther": "Altro",
+  "heardFromSkip": "Salta",
+  "adminHeardFrom": "Come ci ha conosciuto"
 }

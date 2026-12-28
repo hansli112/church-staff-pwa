@@ -41,6 +41,9 @@ describe('what errors log', () => {
       scrub('No document to update: projects/p/databases/(default)/documents/invites/SECRET1'),
       'No document to update: projects/p/databases/(default)/documents/invites/_code_',
     );
+    // As the SDK names it, relative to the database.
+    assert.equal(scrub('Did not receive document for "invites/SECRET1".'), 'Did not receive document for "invites/_code_".');
+    assert.equal(scrub('invites/12345678'), 'invites/_code_');
   });
 
   test('words, route patterns, file names and the invite pages are left as they are', () => {
@@ -49,6 +52,7 @@ describe('what errors log', () => {
       '/c/:churchId/join/:code',
       'package:martha/features/church/join_screen.dart 12:3',
       'https://marthasit.com/me/invites?start=invite',
+      'package:martha/old_invites/list.dart 12:3',
     ]) {
       assert.equal(scrub(text), text);
     }

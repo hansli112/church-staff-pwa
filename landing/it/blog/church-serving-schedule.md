@@ -49,15 +49,15 @@ Per questo, oltre a pubblicarli, ricorda a ciascuno il proprio turno qualche gio
 Martha, sit è un'app gratuita per i turni di servizio della chiesa, per iPhone, Android e web. Ecco come funziona nell'app ognuno dei passaggi qui sopra:
 
 - **Culti e ruoli:** Un amministratore crea i culti in **Impostazioni** → **Culti e ministeri**, aggiunge i ruoli di ogni culto e spunta chi li può fare. Quello è il suo elenco.
-- **Chiedere chi non può:** In **Pianifica turni** tocca ⋯ in alto a destra e scegli **Giorni in cui le persone non possono**, poi **Chiedi i giorni in cui non possono** e quanti mesi avanti. Le persone dell'elenco ricevono una notifica. Quando poi scegli qualcuno, chi non può in quel giorno è indicato come **Non può quel giorno**.
-- **Organizzare più settimane insieme:** **Pianifica turni** è il modello qui sopra: una riga per giorno, una colonna per ruolo. Tocca una cella per scegliere una persona. L'elenco mostra chi ha già fatto quel ruolo, quante volte è già in turno questo mese e gli altri ruoli che ha quel giorno.
+- **Chiedere chi non può:** In **Pianifica i turni** tocca ⋯ in alto a destra e scegli **Giorni in cui le persone non possono**, poi **Chiedi i giorni in cui non possono** e quanti mesi avanti. Le persone dell'elenco ricevono una notifica. Quando poi scegli qualcuno, chi non può in quel giorno è indicato come **Non può quel giorno**.
+- **Organizzare più settimane insieme:** **Pianifica i turni** è il modello qui sopra: una riga per giorno, una colonna per ruolo. Tocca una cella per scegliere una persona. L'elenco mostra chi ha già fatto quel ruolo, quante volte è già in turno questo mese e gli altri ruoli che ha quel giorno.
 - **Scambiare due settimane:** Tieni premuta una cella e trascinala su un'altra settimana. Le due settimane si scambiano le persone.
 - **Avvisare il team:** Tocca **Fine**, poi **Avvisa N persone**. Chi è stato aggiunto o tolto riceve una notifica. Se ti sfugge, lo trovi anche in **⋯**. C'è un altro promemoria ogni lunedì o qualche giorno prima.
 - **Qualcuno non può esserci:** La persona in turno tocca **Non posso esserci** nei turni di quel giorno. L'app lo chiede a chi è nell'elenco e libero quel giorno. Chi tocca per primo **Ci penso io** subentra, e i turni si aggiornano da soli.
 - **Come li vedono tutti:** I membri del team aprono l'app e vedono i prossimi turni nella schermata iniziale. Per vedere tutti i turni apri **Turni** e tocca **Tabella** in alto a destra.
-- **Continuare a pubblicarli nel gruppo di chat:** In ⋯ di **Pianifica turni** tocca **Condividi turni** e scegli **Immagine**. Un mese di turni diventa un'immagine da mandare al gruppo. La volta dopo, l'immagine segna chi è cambiato rispetto all'ultima.
+- **Continuare a pubblicarli nel gruppo di chat:** In ⋯ di **Pianifica i turni** tocca **Condividi turni** e scegli **Immagine**. Un mese di turni diventa un'immagine da mandare al gruppo. La volta dopo, l'immagine segna chi è cambiato rispetto all'ultima.
 
-![La tabella di Pianifica turni, una colonna per settimana, con alcune settimane di Conduzione già compilate](shot:plan-still)
+![La tabella di Pianifica i turni, una colonna per settimana, con alcune settimane di Conduzione già compilate](shot:plan-still)
 
 Hai già i turni in Excel o su carta? Non serve riscriverli. Fai una foto o uno screenshot, o scegli un file PDF, Word o Excel, e importali, vedi [Importa da una foto: porta dentro i turni da carta o da Excel](/it/blog/import-photo/).
 

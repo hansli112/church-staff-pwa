@@ -89,6 +89,10 @@ mkdir -p "$web/.well-known"
 printf 'Contact: mailto:support@marthasit.com\nExpires: %s\nPreferred-Languages: zh-TW, en\nCanonical: %s/.well-known/security.txt\n' \
   "$(node -p 'new Date(Date.now() + 360 * 86400e3).toISOString().slice(0, 10) + "T00:00:00Z"')" "$origin" > "$web/.well-known/security.txt"
 
+# A region site's domain is in the pages' policy (deploy.sh, REGION_URL): part
+# of the release, as the rest of the policy is.
+if [[ "${REGION_URL:-}" == https://* ]]; then node "$root/scripts/regions.mjs" mark "$REGION_URL" "$web/app.html"; fi
+
 # Freeze this boot's shell/engine/runtime and strict hashes. Initial offline
 # install leaves deferred modules optional; only an explicit update stages
 # the complete release. Old published releases stay in the archive until pruned above.

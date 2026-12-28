@@ -49,15 +49,15 @@ Erinnere deshalb ein paar Tage vorher zusätzlich. Und sag, wen man fragt, wenn 
 Martha, sit ist eine kostenlose App für den Dienstplan der Gemeinde, für iPhone, Android und im Web. So läuft jeder Schritt oben in der App:
 
 - **Gottesdienste und Dienste:** Ein Admin legt unter **Einstellungen** → **Gottesdienste und Bereiche** die Gottesdienste an, ergänzt pro Gottesdienst die Dienste und hakt bei jedem Dienst die Leute an, die ihn übernehmen können. Das ist die Liste des Dienstes.
-- **Nach den Tagen fragen, an denen jemand nicht kann:** Tippe in **Dienste planen** oben rechts auf ⋯ und wähle **Tage, an denen Leute nicht können**, dann **Nach Tagen fragen, an denen sie nicht können** und lege fest, wie viele Monate im Voraus. Die Leute auf der Liste bekommen eine Benachrichtigung. Wenn du später jemanden auswählst, steht bei allen, die an dem Tag nicht können, **Kann an diesem Tag nicht**.
-- **Mehrere Wochen auf einmal planen:** **Dienste planen** ist genau die Vorlage oben: eine Zeile pro Tag, eine Spalte pro Dienst. Tippe auf eine Zelle, um jemanden zu wählen. Die Liste zeigt, wer den Dienst schon gemacht hat, wie oft die Person diesen Monat schon eingeteilt ist und welche anderen Dienste sie an dem Tag hat.
+- **Nach den Tagen fragen, an denen jemand nicht kann:** Tippe in **Dienste einteilen** oben rechts auf ⋯ und wähle **Tage, an denen Leute nicht können**, dann **Nach Tagen fragen, an denen sie nicht können** und lege fest, wie viele Monate im Voraus. Die Leute auf der Liste bekommen eine Benachrichtigung. Wenn du später jemanden auswählst, steht bei allen, die an dem Tag nicht können, **Kann an diesem Tag nicht**.
+- **Mehrere Wochen auf einmal planen:** **Dienste einteilen** ist genau die Vorlage oben: eine Zeile pro Tag, eine Spalte pro Dienst. Tippe auf eine Zelle, um jemanden zu wählen. Die Liste zeigt, wer den Dienst schon gemacht hat, wie oft die Person diesen Monat schon eingeteilt ist und welche anderen Dienste sie an dem Tag hat.
 - **Zwei Wochen tauschen:** Halte eine Zelle gedrückt und zieh sie auf eine andere Woche. Die beiden Wochen tauschen ihre Leute.
 - **Das Team benachrichtigen:** Tippe auf **Fertig** und dann auf **N informieren**. Wer neu eingeteilt oder entfernt wurde, bekommt jeweils eine Benachrichtigung. Verpasst? Du findest es auch unter **⋯**. Dazu kommt jeden Montag oder ein paar Tage vorher eine Erinnerung.
 - **Jemand kann nicht:** Die eingeteilte Person tippt am jeweiligen Tag im Dienstplan auf **Ich kann nicht**. Die App fragt die Leute auf der Liste, die an dem Tag frei sind. Wer zuerst **Ich übernehme** tippt, springt ein, und der Dienstplan aktualisiert sich selbst.
 - **Wie alle den Plan sehen:** Im Team öffnet man die App und sieht auf dem Startbildschirm den nächsten eigenen Dienst. Den ganzen Plan gibt es unter **Dienstplan** mit **Tabelle** oben rechts.
-- **Trotzdem in die Gruppe posten:** Tippe in ⋯ bei **Dienste planen** auf **Dienstplan teilen** und wähle **Bild**. Ein Monat wird zu einem Bild für die Gruppe. Beim nächsten Teilen markiert das Bild, wer sich seit dem letzten Mal geändert hat.
+- **Trotzdem in die Gruppe posten:** Tippe in ⋯ bei **Dienste einteilen** auf **Dienstplan teilen** und wähle **Bild**. Ein Monat wird zu einem Bild für die Gruppe. Beim nächsten Teilen markiert das Bild, wer sich seit dem letzten Mal geändert hat.
 
-![Die Tabelle bei „Dienste planen“, eine Spalte pro Woche, die Moderation für mehrere Wochen ist schon eingetragen](shot:plan-still)
+![Die Tabelle bei „Dienste einteilen“, eine Spalte pro Woche, die Moderation für mehrere Wochen ist schon eingetragen](shot:plan-still)
 
 Du hast schon einen Plan in Excel oder auf Papier? Du musst nichts abtippen. Mit einem Foto, einem Screenshot oder einer PDF-, Word- oder Excel-Datei kannst du ihn importieren, siehe [Aus Foto importieren: einen Dienstplan von Papier oder aus Excel übernehmen](/de/blog/import-photo/).
 

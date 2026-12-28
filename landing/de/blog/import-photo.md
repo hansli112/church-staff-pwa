@@ -11,7 +11,7 @@ Diese Anleitung ist für alle, die den Dienstplan erstellen: Admins, das Gemeind
 
 ## Wo du anfängst
 
-Geh zu **Dienstplan** und tippe oben rechts auf **Dienste planen**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Dienstplan importieren**. Importiert wird ein Gottesdienst nach dem anderen.
+Geh zu **Dienstplan** und tippe oben rechts auf **Bearbeiten**. Wenn du mehrere Gottesdienste hast, wechsle oben zu dem, den du importierst. Tippe dann oben rechts neben **Fertig** auf **⋯** und wähle **Dienstplan importieren**. Importiert wird ein Gottesdienst nach dem anderen.
 
 Bei einem Gottesdienst, in dem noch niemand eingeteilt ist, steht oben im **Dienstplan** **Noch niemand eingeteilt**, und du kannst darunter auch auf **Dienstplan importieren** tippen.
 

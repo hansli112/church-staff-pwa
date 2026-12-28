@@ -8,7 +8,7 @@ This guide is for whoever plans the schedule: admins, office staff, and service 
 
 ## Open “Arrange serving”
 
-Go to **Schedule** and tap **Arrange serving** at the top right.
+Go to **Schedule** and tap **Edit** at the top right.
 
 - Each row is a day, and each column is a role. If there are a lot of roles, swipe sideways to see the other columns.
 - Switch between services at the top, such as Sunday Service and Youth Service.

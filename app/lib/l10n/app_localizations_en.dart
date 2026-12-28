@@ -4239,7 +4239,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get planWeeksAction => 'Arrange serving';
+  String get planWeeksAction => 'Edit';
 
   @override
   String get planWeeksTitle => 'Arrange serving';
@@ -5878,4 +5878,38 @@ class L10nEn extends L10n {
   String shareRosterFileRange(String from, String to) {
     return '$from to $to';
   }
+
+  @override
+  String get heardFromQuestion => 'How did you hear about Martha, sit?';
+
+  @override
+  String get heardFromFriend => 'A friend or another church';
+
+  @override
+  String get heardFromChatGroup => 'LINE or WhatsApp group';
+
+  @override
+  String get heardFromSearch => 'Google search';
+
+  @override
+  String heardFromStoreSearch(String store) {
+    String _temp0 = intl.Intl.selectLogic(
+      store,
+      {
+        'appStore': 'App Store search',
+        'googlePlay': 'Google Play search',
+        'other': 'App Store or Google Play search',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heardFromOther => 'Other';
+
+  @override
+  String get heardFromSkip => 'Skip';
+
+  @override
+  String get adminHeardFrom => 'Heard about us from';
 }

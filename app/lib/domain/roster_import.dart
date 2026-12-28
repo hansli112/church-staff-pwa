@@ -260,8 +260,9 @@ class ImportPlan {
     this.notScheduled = const {},
   });
 
-  /// 照片上空白的服事項目: by the service's duty, in its order, the days to
-  /// write whose sheet leaves it blank, ticked to be scheduled or not.
+  /// 照片上空白的服事項目: by duty, the service's in its order and then those
+  /// it lacks, the days to write whose sheet leaves it blank, ticked to be
+  /// scheduled or not.
   final Map<String, List<Day>> blanks;
 
   /// Those of the blanks the day is written without.
@@ -592,7 +593,9 @@ Map<String, List<String>> similarDuties(ImportRows rows, List<String> duties) {
 /// is. A day blank throughout, and a duty blank
 /// on every day, say nothing: they are written as any empty cell. Which those
 /// are is judged by [read], the rows as they were first read, row for row
-/// with [rows]: nothing edited since changes it.
+/// with [rows]: nothing edited since changes it. A blank cell never adds a
+/// duty the service lacks to a day; one taken off a saved day stays off with
+/// its column blank on every day too.
 ImportPlan planImport({
   required ImportRows rows,
   required Service service,
@@ -694,7 +697,13 @@ ImportPlan planImport({
             if (mode == ImportMode.replace) roster = roster.copyWith(duties: [...roster.duties, old]);
             continue;
           }
-          if (drops && says && filledColumns.contains(role) && service.duties.contains(role)) blank.add(role);
+          // A blank cell does not add a duty the service lacks to a day
+          // (只在這幾天加), nor put one back on a saved day it was taken off.
+          final on = byDay[day]?.duties ?? const <Duty>[];
+          final has = on.any((d) => d.role == role);
+          final lacked = !service.duties.contains(role);
+          final takenOff = on.isNotEmpty && !has;
+          if (drops && (lacked ? !has : says && (takenOff || filledColumns.contains(role)))) blank.add(role);
         }
         final ids = <String, String>{};
         final names = <String>[];
@@ -833,7 +842,12 @@ ImportPlan planImport({
                   duties: [for (final d in service.duties) Duty(role: d)],
                 ));
       // A new day with nothing but its blanks taken off is as unticked.
-      if (importDiffRows(baseline, original == null ? full : roster).isEmpty) unchanged.add(day);
+      var written = original == null ? full : roster;
+      // The baseline never had those the service lacks.
+      for (final role in dropped) {
+        if (!service.duties.contains(role)) written = withoutDuty(written, role);
+      }
+      if (importDiffRows(baseline, written).isEmpty) unchanged.add(day);
     }
     if (!unchanged.contains(day)) {
       for (final role in blank) {
@@ -866,7 +880,8 @@ ImportPlan planImport({
     report,
     offDays: offDays,
     blanks: {
-      for (final role in service.duties)
+      // The service's in its order, then those it lacks.
+      for (final role in {...service.duties, ...blankDays.keys})
         if (blankDays[role] case final days?) role: days..sort((a, b) => a.compareTo(b)),
     },
     notScheduled: notScheduled,

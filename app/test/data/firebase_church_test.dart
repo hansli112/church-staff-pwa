@@ -22,6 +22,12 @@ void main() {
     expect([none.android, none.ios, none.web], [0, 0, 0]);
   });
 
+  test('platform/app: 從哪裡知道我們 is asked only once askHeardFrom is true', () {
+    expect(minimumBuildsFromJson(const {}).askHeardFrom, isFalse);
+    expect(minimumBuildsFromJson(const {'askHeardFrom': 'true'}).askHeardFrom, isFalse);
+    expect(minimumBuildsFromJson(const {'askHeardFrom': true}).askHeardFrom, isTrue);
+  });
+
   test('Storage giving up on a dead connection says offline', () async {
     final fixture = _Fixture();
     fixture.storage.deleteError = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded');
