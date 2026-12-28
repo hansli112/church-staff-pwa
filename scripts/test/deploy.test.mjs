@@ -70,6 +70,11 @@ esac
 `, { mode: 0o755 });
   // Setting the bucket's CORS takes gcloud and the network.
   writeFileSync(join(dir, 'scripts/storage-cors.sh'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
+  // So do the log exclusions (log-exclusions.test.mjs): note who asked.
+  writeFileSync(join(dir, 'scripts/log-exclusions.mjs'), `import { appendFileSync } from 'node:fs';
+appendFileSync(${JSON.stringify(join(dir, 'log-exclusions'))}, process.argv.slice(2).join(' ') + '\\n');
+process.exit(process.env.FAKE_LOG_EXCLUSIONS_FAIL ? 1 : 0);
+`);
   // deploy.sh retries failed Firebase attempts; skip its wait in this isolated
   // harness, never invoke the real sleep or any deployment CLI.
   // A real npx running a fake firebase that waits, as scripts/firebase.sh does.
@@ -230,6 +235,19 @@ test('a deploy that completes runs firebase once', (t) => {
   const result = deploy(dir, 'dev', 'console.log("martha");');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(attempts(dir), 1);
+});
+
+test('the log exclusions go to the project deployed to, and nothing is built or published without them', (t) => {
+  const dir = deployment(t);
+  const asked = () => readFileSync(join(dir, 'log-exclusions'), 'utf8');
+  assert.equal(deploy(dir, 'dev', 'console.log("martha");').status, 0);
+  assert.equal(asked(), 'test-dev\n');
+  const args = join(dir, 'flutter-args');
+  const failed = deploy(dir, 'prod', 'console.log("martha");', { FAKE_LOG_EXCLUSIONS_FAIL: '1', FAKE_FLUTTER_ARGS: args });
+  assert.notEqual(failed.status, 0);
+  assert.equal(asked(), 'test-dev\ntest-prod\n');
+  assert.equal(attempts(dir), 1, 'only the first deploy');
+  assert.equal(existsSync(args), false);
 });
 
 test('firebase exit code survives the retry', (t) => {

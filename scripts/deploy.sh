@@ -25,6 +25,10 @@ if [ "$project" = "marthasit-dev" ] && [ -f "$root/functions/dev-schedules.on" ]
   echo "Note: functions/dev-schedules.on is present, so dev's 13 schedules deploy too" >&2
 fi
 
+# The platform's request logs would keep invite codes and calendar tokens.
+# Before anything is built or published, so that a failure stops the deploy.
+if [[ "$only" == *functions* || "$only" == *hosting* ]]; then node "$root/scripts/log-exclusions.mjs" "$project"; fi
+
 if [[ ",$only," == *",hosting,"* ]]; then
   # Flutter removes only its tracked outputs. Start with a fresh generated
   # web directory so hashes/markers from dev cannot leak into prod (or vice

@@ -221,6 +221,21 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 
 OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Google 不接受只有登入畫面的首頁。
 
+### 請求 log 的排除規則
+
+Cloud Run 會自動記下每個請求的網址和 referer。邀請連結的碼、行事曆訂閱的權杖都在網址裡，看得到 log 的人就能用，而 Cloud Logging 只能整筆不留，不能遮一部分。所以 `scripts/log-exclusions.mjs` 在 `_Default` sink 放兩條排除規則（#301）：
+
+| 名稱 | 不留的請求紀錄 |
+|---|---|
+| `calendarfeed-requests` | `calendarFeed` 的全部請求 |
+| `invite-link-requests` | 任何服務，只要網址或 referer 裡有 `/join/`（含 `%2Fjoin%2F` 和多重編碼） |
+
+- `deploy.sh` 部署 Functions 或 Hosting 時，在建置之前先跑它：規則相同就不動，不同或被停用就改回來，沒有就建立。不碰別的排除規則和 sink 自己的 filter。要改規則就改這支腳本，不要在 console 改，下次部署會被改回來。
+- 失敗會停下整個部署，這時什麼都還沒發布。帳號要有 `logging.sinks.get` 和 `logging.sinks.update`（擁有者有，或 `roles/logging.configWriter`）。
+- 5xx 的請求也不留，因為一樣帶著碼。查邀請頁的錯誤時，看 `churchpage` 自己的 log（stderr）和 Error Reporting；請求數和狀態碼看 Cloud Run 的指標（`run.googleapis.com/request_count`），那不靠 log。例外是沒送到 instance 就被擋掉的請求（例如到了 instance 上限）：這個指標不算它們，邀請連結的這種失敗就查不到。
+- 只影響之後的 log，已經寫進去的要到保存期限才會消失。
+- 網址新增帶這類代碼的路徑時，這裡、`functions/src/redact.ts`、`app/web/index.html` 要一起加。
+
 ### 測試專案不部署排程
 
 Cloud Scheduler 按 job 數收費（暫停的也算），所以 `marthasit-dev` 部署時沒有任何排程函式（`functions/src/index.ts` 的 `scheduled`，看部署時的 `GCLOUD_PROJECT`）。只有專案名稱是 `marthasit-dev` 時才拿掉：正式專案、本機 emulator、其他專案都照舊。
