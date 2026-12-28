@@ -37,7 +37,7 @@ Il giorno dell’incontro o dopo, tocca **Presenze** nella pagina del piccolo gr
 ![Presenze elenca ogni incontro, con 9 persone compilate per oggi](shot:attendance-still)
 
 - **Quella volta non ci siamo incontrati:** tocca **Non ci siamo incontrati**, così non resta **Non compilate**.
-- **Incontro a un orario insolito:** tocca **Aggiungi un incontro**, scegli il giorno e compilalo.
+- **Incontro a un orario insolito:** tocca **Compila un’altra data**, scegli il giorno e compilalo.
 - **Chi riceve i promemoria:** il responsabile del piccolo gruppo e chi è scelto sotto **Segnalate da**. Se nessuno l’ha compilato entro le 21 del giorno dell’incontro o del giorno dopo, ricevono un promemoria. Per fermarli, vai su **Impostazioni** → **Notifiche** e disattiva **Promemoria delle presenze**.
 - **Una pausa:** nella pagina **Presenze** del piccolo gruppo, disattiva l’interruttore in alto. Finché è disattivato non ci sono promemoria e nulla resta **Non compilate**. Riattivalo quando torni.
 

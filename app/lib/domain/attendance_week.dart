@@ -13,6 +13,29 @@ export 'day.dart' show weekOf;
 /// How far back a group's page lists its meetings.
 const attendanceWeeks = 12;
 
+/// The Sunday of the earliest week 人數統計 and 奉獻統計 turn back to.
+Day earliestWeekShown(Day today) => weekOf(today).addDays(-7 * (attendanceWeeks - 1));
+
+/// [groups] with each service's 小組 after it, then the rest, the 事工 last.
+List<AttendanceGroup> attendanceByService(List<AttendanceGroup> groups) {
+  final services = [
+    for (final g in groups)
+      if (g.group is ServiceGroup) g,
+  ];
+  final listed = [
+    for (final s in services) ...[
+      s,
+      for (final g in groups)
+        if (g.group case SmallGroup(:final service) when service == (s.group as ServiceGroup).id) g,
+    ],
+  ];
+  final rest = [
+    for (final g in groups)
+      if (!listed.contains(g)) g,
+  ];
+  return [...listed, ...rest.where((g) => g.group is! MinistryGroup), ...rest.where((g) => g.group is MinistryGroup)];
+}
+
 /// A group 人數統計 is about: a service, a 小組 (with its service), a
 /// 其他聚會 or a 事工 (#74), its name, and when it meets.
 /// A service's [Meets] depend on whether the day has a roster and on its
@@ -313,7 +336,7 @@ AttendanceWeek attendanceWeek(
   required Day today,
 }) {
   final last = weekOf(today);
-  final back = weekOf(today.addDays(-7 * (attendanceWeeks - 1)));
+  final back = earliestWeekShown(today);
   final earliest = records.expand((r) => r.record.days.keys).fold(since, (a, d) => d.isBefore(a) ? d : a);
   final first = weekOf(earliest).isBefore(back) ? back : weekOf(earliest);
   final opensFrom = weekOf(since).isBefore(back) ? back : weekOf(since);
