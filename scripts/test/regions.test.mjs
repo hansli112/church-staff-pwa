@@ -12,9 +12,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // Where the consent question is asked: the EU, Iceland, Liechtenstein,
 // Norway, the United Kingdom and Switzerland; the parts of the EU with a
-// code of their own; Gibraltar and the Crown Dependencies.
+// code of their own; Svalbard and Jan Mayen (Norway's law applies the
+// GDPR there); Gibraltar and the Crown Dependencies.
 const ASK = ('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE ' +
-  'IS LI NO GB CH AX GF GP MQ MF RE YT GI JE GG IM').split(' ');
+  'IS LI NO SJ GB CH AX GF GP MQ MF RE YT GI JE GG IM').split(' ');
 // ISO 3166-1 alpha-2, from the time zone database's copy of the list.
 const ISO = readFileSync('/usr/share/zoneinfo/iso3166.tab', 'utf8')
   .split('\n').filter((line) => /^[A-Z]{2}\t/.test(line)).map((line) => line.slice(0, 2));
@@ -37,7 +38,7 @@ test('every country but the European list has its own answer: not asked', (t) =>
   const web = build(t);
   run(web);
   assert.equal(ISO.length, 249);
-  assert.equal(ASK.length, 43);
+  assert.equal(ASK.length, 44);
   const expected = ISO.filter((code) => !ASK.includes(code)).map((code) => `ALL_${code.toLowerCase()}`).sort();
   assert.deepEqual(readdirSync(join(web, 'i18n')).sort(), expected);
   // Nothing but region.json is ever different by country.

@@ -22,16 +22,17 @@ const COUNTRIES = `
   TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW
 `.trim().split(/\s+/);
 
+// Who is asked: the EU; the rest of the EEA with Svalbard and Jan Mayen
+// (Norway's FOR-2018-06-15-876 §1 applies the GDPR there), the United Kingdom
+// and Switzerland; the parts of the EU with a code of their own (Åland and
+// the outermost regions, TFEU art. 355); Gibraltar and the Crown Dependencies.
 const ASK = new Set(`
   AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI
   ES SE
-  IS LI NO GB CH
+  IS LI NO SJ GB CH
   AX GF GP MQ MF RE YT
   GI JE GG IM
 `.trim().split(/\s+/));
-// The lines above: the EU; the rest of the EEA, the United Kingdom and
-// Switzerland; the parts of the EU with a code of their own (Åland and the
-// outermost regions, TFEU art. 355); Gibraltar and the Crown Dependencies.
 
 const [web] = process.argv.slice(2);
 if (!web) throw new Error('usage: regions.mjs <web build>');
