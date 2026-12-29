@@ -23,49 +23,51 @@ Martha, sit is an app for church teams on iPhone, Android and the web. Team memb
 
 ## Features
 
-### Team members
+<p align="center">
+  <img src="docs/readme/en-screens-1.webp" alt="See when you serve: Home lists your upcoming serving. Find a cover: tap “I can't make it” on the schedule" width="412">
+  <img src="docs/readme/en-screens-2.webp" alt="Plan weeks at once: several weeks in one table. Church calendar: month view and event list" width="412">
+</p>
 
-<img src="docs/readme/en-service.webp" alt="A service day with “I can't make it” next to your own serving" align="right" width="380">
-
-- See your upcoming serving on Home
-- Get notified when you're scheduled, and a reminder before you serve
-- Mark the days you can't serve
-- Find a cover or swap with someone
-
-<br clear="both">
-
-### Arranging serving
-
-<img src="docs/readme/en-swap.webp" alt="Arrange serving: drag a cell onto another week to swap the two" align="right" width="380">
-
-- Several weeks in one table; drag a cell onto another week to swap
-- When picking people, see who's unavailable and how often they've served this month
-- Import from a photo of a schedule, or a PDF, Word or Excel file
-- Share a month's schedule as a picture
-
-<br clear="both">
-
-### Calendar and meetings
-
-<img src="docs/readme/en-attendance.webp" alt="Attendance settings and counts for a small group" align="right" width="380">
-
-- View and edit your church's Google Calendar in the app
-- Arrange serving for events such as a Christmas night or a retreat
-- Small group leaders fill in attendance, with a reminder if they forget
-- Offering totals per meeting, not per person (off by default)
-
-<br clear="both">
-
-### Church management
-
-<img src="docs/readme/en-invite.webp" alt="The invite page: create an invite link" align="right" width="380">
-
-- Send an invite link; people open it to join
-- Admins, pastors, office staff and leads each have their own permissions
-- Forward schedule changes to your own tools, for example to LINE through n8n
-- Admins can export all of the church's data
-
-<br clear="both">
+<div align="center">
+<table>
+<tr>
+<td><b>Team<br>members</b></td>
+<td align="left">
+See your upcoming serving on Home<br>
+Get notified when you're scheduled, and a reminder before you serve<br>
+Mark the days you can't serve<br>
+Find a cover or swap with someone
+</td>
+</tr>
+<tr>
+<td><b>Arranging<br>serving</b></td>
+<td align="left">
+Several weeks in one table; drag a cell onto another week to swap<br>
+When picking people, see who's unavailable and how often they've served this month<br>
+Import from a photo of a schedule, or a PDF, Word or Excel file<br>
+Share a month's schedule as a picture
+</td>
+</tr>
+<tr>
+<td><b>Calendar and<br>meetings</b></td>
+<td align="left">
+View and edit your church's Google Calendar in the app<br>
+Arrange serving for events such as a Christmas night or a retreat<br>
+Small group leaders fill in attendance, with a reminder if they forget<br>
+Offering totals per meeting, not per person (off by default)
+</td>
+</tr>
+<tr>
+<td><b>Church<br>management</b></td>
+<td align="left">
+Send an invite link; people open it to join<br>
+Admins, pastors, office staff and leads each have their own permissions<br>
+Forward schedule changes to your own tools, for example to LINE through n8n<br>
+Admins can export all of the church's data
+</td>
+</tr>
+</table>
+</div>
 
 Sign in with Apple, Google or email.
 
