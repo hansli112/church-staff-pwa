@@ -28,7 +28,7 @@ class SeasonPicture extends StatefulWidget {
 class _SeasonPictureState extends State<SeasonPicture> {
   /// Past this many columns the date is again at the end of the row: by
   /// then the first is off the screen, zoomed in to read.
-  static const _dutiesWithOneDate = 8;
+  static const _dutiesWithOneDate = 12;
 
   static const _gap = 12.0;
 
@@ -36,8 +36,8 @@ class _SeasonPictureState extends State<SeasonPicture> {
   /// may, rather than widen the whole picture.
   static const _longName = 136.0;
 
-  /// The widest what is over the table makes the picture.
-  static const _headWidth = 420.0;
+  /// How far a shaded day is past the table on each side.
+  static const _shadeOut = 6.0;
 
   @override
   void initState() {
@@ -70,8 +70,10 @@ class _SeasonPictureState extends State<SeasonPicture> {
     String weekdayOf(ShownRoster day) => DateFormat.E().format(day.roster.day.midnight);
 
     double widest(Iterable<double> widths) => widths.fold(0, math.max);
-    // A 主題 is five characters a line, a tag up to seven.
-    final themeWidth = small.fontSize! * 5;
+    // A 主題 is five characters a line, a tag up to seven, as wide as the
+    // phone sets them (#326).
+    final themeWidth = measure.width('國' * 5, small);
+    final tagWidth = measure.width('國' * 7, heading);
     final datesWidth = widest([
       for (final day in days) ...[
         measure.width(dateOf(day), date),
@@ -81,7 +83,7 @@ class _SeasonPictureState extends State<SeasonPicture> {
         for (final e in day.tags)
           Space.s * 2 +
               math.max(
-                math.min(small.fontSize! * 7, measure.width(e.name, heading)),
+                math.min(tagWidth, measure.width(e.name, heading)),
                 measure.word(e.name, heading, most: _longName),
               ),
       ],
@@ -98,6 +100,9 @@ class _SeasonPictureState extends State<SeasonPicture> {
           heading,
           least: widest([
             small.fontSize! * 4,
+            // Up to four characters are one line: an iPhone's Chinese is a
+            // little over 1em wide (#326).
+            if (duty.characters.length <= 4) measure.width(duty, heading),
             for (final day in days) ...[
               for (final p in day.duty(duty)?.people ?? const <ShownName>[]) nameWidth(p.name),
               for (final name in picture.changes?.at(day.roster, duty)?.removed ?? const <String>[]) nameWidth(name),
@@ -106,12 +111,10 @@ class _SeasonPictureState extends State<SeasonPicture> {
         ),
     ];
     final table = datesWidth + widths.fold<double>(0, (sum, w) => sum + _gap + w) + (endWidth ?? -_gap) + _gap;
-    final church = body.merge(AppText.subheadline).copyWith(color: c.secondaryLabel);
-    final title = body.merge(AppText.title2);
     final head = widest([
-      measure.width(picture.church, church),
-      measure.width(picture.title, title),
-      measure.width(picture.subtitle ?? '', date),
+      measure.width(picture.church, body.merge(PictureHead.churchStyle(c))),
+      measure.width(picture.title, body.merge(PictureHead.titleStyle)),
+      measure.width(picture.subtitle ?? '', body.merge(PictureHead.datesStyle)),
     ]);
 
     // 沒有聚會 and why on one line, where the duties are too few for it.
@@ -192,14 +195,24 @@ class _SeasonPictureState extends State<SeasonPicture> {
       );
     }
 
+    Widget shaded(Widget child) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          left: -_shadeOut,
+          right: -_shadeOut,
+          child: ColoredBox(color: c.background),
+        ),
+        child,
+      ],
+    );
+
     return SizedBox(
-      width: math.max(table, math.min(math.max(head, datesWidth + _gap + off), _headWidth)),
+      width: math.max(table, math.min(math.max(head, datesWidth + _gap + off), pictureHeadWidth)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (picture.church.isNotEmpty) Text(picture.church, style: church),
-          Text(picture.title, style: title),
-          if (picture.subtitle case final dates?) Text(dates, style: date),
+          PictureHead(church: picture.church, title: picture.title, dates: picture.subtitle),
           const SizedBox(height: Space.m),
           row(
             first: const SizedBox.shrink(),
@@ -207,11 +220,12 @@ class _SeasonPictureState extends State<SeasonPicture> {
           ),
           line(),
           for (final (i, day) in days.indexed) ...[
-            dayRow(day),
-            // A month ends in a heavier one.
-            line(
-              strong: i == days.length - 1 || days[i + 1].roster.day.firstOfMonth != day.roster.day.firstOfMonth,
-            ),
+            // Every other one shaded, to follow it across without its date
+            // at the end.
+            if (i.isOdd) shaded(dayRow(day)) else dayRow(day),
+            // A line where a month ends.
+            if (i == days.length - 1 || days[i + 1].roster.day.firstOfMonth != day.roster.day.firstOfMonth)
+              line(strong: true),
           ],
           if (picture.note case final note?)
             Padding(

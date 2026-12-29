@@ -370,7 +370,8 @@ void main() {
     await tester.tap(find.text('分享服事表'));
     await settle(tester);
     final picture = find.byType(RosterImage);
-    expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('主日崇拜')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('2026年10月')), findsOneWidget);
     expect(find.descendant(of: picture, matching: find.text('恩典堂')), findsOneWidget);
     expect(
       find.descendant(of: picture, matching: find.text('聖餐')),
@@ -395,7 +396,8 @@ void main() {
 
     await tester.tap(find.byTooltip('下個月').last);
     await settle(tester);
-    expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年11月')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('主日崇拜')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('2026年11月')), findsOneWidget);
 
     await tester.tap(find.text('分享'));
     // Drawn off the test's clock: as long as it takes, under load too.
@@ -521,7 +523,8 @@ void main() {
     await tester.tap(find.text('分享服事表'));
     await settle(tester);
     final picture = find.byType(RosterImage);
-    expect(find.descendant(of: picture, matching: find.text('主日崇拜 2026年10月')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('主日崇拜')), findsOneWidget);
+    expect(find.descendant(of: picture, matching: find.text('2026年10月')), findsOneWidget);
     expect(
       find.descendant(of: picture, matching: find.text('林同工')),
       findsOneWidget,

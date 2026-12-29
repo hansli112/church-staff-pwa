@@ -264,7 +264,7 @@ void main() {
     testWidgets('下次 kept, opened from another month: that month instead', (tester) async {
       await pumpApp(tester, seededChurch(), savedPrefs: {'rosterShare.imageRange': 'next'});
       await open(tester, month: Day(2026, 11, 1));
-      expect(find.text('2026年11月'), findsOneWidget);
+      expect(find.text('2026年11月'), findsNWidgets(2), reason: 'the picture’s and the one over the arrows');
     });
 
     testWidgets('接下來 7 天 kept, a service that meets once a week: 下次', (tester) async {
