@@ -1,14 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:martha/domain/my_events.dart';
 import 'package:martha/features/calendar/calendar_screen.dart';
+import 'package:martha/features/calendar/month_grid.dart';
 import 'package:martha/state/calendar_filter.dart';
 
 import 'harness.dart';
+import 'seed.dart';
 
 /// The month the calendar shows, as its title has it: 「10月 2026」.
 Finder calendarMonth(String title) => find.text(title, findRichText: true);
+
+/// The app on its calendar, with the church's calendar connected.
+Future<void> openChurchCalendar(WidgetTester tester) async {
+  await pumpApp(tester, seededChurch()..connectCalendar('grace', calendarName: '教會行事曆'));
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/calendar');
+  await settle(tester);
+}
+
+double screenWidth(WidgetTester tester) => tester.view.physicalSize.width / tester.view.devicePixelRatio;
+
+/// A finger on the month grid moved [dx] slowly, over a second (no flick),
+/// and still down.
+Future<TestGesture> holdDragged(WidgetTester tester, double dx) async {
+  final gesture = await tester.startGesture(tester.getCenter(find.byType(MonthGrid).first));
+  for (var i = 0; i < 10; i++) {
+    await gesture.moveBy(Offset(dx / 10, 0), timeStamp: Duration(milliseconds: 100 * (i + 1)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return gesture;
+}
 
 /// Swipes the calendar [by] months on (back, when negative), anywhere on
 /// it: over the agenda, so with the month grid folded away too. Not

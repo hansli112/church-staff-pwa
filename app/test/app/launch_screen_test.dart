@@ -106,6 +106,22 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  // docs/design.md: with Reduce Motion on, it is replaced at once. The fade
+  // is outside MarthaApp, so StillForReducedMotion does not reach it.
+  testWidgets('with Reduce Motion on, the app is there with no fade', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    const app = SizedBox();
+    for (final features in const [
+      FakeAccessibilityFeatures(reduceMotion: true),
+      FakeAccessibilityFeatures(disableAnimations: true),
+    ]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = features;
+      expect(fadingFromLaunchScreen(app), same(app), reason: '$features');
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   test('other platforms get the app as it is', () {
     const app = SizedBox();
     for (final platform in TargetPlatform.values.where((p) => p != TargetPlatform.iOS)) {

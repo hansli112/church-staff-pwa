@@ -17,29 +17,12 @@ Future<void> go(WidgetTester tester, String path) async {
   await settle(tester);
 }
 
-Future<void> openCalendar(WidgetTester tester) async {
-  await pumpApp(tester, seededChurch()..connectCalendar('grace', calendarName: '教會行事曆'));
-  await go(tester, '/calendar');
-}
-
-/// A finger on the month grid moved [dx] slowly, over a second: no flick.
-Future<TestGesture> holdDragged(WidgetTester tester, double dx) async {
-  final gesture = await tester.startGesture(tester.getCenter(find.byType(MonthGrid)));
-  for (var i = 0; i < 10; i++) {
-    await gesture.moveBy(Offset(dx / 10, 0), timeStamp: Duration(milliseconds: 100 * (i + 1)));
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-  return gesture;
-}
-
-double screenWidth(WidgetTester tester) => tester.view.physicalSize.width / tester.view.devicePixelRatio;
-
 /// October's month grid, wherever it stands; the 31st is October's alone.
 Finder octoberGrid() => find.ancestor(of: find.text('31'), matching: find.byType(MonthGrid));
 
 void main() {
   testWidgets('the month follows the finger, and let go past half way, turns', (tester) async {
-    await openCalendar(tester);
+    await openChurchCalendar(tester);
     final gesture = await holdDragged(tester, -screenWidth(tester) * 0.6);
     expect(find.byType(MonthGrid), findsNWidgets(2), reason: 'November comes in beside October');
     expect(tester.getTopLeft(octoberGrid()).dx, lessThan(-screenWidth(tester) * 0.5), reason: 'under the finger');
@@ -54,7 +37,7 @@ void main() {
   });
 
   testWidgets('let go short of half way, the month goes back', (tester) async {
-    await openCalendar(tester);
+    await openChurchCalendar(tester);
     final gesture = await holdDragged(tester, screenWidth(tester) * 0.3);
     expect(find.byType(MonthGrid), findsNWidgets(2), reason: 'September comes in from the left');
     expect(tester.getTopLeft(octoberGrid()).dx, greaterThan(screenWidth(tester) * 0.2));
@@ -66,7 +49,7 @@ void main() {
   });
 
   testWidgets('a flick turns the month, however short', (tester) async {
-    await openCalendar(tester);
+    await openChurchCalendar(tester);
     await tester.fling(find.byType(MonthGrid), const Offset(-60, 0), 1500);
     await settle(tester);
     expect(calendarMonth('11月 2026'), findsOneWidget);
@@ -97,7 +80,7 @@ void main() {
 
   testWidgets('with 減少動態效果 on, the month changes at once, by a swipe or ‹ ›', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
-    await openCalendar(tester);
+    await openChurchCalendar(tester);
     final gesture = await holdDragged(tester, -screenWidth(tester) * 0.6);
     expect(find.byType(MonthGrid), findsOneWidget, reason: 'nothing follows the finger');
     expect(tester.getTopLeft(find.byType(MonthGrid)).dx, 0);
