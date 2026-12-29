@@ -764,7 +764,7 @@
   "exportCsvRole": "Función",
   "exportCsvPeople": "Equipo",
   "errMoveInvalid": "Este no es un archivo de traslado. Comprueba que elegiste el archivo correcto.",
-  "errMoveTooLarge": "Más de 2000 personas del equipo o 20 000 programaciones no se pueden trasladar automáticamente. Abre una incidencia de church-staff-pwa en GitHub.",
+  "errMoveTooLarge": "Más de 2000 personas del equipo o 20 000 programaciones no se pueden trasladar automáticamente. Abre una incidencia de marthasit en GitHub.",
   "moveFromSelfHost": "Trasladar desde la versión anterior",
   "moveIntro": "Ejecuta el comando de traslado en la Cloud Shell de la versión anterior (church-staff-pwa) y sube el archivo de traslado que genera. La iglesia solo se crea cuando confirmes la vista previa.",
   "movePickFile": "Elegir archivo de traslado",

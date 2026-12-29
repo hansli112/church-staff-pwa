@@ -59,7 +59,7 @@ LINE の中でリンクを開いた場合は LINE の内蔵ブラウザなので
 - スマホで集中モードやおやすみモードがオンになっていないか確認してください。
 - Android：機種によっては、省電力の設定でバックグラウンドの通知が止まることがあります。スマホの設定で、マルタ、ひと休みのバッテリー使用を制限なしにしてください。
 - iPhone の Web版：Safari のタブではなく、ホーム画面のアイコンから開いているか確認してください。
-- [問題の報告](https://github.com/hansli112/church-staff-pwa/issues)から、または support@marthasit.com までメールで、お使いのスマホとブラウザを教えてください。
+- [問題の報告](https://github.com/hansli112/marthasit/issues)から、または support@marthasit.com までメールで、お使いのスマホとブラウザを教えてください。
 
 ## よくある質問
 

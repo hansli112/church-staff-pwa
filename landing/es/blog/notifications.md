@@ -58,4 +58,4 @@ Las notificaciones se configuran por dispositivo: si usas teléfono y ordenador,
 
 - Comprueba que no esté activado Concentración ni No molestar.
 - App web en iPhone: comprueba que la abriste desde el icono de la pantalla de inicio y no desde una pestaña de Safari.
-- [Informa de un problema](https://github.com/hansli112/church-staff-pwa/issues) o escribe a support@marthasit.com e indícanos qué teléfono y qué navegador usas.
+- [Informa de un problema](https://github.com/hansli112/marthasit/issues) o escribe a support@marthasit.com e indícanos qué teléfono y qué navegador usas.

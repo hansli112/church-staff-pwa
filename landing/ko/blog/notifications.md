@@ -59,7 +59,7 @@ LINE에서 링크를 열면 LINE 안의 브라우저로 열려서 홈 화면에 
 - 휴대폰에 집중 모드나 방해 금지 모드가 켜져 있지 않은지 확인하세요.
 - Android: 일부 휴대폰은 절전 설정 때문에 백그라운드 알림이 막혀요. 휴대폰 설정에서 마르다의 쉼표의 배터리 사용을 제한 없음으로 바꿔 주세요.
 - iPhone 웹 버전: Safari 탭이 아니라 홈 화면의 아이콘으로 열었는지 확인하세요.
-- [문제 신고](https://github.com/hansli112/church-staff-pwa/issues)에 남기거나 support@marthasit.com으로 메일을 보내 주세요. 쓰고 있는 휴대폰과 브라우저를 알려 주시면 도움이 돼요.
+- [문제 신고](https://github.com/hansli112/marthasit/issues)에 남기거나 support@marthasit.com으로 메일을 보내 주세요. 쓰고 있는 휴대폰과 브라우저를 알려 주시면 도움이 돼요.
 
 ## 자주 묻는 질문
 

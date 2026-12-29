@@ -58,4 +58,4 @@ Benachrichtigungen werden pro Gerät eingerichtet: Wenn du Handy und Computer be
 
 - Prüfe, dass weder Fokus noch Nicht stören eingeschaltet ist.
 - Web-App auf dem iPhone: Prüfe, dass du sie über das Symbol auf dem Home-Bildschirm geöffnet hast und nicht in einem Safari-Tab.
-- [Problem melden](https://github.com/hansli112/church-staff-pwa/issues) oder schreib an support@marthasit.com und nenne uns, welches Handy und welchen Browser du benutzt.
+- [Problem melden](https://github.com/hansli112/marthasit/issues) oder schreib an support@marthasit.com und nenne uns, welches Handy und welchen Browser du benutzt.

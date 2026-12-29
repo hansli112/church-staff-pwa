@@ -2603,7 +2603,7 @@ class L10nPt extends L10n {
 
   @override
   String get errMoveTooLarge =>
-      'Mais de 2000 colaboradores ou 20 000 escalas não podem ser transferidos automaticamente. Abra um pedido para o church-staff-pwa no GitHub.';
+      'Mais de 2000 colaboradores ou 20 000 escalas não podem ser transferidos automaticamente. Abra um pedido para o marthasit no GitHub.';
 
   @override
   String get moveFromSelfHost => 'Transferir da versão antiga';

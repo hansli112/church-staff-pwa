@@ -59,7 +59,7 @@ description: 馬大別忙收不到通知時怎麼檢查：iPhone、Android 的 A
 - 確認手機沒有開專注模式或勿擾模式。
 - Android：有些手機的省電設定會擋掉背景的通知，到手機的設定把馬大別忙的電池用量改成不限制。
 - iPhone 網頁版：確認是從主畫面的圖示打開，不是 Safari 的分頁。
-- 到[問題回報](https://github.com/hansli112/church-staff-pwa/issues)或寫信到 support@marthasit.com，告訴我們你用的手機和瀏覽器。
+- 到[問題回報](https://github.com/hansli112/marthasit/issues)或寫信到 support@marthasit.com，告訴我們你用的手機和瀏覽器。
 
 ## 常見問題
 

@@ -2609,7 +2609,7 @@ class L10nDe extends L10n {
 
   @override
   String get errMoveTooLarge =>
-      'Mehr als 2.000 Mitarbeitende oder 20.000 Dienste lassen sich nicht automatisch umziehen. Eröffne ein Issue für church-staff-pwa auf GitHub.';
+      'Mehr als 2.000 Mitarbeitende oder 20.000 Dienste lassen sich nicht automatisch umziehen. Eröffne ein Issue für marthasit auf GitHub.';
 
   @override
   String get moveFromSelfHost => 'Von der alten Version umziehen';

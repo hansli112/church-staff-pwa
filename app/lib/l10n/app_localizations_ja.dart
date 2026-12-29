@@ -2452,8 +2452,7 @@ class L10nJa extends L10n {
   String get errMoveInvalid => '移行ファイルではありません。正しいファイルを選んだか確認してください。';
 
   @override
-  String get errMoveTooLarge =>
-      'メンバーが2,000人、または奉仕表が20,000件を超えるため、自動で移行できません。GitHub の church-staff-pwa で issue を作成してください。';
+  String get errMoveTooLarge => 'メンバーが2,000人、または奉仕表が20,000件を超えるため、自動で移行できません。GitHub の marthasit で issue を作成してください。';
 
   @override
   String get moveFromSelfHost => '旧バージョンから移行';

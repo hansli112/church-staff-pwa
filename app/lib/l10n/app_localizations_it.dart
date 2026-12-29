@@ -2601,7 +2601,7 @@ class L10nIt extends L10n {
 
   @override
   String get errMoveTooLarge =>
-      'Oltre 2.000 membri del team o 20.000 turni non si possono trasferire in automatico. Apri una segnalazione per church-staff-pwa su GitHub.';
+      'Oltre 2.000 membri del team o 20.000 turni non si possono trasferire in automatico. Apri una segnalazione per marthasit su GitHub.';
 
   @override
   String get moveFromSelfHost => 'Trasferisci dalla vecchia versione';

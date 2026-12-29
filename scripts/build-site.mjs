@@ -779,7 +779,7 @@ function footer(language, page, available, consent) {
         `<a href="${at('/support')}"${current('/support')} data-from-app="hide">${w.supportUs}</a>`,
       ])}
       ${column(w.help, [
-        `<a href="https://github.com/hansli112/church-staff-pwa/issues">${w.issues}</a>`,
+        `<a href="https://github.com/hansli112/marthasit/issues">${w.issues}</a>`,
         `<a href="mailto:support@marthasit.com">${w.contact}</a>`,
         `<a href="${LINE_COMMUNITY}">${w.line}</a>`,
         `<a href="${WHATSAPP_GROUP}">${w.whatsApp}</a>`,

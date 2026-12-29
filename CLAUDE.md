@@ -28,7 +28,7 @@ iOS build 後 `app/ios` 若又變髒，多半是 Flutter 或套件升版，看�
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues on `hansli112/church-staff-pwa`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues on `hansli112/marthasit`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

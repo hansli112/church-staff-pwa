@@ -1444,7 +1444,7 @@
   "exportCsvPeople": "同工",
   "@exportCsvPeople": { "description": "Column of the exported schedule: the people on the role." },
   "errMoveInvalid": "這不是搬家檔，請確認選對了檔案",
-  "errMoveTooLarge": "同工超過 2,000 位或服事表超過 20,000 份，沒辦法自動搬。請到 GitHub 的 church-staff-pwa 開 issue。",
+  "errMoveTooLarge": "同工超過 2,000 位或服事表超過 20,000 份，沒辦法自動搬。請到 GitHub 的 marthasit 開 issue。",
   "moveFromSelfHost": "從舊版搬過來",
   "moveIntro": "在舊版（church-staff-pwa）的 Cloud Shell 執行搬家指令，把得到的搬家檔上傳。確認預覽後才會建立教會。",
   "movePickFile": "選擇搬家檔",
