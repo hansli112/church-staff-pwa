@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/launch_screen.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/state/start_link.dart';
 
@@ -40,5 +42,17 @@ void main() {
     await startAskedFor(tester, seededChurch(), [row('2026-10-04')]);
     await openUrl(tester, row('2026-10-11'));
     expect(at(tester), '/rosters/sunday/2026-10-11');
+  });
+
+  testWidgets('the day tapped while the iPhone app is starting opens that day', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final link = StartLink()..listen();
+    showLaunchScreenWhileStarting();
+    await tester.pump();
+    // Sent once that frame is drawn, the app not yet ready.
+    await openUrl(tester, row('2026-10-04'), settled: false);
+    await pumpApp(tester, seededChurch(), overrides: [startLinkProvider.overrideWithValue(link)]);
+    expect(at(tester), '/rosters/sunday/2026-10-04');
+    debugDefaultTargetPlatformOverride = null;
   });
 }
