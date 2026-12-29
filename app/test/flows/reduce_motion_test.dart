@@ -9,30 +9,12 @@ import 'package:martha/features/shell/shell.dart';
 
 import '../support/calendar.dart';
 import '../support/harness.dart';
-import '../support/seed.dart';
 
 // The iPhone's 減少動態效果 (#340): Flutter reports it as reduceMotion alone,
 // not as disableAnimations, and the app is still for either. The tests start
 // on Thursday 1 October 2026.
 
 const reduceMotion = FakeAccessibilityFeatures(reduceMotion: true);
-
-Future<void> openCalendar(WidgetTester tester) async {
-  await pumpApp(tester, seededChurch()..connectCalendar('grace', calendarName: '教會行事曆'));
-  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/calendar');
-  await settle(tester);
-}
-
-/// A finger on the month grid moved left past half way, and still down.
-Future<TestGesture> holdDragged(WidgetTester tester) async {
-  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-  final gesture = await tester.startGesture(tester.getCenter(find.byType(MonthGrid).first));
-  for (var i = 0; i < 10; i++) {
-    await gesture.moveBy(Offset(-width * 0.06, 0), timeStamp: Duration(milliseconds: 100 * (i + 1)));
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-  return gesture;
-}
 
 /// What the page the four tabs are on is wrapped in, half way in.
 Widget halfWayIn(WidgetTester tester) {
@@ -49,8 +31,8 @@ Widget halfWayIn(WidgetTester tester) {
 void main() {
   testWidgets('with iOS 減少動態效果 on, a swipe changes the month at once', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = reduceMotion;
-    await openCalendar(tester);
-    final gesture = await holdDragged(tester);
+    await openChurchCalendar(tester);
+    final gesture = await holdDragged(tester, -screenWidth(tester) * 0.6);
     expect(find.byType(MonthGrid), findsOneWidget, reason: 'nothing follows the finger');
     expect(tester.getTopLeft(find.byType(MonthGrid)).dx, 0);
     await gesture.up();
@@ -85,13 +67,13 @@ void main() {
   });
 
   testWidgets('減少動態效果 turned on, then off, with the app open', (tester) async {
-    await openCalendar(tester);
+    await openChurchCalendar(tester);
     expect(halfWayIn(tester), isA<FadeTransition>());
 
     tester.platformDispatcher.accessibilityFeaturesTestValue = reduceMotion;
     await tester.pump();
     expect(halfWayIn(tester), isNot(isA<FadeTransition>()));
-    var gesture = await holdDragged(tester);
+    var gesture = await holdDragged(tester, -screenWidth(tester) * 0.6);
     expect(find.byType(MonthGrid), findsOneWidget, reason: 'nothing follows the finger');
     await gesture.up();
     await settle(tester);
@@ -99,7 +81,7 @@ void main() {
 
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
     await tester.pump();
-    gesture = await holdDragged(tester);
+    gesture = await holdDragged(tester, -screenWidth(tester) * 0.6);
     expect(find.byType(MonthGrid), findsNWidgets(2), reason: 'the next month comes in beside it again');
     await gesture.up();
     await settle(tester);
