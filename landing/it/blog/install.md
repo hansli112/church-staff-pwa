@@ -42,7 +42,7 @@ Un link aperto dentro LINE usa il browser integrato di LINE, che non permette di
 
 ## Dopo l’installazione: attiva le notifiche
 
-Martha, sit ti avvisa quando sei in turno o quando i turni cambiano. La prima volta che la apri ti chiede delle notifiche. Tocca “Attiva le notifiche”, poi “Consenti”. Se non arrivano, vedi [Non ricevi le notifiche?](/it/blog/notifications/)
+Martha, sit ti avvisa quando sei in turno o quando i turni cambiano. Dopo che ti sei unito a una chiesa o ne hai creata una, l’app ti chiede delle notifiche. Tocca “Attiva le notifiche”, poi “Consenti”. Se non arrivano, vedi [Non ricevi le notifiche?](/it/blog/notifications/)
 
 ## Domande frequenti
 

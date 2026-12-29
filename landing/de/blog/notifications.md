@@ -44,11 +44,11 @@ Unter **Einstellungen** → **Benachrichtigungen** kannst du jede einzeln ein- o
 - **Dienst-Erinnerungen:** Anfangs montags um 19 Uhr, mit den Diensten dieser Woche. Hake **Montags**, eine Anzahl von **Tagen vorher** (1 bis 14) oder beides an. Die Stunde änderst du unter **Uhrzeit der Erinnerung**, von 6 bis 22 Uhr.
 - **Änderungen im Dienstplan:** Wenn du für einen Dienst eingeteilt oder daraus genommen wirst. Bei Familienmitgliedern ohne Konto bekommst du ihre Dienst-Erinnerungen und Änderungen im Dienstplan.
 - **Vertretungen und Tausch:** Wenn dich jemand bittet, einzuspringen oder mit ihm zu tauschen, oder dich bittet, die Tage einzutragen, an denen du nicht kannst. Leitungen erfahren auch, wer eingesprungen ist und wer getauscht hat. Wenn jemand in den letzten drei Tagen vor dem Dienst nicht kann, erfahren sie es sofort.
-- **Termine:** Wenn ein Bereich, zu dem du gehörst, einen Termin hinzufügt oder absagt. Wird ein Termin abgesagt, erfahren es auch die, die in seinem Dienstplan stehen.
-- **Änderungen im Dienstplan aller Gottesdienste:** Immer wenn sich der Dienstplan eines Gottesdienstes ändert. Das sehen Admins und das Gemeindebüro. Pastoren sehen stattdessen **Änderungen im Dienstplan deiner Gottesdienste**; bei Pastoren der ganzen Gemeinde ist es anfangs aus. Leitungen bekommen auch die Änderungen in dem Teil, den sie verantworten.
+- **Termine:** Wenn ein Bereich, zu dem du gehörst, einen Termin hinzufügt oder absagt. Wird ein Termin abgesagt, erfahren es auch die, die in seinem Dienstplan stehen. Bei Terminen, die direkt in Google Kalender hinzugefügt oder gelöscht werden, kommt keine Benachrichtigung.
+- **Änderungen im Dienstplan aller Gottesdienste:** Immer wenn sich der Dienstplan eines Gottesdienstes ändert. Das sehen Admins und das Gemeindebüro. Pastoren sehen stattdessen **Änderungen im Dienstplan deiner Gottesdienste**; das ist anfangs aus. Leitungen bekommen auch die Änderungen in dem Teil, den sie verantworten.
 - **Anwesenheits-Erinnerungen:** Für alle, die die Anwesenheit eintragen, wenn bis 21 Uhr am Tag des Treffens oder am Tag danach noch niemand sie eingetragen hat.
 - **Kollekten-Erinnerungen:** Für alle, die die Kollekte eintragen, wenn bis 21 Uhr am Tag des Treffens oder am Tag danach noch niemand sie eingetragen hat.
-- **Neue Mitarbeitende**, **Mitarbeitende ausgetreten**, **Beitrittsanfragen:** Nur für Admins.
+- **Neues Teammitglied**, **Mitarbeitende ausgetreten**, **Beitrittsanfragen:** Nur für Admins.
 
 Außer Dienst-, Anwesenheits- und Kollekten-Erinnerungen warten Benachrichtigungen nach 22 Uhr bis 7 Uhr am nächsten Tag, damit sie dich nachts nicht wecken.
 

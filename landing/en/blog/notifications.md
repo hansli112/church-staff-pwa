@@ -44,8 +44,8 @@ In **Settings** → **Notifications**, you can turn each one on or off:
 - **Serving reminders:** At first, Mondays at 7 p.m., listing this week’s serving. Tick **Mondays**, a number of **days before** (1 to 14), or both. Change the hour under **Reminder time**, anywhere from 6 a.m. to 10 p.m.
 - **Schedule changes:** When you’re added to or removed from serving. For family members without an account, their serving reminders and schedule changes come to you.
 - **Covers and swaps:** When someone asks you to cover for them or swap with you, or asks you to fill in the days you can’t serve. Leads also hear who covered and who swapped. If someone can’t make it with three days or less to go, leads hear right away.
-- **Events:** When a ministry you’re part of adds or cancels an event. If an event is canceled, people on its schedule are told too.
-- **Schedule changes in every service:** Whenever any service’s schedule changes. Admins and the office see this one. Pastors see **Schedule changes in your services** instead, and for a pastor of the whole church it’s off at first. Leads also get changes to the part they’re responsible for.
+- **Events:** When a ministry you’re part of adds or cancels an event. If an event is canceled, people on its schedule are told too. Events added or deleted directly in Google Calendar don’t send a notification.
+- **Schedule changes in every service:** Whenever any service’s schedule changes. Admins and the office see this one. Pastors see **Schedule changes in your services** instead, and it’s off at first. Leads also get changes to the part they’re responsible for.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.
 - **Offering reminders:** For whoever fills in the offering, when nobody has filled it in by 9 p.m. on the meeting day or the day after.
 - **Team member joined**, **Team member left**, **Requests to join**: Admins only.

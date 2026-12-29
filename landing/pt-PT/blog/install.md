@@ -42,7 +42,7 @@ Um link aberto dentro do LINE usa o navegador integrado do LINE, que não permit
 
 ## Depois de instalar: ative as notificações
 
-O Martha, sit avisa-o quando está escalado ou a escala muda. Na primeira vez que o abrir, pergunta pelas notificações. Toque em «Ativar notificações» e depois em «Permitir». Se não chegarem, veja [Não recebe notificações?](/pt-PT/blog/notifications/)
+O Martha, sit avisa-o quando está escalado ou a escala muda. Depois de se juntar a uma igreja ou criar uma, a aplicação pergunta sobre as notificações. Toque em «Ativar notificações» e depois em «Permitir». Se não chegarem, veja [Não recebe notificações?](/pt-PT/blog/notifications/)
 
 ## Perguntas frequentes
 
