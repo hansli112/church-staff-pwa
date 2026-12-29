@@ -26,49 +26,51 @@
 
 ## 功能
 
-### 同工
+<p align="center">
+  <img src="docs/readme/zh-Hant-screens-1.webp" alt="打開就知道哪天服事：首頁列出自己接下來的服事。臨時不行就找人代：服事表上按「我不行」" width="412">
+  <img src="docs/readme/zh-Hant-screens-2.webp" alt="好幾週一起排：安排服事的表格。活動都在行事曆：月曆和活動清單" width="412">
+</p>
 
-<img src="docs/readme/zh-Hant-service.webp" alt="服事表某一天：自己的服事旁邊有「我不行」" align="right" width="380">
-
-- 首頁列出接下來的服事
-- 被排進服事表時收到通知，服事前收到提醒
-- 事先標好不能服事的日子
-- 臨時不行可以找人代，也能交換服事
-
-<br clear="both">
-
-### 安排服事
-
-<img src="docs/readme/zh-Hant-swap.webp" alt="安排服事：把一格拖到另一週，兩週的人就對調" align="right" width="380">
-
-- 好幾週排成一張表，拖一格就跟別週對調
-- 選人時看得到誰那天不行、這個月排了幾次
-- 服事表拍照，或選 PDF、Word、Excel 檔匯入
-- 把一個月的服事表做成圖片分享
-
-<br clear="both">
-
-### 行事曆和聚會
-
-<img src="docs/readme/zh-Hant-attendance.webp" alt="小組的人數統計設定和每次聚會的人數" align="right" width="380">
-
-- 連接教會的 Google 日曆，在 App 裡查看和編輯活動
-- 聖誕晚會、退修會這類活動也能排服事表
-- 小組長聚會後填人數，忘了填會提醒
-- 奉獻統計（預設關閉），只記每場總額，不記個人
-
-<br clear="both">
-
-### 教會管理
-
-<img src="docs/readme/zh-Hant-invite.webp" alt="邀請頁：建立邀請連結" align="right" width="380">
-
-- 傳邀請連結，同工點開就能加入
-- 管理員、牧者、行政和負責人各有自己的權限
-- 服事表異動可以轉發到教會自己的工具，例如用 n8n 傳到 LINE
-- 管理員可以匯出教會的全部資料
-
-<br clear="both">
+<div align="center">
+<table>
+<tr>
+<td><b>同⁠工</b></td>
+<td align="left">
+首頁列出接下來的服事<br>
+被排進服事表時收到通知，服事前收到提醒<br>
+事先標好不能服事的日子<br>
+臨時不行可以找人代，也能交換服事
+</td>
+</tr>
+<tr>
+<td><b>安⁠排<br>服⁠事</b></td>
+<td align="left">
+好幾週排成一張表，拖一格就跟別週對調<br>
+選人時看得到誰那天不行、這個月排了幾次<br>
+服事表拍照，或選 PDF、Word、Excel 檔匯入<br>
+把一個月的服事表做成圖片分享
+</td>
+</tr>
+<tr>
+<td><b>行⁠事⁠曆<br>和⁠聚⁠會</b></td>
+<td align="left">
+連接教會的 Google 日曆，在 App 裡查看和編輯活動<br>
+聖誕晚會、退修會這類活動也能排服事表<br>
+小組長聚會後填人數，忘了填會提醒<br>
+奉獻統計（預設關閉），只記每場總額，不記個人
+</td>
+</tr>
+<tr>
+<td><b>教⁠會<br>管⁠理</b></td>
+<td align="left">
+傳邀請連結，同工點開就能加入<br>
+管理員、牧者、行政和負責人各有自己的權限<br>
+服事表異動可以轉發到教會自己的工具，例如用 n8n 傳到 LINE<br>
+管理員可以匯出教會的全部資料
+</td>
+</tr>
+</table>
+</div>
 
 可以用 Apple、Google 或 email 登入。每項功能的畫面見[功能介紹](https://marthasit.com/features)，操作方式見[使用教學](https://marthasit.com/blog/)。
 
