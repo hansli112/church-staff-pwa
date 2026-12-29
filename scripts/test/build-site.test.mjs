@@ -595,6 +595,9 @@ describe("what the guides and the features page quote is what the app says, so a
         .flatMap((s) => [s, ...[...s.matchAll(/other\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((m) => m[1])]);
       // Its strings, and what they quote: the phone's own buttons the app names (「加入主畫面」).
       const said = [...strings.map(pattern), ...strings.flatMap((s) => [...s.matchAll(quoted)].map((m) => pattern(m[1])))].filter(Boolean);
+      // The home screen widget's name is the phone's to show, so it is in the native strings.
+      const values = { 'zh-Hant': 'values-b+zh+Hant', 'zh-Hans': 'values-b+zh+Hans', 'pt-PT': 'values-pt' }[tag] ?? `values-${tag}`;
+      said.push(pattern(read(`app/android/app/src/main/res/${values}/strings.xml`).match(/name="widget_name">([^<]+)</)[1]));
       const dir = tag === 'zh-Hant' ? 'landing' : `landing/${tag}`;
       const files = ['features.html', ...readdirSync(join(root, dir, 'blog')).map((f) => `blog/${f}`)];
       // Quoted, but not the app's: what a post suggests writing, and Google's sharing settings.

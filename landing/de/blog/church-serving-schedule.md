@@ -2,7 +2,7 @@
 title: "Dienstplan für die Gemeinde erstellen: Vorlage und monatliche Rotation"
 date: 2026-11-30
 section: scheduling
-description: Welche Spalten ein Dienstplan für die Gemeinde braucht, wie du gerecht rotierst und wie das Team Bescheid weiß. Mit Vorlage zum Kopieren und der kostenlosen Planung in Martha, sit.
+description: Welche Spalten ein Dienstplan für die Gemeinde braucht, wie du Ehrenamtliche gerecht einteilst und wie das Team Bescheid weiß. Mit Vorlage zum Kopieren und der kostenlosen Planung in Martha, sit.
 ---
 
 Viele Gemeinden führen den Dienstplan in Excel oder Google Tabellen. Jeden Monat plant dieselbe Person und kopiert das Ergebnis in die Gruppe. Dieser Beitrag geht auf die Probleme beim Planen ein und zeigt am Ende, wie es in Martha, sit geht.

@@ -42,7 +42,7 @@ Ein Link, der in LINE geöffnet wird, nutzt den eingebauten Browser von LINE. Da
 
 ## Nach der Installation: Benachrichtigungen einschalten
 
-Martha, sit benachrichtigt dich, wenn du zum Dienst eingeteilt bist oder sich der Plan ändert. Beim ersten Öffnen wirst du nach Benachrichtigungen gefragt. Tippe auf „Benachrichtigungen einschalten“ und dann auf „Erlauben“. Kommen keine an, siehe [Keine Benachrichtigungen?](/de/blog/notifications/)
+Martha, sit benachrichtigt dich, wenn du zum Dienst eingeteilt bist oder sich der Plan ändert. Nachdem du einer Gemeinde beigetreten bist oder eine angelegt hast, fragt die App nach Benachrichtigungen. Tippe auf „Benachrichtigungen einschalten“ und dann auf „Erlauben“. Kommen keine an, siehe [Keine Benachrichtigungen?](/de/blog/notifications/)
 
 ## Häufige Fragen
 

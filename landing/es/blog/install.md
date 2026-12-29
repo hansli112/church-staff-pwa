@@ -42,7 +42,7 @@ Un enlace abierto dentro de LINE usa el navegador integrado de LINE, que no perm
 
 ## Después de instalar: activa las notificaciones
 
-Martha, sit te avisa cuando te toca servir o cambia la programación. La primera vez que la abras te preguntará por las notificaciones. Pulsa «Activar notificaciones» y luego «Permitir». Si no te llegan, mira [¿No te llegan las notificaciones?](/es/blog/notifications/)
+Martha, sit te avisa cuando te toca servir o cambia la programación. Después de unirte a una iglesia o crear una, la app te pregunta por las notificaciones. Pulsa «Activar notificaciones» y luego «Permitir». Si no te llegan, mira [¿No te llegan las notificaciones?](/es/blog/notifications/)
 
 ## Preguntas frecuentes
 

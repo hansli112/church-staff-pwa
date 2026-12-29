@@ -2,7 +2,7 @@
 title: "Come organizzare i turni di servizio in chiesa: modello e rotazione mensile"
 date: 2026-11-30
 section: scheduling
-description: Quali colonne servono ai turni di servizio di una chiesa, come far ruotare le persone in modo equo e come avvisare il team. Con un modello da copiare e il modo di organizzarli gratis in Martha, sit.
+description: Quali colonne servono ai turni di servizio dei volontari di una chiesa, come far ruotare le persone in modo equo e come avvisare il team. Con un modello da copiare e il modo di organizzarli gratis in Martha, sit.
 ---
 
 Molte chiese tengono i turni di servizio in un file Excel o Fogli Google. Ogni mese la stessa persona lo compila e lo incolla nel gruppo di chat. Questo articolo racconta i problemi che saltano fuori quando li organizzi e, alla fine, come farlo in Martha, sit.

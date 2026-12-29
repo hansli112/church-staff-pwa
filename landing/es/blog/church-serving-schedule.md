@@ -5,7 +5,7 @@ section: scheduling
 description: Qué columnas necesita la programación de servicio de una iglesia, cómo rotar a las personas con justicia y cómo avisar al equipo. Incluye una plantilla para copiar y cómo organizarla gratis en Martha, sit.
 ---
 
-Muchas iglesias llevan la programación de servicio en un archivo de Excel o de Hojas de cálculo de Google. Cada mes la misma persona lo rellena y lo pega en el grupo de chat. Este artículo repasa los problemas que aparecen al organizarla y, al final, cómo hacerlo en Martha, sit.
+Muchas iglesias llevan la programación de servicio (o rol de servicio) en un archivo de Excel o de Hojas de cálculo de Google. Cada mes la misma persona lo rellena y lo pega en el grupo de chat. Este artículo repasa los problemas que aparecen al organizarla y, al final, cómo hacerlo en Martha, sit.
 
 ## Una plantilla de programación de servicio
 

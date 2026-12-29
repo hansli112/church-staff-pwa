@@ -42,7 +42,7 @@ A link opened inside LINE uses LINE's built-in browser, which can't sign in with
 
 ## After installing: turn on notifications
 
-Martha, sit notifies you when you're scheduled to serve or the schedule changes. The first time you open it, it asks about notifications. Tap **Turn on notifications**, then tap **Allow**. If they don't arrive, see [Not getting notifications?](/en/blog/notifications/)
+Martha, sit notifies you when you're scheduled to serve or the schedule changes. After you join or start a church, the app asks about notifications. Tap **Turn on notifications**, then tap **Allow**. If they don't arrive, see [Not getting notifications?](/en/blog/notifications/)
 
 ## FAQ
 
