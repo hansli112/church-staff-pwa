@@ -74,8 +74,8 @@ interface Told {
  * Tells [uid] their news of [days] in one push; of one without an account,
  * their 家人 (family.ts), but [Told.except], who made the changes. One news
  * alone reads as it always did (you were put on, taken off); more are a
- * line a day. The push opens the day when it is of one, the home page
- * (which lists them) when of more.
+ * line a day. The push opens a day: the earliest they were put on, else the
+ * earliest they were taken off, else the earliest ([days] come by date).
  */
 async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
   if (!days.length) return 0;
@@ -132,7 +132,7 @@ async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
     const lines = (w: Words) => all.flatMap(({ parts: p }) => p.map((x) => x.line(w)));
     const body = (w: Words, who: string | null) => (alone ? alone(w, who) : who ? w.familyRosterChanged(who, lines(w)) : w.rosterChanged(lines(w)));
     const first = all[0].t.day;
-    const link = all.length === 1 ? first.link : '/home';
+    const { link } = (all.find(({ t }) => t.news.added.length) ?? all.find(({ t }) => t.news.removed.length) ?? all[0]).t.day;
     sent += await notifyAbout(deps, cid, uid, 'rosterChange', (w, who) => ({ title: first.title, body: body(w, who), link }), except, family);
   }
   return sent;
