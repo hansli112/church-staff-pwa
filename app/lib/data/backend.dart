@@ -638,8 +638,11 @@ abstract interface class ShareSnapshotData {
   /// when none was yet.
   Future<ShareSnapshot?> last(String service, Day month);
 
-  /// Keeps [month] as the last picture of its month shared: now, by me.
-  Future<void> keep(SharedMonth month);
+  /// Keeps [month] as last shared: now, by me; in place of what is kept of
+  /// its month at that moment, or, not the [whole] month, of only the days
+  /// it has ([SharedMonth.keptOver]). Read and written as one: someone
+  /// else's shared meanwhile is not lost.
+  Future<void> keep(SharedMonth month, {required bool whole});
 }
 
 /// What photos of a paper roster were read as: the roster's rows (JSON

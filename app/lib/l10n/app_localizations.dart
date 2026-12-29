@@ -9306,6 +9306,72 @@ abstract class L10n {
   /// **'{from}到{to}'**
   String shareRosterFileRange(String from, String to);
 
+  /// 分享服事表 範圍: the next meeting only, with its date
+  ///
+  /// In zh, this message translates to:
+  /// **'下次・{date}'**
+  String shareRosterNext(String date);
+
+  /// 分享服事表 範圍: the meetings of today and the six days after, for a service that meets more than once a week
+  ///
+  /// In zh, this message translates to:
+  /// **'接下來 7 天'**
+  String get shareRosterNext7Days;
+
+  /// 分享服事表: how many months the range takes in, in its menu
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, plural, other{{count} 個月}}'**
+  String shareRosterMonths(int count);
+
+  /// Accessibility label of ‹ by the months shown: turns back 3 or 6 months
+  ///
+  /// In zh, this message translates to:
+  /// **'前 {count} 個月'**
+  String shareRosterPrevMonths(int count);
+
+  /// Accessibility label of › by the months shown: turns on 3 or 6 months
+  ///
+  /// In zh, this message translates to:
+  /// **'後 {count} 個月'**
+  String shareRosterNextMonths(int count);
+
+  /// 分享服事表 preview: no meeting in the three or six months shown
+  ///
+  /// In zh, this message translates to:
+  /// **'這段時間沒有服事表'**
+  String get shareRosterNone;
+
+  /// 分享服事表 preview: more days than two pictures take
+  ///
+  /// In zh, this message translates to:
+  /// **'天數太多，請選短一點的範圍'**
+  String get shareRosterTooMany;
+
+  /// 分享服事表 button that shares two pictures at once
+  ///
+  /// In zh, this message translates to:
+  /// **'分享 {count} 張'**
+  String shareRosterShareCount(int count);
+
+  /// Under the title on one of two roster pictures: its dates and which one it is
+  ///
+  /// In zh, this message translates to:
+  /// **'{range}（{part}/{count}）'**
+  String rosterImagePart(String range, int part, int count);
+
+  /// Dates on a roster picture of days picked: the first and the last
+  ///
+  /// In zh, this message translates to:
+  /// **'{from}－{to}'**
+  String rosterImageDates(String from, String to);
+
+  /// Accessibility label of the roster picture in the preview: tapping it shows it full screen
+  ///
+  /// In zh, this message translates to:
+  /// **'以全螢幕檢視'**
+  String get shareRosterFullScreen;
+
   /// No description provided for @heardFromQuestion.
   ///
   /// In zh, this message translates to:

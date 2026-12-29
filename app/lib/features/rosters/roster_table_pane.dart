@@ -152,7 +152,11 @@ class _RosterTablePaneState extends ConsumerState<RosterTablePane> {
                 label: l10n.copyTextButton,
                 onPressed: rows == null
                     ? null
-                    : () => Navigator.pop<CopiedRoster>(context, (format: ShareFormat.table, text: rosterTsv(rows))),
+                    : () => Navigator.pop<CopiedRoster>(context, (
+                        format: ShareFormat.table,
+                        range: null,
+                        text: rosterTsv(rows),
+                      )),
               ),
               SecondaryButton(
                 label: l10n.shareRosterSaveCsv,

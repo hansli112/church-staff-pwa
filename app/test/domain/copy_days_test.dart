@@ -58,12 +58,6 @@ void main() {
     expect(keys(days).take(3), ['10/11', '10/18', '10/25']);
   });
 
-  test('這個月 is today to the month’s end', () {
-    final days = daysFor([day(10, 1), day(10, 31), day(11, 1)]);
-    expect(keys(thisMonthDays(days, today)), ['10/1', '10/4', '10/11', '10/18', '10/25', '10/31']);
-    expect(thisMonthDays(days, Day(2026, 9, 30)), isEmpty);
-  });
-
   test('下次 is the first of them, past a day whose meeting was moved', () {
     expect(nextCopyDay(daysFor([day(10, 1)]))!.day, today);
     final moved = daysFor([day(10, 4, noService: true, movedTo: Day(2026, 10, 9)), day(10, 9)]);

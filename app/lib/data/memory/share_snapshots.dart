@@ -24,8 +24,12 @@ class _MemoryShareSnapshots implements ShareSnapshotData {
   }
 
   @override
-  Future<void> keep(SharedMonth month) async {
+  Future<void> keep(SharedMonth month, {required bool whole}) async {
     _requireArranges(month.service);
-    _kept[month.id] = ShareSnapshot(month: month, at: _c._b.clock(), by: _c._uid!);
+    _kept[month.id] = ShareSnapshot(
+      month: month.keptOver(_kept[month.id], whole: whole),
+      at: _c._b.clock(),
+      by: _c._uid!,
+    );
   }
 }

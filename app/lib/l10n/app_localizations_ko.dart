@@ -5473,6 +5473,58 @@ class L10nKo extends L10n {
   }
 
   @override
+  String shareRosterNext(String date) {
+    return '다음 · $date';
+  }
+
+  @override
+  String get shareRosterNext7Days => '앞으로 7일';
+
+  @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개월',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareRosterPrevMonths(int count) {
+    return '이전 $count개월';
+  }
+
+  @override
+  String shareRosterNextMonths(int count) {
+    return '다음 $count개월';
+  }
+
+  @override
+  String get shareRosterNone => '이 기간의 봉사표가 없어요';
+
+  @override
+  String get shareRosterTooMany => '날짜가 너무 많아요. 더 짧은 기간을 선택해 주세요.';
+
+  @override
+  String shareRosterShareCount(int count) {
+    return '$count장 공유';
+  }
+
+  @override
+  String rosterImagePart(String range, int part, int count) {
+    return '$range ($part/$count)';
+  }
+
+  @override
+  String rosterImageDates(String from, String to) {
+    return '$from~$to';
+  }
+
+  @override
+  String get shareRosterFullScreen => '전체 화면으로 보기';
+
+  @override
   String get heardFromQuestion => '마르다의 쉼표를 어떻게 알게 되셨나요?';
 
   @override

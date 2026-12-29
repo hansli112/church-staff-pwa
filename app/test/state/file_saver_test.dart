@@ -76,4 +76,55 @@ void main() {
     expect(shared.single.title, 'a.csv');
     expect(downloaded, isEmpty);
   });
+
+  // 分享服事表 by six months: two pictures at once (#320).
+  group('several files', () {
+    final two = [
+      ('一.png', Uint8List.fromList([1])),
+      ('二.png', Uint8List.fromList([2])),
+    ];
+    Future<bool> all(PlatformFileSaver s) => s.saveAll(two, 'image/png', title: '主日崇拜');
+
+    test('the app hands them to one share sheet, in order', () async {
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+        shared.clear();
+        expect(await all(saver(web: false, platform: platform)), isTrue);
+        expect(shared.single.fileNameOverrides, ['一.png', '二.png']);
+        expect([for (final f in shared.single.files!) (await f.readAsBytes()).single], [1, 2]);
+        expect(shared.single.title, '主日崇拜');
+      }
+      expect(downloaded, isEmpty);
+    });
+
+    test('closed unused: not shared', () async {
+      for (final web in [true, false]) {
+        final s = saver(web: web, platform: TargetPlatform.iOS, status: ShareResultStatus.dismissed);
+        expect(await all(s), isFalse);
+      }
+      expect(downloaded, isEmpty);
+    });
+
+    test('a phone’s browser shares them together, no title beside them', () async {
+      expect(await all(saver(web: true, platform: TargetPlatform.iOS)), isTrue);
+      expect(shared.single.files, hasLength(2));
+      expect(shared.single.title, isNull);
+      expect(downloaded, isEmpty);
+    });
+
+    test('refused there: each downloaded, in order', () async {
+      expect(await all(saver(web: true, platform: TargetPlatform.android, refuses: Exception('NotAllowed'))), isTrue);
+      expect(downloaded, ['一.png', '二.png']);
+    });
+
+    test('refused in the app: said, not lost', () async {
+      final s = saver(web: false, platform: TargetPlatform.android, refuses: Exception('no'));
+      await expectLater(all(s), throwsException);
+    });
+
+    test('a computer’s browser downloads each, in order', () async {
+      expect(await all(saver(web: true, platform: TargetPlatform.macOS)), isTrue);
+      expect(downloaded, ['一.png', '二.png']);
+      expect(shared, isEmpty);
+    });
+  });
 }

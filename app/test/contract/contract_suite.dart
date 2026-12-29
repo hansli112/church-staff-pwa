@@ -1407,15 +1407,27 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
       await w.signIn(Grace.editorEmail);
       expect(await g.church.shareSnapshots.last('sunday', december), isNull, reason: 'none shared yet');
-      await g.church.shareSnapshots.keep(month);
+      await g.church.shareSnapshots.keep(month, whole: true);
       final kept = (await g.church.shareSnapshots.last('sunday', december))!;
       expect(kept.month, month);
       expect(kept.by, g.editor);
+      // 下次 shares one of its days: the other keeps when it was shared.
+      final next = SharedMonth.of(
+        service: 'sunday',
+        month: december,
+        duties: const ['司會', '司琴'],
+        days: [Roster(type: 'sunday', day: Day(2026, 12, 13))],
+      );
+      await g.church.shareSnapshots.keep(next, whole: false);
+      final after = (await g.church.shareSnapshots.last('sunday', december))!;
+      expect(after.month.days, month.days);
+      expect(after.atOf('2026-12-06').isAtSameMomentAs(kept.at), isTrue);
+      expect(after.atOf('2026-12-13'), after.at);
       expect(await g.church.shareSnapshots.last('sunday', Day(2027, 1, 1)), isNull, reason: 'each month its own');
       await expectLater(g.church.shareSnapshots.last('youth', december), denied(), reason: 'not his service');
       await w.signIn(Grace.meiEmail);
       await expectLater(g.church.shareSnapshots.last('sunday', december), denied());
-      await expectLater(g.church.shareSnapshots.keep(month), denied());
+      await expectLater(g.church.shareSnapshots.keep(month, whole: true), denied());
       expect(await g.church.shareSnapshots.last('youth', december), isNull, reason: 'a duty she leads there');
       await w.signIn(Grace.pastorEmail);
       expect((await g.church.shareSnapshots.last('sunday', december))!.by, g.editor);

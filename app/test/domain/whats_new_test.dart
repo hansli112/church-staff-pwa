@@ -91,6 +91,11 @@ void main() {
     expect(_usable(_admin), {...WhatsNewFor.values});
     expect(_usable(_admin, services: const []), {...WhatsNewFor.values});
     expect(_usable(_pastor), {...WhatsNewFor.values});
+    // 財務 sees every service's amounts, and no more than that.
+    expect(_usable(_staff, offering: const OfferingAccess(finance: ['s'])), {
+      WhatsNewFor.everyone,
+      WhatsNewFor.offeringAmounts,
+    });
     expect(_usable(_office), {WhatsNewFor.everyone, WhatsNewFor.attendanceStats, WhatsNewFor.rosterImport});
     // 行政 switches 奉獻統計 only once the church lets them see the amounts.
     expect(_usable(_office, offering: const OfferingAccess(officeSees: true)), {...WhatsNewFor.values});
@@ -99,7 +104,7 @@ void main() {
   });
 
   test('a feature the church has not turned on is the admins\' alone', () {
-    final off = [WhatsNewFor.offeringSwitch, WhatsNewFor.attendanceStats];
+    final off = [WhatsNewFor.offeringSwitch, WhatsNewFor.offeringAmounts, WhatsNewFor.attendanceStats];
     for (final me in [_pastor, _office, _lead]) {
       final usable = _usable(
         me,

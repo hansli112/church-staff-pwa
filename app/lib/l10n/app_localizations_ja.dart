@@ -5474,6 +5474,58 @@ class L10nJa extends L10n {
   }
 
   @override
+  String shareRosterNext(String date) {
+    return '次回・$date';
+  }
+
+  @override
+  String get shareRosterNext7Days => 'この先 7 日間';
+
+  @override
+  String shareRosterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countか月',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareRosterPrevMonths(int count) {
+    return '前の $count か月';
+  }
+
+  @override
+  String shareRosterNextMonths(int count) {
+    return '次の $count か月';
+  }
+
+  @override
+  String get shareRosterNone => 'この期間の奉仕表はありません';
+
+  @override
+  String get shareRosterTooMany => '日数が多すぎます。短い期間を選んでください。';
+
+  @override
+  String shareRosterShareCount(int count) {
+    return '$count 枚を共有';
+  }
+
+  @override
+  String rosterImagePart(String range, int part, int count) {
+    return '$range（$part/$count）';
+  }
+
+  @override
+  String rosterImageDates(String from, String to) {
+    return '$from～$to';
+  }
+
+  @override
+  String get shareRosterFullScreen => 'フルスクリーンで表示';
+
+  @override
   String get heardFromQuestion => 'マルタ、ひと休みをどこで知りましたか？';
 
   @override

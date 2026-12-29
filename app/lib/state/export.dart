@@ -17,6 +17,11 @@ abstract interface class FileSaver {
   /// False when the person closed the share sheet without using it. A
   /// download is true: the browser does not say what became of it.
   Future<bool> save(String name, Uint8List bytes, String mimeType);
+
+  /// Hands [files], each a name and its bytes, over at once, in order: one
+  /// share sheet for all, called [title] in the app's, or a download each.
+  /// Answers as [save] does.
+  Future<bool> saveAll(List<(String, Uint8List)> files, String mimeType, {required String title});
 }
 
 /// Whether the picture to share is drawn before 分享 is tapped, to be handed
@@ -38,23 +43,36 @@ class PlatformFileSaver implements FileSaver {
 
   static Future<void> _download(XFile file, String name) => file.saveTo(name);
 
+  /// Between two downloads: a browser may drop one asked for in the same
+  /// moment as another.
+  static const _between = Duration(milliseconds: 400);
+
   @override
-  Future<bool> save(String name, Uint8List bytes, String mimeType) async {
-    final file = XFile.fromData(bytes, name: name, mimeType: mimeType);
-    final phoneBrowser = isPhoneBrowser(platform ?? defaultTargetPlatform, web: web);
-    // In a browser only pictures go to the share sheet.
-    if (web && !(phoneBrowser && mimeType.startsWith('image/'))) {
-      await download(file, name);
+  Future<bool> save(String name, Uint8List bytes, String mimeType) => saveAll([(name, bytes)], mimeType, title: name);
+
+  @override
+  Future<bool> saveAll(List<(String, Uint8List)> files, String mimeType, {required String title}) async {
+    final all = [for (final (name, bytes) in files) XFile.fromData(bytes, name: name, mimeType: mimeType)];
+    final names = [for (final (name, _) in files) name];
+    Future<bool> downloadAll() async {
+      for (final (i, file) in all.indexed) {
+        if (i > 0) await Future<void>.delayed(_between);
+        await download(file, names[i]);
+      }
       return true;
     }
+
+    final phoneBrowser = isPhoneBrowser(platform ?? defaultTargetPlatform, web: web);
+    // In a browser only pictures go to the share sheet.
+    if (web && !(phoneBrowser && mimeType.startsWith('image/'))) return downloadAll();
     try {
       final result = await (share ?? SharePlus.instance.share)(
         ShareParams(
-          files: [file],
-          fileNameOverrides: [name],
-          // The app's share sheet shows it above the file; a browser's would
+          files: all,
+          fileNameOverrides: names,
+          // The app's share sheet shows it above the files; a browser's would
           // share it too, as a text beside the picture.
-          title: web ? null : name,
+          title: web ? null : title,
           // Ours below, which also covers a browser with no canShare.
           downloadFallbackEnabled: !web,
         ),
@@ -63,8 +81,7 @@ class PlatformFileSaver implements FileSaver {
     } catch (_) {
       if (!web) rethrow;
       // The browser cannot share files, or too long after the tap.
-      await download(file, name);
-      return true;
+      return downloadAll();
     }
   }
 }
