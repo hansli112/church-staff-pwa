@@ -29,6 +29,7 @@ import 'data/memory/memory_backend.dart';
 import 'env.dart';
 import 'core/fonts.dart';
 import 'core/languages.dart';
+import 'core/launch_screen.dart';
 import 'core/orientation.dart';
 import 'core/region.dart';
 import 'core/telemetry.dart';
@@ -58,6 +59,8 @@ Future<void> main() async {
   // would catch it.
   final startLink = StartLink()..listen();
   lockPortraitOnPhones();
+  // And this: what follows may take longer than iOS waits with a link.
+  showLaunchScreenWhileStarting();
   // Start the entry page's fonts alongside Firebase, in the language last
   // shown here and the browser's (the profile may have another since, or
   // nobody be signed in); common names wait until a usable page is drawn.
