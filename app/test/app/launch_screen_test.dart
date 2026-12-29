@@ -69,4 +69,51 @@ void main() {
       expect(picture.every((pixel) => pixel.a == 0), isTrue, reason: path);
     }
   });
+
+  // The system fades its launch screen into the app; the one drawn again
+  // must not turn into it at once, white to black in dark mode.
+  testWidgets('it fades into the app, which can be tapped at once', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    var taps = 0;
+    final app = GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => taps++);
+    await tester.pumpWidget(fadingFromLaunchScreen(app));
+    double cover() => tester.widget<FadeTransition>(find.byType(FadeTransition)).opacity.value;
+    expect(tester.widget<ColoredBox>(find.byType(ColoredBox)).color, const Color(0xFFFFFFFF));
+    expect(cover(), 1);
+    await tester.tapAt(const Offset(10, 10));
+    expect(taps, 1);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(cover(), inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(cover(), 0);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  // runApp's own first frame carries the time of the last one drawn, which
+  // was before everything main waited for.
+  testWidgets('it still fades after a slow start', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+    runApp(fadingFromLaunchScreen(const SizedBox()));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final cover = tester.widget<FadeTransition>(find.byType(FadeTransition)).opacity.value;
+    expect(cover, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('other platforms get the app as it is', () {
+    const app = SizedBox();
+    for (final platform in TargetPlatform.values.where((p) => p != TargetPlatform.iOS)) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(fadingFromLaunchScreen(app), same(app), reason: '$platform');
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
 }
