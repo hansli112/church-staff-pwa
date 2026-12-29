@@ -127,4 +127,12 @@ void main() {
       expect(shared, isEmpty);
     });
   });
+
+  test('how a file leaves: the share sheet, or a browser’s download', () {
+    expect(sentBy('image/png', web: false, platform: TargetPlatform.iOS), 'share');
+    expect(sentBy('text/csv', web: false, platform: TargetPlatform.android), 'share');
+    expect(sentBy('image/png', web: true, platform: TargetPlatform.android), 'share');
+    expect(sentBy('text/csv', web: true, platform: TargetPlatform.android), 'download');
+    expect(sentBy('image/png', web: true, platform: TargetPlatform.macOS), 'download');
+  });
 }

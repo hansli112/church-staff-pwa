@@ -18,6 +18,7 @@ import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/export.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
 import '../common/errors.dart';
 import 'no_service.dart';
 import 'share_format.dart';
@@ -54,9 +55,13 @@ class _RosterTablePaneState extends ConsumerState<RosterTablePane> {
     if (_saving) return;
     setState(() => _saving = true);
     final prefs = ref.read(prefsProvider);
+    final telemetry = ref.read(telemetryProvider);
     try {
       final saved = await ref.read(fileSaverProvider).save(name, utf8.encode(rosterCsv(rows)), 'text/csv');
-      if (saved) await keepShareFormat(prefs, ShareFormat.table);
+      if (saved) {
+        telemetry.logEvent('share', {'content_type': 'roster_table', 'method': sentBy('text/csv')});
+        await keepShareFormat(prefs, ShareFormat.table);
+      }
     } catch (e) {
       if (mounted) showToast(context, errorText(L10n.of(context), e));
     } finally {

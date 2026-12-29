@@ -28,6 +28,7 @@ import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/export.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
 import '../common/errors.dart';
 import 'picture_viewer.dart';
 import 'roster_image.dart';
@@ -232,6 +233,7 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
       final names = uniqueFileNames([for (final p in pictures.pictures) '${_fileName(p.name)}.png']);
       final prefs = ref.read(prefsProvider);
       final saver = ref.read(fileSaverProvider);
+      final telemetry = ref.read(telemetryProvider);
       final saved = pngs.length == 1
           ? await saver.save(names.single, pngs.single, 'image/png')
           : await saver.saveAll(
@@ -240,6 +242,7 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
               title: pictures.service!.name,
             );
       if (!saved) return;
+      telemetry.logEvent('share', {'content_type': 'roster_image', 'method': sentBy('image/png')});
       await keepShareFormat(prefs, ShareFormat.image, range: range);
       if (!mounted) return;
       final church = ref.read(churchDataProvider);

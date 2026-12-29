@@ -12,12 +12,14 @@ import 'package:martha/features/rosters/roster_image.dart';
 import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/export.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/state/session.dart';
 import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
+import '../support/telemetry.dart';
 
 // 分享服事表: one sheet for the picture, the text and the table of a
 // service's roster. The tests start on Thursday 1 October 2026: 10/4 (聖餐)
@@ -225,6 +227,63 @@ void main() {
         startsWith('日期\t星期\t主題、特別活動\t司會\t司琴\t招待\n2026/10/4\t週日\t聖餐'),
       );
       expect(await saved(tester), isNull);
+    });
+  });
+
+  group('counted as shared (GA4), by what was sent and how, nothing of the roster', () {
+    Future<RecordingTelemetry> openWith(WidgetTester tester, {Saver? saver, bool blocked = false}) async {
+      final telemetry = RecordingTelemetry();
+      captureOutbox(tester, blocked: blocked);
+      await pumpApp(
+        tester,
+        seededChurch(as: staffHao),
+        overrides: [
+          telemetryProvider.overrideWithValue(telemetry),
+          if (saver != null) fileSaverProvider.overrideWithValue(saver),
+        ],
+      );
+      await open(tester);
+      return telemetry;
+    }
+
+    testWidgets('the picture shared', (tester) async {
+      final saver = Saver();
+      final telemetry = await openWith(tester, saver: saver);
+      await sharePicture(tester, saver);
+      expect(telemetry.named('share'), [
+        {'content_type': 'roster_image', 'method': 'share'},
+      ]);
+    });
+
+    testWidgets('the text copied', (tester) async {
+      final telemetry = await openWith(tester);
+      await tapText(tester, '文字');
+      await tapText(tester, '複製');
+      expect(telemetry.named('share'), [
+        {'content_type': 'roster_text', 'method': 'copy'},
+      ]);
+    });
+
+    testWidgets('the table copied, and saved as CSV', (tester) async {
+      final saver = Saver();
+      final telemetry = await openWith(tester, saver: saver);
+      await tapText(tester, '表格');
+      await tapText(tester, '存成 CSV 檔');
+      await tapText(tester, '複製');
+      expect(telemetry.named('share'), [
+        {'content_type': 'roster_table', 'method': 'share'},
+        {'content_type': 'roster_table', 'method': 'copy'},
+      ]);
+    });
+
+    testWidgets('not when the share sheet is closed unused, nor when the clipboard refuses', (tester) async {
+      final saver = Saver(done: false);
+      final telemetry = await openWith(tester, saver: saver, blocked: true);
+      await sharePicture(tester, saver);
+      await tapText(tester, '表格');
+      await tapText(tester, '存成 CSV 檔');
+      await tapText(tester, '複製');
+      expect(telemetry.named('share'), isEmpty);
     });
   });
 

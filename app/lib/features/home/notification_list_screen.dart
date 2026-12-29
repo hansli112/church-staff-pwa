@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/church_writes.dart';
 import '../../state/notifications.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
 import '../../state/whats_new.dart';
 import '../common/church_toast.dart';
 import '../common/errors.dart';
@@ -139,6 +140,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
 
   void _open(NotificationItem n) {
     setState(() => _opened.add(n.id));
+    countNotificationTap(ref.read(telemetryProvider), n.kind, from: 'list');
     final location = appLocation(n.link);
     if (location == null || location == '/home') {
       context.pop();

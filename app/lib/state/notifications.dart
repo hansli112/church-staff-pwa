@@ -2,8 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/telemetry.dart';
 import '../domain/models.dart';
 import 'providers.dart';
+
+/// GA4's count of a notification tapped, [from] the push itself or the
+/// 通知列表: its [kind] (null one this version does not know), nothing of
+/// what it says. Not `notification_open`, a name Firebase keeps to itself.
+void countNotificationTap(Telemetry telemetry, NotificationKind? kind, {required String from}) =>
+    telemetry.logEvent('notification_tap', {'kind': kind?.name ?? 'other', 'from': from});
 
 /// My 通知列表 (#89) as stored, every church's, newest first: the last 30
 /// days, also before the backend's daily clean-up has taken the older ones

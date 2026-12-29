@@ -333,17 +333,27 @@ class FirebasePushService implements PushService {
   }, SetOptions(merge: true));
 
   @override
-  Stream<String> get openedLinks async* {
+  Stream<OpenedPush> get openedLinks async* {
+    // The plugin may hand the message that launched the app over again.
+    final seen = <String>{};
+    OpenedPush? opened(RemoteMessage? m) {
+      final link = m?.data['link'];
+      final kind = m?.data['kind'];
+      final id = m?.messageId;
+      if (link is! String || (id != null && !seen.add(id))) return null;
+      return (link: link, kind: kind is String ? kind : null);
+    }
+
     final initial = await _messaging.getInitialMessage();
-    final first = initial?.data['link'];
-    if (first is String) yield first;
+    final first = opened(initial);
+    if (first != null) yield first;
     if (kIsWeb) {
       yield* webNotificationClicks();
       return;
     }
     await for (final m in FirebaseMessaging.onMessageOpenedApp) {
-      final link = m.data['link'];
-      if (link is String) yield link;
+      final tap = opened(m);
+      if (tap != null) yield tap;
     }
   }
 

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+// Where the plugin takes a tapped message from, to stand in for one.
+// ignore: depend_on_referenced_packages
+import 'package:firebase_messaging_platform_interface/firebase_messaging_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:martha/data/firebase/push_firebase.dart';
 import 'package:martha/state/push.dart';
@@ -20,6 +23,21 @@ void main() {
     await push.refresh('mei');
     await pumpEventQueue();
     expect(db.tokens('mei'), {push.deviceId: 'token-1'});
+  });
+
+  test('a tapped notification says its kind, once, whether the app was closed or behind', () async {
+    const swap = RemoteMessage(messageId: 'm1', data: {'link': '/rosters', 'kind': 'swap'});
+    messaging.initial = swap;
+    final opened = <OpenedPush>[];
+    final sub = push.openedLinks.listen(opened.add);
+    // Not waited for: a generator waiting on a stream ends at its next event.
+    addTearDown(() => unawaited(sub.cancel()));
+    await pumpEventQueue();
+    // The one that opened the app, handed over again.
+    FirebaseMessagingPlatform.onMessageOpenedApp.add(swap);
+    FirebaseMessagingPlatform.onMessageOpenedApp.add(const RemoteMessage(messageId: 'm2', data: {'link': '/calendar'}));
+    await pumpEventQueue();
+    expect(opened, [(link: '/rosters', kind: 'swap'), (link: '/calendar', kind: null)]);
   });
 
   /// Signs mei out with no connection: taking her token off waits for one,
@@ -286,6 +304,12 @@ void main() {
 
 /// FCM: a token until it is deleted, then a new one.
 class _Messaging extends Fake implements FirebaseMessaging {
+  /// The notification the app was opened with.
+  RemoteMessage? initial;
+
+  @override
+  Future<RemoteMessage?> getInitialMessage() async => initial;
+
   var _tokenNumber = 1;
   var deleted = 0;
   var offline = false;

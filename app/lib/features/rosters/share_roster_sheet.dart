@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../domain/day.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
 import 'roster_image_pane.dart';
 import 'roster_table_pane.dart';
 import 'roster_text_pane.dart';
@@ -27,7 +28,9 @@ Future<void> showShareRoster(
   required Day month,
   bool everyDuty = false,
 }) async {
-  final prefs = ProviderScope.containerOf(context, listen: false).read(prefsProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final prefs = container.read(prefsProvider);
+  final telemetry = container.read(telemetryProvider);
   final copy = await showAppSheet<CopiedRoster>(
     context,
     expand: true,
@@ -36,6 +39,8 @@ Future<void> showShareRoster(
   if (copy == null || !context.mounted) return;
   // Kept only once it is on the clipboard: not when the browser refuses.
   if (await copyRosterText(context, copy.text)) {
+    final content = copy.format == ShareFormat.table ? 'roster_table' : 'roster_text';
+    telemetry.logEvent('share', {'content_type': content, 'method': 'copy'});
     await keepShareFormat(prefs, copy.format, range: copy.range);
   }
 }

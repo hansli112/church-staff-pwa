@@ -92,11 +92,11 @@ class FakePush implements PushService {
   @override
   Future<void> signedOut() async {}
 
-  /// The links of notifications the user taps.
-  final taps = StreamController<String>.broadcast();
+  /// The notifications the user taps.
+  final taps = StreamController<OpenedPush>.broadcast();
 
   @override
-  Stream<String> get openedLinks => taps.stream;
+  Stream<OpenedPush> get openedLinks => taps.stream;
 
   @override
   Stream<PushNotice> get foreground => notices.stream;
