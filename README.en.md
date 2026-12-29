@@ -19,11 +19,13 @@
 
 Martha, sit is an app for church teams on iPhone, Android and the web. Team members open it and see when they serve and what they're doing, without digging through group chats. It's free, with no paid features and no ads.
 
+<p align="center"><a href="https://youtu.be/UhgTnFJtEzA">Watch the intro video on YouTube</a> (in Chinese)</p>
+
 ## Features
 
-<img src="docs/readme/en-service.webp" alt="A service day, with “I can't make it” next to your own serving" align="right" width="30%">
-
 ### Team members
+
+<img src="docs/readme/en-service.webp" alt="A service day with “I can't make it” next to your own serving" align="right" width="380">
 
 - See your upcoming serving on Home
 - Get notified when you're scheduled, and a reminder before you serve
@@ -31,11 +33,10 @@ Martha, sit is an app for church teams on iPhone, Android and the web. Team memb
 - Find a cover or swap with someone
 
 <br clear="both">
-<br>
-
-<img src="docs/readme/en-swap.webp" alt="Arrange serving: drag a cell onto another week to swap the two" align="right" width="30%">
 
 ### Arranging serving
+
+<img src="docs/readme/en-swap.webp" alt="Arrange serving: drag a cell onto another week to swap the two" align="right" width="380">
 
 - Several weeks in one table; drag a cell onto another week to swap
 - When picking people, see who's unavailable and how often they've served this month
@@ -43,11 +44,10 @@ Martha, sit is an app for church teams on iPhone, Android and the web. Team memb
 - Share a month's schedule as a picture
 
 <br clear="both">
-<br>
-
-<img src="docs/readme/en-attendance.webp" alt="Attendance for each small group meeting" align="right" width="30%">
 
 ### Calendar and meetings
+
+<img src="docs/readme/en-attendance.webp" alt="Attendance settings and counts for a small group" align="right" width="380">
 
 - View and edit your church's Google Calendar in the app
 - Arrange serving for events such as a Christmas night or a retreat
@@ -55,11 +55,10 @@ Martha, sit is an app for church teams on iPhone, Android and the web. Team memb
 - Offering totals per meeting, not per person (off by default)
 
 <br clear="both">
-<br>
-
-<img src="docs/readme/en-invite.webp" alt="The invite page with a new invite link" align="right" width="30%">
 
 ### Church management
+
+<img src="docs/readme/en-invite.webp" alt="The invite page: create an invite link" align="right" width="380">
 
 - Send an invite link; people open it to join
 - Admins, pastors, office staff and leads each have their own permissions
@@ -67,7 +66,6 @@ Martha, sit is an app for church teams on iPhone, Android and the web. Team memb
 - Admins can export all of the church's data
 
 <br clear="both">
-<br>
 
 Sign in with Apple, Google or email.
 
