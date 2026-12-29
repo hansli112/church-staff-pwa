@@ -98,6 +98,9 @@ class _SeasonPictureState extends State<SeasonPicture> {
           heading,
           least: widest([
             small.fontSize! * 4,
+            // Up to four characters are one line: an iPhone's Chinese is a
+            // little over 1em wide (#326).
+            if (duty.characters.length <= 4) measure.width(duty, heading),
             for (final day in days) ...[
               for (final p in day.duty(duty)?.people ?? const <ShownName>[]) nameWidth(p.name),
               for (final name in picture.changes?.at(day.roster, duty)?.removed ?? const <String>[]) nameWidth(name),

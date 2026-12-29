@@ -21,8 +21,9 @@ class DayPicture extends StatelessWidget {
 
   static const width = 360.0;
 
-  /// The duty's room: six characters.
-  static const _dutyWidth = 15.0 * 6;
+  /// The duty's room: six characters, which an iPhone's Chinese sets a
+  /// little over 1em wide each (#326).
+  static const _dutyWidth = 15.0 * 6 + 2;
 
   @override
   Widget build(BuildContext context) => SizedBox(
