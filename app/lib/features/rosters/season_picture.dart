@@ -111,12 +111,10 @@ class _SeasonPictureState extends State<SeasonPicture> {
         ),
     ];
     final table = datesWidth + widths.fold<double>(0, (sum, w) => sum + _gap + w) + (endWidth ?? -_gap) + _gap;
-    final church = body.merge(AppText.subheadline).copyWith(color: c.secondaryLabel);
-    final title = body.merge(AppText.title2);
     final head = widest([
-      measure.width(picture.church, church),
-      measure.width(picture.title, title),
-      measure.width(picture.subtitle ?? '', date),
+      measure.width(picture.church, body.merge(PictureHead.churchStyle(c))),
+      measure.width(picture.title, body.merge(PictureHead.titleStyle)),
+      measure.width(picture.subtitle ?? '', body.merge(PictureHead.datesStyle)),
     ]);
 
     // 沒有聚會 and why on one line, where the duties are too few for it.

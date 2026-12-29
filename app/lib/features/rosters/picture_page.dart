@@ -62,17 +62,30 @@ class PictureHead extends StatelessWidget {
   final String title;
   final String? dates;
 
+  /// What the three are set in, for a picture that measures them.
+  static TextStyle churchStyle(AppColors c) => AppText.subheadline.copyWith(color: c.secondaryLabel);
+  static const titleStyle = AppText.title2;
+  static const datesStyle = AppText.headline;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (church.isNotEmpty) Text(church, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
+        // No wider than the rest of the head, in a picture whose table is.
+        if (church.isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: pictureHeadWidth),
+              child: Text(church, style: churchStyle(c)),
+            ),
+          ),
         _NameAndDates(
           children: [
-            Text(title, style: AppText.title2),
-            if (dates case final dates?) Text(dates, style: AppText.headline),
+            Text(title, style: titleStyle),
+            if (dates case final dates?) Text(dates, style: datesStyle),
           ],
         ),
       ],
@@ -87,18 +100,20 @@ class _NameAndDates extends MultiChildRenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) => _RenderNameAndDates();
 }
 
-class _Line extends ContainerBoxParentData<RenderBox> {}
+class _HeadParentData extends ContainerBoxParentData<RenderBox> {}
 
 /// A [Row] with a baseline that wraps, which neither it nor [Wrap] does; and
 /// with no [LayoutBuilder], as a month's picture asks how wide it would be.
 class _RenderNameAndDates extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _Line>, RenderBoxContainerDefaultsMixin<RenderBox, _Line> {
+    with
+        ContainerRenderObjectMixin<RenderBox, _HeadParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _HeadParentData> {
   /// The least between the two on one line.
-  static const _gap = Space.l;
+  static const _gap = Space.m;
 
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! _Line) child.parentData = _Line();
+    if (child.parentData is! _HeadParentData) child.parentData = _HeadParentData();
   }
 
   /// The wider of the two, not both on one line.
@@ -123,15 +138,15 @@ class _RenderNameAndDates extends RenderBox
     final name = firstChild!..layout(loose, parentUsesSize: true);
     final dates = childAfter(name);
     var height = name.size.height;
-    (name.parentData! as _Line).offset = Offset.zero;
+    (name.parentData! as _HeadParentData).offset = Offset.zero;
     if (dates != null) {
       dates.layout(loose, parentUsesSize: true);
-      final at = dates.parentData! as _Line;
+      final at = dates.parentData! as _HeadParentData;
       if (name.size.width + _gap + dates.size.width <= width) {
         final nameBase = name.getDistanceToBaseline(TextBaseline.alphabetic)!;
         final datesBase = dates.getDistanceToBaseline(TextBaseline.alphabetic)!;
         final base = math.max(nameBase, datesBase);
-        (name.parentData! as _Line).offset = Offset(0, base - nameBase);
+        (name.parentData! as _HeadParentData).offset = Offset(0, base - nameBase);
         at.offset = Offset(width - dates.size.width, base - datesBase);
         height = math.max(base - nameBase + height, base - datesBase + dates.size.height);
       } else {

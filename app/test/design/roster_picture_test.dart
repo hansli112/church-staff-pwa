@@ -46,6 +46,7 @@ void main() {
     AppLanguage language = AppLanguage.zhHant,
     String subtitle = '2027年1月到3月',
     String title = '主日崇拜',
+    String church = '恩典堂',
   }) async {
     await pumpWidgetInApp(
       tester,
@@ -53,7 +54,7 @@ void main() {
         scrollDirection: Axis.horizontal,
         child: SingleChildScrollView(
           child: RosterImage(
-            church: '恩典堂',
+            church: church,
             title: title,
             subtitle: subtitle,
             layout: layout,
@@ -315,6 +316,31 @@ void main() {
         final dates = layout == PictureLayout.list ? '1月3日 週日' : '2027年1月到3月';
         expectBelow(tester, long, dates);
       }
+    });
+
+    testWidgets('16 between the two is room enough for one line', (tester) async {
+      const title = '主日崇拜主日崇拜';
+      await pump(tester, days: [sundays(duties14).first], layout: PictureLayout.list, title: title);
+      expectOneLine(tester, title, '1月3日 週日', margin: 24);
+      final gap = tester.getRect(find.text('1月3日 週日')).left - tester.getRect(find.text(title)).right;
+      expect(gap, lessThan(24), reason: 'else this says nothing of the least');
+    });
+
+    testWidgets('a long church’s name goes on to another line, a month’s picture no wider', (tester) async {
+      const long = '台灣基督教恩典靈糧福音中心附設社區關懷協會大專社青聯合牧區';
+      Future<Size> month(String church) => pump(
+        tester,
+        days: sundays(duties14, months: 1),
+        layout: PictureLayout.dayColumns,
+        church: church,
+      );
+      final short = await month('恩典堂');
+      expect(short.width, greaterThan(420 + 48), reason: 'the table is the widest');
+      expect((await month(long)).width, short.width);
+      final name = tester.renderObject<RenderParagraph>(find.text(long));
+      expect(name.size.width, lessThanOrEqualTo(420));
+      expect(name.size.height, greaterThan(tester.getSize(find.text('2027年1月到3月')).height), reason: 'two lines');
+      expect(name.didExceedMaxLines, isFalse);
     });
 
     testWidgets('long dates in English and German: on the next line where narrow, whole', (tester) async {
