@@ -66,6 +66,7 @@ import 'state/notifications.dart';
 import 'state/providers.dart';
 import 'state/session.dart';
 import 'state/shared_import.dart';
+import 'state/start_link.dart';
 import 'state/app_update.dart';
 
 /// Re-runs the router's redirect whenever the app stage changes.
@@ -107,8 +108,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     );
   }
 
+  // Newer than the page the phone says the app was started on, so it wins.
+  final askedPage = ref.read(startLinkProvider)?.take();
   final router = GoRouter(
-    initialLocation: demoSceneStart ?? Env.current.startRoute,
+    initialLocation: askedPage ?? demoSceneStart ?? Env.current.startRoute,
+    overridePlatformDefaultLocation: askedPage != null,
     refreshListenable: refresh,
     // A link to a page this app does not have (`from=/app` after signing
     // in, `/zh-TW`, the error page's own 首頁 at `/`): home, not an error.

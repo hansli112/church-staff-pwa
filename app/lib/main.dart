@@ -43,6 +43,7 @@ import 'state/providers.dart';
 import 'state/purchase_revenue.dart';
 import 'state/push.dart';
 import 'state/session.dart';
+import 'state/start_link.dart';
 import 'state/support.dart';
 
 Future<void> main() async {
@@ -53,6 +54,9 @@ Future<void> main() async {
   // URL, so a reload or a shared address lands on that page, not its tab.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep this before the first await: any later, links are lost, and no test
+  // would catch it.
+  final startLink = StartLink()..listen();
   lockPortraitOnPhones();
   // Start the entry page's fonts alongside Firebase, in the language last
   // shown here and the browser's (the profile may have another since, or
@@ -181,6 +185,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        startLinkProvider.overrideWithValue(startLink),
         backendProvider.overrideWithValue(backend),
         prefsProvider.overrideWithValue(prefs),
         telemetryProvider.overrideWithValue(telemetry),
