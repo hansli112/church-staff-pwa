@@ -141,6 +141,35 @@ void main() {
       });
     }
 
+    testWidgets('a two-line row with a button is as tall as one without, its text as far in', (tester) async {
+      await pumpWidgetInApp(
+        tester,
+        ListSection(
+          children: [
+            const ListRow(title: '青年', subtitle: '還沒填'),
+            ListRow(
+              title: '成人',
+              subtitle: '1 個未填',
+              tight: true,
+              action: RowButton(compact: true, label: '填寫', onPressed: () {}),
+            ),
+            ListRow(
+              title: '兒童',
+              tight: true,
+              action: RowButton(compact: true, label: '填寫', onPressed: () {}),
+            ),
+          ],
+        ),
+      );
+      final rows = find.byType(ListRow);
+      expect(tester.getSize(rows.at(0)).height, 66);
+      expect(tester.getSize(rows.at(1)).height, 66);
+      expect(tester.getTopLeft(findShown('成人')).dy - tester.getTopLeft(rows.at(1)).dy, 11);
+      expect(tester.getBottomLeft(rows.at(1)).dy - tester.getBottomLeft(findShown('1 個未填')).dy, 11);
+      // One line: the button sets the height.
+      expect(tester.getSize(rows.at(2)).height, 52);
+    });
+
     testWidgets('buttons are at least 48 tall', (tester) async {
       await pumpWidgetInApp(
         tester,
