@@ -219,7 +219,7 @@
   "colorNameGrey": "Gris",
   "eventTheme": "Tema",
   "themeOf": "Tema del {date}",
-  "themeHint": "Año Nuevo, Viernes Santo…",
+  "themeHint": "Título del mensaje, texto bíblico…",
   "deleteTheme": "Eliminar tema",
   "themeUpdated": "Tema actualizado",
   "themeDeleted": "Tema eliminado",

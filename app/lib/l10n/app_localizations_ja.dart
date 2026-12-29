@@ -645,7 +645,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get themeHint => '新年感謝、受難日…';
+  String get themeHint => '説教題、聖書箇所…';
 
   @override
   String get deleteTheme => 'テーマを削除';

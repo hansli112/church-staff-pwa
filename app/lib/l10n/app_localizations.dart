@@ -1263,7 +1263,7 @@ abstract class L10n {
   /// Greyed in the 每週主題 sheet's empty field
   ///
   /// In zh, this message translates to:
-  /// **'新年感恩、受難節…'**
+  /// **'講題、經文…'**
   String get themeHint;
 
   /// No description provided for @deleteTheme.

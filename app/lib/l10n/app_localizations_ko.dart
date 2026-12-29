@@ -646,7 +646,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get themeHint => '신년 감사, 성금요일…';
+  String get themeHint => '설교 제목, 본문 말씀…';
 
   @override
   String get deleteTheme => '주제 삭제';

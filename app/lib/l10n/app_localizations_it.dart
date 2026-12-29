@@ -653,7 +653,7 @@ class L10nIt extends L10n {
   }
 
   @override
-  String get themeHint => 'Capodanno, Venerdì Santo…';
+  String get themeHint => 'Titolo del sermone, testo biblico…';
 
   @override
   String get deleteTheme => 'Elimina il tema';

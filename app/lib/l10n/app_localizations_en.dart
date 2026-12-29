@@ -653,7 +653,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get themeHint => 'New Year, Good Friday…';
+  String get themeHint => 'Sermon title, Bible passage…';
 
   @override
   String get deleteTheme => 'Delete theme';
