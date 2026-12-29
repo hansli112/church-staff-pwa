@@ -109,10 +109,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   }
 
   // Newer than the page the phone says the app was started on, so it wins.
-  final asked = ref.read(startLinkProvider)?.take();
+  final askedPage = ref.read(startLinkProvider)?.take();
   final router = GoRouter(
-    initialLocation: asked ?? demoSceneStart ?? Env.current.startRoute,
-    overridePlatformDefaultLocation: asked != null,
+    initialLocation: askedPage ?? demoSceneStart ?? Env.current.startRoute,
+    overridePlatformDefaultLocation: askedPage != null,
     refreshListenable: refresh,
     // A link to a page this app does not have (`from=/app` after signing
     // in, `/zh-TW`, the error page's own 首頁 at `/`): home, not an error.

@@ -54,6 +54,8 @@ Future<void> main() async {
   // URL, so a reload or a shared address lands on that page, not its tab.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep this before the first await: any later, links are lost, and no test
+  // would catch it.
   final startLink = StartLink()..listen();
   lockPortraitOnPhones();
   // Start the entry page's fonts alongside Firebase, in the language last

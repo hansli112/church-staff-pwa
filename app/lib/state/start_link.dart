@@ -34,5 +34,5 @@ class StartLink with WidgetsBindingObserver {
   }
 }
 
-/// Listening since main; none in a test that does not start the app so.
+/// Listening since main; null in tests that do not set it.
 final startLinkProvider = Provider<StartLink?>((ref) => null);
