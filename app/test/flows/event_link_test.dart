@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -28,8 +30,8 @@ Finder inAgenda(String text) => find.descendant(of: find.byType(ListSection), ma
 /// The day picked on the month grid shown.
 Day? picked(WidgetTester tester) => tester.widget<MonthGrid>(find.byType(MonthGrid)).selected;
 
-MemoryBackend church() {
-  final b = seededChurch()..connectCalendar('grace', calendarName: '教會行事曆');
+MemoryBackend church({DateTime Function() clock = testClock}) {
+  final b = seededChurch(clock: clock)..connectCalendar('grace', calendarName: '教會行事曆');
   b.calendarEvents['grace'] = [
     CalendarEvent(id: 'a', title: '敬拜團練習', start: DateTime(2026, 11, 15, 19), end: DateTime(2026, 11, 15, 21)),
     CalendarEvent(id: 'b', title: '同工會', start: DateTime(2026, 11, 20, 19), end: DateTime(2026, 11, 20, 21)),
@@ -86,12 +88,58 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
   });
 
-  testWidgets('the address in a browser, the month grid put away', (tester) async {
-    await pump(tester, more: {'calendar_month_grid': false});
+  testWidgets('the month grid put away: the whole month, brought to the day', (tester) async {
+    final b = church();
+    b.calendarEvents['grace'] = [
+      ...b.calendarEvents['grace']!,
+      for (var d = 1; d <= 30; d++)
+        if (d != 15 && d != 20)
+          CalendarEvent(id: 'd$d', title: '聚集 $d', start: DateTime(2026, 11, d, 9), end: DateTime(2026, 11, d, 10)),
+    ]..sort((x, y) => x.start.compareTo(y.start));
+    await pumpApp(tester, b, savedPrefs: {...prefs, 'calendar_month_grid': false});
     await go(tester, '/calendar?day=2026-11-15');
-    expect(inAgenda('敬拜團練習'), findsOneWidget);
-    expect(inAgenda('同工會'), findsNothing);
+    final list = tester.getRect(find.byType(CustomScrollView));
+    expect(tester.getTopLeft(inAgenda('敬拜團練習')).dy, inInclusiveRange(list.top, list.top + 100));
+    // The rest of the month is there, the days before above.
+    expect(inAgenda('聚集 16'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await settle(tester);
+    expect(inAgenda('聚集 13'), findsOneWidget);
   });
+
+  for (final gridShown in [true, false]) {
+    testWidgets('on 行事曆 already, its month read a while ago: an event added since is there (grid $gridShown)', (
+      tester,
+    ) async {
+      var now = testNow;
+      final push = FakePush();
+      final b = church(clock: () => now);
+      await pumpApp(
+        tester,
+        b,
+        savedPrefs: {...prefs, 'calendar_month_grid': gridShown},
+        overrides: [pushServiceProvider.overrideWithValue(push)],
+      );
+      await go(tester, '/calendar?day=2026-11-20');
+      expect(inAgenda('同工會'), findsOneWidget);
+
+      now = now.add(const Duration(minutes: 5));
+      b.calendarEvents['grace'] = [
+        CalendarEvent(id: 'new', title: '禱告會', start: DateTime(2026, 11, 3, 19), end: DateTime(2026, 11, 3, 21)),
+        ...b.calendarEvents['grace']!,
+      ];
+      final held = b.calendarEventsHeld = Completer<void>();
+      push.taps.add((link: '/c/grace?to=%2Fcalendar%3Fday%3D2026-11-03&notification=n1', kind: 'event'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(shownText('這天沒有活動'), findsNothing, reason: 'still being read');
+      held.complete();
+      b.calendarEventsHeld = null;
+      await settle(tester);
+      expect(inAgenda('禱告會'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 31));
+    });
+  }
 
   testWidgets('a day with nothing on it, as a cancelled event leaves it', (tester) async {
     await pump(tester);

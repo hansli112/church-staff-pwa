@@ -236,7 +236,18 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
             persist: false,
             action: link == null
                 ? null
-                : SnackBarAction(label: L10n.of(messenger.context).pushView, onPressed: () => router.go(link)),
+                : SnackBarAction(
+                    label: L10n.of(messenger.context).pushView,
+                    onPressed: () {
+                      // The same push, tapped in the app: the system showed none.
+                      countNotificationTap(
+                        ref.read(telemetryProvider),
+                        NotificationKind.values.asNameMap()[n.kind],
+                        from: 'push',
+                      );
+                      router.go(link);
+                    },
+                  ),
           ),
         );
     });

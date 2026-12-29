@@ -782,6 +782,21 @@ describe('安排服事 (#90)', () => {
     assert.deepEqual(await notify(), { people: 1, later: false });
   });
 
+  test('通知: several days open the earliest they were newly put on, else the earliest taken off (#338c)', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['志豪'])]);
+    await write('C1', '2026-10-18', [duty('招待', ['志豪'])]);
+    await told();
+    pushed.length = 0;
+    await plan('2026-10-11', [duty('司琴', []), duty('招待', [])]);
+    await plan('2026-10-18', [duty('招待', []), duty('司琴', ['美玉'])]);
+    await notify();
+    const links = Object.fromEntries(pushed.map((p) => [p.tokens[0], p.link]));
+    // 美玉: off 10/11, on 10/18. 志豪: off both.
+    assert.equal(links['tok-mei'], '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-18');
+    assert.equal(links['tok-hao'], '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11');
+  });
+
   test('taken off a day arranged before: told so; their own edits are not news', async () => {
     await church();
     await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);

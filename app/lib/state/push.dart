@@ -59,13 +59,16 @@ typedef OpenedPush = ({String link, String? kind});
 
 /// A notification received while the app is open.
 class PushNotice {
-  const PushNotice({required this.title, required this.body, this.link});
+  const PushNotice({required this.title, required this.body, this.link, this.kind});
 
   final String title;
   final String body;
 
   /// App route to open, as in [PushService.openedLinks].
   final String? link;
+
+  /// The push's `kind`, as in [OpenedPush].
+  final String? kind;
 }
 
 class NoPush implements PushService {

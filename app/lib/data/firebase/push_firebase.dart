@@ -360,10 +360,12 @@ class FirebasePushService implements PushService {
   @override
   Stream<PushNotice> get foreground => FirebaseMessaging.onMessage.map((m) {
     final link = m.data['link'];
+    final kind = m.data['kind'];
     return PushNotice(
       title: m.notification?.title ?? '',
       body: m.notification?.body ?? '',
       link: link is String ? link : null,
+      kind: kind is String ? kind : null,
     );
   });
 

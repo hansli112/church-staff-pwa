@@ -8,10 +8,12 @@ import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/features/rosters/share_roster_sheet.dart';
 import 'package:martha/state/providers.dart';
+import 'package:martha/state/session.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
+import '../support/telemetry.dart';
 
 // 複製文字: a service's roster, or an event's, as plain lines on the
 // clipboard. The tests start on Thursday 1 October 2026: 10/4 (聖餐) and
@@ -202,7 +204,8 @@ void main() {
     for (final (who, member) in [('a 同工 looking', staffHao), ('an admin arranging', pastor)]) {
       testWidgets('one tap copies it, for $who', (tester) async {
         final out = captureOutbox(tester);
-        await pumpApp(tester, church(as: member));
+        final telemetry = RecordingTelemetry();
+        await pumpApp(tester, church(as: member), overrides: [telemetryProvider.overrideWithValue(telemetry)]);
         await go(tester, '/rosters/event/xmas');
         await tester.tap(find.byTooltip('複製文字'));
         await settle(tester);
@@ -211,6 +214,9 @@ void main() {
           copied(['10月9日 週五\n司會：林同工\n場地佈置：待定'], title: '聖誕晚會服事表'),
         ]);
         expect(find.text('已複製服事表'), findsOneWidget);
+        expect(telemetry.named('share'), [
+          {'content_type': 'roster_text', 'method': 'copy'},
+        ]);
       });
     }
   });

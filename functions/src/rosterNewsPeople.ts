@@ -393,7 +393,13 @@ export const people: Audience = {
       const on: [string, string, string[]][] = [];
       const off: [string, string, string[]][] = [];
       const served = new Set<string>();
-      let first: { serviceId: string | null; dateKey: string; event: PushDay['event'] } | null = null;
+      type Opens = { serviceId: string | null; dateKey: string; event: PushDay['event'] };
+      // The day the push opens: the earliest they were put on, else the earliest taken off (as [tell], #338c).
+      let putOn: Opens | null = null;
+      let takenOff: Opens | null = null;
+      // The earliest; of two on one day, the first by service, not by how they were read.
+      const earlier = (was: Opens | null, at: Opens) =>
+        !was || at.dateKey < was.dateKey || (at.dateKey === was.dateKey && (at.serviceId ?? '') < (was.serviceId ?? '')) ? at : was;
       for (const { e, day, dateKey, told: news } of mine) {
         // Their own 通知: they know.
         if (!news || uid === byOf(e)) continue;
@@ -403,15 +409,15 @@ export const people: Audience = {
         if (news.removed.length) off.push([dateKey, service, news.removed]);
         served.add(service);
         const serviceId = day?.serviceId ?? (e.get('serviceId') as string | null);
-        // The earliest day; of two on one day, the first by service, not by how they were read.
-        if (!first || dateKey < first.dateKey || (dateKey === first.dateKey && (serviceId ?? '') < (first.serviceId ?? ''))) {
-          first = { serviceId, dateKey, event: day?.event ?? null };
-        }
+        const opens = { serviceId, dateKey, event: day?.event ?? null };
+        if (news.added.length) putOn = earlier(putOn, opens);
+        else takenOff = earlier(takenOff, opens);
       }
-      if (first) {
+      const opened = putOn ?? takenOff;
+      if (opened) {
         // Of several services, one push for all: each line says its own.
         const service = [...served].join(' / ');
-        const about = pushDay(church, first, service);
+        const about = pushDay(church, opened, service);
         const names = await groupNamesIn(deps, cid, [...on, ...off].flatMap(([, , duties]) => duties));
         const lines = (w: Words, list: [string, string, string[]][]) =>
           [...list]

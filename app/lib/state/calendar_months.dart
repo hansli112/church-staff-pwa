@@ -157,6 +157,19 @@ class CalendarMonths {
     unawaited(_readBehind(month, m, m.error == null ? m.events : null));
   }
 
+  /// [month] read anew behind whatever it shows, for one just told of
+  /// something in it. One being read for the first time is new enough.
+  Future<void> readAnew(String month) async {
+    if (_closed) return;
+    final m = _months[month] ??= _Month();
+    if (m.reading case final reading? when m.events == null) {
+      // Its failure shows in whatever shows the month.
+      return reading.then<void>((_) {}, onError: (_) {});
+    }
+    if (m.view == null) _leave(month);
+    await _readBehind(month, m, m.error == null ? m.events : null);
+  }
+
   /// [month] as this device saved it for the calendar read now, if it did.
   CachedCalendarMonth? _persisted(String month) {
     final authorized = _cacheScope;

@@ -16,14 +16,15 @@ import '../support/telemetry.dart';
 void main() {
   testWidgets('a notification arriving with the app open shows, and opens its page', (tester) async {
     final push = FakePush();
+    final telemetry = RecordingTelemetry();
     await pumpApp(
       tester,
       seededChurch(),
       savedPrefs: {'roster_notifications_asked': true},
-      overrides: [pushServiceProvider.overrideWithValue(push)],
+      overrides: [pushServiceProvider.overrideWithValue(push), telemetryProvider.overrideWithValue(telemetry)],
     );
 
-    push.notices.add(const PushNotice(title: '恩典堂', body: '你被排進 10/4 主日崇拜：司琴', link: '/rosters'));
+    push.notices.add(const PushNotice(title: '恩典堂', body: '你被排進 10/4 主日崇拜：司琴', link: '/rosters', kind: 'rosterChange'));
     await settle(tester);
     expect(find.text('恩典堂：你被排進 10/4 主日崇拜：司琴'), findsOneWidget);
 
@@ -31,6 +32,10 @@ void main() {
     await settle(tester);
     final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
     expect(router.state.uri.path, '/rosters');
+    // Once, as from a push; showing it was not a tap.
+    expect(telemetry.named('notification_tap'), [
+      {'kind': 'rosterChange', 'from': 'push'},
+    ]);
   });
 
   testWidgets('a tapped push is counted by its kind alone, as from a push', (tester) async {

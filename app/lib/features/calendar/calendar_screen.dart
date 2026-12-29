@@ -108,10 +108,8 @@ const _paletteSize = 44.0;
 /// Whether [key] is the one filter ticked.
 bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.single == key;
 
-/// 行事曆: the church's events month by month, with or without a Google
-/// calendar connected, a month grid above an agenda of the days with events.
-/// Shows [day] of a link to `/calendar?day=`: its month, the day picked, as
-/// tapped there. A day that reads as none leaves 行事曆 as it is.
+/// Shows [day] of a link to `/calendar?day=`: its month, read anew, and the
+/// day picked, as tapped there; with the grid put away, brought to the day. A day that reads as none leaves 行事曆 as it is.
 class DayFromLink extends ConsumerStatefulWidget {
   const DayFromLink({super.key, required this.day, required this.child});
 
@@ -135,8 +133,11 @@ class _DayFromLinkState extends ConsumerState<DayFromLink> {
       _shown = widget.day;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        ref.read(calendarLinkedDayProvider.notifier).open(day);
         ref.read(calendarMonthProvider.notifier).show(day.midnight);
-        ref.read(calendarSelectedDayProvider.notifier).select(day);
+        // Picked with no grid to unpick it on, the rest of the month would
+        // look gone.
+        if (ref.read(monthGridShownProvider)) ref.read(calendarSelectedDayProvider.notifier).select(day);
         // The same link again, from another notification, shows it again.
         // Pushed over the 通知列表 it stays, for going back there.
         final router = GoRouter.of(context);
@@ -149,6 +150,8 @@ class _DayFromLinkState extends ConsumerState<DayFromLink> {
   }
 }
 
+/// 行事曆: the church's events month by month, with or without a Google
+/// calendar connected, a month grid above an agenda of the days with events.
 class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key});
 
@@ -612,11 +615,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
   /// The picked day's section, brought into view when the day is picked.
   final _pickedDay = GlobalKey();
 
-  /// This month's first row of today or after (an event still on today,
-  /// begun before it, too), brought up when the month opens.
-  final _todayRow = GlobalKey();
+  /// The row brought up: this month's first of today or after (an event
+  /// still on today, begun before it, too) when the month opens, or that of
+  /// the day a link asked for.
+  final _topRow = GlobalKey();
 
-  /// Whether this month was brought to [_todayRow] since it opened.
+  /// Whether this month was brought to [_topRow] since it opened.
   bool _scrolledToToday = false;
 
   /// The month whose neighbours were last read ahead.
@@ -645,15 +649,25 @@ class _AgendaState extends ConsumerState<_Agenda> {
     });
   }
 
-  /// This month opens on [_todayRow]: what is past is above, scrolled
+  /// This month opens on [_topRow]: what is past is above, scrolled
   /// away. Once, when its events are first shown; not on a small screen,
   /// whose grid scrolls with the rows and would go out of view.
   void _scrollToToday() {
     _scrolledToToday = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final row = _todayRow.currentContext;
+      final row = _topRow.currentContext;
       if (!mounted || row == null) return;
       _bringUp(row);
+    });
+  }
+
+  /// The day a link asked for is read: shown, and with [scroll] brought up.
+  void _showLinked({required bool scroll}) {
+    if (scroll) _scrolledToToday = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_topRow.currentContext case final row? when scroll) _bringUp(row);
+      ref.read(calendarLinkedDayProvider.notifier).shown();
     });
   }
 
@@ -760,6 +774,9 @@ class _AgendaState extends ConsumerState<_Agenda> {
     final picked = ref.watch(calendarSelectedDayProvider);
     final selected = picked != null && picked.year == month.year && picked.month == month.month ? picked : null;
     final gridShown = ref.watch(monthGridShownProvider);
+    final asked = ref.watch(calendarLinkedDayProvider);
+    final linked = asked != null && asked.day.year == month.year && asked.day.month == month.month ? asked : null;
+    final reading = linked?.reading ?? false;
     final me = ref.watch(meProvider).value;
     final filter = ref.watch(shownCalendarFilterProvider);
     final churchGroups = ref.watch(churchGroupsProvider);
@@ -843,7 +860,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
             // iPhone's and Google's calendars.
             for (final h in holidaysOnDay) holidayRow(h),
             for (final e in onDay) row(e),
-            if (onDay.isEmpty) _NothingOn(l10n.calNoEventsThatDay),
+            // Not said while it may only not be read yet.
+            if (onDay.isEmpty && !reading) _NothingOn(l10n.calNoEventsThatDay),
             if (canEdit)
               ListRow(
                 leading: const Icon(Symbols.add_rounded),
@@ -868,16 +886,21 @@ class _AgendaState extends ConsumerState<_Agenda> {
       // One list, the day beside its first event as on the 服事表 tab: a
       // heading and a card a day made a month of one-event days long.
       final days = byDay.keys.toList()..sort();
-      final todayRow = days
-          .where(
-            (d) => byDay[d]!.any(
-              (x) => switch (x) {
-                _ListedHoliday(:final h) => h.daysWithin(today, shownMonth.lastOfMonth) != null,
-                _ListedEvent(:final e) => e.daysWithin(today, shownMonth.lastOfMonth) != null,
-              },
-            ),
-          )
-          .firstOrNull;
+      // With the grid put away, a linked day is shown by scrolling to it.
+      final from = linked != null && !gridShown ? linked.day : today;
+      final topRow =
+          days
+              .where(
+                (d) => byDay[d]!.any(
+                  (x) => switch (x) {
+                    _ListedHoliday(:final h) => h.daysWithin(from, shownMonth.lastOfMonth) != null,
+                    _ListedEvent(:final e) => e.daysWithin(from, shownMonth.lastOfMonth) != null,
+                  },
+                ),
+              )
+              .firstOrNull ??
+          // Nothing on a linked day or after: the month's last.
+          (from == today ? null : days.lastOrNull);
       agenda = [
         ListSection(
           children: [
@@ -886,12 +909,12 @@ class _AgendaState extends ConsumerState<_Agenda> {
                 switch (x) {
                   _ListedHoliday(:final h) => holidayRow(
                     h,
-                    key: i == 0 && d == todayRow ? _todayRow : null,
+                    key: i == 0 && d == topRow ? _topRow : null,
                     leading: i == 0 ? dayBlock(d, today) : const SizedBox(width: DateBlock.minWidth),
                   ),
                   _ListedEvent(:final e) => row(
                     e,
-                    key: i == 0 && d == todayRow ? _todayRow : null,
+                    key: i == 0 && d == topRow ? _topRow : null,
                     leading: i == 0
                         ? dayBlock(
                             d,
@@ -923,6 +946,7 @@ class _AgendaState extends ConsumerState<_Agenda> {
       ),
       data: (all) {
         if (loaded.isNotEmpty || selected != null) return null;
+        if (reading) return const DelayedSpinner();
         nothingOn = true;
         // Events this month, but none under the filter: say which, and
         // the way to the rest (2026-12-06, 「全教會活動」「清除篩選」 read
@@ -963,7 +987,10 @@ class _AgendaState extends ConsumerState<_Agenda> {
             MediaQuery.textScalerOf(context).scale(_agendaMinHeight);
         final cardStays = pinned && MediaQuery.textScalerOf(context).scale(1) <= 1.15;
         final thisMonth = month == DateTime(today.year, today.month);
-        if (!_scrolledToToday &&
+        if (linked != null && !linked.reading && events.hasValue) {
+          _showLinked(scroll: !gridShown && !nothingOn);
+        } else if (linked == null &&
+            !_scrolledToToday &&
             pinned &&
             (card == null || cardStays) &&
             thisMonth &&
