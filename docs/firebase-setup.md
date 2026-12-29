@@ -94,6 +94,8 @@ cd app
 
 - SwiftPM 的套件版本鎖在 `app/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`（`Runner.xcodeproj/project.xcworkspace` 底下也有一份），兩份都要進 git。建版後這兩個檔有變，就和 release 一起 commit；沒進 git，之後重建會拿到較新的套件，修補會被判成原生差異（1.0.11+38 就是這樣）。
 - 建版時資料夾的絕對路徑會編進主程式，所以 iOS 一律在固定的 `.claude/worktrees/release` 建 release，之後對它推修補時，把那一版的 commit checkout 到同一個路徑再建。換資料夾建，約 1000 個函式會被判成原生差異。
+- **1.0.15+42 的修補要在 `.claude/worktrees/ship-1015`（`683690cc`）建**，只把 `app/lib` 換成要發的內容，`app/ios`、`app/android` 維持那個 commit 的。1.0.16 起 main 多了主畫面小工具（#318）的原生檔，直接用 main 建會出現原生差異。
+- 1.0.16+43 在 `.claude/worktrees/ship-1016` 建，修補也在那裡建。
 - 1.0.11+38 的鎖檔在 `ios-38-package-resolved` 分支，它是在 `.claude/worktrees/release-1.0.11` 建的。
 
 **iOS 簽章與上傳**（不用 Xcode 登入）：Release 用手動簽章，憑證「Apple Distribution: Hsueh Han Lee」和描述檔「Martha sit App Store」都是用 App Store Connect API 金鑰建的（見 `app/ios/ExportOptions.plist`）。私鑰在 Mac 的登入鑰匙圈，備份在 `~/.appstoreconnect/signing/`；換電腦要把那裡的 `distribution.p12` 匯入鑰匙圈，描述檔放進 `~/Library/MobileDevice/Provisioning Profiles/`。第一次簽章時 macOS 會問 codesign 能不能用這把鑰匙，輸入 Mac 密碼按「永遠允許」。用上面的 `shorebird release ios` 建好，再上傳到 TestFlight：
@@ -244,7 +246,7 @@ OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Googl
 | | site | 網址 |
 |---|---|---|
 | dev | `marthasit-region-dev` | <https://marthasit-region-dev.web.app/region.json> |
-| prod | `marthasit-region`（還沒建） | <https://marthasit-region.web.app/region.json> |
+| prod | `marthasit-region`（2026-12-29 建好） | <https://marthasit-region.web.app/region.json> |
 
 不放在主站，是因為 Hosting 的 [`i18n`](https://firebase.google.com/docs/hosting/i18n-rewrites) 是整個 site 的設定：主站開了，每個檔的 CDN 快取都會依瀏覽器語言和國家拆開。
 
