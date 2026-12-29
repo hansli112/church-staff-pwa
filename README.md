@@ -1,10 +1,13 @@
+<h1 align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-zh-Hant-dark.webp">
+<img src="docs/readme/banner-zh-Hant-light.webp" alt="馬大別忙：教會同工的服事表。" width="100%">
+</picture>
+</h1>
+
 <div align="center">
 
-<img src="app/web/icons/Icon-512.png" alt="" width="112" height="112">
-
-# 馬大別忙
-
-**教會同工的服事表。**<br>服事表一起排、隨時看，排到你就通知你。
+**服事表一起排、隨時看，排到你就通知你。**
 
 [![CI](https://github.com/hansli112/marthasit/actions/workflows/martha-ci.yml/badge.svg?branch=main)](https://github.com/hansli112/marthasit/actions/workflows/martha-ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -14,40 +17,57 @@
 
 </div>
 
-<p align="center">
-  <img src="docs/readme/zh-Hant-home.webp" alt="首頁列出我接下來的服事和近期活動" width="174">
-  <img src="docs/readme/zh-Hant-plan.webp" alt="安排服事：好幾週排成一張表" width="174">
-  <img src="docs/readme/zh-Hant-calendar.webp" alt="行事曆分頁的月曆和活動清單" width="174">
-  <img src="docs/readme/zh-Hant-attendance.webp" alt="小組每次聚會的人數" width="174">
-</p>
-
 馬大別忙是給教會同工用的 App，支援 iPhone、Android 和網頁。打開就知道自己哪天服事、負責什麼，不用在一堆 LINE 群組裡找訊息。免費，沒有付費功能，也沒有廣告。
 
 ## 功能
 
+<img src="docs/readme/zh-Hant-service.webp" alt="服事表某一天的畫面：自己的服事旁邊可以按「我不行」" align="right" width="30%">
+
 ### 同工
+
 - 首頁列出接下來的服事
 - 被排進服事表時收到通知，服事前收到提醒
 - 事先標好不能服事的日子
 - 臨時不行可以找人代，也能交換服事
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/zh-Hant-swap.webp" alt="安排服事：把一格拖到另一週，兩週的人就對調" align="right" width="30%">
+
 ### 安排服事
+
 - 好幾週排成一張表，拖一格就跟別週對調
 - 選人時看得到誰那天不行、這個月排了幾次
 - 服事表拍照，或選 PDF、Word、Excel 檔匯入
 - 把一個月的服事表做成圖片分享
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/zh-Hant-attendance.webp" alt="小組每次聚會的人數" align="right" width="30%">
+
 ### 行事曆和聚會
+
 - 連接教會的 Google 日曆，在 App 裡查看和編輯活動
 - 聖誕晚會、退修會這類活動也能排服事表
 - 小組長聚會後填人數，忘了填會提醒
 - 奉獻統計（預設關閉），只記每場總額，不記個人
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/zh-Hant-invite.webp" alt="邀請頁建立邀請連結" align="right" width="30%">
+
 ### 教會管理
+
 - 傳邀請連結，同工點開就能加入
 - 管理員、牧者、行政和負責人各有自己的權限
 - 服事表異動可以轉發到教會自己的工具，例如用 n8n 傳到 LINE
 - 管理員可以匯出教會的全部資料
+
+<br clear="both">
+<br>
 
 可以用 Apple、Google 或 email 登入。每項功能的畫面見[功能介紹](https://marthasit.com/features)，操作方式見[使用教學](https://marthasit.com/blog/)。
 

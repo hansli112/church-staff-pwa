@@ -1,10 +1,13 @@
+<h1 align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-en-dark.webp">
+<img src="docs/readme/banner-en-light.webp" alt="Martha, sit: a serving schedule for your church team." width="100%">
+</picture>
+</h1>
+
 <div align="center">
 
-<img src="app/web/icons/Icon-512.png" alt="" width="112" height="112">
-
-# Martha, sit
-
-**A serving schedule for your church team.**<br>Plan it together, and get notified when you serve.
+**Plan it together, and get notified when you serve.**
 
 [![CI](https://github.com/hansli112/marthasit/actions/workflows/martha-ci.yml/badge.svg?branch=main)](https://github.com/hansli112/marthasit/actions/workflows/martha-ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -14,40 +17,57 @@
 
 </div>
 
-<p align="center">
-  <img src="docs/readme/en-home.webp" alt="Home lists your upcoming serving and events" width="174">
-  <img src="docs/readme/en-plan.webp" alt="Arrange serving: several weeks in one table" width="174">
-  <img src="docs/readme/en-calendar.webp" alt="Calendar with the month view and a list of events" width="174">
-  <img src="docs/readme/en-attendance.webp" alt="Attendance for each small group meeting" width="174">
-</p>
-
 Martha, sit is an app for church teams on iPhone, Android and the web. Team members open it and see when they serve and what they're doing, without digging through group chats. It's free, with no paid features and no ads.
 
 ## Features
 
+<img src="docs/readme/en-service.webp" alt="A service day, with “I can't make it” next to your own serving" align="right" width="30%">
+
 ### Team members
+
 - See your upcoming serving on Home
 - Get notified when you're scheduled, and a reminder before you serve
 - Mark the days you can't serve
 - Find a cover or swap with someone
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/en-swap.webp" alt="Arrange serving: drag a cell onto another week to swap the two" align="right" width="30%">
+
 ### Arranging serving
+
 - Several weeks in one table; drag a cell onto another week to swap
 - When picking people, see who's unavailable and how often they've served this month
 - Import from a photo of a schedule, or a PDF, Word or Excel file
 - Share a month's schedule as a picture
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/en-attendance.webp" alt="Attendance for each small group meeting" align="right" width="30%">
+
 ### Calendar and meetings
+
 - View and edit your church's Google Calendar in the app
 - Arrange serving for events such as a Christmas night or a retreat
 - Small group leaders fill in attendance, with a reminder if they forget
 - Offering totals per meeting, not per person (off by default)
 
+<br clear="both">
+<br>
+
+<img src="docs/readme/en-invite.webp" alt="The invite page with a new invite link" align="right" width="30%">
+
 ### Church management
+
 - Send an invite link; people open it to join
 - Admins, pastors, office staff and leads each have their own permissions
 - Forward schedule changes to your own tools, for example to LINE through n8n
 - Admins can export all of the church's data
+
+<br clear="both">
+<br>
 
 Sign in with Apple, Google or email.
 
