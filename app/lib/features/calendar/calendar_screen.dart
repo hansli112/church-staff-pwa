@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/dates.dart';
@@ -109,6 +110,45 @@ bool _isOnly(Set<String> filter, String key) => filter.length == 1 && filter.sin
 
 /// 行事曆: the church's events month by month, with or without a Google
 /// calendar connected, a month grid above an agenda of the days with events.
+/// Shows [day] of a link to `/calendar?day=`: its month, the day picked, as
+/// tapped there. A day that reads as none leaves 行事曆 as it is.
+class DayFromLink extends ConsumerStatefulWidget {
+  const DayFromLink({super.key, required this.day, required this.child});
+
+  final String? day;
+  final Widget child;
+
+  @override
+  ConsumerState<DayFromLink> createState() => _DayFromLinkState();
+}
+
+class _DayFromLinkState extends ConsumerState<DayFromLink> {
+  /// The day last shown, so a rebuild does not pick it again.
+  String? _shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = Day.tryParse(widget.day);
+    if (day == null) {
+      _shown = null;
+    } else if (_shown != widget.day) {
+      _shown = widget.day;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(calendarMonthProvider.notifier).show(day.midnight);
+        ref.read(calendarSelectedDayProvider.notifier).select(day);
+        // The same link again, from another notification, shows it again.
+        // Pushed over the 通知列表 it stays, for going back there.
+        final router = GoRouter.of(context);
+        if (router.routerDelegate.currentConfiguration.last is! ImperativeRouteMatch) {
+          router.go('/calendar');
+        }
+      });
+    }
+    return widget.child;
+  }
+}
+
 class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key});
 
