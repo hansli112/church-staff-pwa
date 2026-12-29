@@ -1,6 +1,7 @@
 ---
 title: Keine Benachrichtigungen?
 date: 2026-10-31
+updated: 2026-12-29
 description: In der Handy-App erlaubst du Benachrichtigungen. Im Web fügst du sie zuerst zum Home-Bildschirm deines Handys hinzu oder erlaubst Benachrichtigungen im Browser deines Computers. Außerdem: welche Benachrichtigungen es gibt und wann sie kommen.
 ---
 
@@ -14,7 +15,7 @@ Auch ohne Push-Benachrichtigungen verpasst du nichts: Die Glocke oben rechts auf
 
 ## Handy-App
 
-Beim ersten Öffnen der App wird nach Benachrichtigungen gefragt. Tippe auf **Benachrichtigungen einschalten** und dann auf „Erlauben“.
+Nachdem du einer Gemeinde beigetreten bist oder eine angelegt hast, fragt die App nach Benachrichtigungen. Tippe auf **Benachrichtigungen einschalten** und dann auf „Erlauben“.
 
 Wenn du sie damals nicht erlaubt hast, zeigen der Start-Tab und **Einstellungen** → **Benachrichtigungen** **In den Systemeinstellungen einschalten**. Tippe darauf, um direkt zu den Benachrichtigungen von Martha, sit in den Einstellungen deines Handys zu springen. Schalte sie ein und komm zurück zur App.
 
@@ -41,14 +42,15 @@ Wenn du Benachrichtigungen früher blockiert hast, fragt dein Browser nicht noch
 Unter **Einstellungen** → **Benachrichtigungen** kannst du jede einzeln ein- oder ausschalten:
 
 - **Dienst-Erinnerungen:** Anfangs montags um 19 Uhr, mit den Diensten dieser Woche. Hake **Montags**, eine Anzahl von **Tagen vorher** (1 bis 14) oder beides an. Die Stunde änderst du unter **Uhrzeit der Erinnerung**, von 6 bis 22 Uhr.
-- **Änderungen im Dienstplan:** Wenn du für einen Dienst eingeteilt oder daraus genommen wirst.
+- **Änderungen im Dienstplan:** Wenn du für einen Dienst eingeteilt oder daraus genommen wirst. Bei Familienmitgliedern ohne Konto bekommst du ihre Dienst-Erinnerungen und Änderungen im Dienstplan.
 - **Vertretungen und Tausch:** Wenn dich jemand bittet, einzuspringen oder mit ihm zu tauschen, oder dich bittet, die Tage einzutragen, an denen du nicht kannst. Leitungen erfahren auch, wer eingesprungen ist und wer getauscht hat. Wenn jemand in den letzten drei Tagen vor dem Dienst nicht kann, erfahren sie es sofort.
-- **Termine:** Wenn ein Termin hinzugefügt oder abgesagt wird.
-- **Änderungen im Dienstplan aller Gottesdienste:** Immer wenn sich der Dienstplan eines Gottesdienstes ändert. Das sehen nur Admins, Büro und Pastoren, und es ist anfangs aus.
+- **Termine:** Wenn ein Bereich, zu dem du gehörst, einen Termin hinzufügt oder absagt. Wird ein Termin abgesagt, erfahren es auch die, die in seinem Dienstplan stehen.
+- **Änderungen im Dienstplan aller Gottesdienste:** Immer wenn sich der Dienstplan eines Gottesdienstes ändert. Das sehen Admins und das Gemeindebüro. Pastoren sehen stattdessen **Änderungen im Dienstplan deiner Gottesdienste**; bei Pastoren der ganzen Gemeinde ist es anfangs aus. Leitungen bekommen auch die Änderungen in dem Teil, den sie verantworten.
 - **Anwesenheits-Erinnerungen:** Für alle, die die Anwesenheit eintragen, wenn bis 21 Uhr am Tag des Treffens oder am Tag danach noch niemand sie eingetragen hat.
+- **Kollekten-Erinnerungen:** Für alle, die die Kollekte eintragen, wenn bis 21 Uhr am Tag des Treffens oder am Tag danach noch niemand sie eingetragen hat.
 - **Neue Mitarbeitende**, **Mitarbeitende ausgetreten**, **Beitrittsanfragen:** Nur für Admins.
 
-Außer Dienst-Erinnerungen und Anwesenheits-Erinnerungen warten Benachrichtigungen nach 22 Uhr bis 7 Uhr am nächsten Tag, damit sie dich nachts nicht wecken.
+Außer Dienst-, Anwesenheits- und Kollekten-Erinnerungen warten Benachrichtigungen nach 22 Uhr bis 7 Uhr am nächsten Tag, damit sie dich nachts nicht wecken.
 
 ![Die Seite Benachrichtigungen in den Einstellungen (hier auf Englisch): unter Serving reminders sind Mondays und 1 day before angehakt](shot:notifications-still)
 
@@ -58,4 +60,5 @@ Benachrichtigungen werden pro Gerät eingerichtet: Wenn du Handy und Computer be
 
 - Prüfe, dass weder Fokus noch Nicht stören eingeschaltet ist.
 - Web-App auf dem iPhone: Prüfe, dass du sie über das Symbol auf dem Home-Bildschirm geöffnet hast und nicht in einem Safari-Tab.
+- Wenn unter **Einstellungen** → **Benachrichtigungen** **Benachrichtigungen funktionieren noch nicht** steht, tippe auf **Erneut versuchen**. Gibt es den Knopf nicht, aktualisiere die App und versuch es noch einmal.
 - [Problem melden](https://github.com/hansli112/marthasit/issues) oder schreib an support@marthasit.com und nenne uns, welches Handy und welchen Browser du benutzt.

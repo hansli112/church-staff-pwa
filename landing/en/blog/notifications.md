@@ -1,6 +1,7 @@
 ---
 title: Not getting notifications? iPhone and Android push notifications and notification settings
 date: 2026-10-31
+updated: 2026-12-29
 description: What to check when Martha, sit notifications don’t arrive: allow push notifications in the iPhone or Android app; on the web, add it to your phone’s Home Screen first, or allow notifications in your computer’s browser. Also covers the notification settings, when each is sent, and common questions.
 ---
 
@@ -14,7 +15,7 @@ Even without push notifications, you won’t miss anything: the bell at the top 
 
 ## No push notifications in the iPhone or Android app
 
-The first time you open the app, it asks about notifications. Tap **Turn on notifications**, then tap **Allow**.
+After you join or start a church, the app asks about notifications. Tap **Turn on notifications**, then tap **Allow**.
 
 If you chose not to allow them back then, Home and **Settings** → **Notifications** show **Turn on in system settings**. Tap it to go straight to Martha, sit’s notifications in your phone’s settings. Turn them on, then come back to the app.
 
@@ -41,14 +42,15 @@ If you blocked notifications before, your browser won’t ask again. Go to your 
 In **Settings** → **Notifications**, you can turn each one on or off:
 
 - **Serving reminders:** At first, Mondays at 7 p.m., listing this week’s serving. Tick **Mondays**, a number of **days before** (1 to 14), or both. Change the hour under **Reminder time**, anywhere from 6 a.m. to 10 p.m.
-- **Schedule changes:** When you’re added to or removed from serving.
+- **Schedule changes:** When you’re added to or removed from serving. For family members without an account, their serving reminders and schedule changes come to you.
 - **Covers and swaps:** When someone asks you to cover for them or swap with you, or asks you to fill in the days you can’t serve. Leads also hear who covered and who swapped. If someone can’t make it with three days or less to go, leads hear right away.
-- **Events:** When an event is added or canceled.
-- **Schedule changes in every service:** Whenever any service’s schedule changes. Only admins, office staff and pastors see this one, and it starts off.
+- **Events:** When a ministry you’re part of adds or cancels an event. If an event is canceled, people on its schedule are told too.
+- **Schedule changes in every service:** Whenever any service’s schedule changes. Admins and the office see this one. Pastors see **Schedule changes in your services** instead, and for a pastor of the whole church it’s off at first. Leads also get changes to the part they’re responsible for.
 - **Attendance reminders:** For whoever fills in attendance, when no one has filled it in by 9 p.m. on the meeting day or the day after.
+- **Offering reminders:** For whoever fills in the offering, when nobody has filled it in by 9 p.m. on the meeting day or the day after.
 - **Team member joined**, **Team member left**, **Requests to join**: Admins only.
 
-Except for serving reminders and attendance reminders, notifications after 10 p.m. wait until 7 a.m. the next day, so they won’t wake you up at night.
+Except for serving, attendance, and offering reminders, notifications after 10 p.m. wait until 7 a.m. the next day, so they won’t wake you up at night.
 
 ![The Notifications page in Settings: under Serving reminders, both Mondays and 1 day before are ticked](shot:notifications-still)
 
@@ -59,12 +61,13 @@ Notifications are set up per device: if you use both a phone and a computer, all
 - Make sure Focus or Do Not Disturb isn’t on.
 - Android: on some phones, battery saving blocks notifications in the background. In your phone’s settings, set Martha, sit’s battery use to unrestricted.
 - Web app on iPhone: make sure you opened it from the Home Screen icon, not a Safari tab.
+- If **Settings** → **Notifications** says **Notifications aren’t working yet**, tap **Try again**. If there’s no such button, update the app and try again.
 - [Report a problem](https://github.com/hansli112/marthasit/issues) or email support@marthasit.com, and tell us which phone and browser you use.
 
 ## Common questions
 
 - **No reminder the day before?** At first, reminders come only on Mondays. In **Settings** → **Notifications**, under **Serving reminders**, tick **days before** and fill in how many.
-- **Scheduled in the evening, but notified the next morning?** Notifications after 10 p.m. (except serving reminders and attendance reminders) wait until 7 a.m.
+- **Scheduled in the evening, but notified the next morning?** Notifications after 10 p.m. (except serving, attendance, and offering reminders) wait until 7 a.m.
 - **Stopped after a new phone?** Notifications are set up per device. Open Martha, sit on the new phone and allow them again.
 - **Still nothing from the web app on iPhone?** The web app gets notifications only on iOS 16.4 or later, opened from the Home Screen icon. If you’d rather not add it to the Home Screen, get the app from the App Store.
 - **Too many notifications?** Turn off the kinds you don’t need in **Settings** → **Notifications**. The bell on Home still lists them.
