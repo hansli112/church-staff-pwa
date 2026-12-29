@@ -219,7 +219,7 @@
   "colorNameGrey": "Cinzento",
   "eventTheme": "Tema",
   "themeOf": "Tema de {date}",
-  "themeHint": "Ano Novo, Sexta-feira Santa…",
+  "themeHint": "Título da mensagem, texto bíblico…",
   "deleteTheme": "Eliminar tema",
   "themeUpdated": "Tema atualizado",
   "themeDeleted": "Tema eliminado",

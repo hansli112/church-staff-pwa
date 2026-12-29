@@ -219,7 +219,7 @@
   "colorNameGrey": "Grau",
   "eventTheme": "Thema",
   "themeOf": "Thema für {date}",
-  "themeHint": "Neujahr, Karfreitag …",
+  "themeHint": "Predigttitel, Bibeltext …",
   "deleteTheme": "Thema löschen",
   "themeUpdated": "Thema aktualisiert",
   "themeDeleted": "Thema gelöscht",

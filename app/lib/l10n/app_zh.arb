@@ -417,7 +417,7 @@
   "@eventTheme": {"description": "A day's 每週主題: 「＋ 主題」 beside 「＋ 特別活動」 under the date on the day's page, for one with none; shown as plain words under the date. Also the colour menu's choice in 匯入 for a 特別活動 with no colour"},
   "themeOf": "{date}的主題",
   "@themeOf": {"description": "The 每週主題 sheet's title: the day (月日) and 主題", "placeholders": {"date": {"type": "String"}}},
-  "themeHint": "新年感恩、受難節…",
+  "themeHint": "講題、經文…",
   "@themeHint": {"description": "Greyed in the 每週主題 sheet's empty field"},
   "deleteTheme": "刪除主題",
   "themeUpdated": "已更新主題",

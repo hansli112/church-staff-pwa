@@ -654,7 +654,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get themeHint => 'Ano Novo, Sexta-feira Santa…';
+  String get themeHint => 'Título da mensagem, texto bíblico…';
 
   @override
   String get deleteTheme => 'Eliminar tema';

@@ -645,7 +645,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get themeHint => '新年感恩、受難節…';
+  String get themeHint => '講題、經文…';
 
   @override
   String get deleteTheme => '刪除主題';
@@ -6228,7 +6228,7 @@ class L10nZhHans extends L10nZh {
   }
 
   @override
-  String get themeHint => '新年感恩、受难节…';
+  String get themeHint => '讲题、经文…';
 
   @override
   String get deleteTheme => '删除主题';
