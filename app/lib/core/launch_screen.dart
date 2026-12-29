@@ -45,9 +45,8 @@ class _FadingLaunchScreenState extends State<_FadingLaunchScreen> {
   @override
   void initState() {
     super.initState();
-    // Not from the first frame: runApp's own carries the time of the last one
-    // drawn, seconds ago, and the next is slow while the app opens the link's
-    // page. A fade that started in either would be over before it was seen.
+    // Two frames first: in the app's second it opens the link's page, which is
+    // slow enough to use up the 200 ms of a fade already under way.
     final binding = WidgetsBinding.instance;
     binding.addPostFrameCallback((_) {
       binding

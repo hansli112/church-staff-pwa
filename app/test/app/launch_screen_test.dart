@@ -91,19 +91,17 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  // runApp's own first frame carries the time of the last one drawn, which
-  // was before everything main waited for.
-  testWidgets('it still fades after a slow start', (tester) async {
+  // The app's second frame, where it opens the link's page, is slow: a fade
+  // already under way would be over by the frame after it.
+  testWidgets('a slow page does not use up the fade', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 3));
-    runApp(fadingFromLaunchScreen(const SizedBox()));
+    await tester.pumpWidget(fadingFromLaunchScreen(const SizedBox()));
+    double cover() => tester.widget<FadeTransition>(find.byType(FadeTransition)).opacity.value;
     await tester.pump();
-    await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(cover(), 1);
     await tester.pump(const Duration(milliseconds: 100));
-    final cover = tester.widget<FadeTransition>(find.byType(FadeTransition)).opacity.value;
-    expect(cover, inExclusiveRange(0, 1));
+    expect(cover(), inExclusiveRange(0, 1));
     await tester.pumpAndSettle();
     debugDefaultTargetPlatformOverride = null;
   });
@@ -115,5 +113,18 @@ void main() {
       expect(fadingFromLaunchScreen(app), same(app), reason: '$platform');
     }
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  // main() itself runs on no test's platform, so its two calls are read.
+  test('main draws it before it waits, and the app fades in from it', () {
+    final source = File('lib/main.dart').readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+    final main = source.substring(source.indexOf('Future<void> main()'));
+    final listening = main.indexOf('StartLink()..listen()');
+    final drawing = main.indexOf('showLaunchScreenWhileStarting();');
+    expect(listening, isNonNegative);
+    expect(drawing, greaterThan(listening));
+    expect(drawing, lessThan(main.indexOf(RegExp(r'\bawait\b'))));
+    final last = main.substring(main.lastIndexOf(RegExp(r'\brunApp\(')));
+    expect(last, matches(RegExp(r'^runApp\(\s*fadingFromLaunchScreen\(')));
   });
 }
