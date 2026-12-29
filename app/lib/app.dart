@@ -9,6 +9,7 @@ import 'core/design/theme.dart';
 import 'core/fonts.dart';
 import 'core/builtin_localizations.dart';
 import 'core/languages.dart';
+import 'core/reduce_motion.dart';
 import 'deep_link.dart';
 import 'deferred_pages.dart';
 import 'domain/models.dart';
@@ -270,13 +271,16 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
       localeListResolutionCallback: (device, _) => AppLanguage.resolve(device ?? const []).locale,
       routerConfig: router,
       scaffoldMessengerKey: _messenger,
-      builder: (context, child) => _LanguageShown(
-        child: _SeenToday(
-          child: HomeWidgetUpdater(
-            child: _RoomForConsent(
-              child: AppColumn(
-                child: UpdateRequiredGate(
-                  child: UsageConsentAsk(router: router, child: child!),
+      // Over the Navigator: pages, sheets and dialogs are all below it.
+      builder: (context, child) => StillForReducedMotion(
+        child: _LanguageShown(
+          child: _SeenToday(
+            child: HomeWidgetUpdater(
+              child: _RoomForConsent(
+                child: AppColumn(
+                  child: UpdateRequiredGate(
+                    child: UsageConsentAsk(router: router, child: child!),
+                  ),
                 ),
               ),
             ),
