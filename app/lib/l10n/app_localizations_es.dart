@@ -2605,7 +2605,7 @@ class L10nEs extends L10n {
 
   @override
   String get errMoveTooLarge =>
-      'Más de 2000 personas del equipo o 20 000 programaciones no se pueden trasladar automáticamente. Abre una incidencia de church-staff-pwa en GitHub.';
+      'Más de 2000 personas del equipo o 20 000 programaciones no se pueden trasladar automáticamente. Abre una incidencia de marthasit en GitHub.';
 
   @override
   String get moveFromSelfHost => 'Trasladar desde la versión anterior';

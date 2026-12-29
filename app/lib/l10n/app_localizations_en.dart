@@ -2594,7 +2594,7 @@ class L10nEn extends L10n {
 
   @override
   String get errMoveTooLarge =>
-      'More than 2,000 team members or 20,000 schedules can’t be moved automatically. Open an issue for church-staff-pwa on GitHub.';
+      'More than 2,000 team members or 20,000 schedules can’t be moved automatically. Open an issue for marthasit on GitHub.';
 
   @override
   String get moveFromSelfHost => 'Move from old version';

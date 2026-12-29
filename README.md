@@ -4,7 +4,7 @@
 
 **下載**：[App Store](https://apps.apple.com/app/id6823826952)・[Google Play](https://play.google.com/store/apps/details?id=app.marthasit)・[網頁版](https://marthasit.com)
 
-> 舊的自架版（教會同工助手）在 [`selfhost`](https://github.com/hansli112/church-staff-pwa/tree/selfhost) 分支，已停止更新；要搬過來見[搬家教學](https://marthasit.com/blog/move-from-self-host/)。
+> 舊的自架版（教會同工助手）在 [`selfhost`](https://github.com/hansli112/marthasit/tree/selfhost) 分支，已停止更新；要搬過來見[搬家教學](https://marthasit.com/blog/move-from-self-host/)。
 
 ## 系統架構
 

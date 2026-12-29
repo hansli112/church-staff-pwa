@@ -44,17 +44,18 @@ const deletion = {
 // The text in force since 2026-12-25 (how to delete an account: 2026-10-13), as
 // fingerprint() gives it: the policy without and with 線上支持, and how to delete
 // an account. The announced change must leave it alone, so new text outside its
-// markers shows here. Change one only when the text in force itself changes.
+// markers shows here. Change one only when the text in force itself changes
+// (2026-12-29: only the GitHub issues link, the repo being renamed).
 const IN_FORCE = {
-  'zh-Hant': { off: 'de11dd5757050e58', on: 'b30c10d5ee10024d', deletion: '791190eda0b9f119' },
-  'zh-Hans': { off: 'f35bcc0b94793acc', on: '01aec45bd6e58813', deletion: '62f58d734b8a789e' },
-  en: { off: 'bc82a0bfcd9b37da', on: 'ba364ed6631f6816', deletion: 'fc7d1207a2eed39e' },
-  ja: { off: '5ae4dfd7235ae5cf', on: 'b318c610e184f273', deletion: '8a26dbbd3c0253c5' },
-  ko: { off: '79ffb0e977a56df1', on: 'e7ff57189e599424', deletion: '654e8a8f899298f1' },
-  it: { off: 'd33395ee5ff64125', on: '46fd7d8db7e426c6', deletion: '2ebf604a3f49ff8a' },
-  de: { off: 'e8496837aff9d4cc', on: '7730e56e9b54da1f', deletion: 'e711101156daa594' },
-  es: { off: '715267350ec8a918', on: 'ff12abaf8185f886', deletion: '75738ce49d0fe319' },
-  'pt-PT': { off: '37728acd6a5c64cd', on: 'aacd30bf4db67dc4', deletion: '684dab2069c7fb78' },
+  'zh-Hant': { off: '7521f65669407a5e', on: '01724105dd6a8381', deletion: '791190eda0b9f119' },
+  'zh-Hans': { off: 'd92643c1bb82dee7', on: 'a98363eb69ccea0d', deletion: '62f58d734b8a789e' },
+  en: { off: '480259cb7b5fc78f', on: 'f39d6a8a1732b83f', deletion: 'fc7d1207a2eed39e' },
+  ja: { off: '27c06f08b121238b', on: '891ce115e533a921', deletion: '8a26dbbd3c0253c5' },
+  ko: { off: '8c685c4a28e3d391', on: 'a513c983648730c6', deletion: '654e8a8f899298f1' },
+  it: { off: '686c2a87ec4c6a18', on: '076fe5665df389e1', deletion: '2ebf604a3f49ff8a' },
+  de: { off: 'e93e4273246f5054', on: '9115234bfa07fdf5', deletion: 'e711101156daa594' },
+  es: { off: 'd354f0e3ae9f8b1e', on: '1a7167d2b184bd05', deletion: '75738ce49d0fe319' },
+  'pt-PT': { off: '67ed18e4ac37d9ca', on: '78e0e8ca086ff03f', deletion: '684dab2069c7fb78' },
 };
 
 // 2027-01-12 as each language writes it.

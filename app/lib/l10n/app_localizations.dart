@@ -4431,7 +4431,7 @@ abstract class L10n {
   /// No description provided for @errMoveTooLarge.
   ///
   /// In zh, this message translates to:
-  /// **'同工超過 2,000 位或服事表超過 20,000 份，沒辦法自動搬。請到 GitHub 的 church-staff-pwa 開 issue。'**
+  /// **'同工超過 2,000 位或服事表超過 20,000 份，沒辦法自動搬。請到 GitHub 的 marthasit 開 issue。'**
   String get errMoveTooLarge;
 
   /// No description provided for @moveFromSelfHost.

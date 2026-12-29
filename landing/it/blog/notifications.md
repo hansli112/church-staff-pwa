@@ -58,4 +58,4 @@ Le notifiche si impostano per dispositivo: se usi sia un telefono sia un compute
 
 - Controlla che non siano attivi Non disturbare o una modalità Focus.
 - App web su iPhone: controlla di averla aperta dall’icona nella schermata Home, non da una scheda di Safari.
-- [Segnala un problema](https://github.com/hansli112/church-staff-pwa/issues) o scrivi a support@marthasit.com, dicendoci quale telefono e quale browser usi.
+- [Segnala un problema](https://github.com/hansli112/marthasit/issues) o scrivi a support@marthasit.com, dicendoci quale telefono e quale browser usi.

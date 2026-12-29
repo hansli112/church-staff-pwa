@@ -59,7 +59,7 @@ Notifications are set up per device: if you use both a phone and a computer, all
 - Make sure Focus or Do Not Disturb isn’t on.
 - Android: on some phones, battery saving blocks notifications in the background. In your phone’s settings, set Martha, sit’s battery use to unrestricted.
 - Web app on iPhone: make sure you opened it from the Home Screen icon, not a Safari tab.
-- [Report a problem](https://github.com/hansli112/church-staff-pwa/issues) or email support@marthasit.com, and tell us which phone and browser you use.
+- [Report a problem](https://github.com/hansli112/marthasit/issues) or email support@marthasit.com, and tell us which phone and browser you use.
 
 ## Common questions
 

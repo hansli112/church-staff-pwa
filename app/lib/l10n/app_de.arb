@@ -764,7 +764,7 @@
   "exportCsvRole": "Dienst",
   "exportCsvPeople": "Mitarbeitende",
   "errMoveInvalid": "Das ist keine Umzugsdatei. Prüfe, ob du die richtige Datei gewählt hast.",
-  "errMoveTooLarge": "Mehr als 2.000 Mitarbeitende oder 20.000 Dienste lassen sich nicht automatisch umziehen. Eröffne ein Issue für church-staff-pwa auf GitHub.",
+  "errMoveTooLarge": "Mehr als 2.000 Mitarbeitende oder 20.000 Dienste lassen sich nicht automatisch umziehen. Eröffne ein Issue für marthasit auf GitHub.",
   "moveFromSelfHost": "Von der alten Version umziehen",
   "moveIntro": "Führe den Umzugsbefehl in der Cloud Shell der alten Version (church-staff-pwa) aus und lade dann die erzeugte Umzugsdatei hoch. Die Gemeinde wird erst angelegt, nachdem du die Vorschau bestätigt hast.",
   "movePickFile": "Umzugsdatei wählen",

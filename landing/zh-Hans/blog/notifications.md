@@ -59,7 +59,7 @@ description: 马大别忙收不到通知时怎么检查：iPhone、Android 的 A
 - 确认手机没有开启专注模式或勿扰模式。
 - Android：有些手机的省电设置会拦截后台通知，到手机的设置里把马大别忙的电池使用改成不限制。
 - iPhone 网页版：确认是从主屏幕的图标打开，不是 Safari 的标签页。
-- 到[问题反馈](https://github.com/hansli112/church-staff-pwa/issues)或发邮件到 support@marthasit.com，告诉我们你用的手机和浏览器。
+- 到[问题反馈](https://github.com/hansli112/marthasit/issues)或发邮件到 support@marthasit.com，告诉我们你用的手机和浏览器。
 
 ## 常见问题
 
