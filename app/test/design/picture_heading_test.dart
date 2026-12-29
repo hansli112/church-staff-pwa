@@ -14,7 +14,7 @@ import '../support/harness.dart';
 
 // A duty's name in the pictures, in Chinese as a phone sets it (#326): an
 // iPhone's is 1.021em a character, the test font's just 1em, so these
-// characters are loaded that wide. WideHan.ttf has only 敬拜主領奉獻教導兒童日學同工.
+// characters are loaded that wide. WideHan.ttf has only 敬拜主領奉獻教導兒童日學同工國.
 
 void main() {
   setUpAll(() async {
@@ -22,7 +22,13 @@ void main() {
     await (FontLoader(appFontFamily!)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
   });
 
-  Future<Size> pump(WidgetTester tester, PictureLayout layout, List<String> duties) async {
+  Future<Size> pump(
+    WidgetTester tester,
+    PictureLayout layout,
+    List<String> duties, {
+    String? theme,
+    List<String> people = const [],
+  }) async {
     await pumpWidgetInApp(
       tester,
       SingleChildScrollView(
@@ -32,7 +38,14 @@ void main() {
             church: '恩典堂',
             title: '主日崇拜',
             layout: layout,
-            days: [Roster(type: 'sunday', day: Day(2027, 1, 3), duties: const [])],
+            days: [
+              Roster(
+                type: 'sunday',
+                day: Day(2027, 1, 3),
+                events: [if (theme != null) EventTag(name: theme, color: null)],
+                duties: [Duty(role: duties.first, people: people)],
+              ),
+            ],
             duties: duties,
           ),
         ),
@@ -61,6 +74,17 @@ void main() {
     final seven = await pump(tester, PictureLayout.dayRows, ['兒童主日學同工', ...List.filled(7, '敬拜主領')]);
     expect(lines(tester, '兒童主日學同工'), 2);
     expect(seven.width, lessThan(four.width + 8));
+  });
+
+  testWidgets('a season’s 主題 of five characters is one line', (tester) async {
+    await pump(tester, PictureLayout.dayRows, ['敬拜主領'], theme: '敬拜主日學');
+    expect(lines(tester, '敬拜主日學'), 1);
+  });
+
+  testWidgets('one day: ten characters of names still on one line', (tester) async {
+    const names = '敬拜主領奉獻教導兒童';
+    await pump(tester, PictureLayout.list, ['敬拜'], people: [names]);
+    expect(lines(tester, names), 1);
   });
 
   testWidgets('one day: six characters on one line', (tester) async {

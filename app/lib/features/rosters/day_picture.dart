@@ -76,10 +76,7 @@ class DayPicture extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (picture.church.isNotEmpty)
-              Text(picture.church, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-            Text(picture.title, style: AppText.title2),
-            Text(DateFormat.MMMEd().format(date), style: AppText.title3),
+            PictureHead(church: picture.church, title: picture.title, dates: DateFormat.MMMEd().format(date)),
             if (day.theme case final theme?)
               Padding(
                 padding: const EdgeInsets.only(top: Space.xs),
@@ -132,7 +129,8 @@ class DayPicture extends StatelessWidget {
                           style: AppText.subheadline.copyWith(color: c.secondaryLabel, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      const SizedBox(width: Space.m),
+                      // Less what the duty's room is over 90: the names keep theirs.
+                      const SizedBox(width: Space.m - 2),
                       Expanded(
                         child: DefaultTextStyle.merge(
                           style: AppText.title3.copyWith(fontWeight: FontWeight.w400),

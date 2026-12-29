@@ -1,5 +1,6 @@
 /// 分享服事表's picture (2026-11-19): a service's roster to send to a group
-/// chat. A month is one row a duty and one column a day, so it is tall like
+/// chat. Over each, the church's name, then the service's and the dates
+/// (#325, PictureHead). A month is one row a duty and one column a day, so it is tall like
 /// a phone; one day a list (DayPicture), a season a day a row
 /// (SeasonPicture, #320). Only the names arranged, nothing of who cannot
 /// serve. Shared again, it marks who changed since its days last went out
@@ -22,9 +23,10 @@ import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
 import 'day_picture.dart';
 import 'no_service.dart';
+import 'picture_page.dart';
 import 'season_picture.dart';
 
-/// The picture: the church's name, the service and month, then the table.
+/// The picture: the church's name, the service and dates, then the table.
 /// Light whatever the phone's look, as a picture is seen in a chat. How
 /// the days are set out: [layout] (#320).
 class RosterImage extends StatelessWidget {
@@ -44,8 +46,7 @@ class RosterImage extends StatelessWidget {
   final String church;
   final String title;
 
-  /// The dates it is of, under a [title] that does not say them: every
-  /// picture but a month's.
+  /// The dates it is of. One day's says its own, with the weekday.
   final String? subtitle;
   final PictureLayout layout;
 
@@ -134,9 +135,7 @@ class RosterImage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (church.isNotEmpty) Text(church, style: AppText.subheadline.copyWith(color: c.secondaryLabel)),
-                    Text(title, style: AppText.title2),
-                    if (subtitle case final dates?) Text(dates, style: AppText.headline),
+                    PictureHead(church: church, title: title, dates: subtitle),
                     const SizedBox(height: Space.m),
                     // A duty a row and a day a column (2026-11-19): a month
                     // is 4 or 5 days, so as many duties as a church has

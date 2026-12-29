@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:martha/core/design/tokens.dart';
 import 'package:martha/core/languages.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
@@ -44,6 +45,7 @@ void main() {
     ShareChanges? changes,
     AppLanguage language = AppLanguage.zhHant,
     String subtitle = '2027年1月到3月',
+    String title = '主日崇拜',
   }) async {
     await pumpWidgetInApp(
       tester,
@@ -52,7 +54,7 @@ void main() {
         child: SingleChildScrollView(
           child: RosterImage(
             church: '恩典堂',
-            title: '主日崇拜',
+            title: title,
             subtitle: subtitle,
             layout: layout,
             weekdays: weekdays,
@@ -99,16 +101,43 @@ void main() {
       expect(picturePixelRatio(size), greaterThan(2.5), reason: 'still sharp zoomed in: $size');
     });
 
-    testWidgets('its date again at the end past eight duties, not at eight', (tester) async {
-      await pump(tester, days: sundays(duties14), layout: PictureLayout.dayRows);
-      expect(find.text('1/3'), findsNWidgets(2));
-      await pump(
-        tester,
-        days: sundays(duties14.sublist(0, 8)),
-        duties: duties14.sublist(0, 8),
-        layout: PictureLayout.dayRows,
+    testWidgets('its date again at the end past twelve duties, not at twelve', (tester) async {
+      for (final (count, dates) in [(13, 2), (12, 1)]) {
+        final duties = duties14.sublist(0, count);
+        await pump(tester, days: sundays(duties), duties: duties, layout: PictureLayout.dayRows);
+        expect(find.text('1/3'), findsNWidgets(dates), reason: '$count duties');
+      }
+    });
+
+    testWidgets('every other day shaded, each picture from its first; a line only between months', (tester) async {
+      Finder filled(Color color) => find.descendant(
+        of: find.byType(RosterImage),
+        matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == color),
       );
-      expect(find.text('1/3'), findsOneWidget);
+      for (final days in [sundays(duties14, months: 2), sundays(duties14).sublist(5)]) {
+        // With one of the shaded days off.
+        days[3] = Roster(type: 'sunday', day: days[3].day, noService: true, noServiceReason: '過年');
+        await pump(tester, days: days, layout: PictureLayout.dayRows);
+        final stripes = [
+          for (final e in filled(AppColors.light.background).evaluate()) tester.getRect(find.byWidget(e.widget)),
+        ];
+        expect(stripes, hasLength(days.length ~/ 2));
+        final picture = tester.getRect(find.byType(RosterImage));
+        for (final (i, day) in days.indexed) {
+          final date = tester.getCenter(find.text('${day.day.month}/${day.day.day}').first);
+          expect(stripes.where((r) => r.contains(date)), hasLength(i.isOdd ? 1 : 0), reason: '$i');
+        }
+        for (final r in stripes) {
+          // Past the table by 6, inside the page's margin of 16.
+          expect(r.left - picture.left, 10);
+          expect(picture.right - r.right, 10);
+        }
+        // Thin: under the duties' names alone. Heavy: each month's end.
+        final heights = [for (final e in filled(AppColors.light.separator).evaluate()) e.size!.height];
+        expect(heights, [0.5]);
+        final months = {for (final d in days) d.day.month}.length;
+        expect(filled(AppColors.light.secondaryLabel).evaluate(), hasLength(months));
+      }
     });
 
     testWidgets('a duty or two: the words over the table are not cut either', (tester) async {
@@ -197,6 +226,113 @@ void main() {
           );
           expect(p.didExceedMaxLines, isFalse, reason: duty);
         }
+      }
+    });
+  });
+
+  group('the head', () {
+    double baseline(WidgetTester tester, String text) {
+      final box = tester.renderObject<RenderParagraph>(find.text(text));
+      final p = TextPainter(text: box.text, textDirection: TextDirection.ltr)..layout();
+      final y = tester.getTopLeft(find.text(text)).dy + p.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      p.dispose();
+      return y;
+    }
+
+    /// The service's name left and [dates] right, on one baseline.
+    void expectOneLine(WidgetTester tester, String title, String dates, {required double margin}) {
+      final picture = tester.getRect(find.byType(RosterImage));
+      final name = tester.getRect(find.text(title));
+      final when = tester.getRect(find.text(dates));
+      expect(name.left, picture.left + margin);
+      expect(when.right, picture.right - margin);
+      expect(when.left - name.right, greaterThanOrEqualTo(16));
+      expect(baseline(tester, dates), moreOrLessEquals(baseline(tester, title), epsilon: 0.5));
+    }
+
+    void expectBelow(WidgetTester tester, String title, String dates) {
+      final name = tester.getRect(find.text(title));
+      final when = tester.getRect(find.text(dates));
+      expect(when.top, greaterThanOrEqualTo(name.bottom));
+      expect(when.left, name.left);
+    }
+
+    testWidgets('a season: the name and the dates on one line', (tester) async {
+      await pump(tester, days: sundays(duties14), layout: PictureLayout.dayRows);
+      expectOneLine(tester, '主日崇拜', '2027年1月到3月', margin: 16);
+    });
+
+    testWidgets('a narrow one: the dates on the next line, the picture no wider for them', (tester) async {
+      const dates = '2027年1月到3月（1/2）';
+      final size = await pump(
+        tester,
+        days: sundays(['司會']),
+        duties: ['司會'],
+        layout: PictureLayout.dayRows,
+        subtitle: dates,
+      );
+      expectBelow(tester, '主日崇拜', dates);
+      expectWhole(tester, dates);
+      expect(size.width, tester.getSize(find.text(dates)).width.ceilToDouble() + 32 + 1);
+    });
+
+    testWidgets('a month: on one line', (tester) async {
+      await pump(tester, days: sundays(duties14, months: 1), layout: PictureLayout.dayColumns, subtitle: '2027年1月');
+      expectOneLine(tester, '主日崇拜', '2027年1月', margin: 24);
+    });
+
+    testWidgets('a narrow month: the dates on the next line', (tester) async {
+      await pump(
+        tester,
+        days: [
+          sundays(['司會']).first,
+        ],
+        duties: ['司會'],
+        layout: PictureLayout.dayColumns,
+        subtitle: '2027年1月3日－1月9日',
+      );
+      expectBelow(tester, '主日崇拜', '2027年1月3日－1月9日');
+    });
+
+    testWidgets('one day: the day and its weekday, on one line', (tester) async {
+      await pump(tester, days: [sundays(duties14).first], layout: PictureLayout.list);
+      expectOneLine(tester, '主日崇拜', '1月3日 週日', margin: 24);
+    });
+
+    testWidgets('a name too long for the picture goes on to another line, the dates after it', (tester) async {
+      const long = '青年崇拜暨大專社青聯合聚會與年度感恩禮拜特別場次青年崇拜暨大專社青聯合聚會';
+      for (final layout in [PictureLayout.dayRows, PictureLayout.dayColumns, PictureLayout.list]) {
+        await pump(
+          tester,
+          days: [
+            sundays(['司會']).first,
+          ],
+          duties: ['司會'],
+          layout: layout,
+          title: long,
+        );
+        expect(tester.getSize(find.text(long)).width, lessThanOrEqualTo(420));
+        final dates = layout == PictureLayout.list ? '1月3日 週日' : '2027年1月到3月';
+        expectBelow(tester, long, dates);
+      }
+    });
+
+    testWidgets('long dates in English and German: on the next line where narrow, whole', (tester) async {
+      for (final (language, title, dates) in [
+        (AppLanguage.en, 'Sunday Service', 'November to January 2027'),
+        (AppLanguage.de, 'Gottesdienst am Sonntag', 'Mai 2026 bis Januar 2027'),
+      ]) {
+        await pump(
+          tester,
+          days: sundays(['A', 'B']),
+          duties: ['A', 'B'],
+          layout: PictureLayout.dayRows,
+          language: language,
+          title: title,
+          subtitle: dates,
+        );
+        expectBelow(tester, title, dates);
+        expectWhole(tester, dates);
       }
     });
   });

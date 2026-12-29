@@ -355,8 +355,8 @@ class _RosterImagePaneState extends ConsumerState<RosterImagePane> {
         label: l10n.rosterImageTitle(service.name, part),
         image: RosterImage(
           church: ref.watch(churchProvider).value?.name ?? '',
-          title: aMonth ? name : service.name,
-          subtitle: aMonth ? null : part,
+          title: service.name,
+          subtitle: part,
           layout: layout,
           weekdays: !aMonth && service.weekdays.length > 1,
           days: page.days,
