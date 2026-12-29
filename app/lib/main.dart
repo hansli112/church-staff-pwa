@@ -29,6 +29,7 @@ import 'data/memory/memory_backend.dart';
 import 'env.dart';
 import 'core/fonts.dart';
 import 'core/languages.dart';
+import 'core/launch_screen.dart';
 import 'core/orientation.dart';
 import 'core/region.dart';
 import 'core/telemetry.dart';
@@ -58,6 +59,8 @@ Future<void> main() async {
   // would catch it.
   final startLink = StartLink()..listen();
   lockPortraitOnPhones();
+  // And this: what follows may take longer than iOS waits with a link.
+  showLaunchScreenWhileStarting();
   // Start the entry page's fonts alongside Firebase, in the language last
   // shown here and the browser's (the profile may have another since, or
   // nobody be signed in); common names wait until a usable page is drawn.
@@ -183,31 +186,33 @@ Future<void> main() async {
   };
 
   runApp(
-    ProviderScope(
-      overrides: [
-        startLinkProvider.overrideWithValue(startLink),
-        backendProvider.overrideWithValue(backend),
-        prefsProvider.overrideWithValue(prefs),
-        telemetryProvider.overrideWithValue(telemetry),
-        cookieConsentProvider.overrideWithValue(consent),
-        appConsentProvider.overrideWithValue(appConsent),
-        pushServiceProvider.overrideWithValue(push),
-        supportStoreProvider.overrideWithValue(store),
-        appIconSwitcherProvider.overrideWithValue(icons),
-        appBuildProvider.overrideWithValue(build),
-        if (env == Env.demo && const bool.fromEnvironment('DEMO_NO_REFRESH'))
-          hideRefreshProvider.overrideWithValue(true),
-        if (fontsReady != null) ...[
-          fontsReadyProvider.overrideWithValue(fontsReady),
-          onFirstPageDrawnProvider.overrideWithValue(() {
-            if (!firstPageDrawn.isCompleted) firstPageDrawn.complete();
-          }),
+    fadingFromLaunchScreen(
+      ProviderScope(
+        overrides: [
+          startLinkProvider.overrideWithValue(startLink),
+          backendProvider.overrideWithValue(backend),
+          prefsProvider.overrideWithValue(prefs),
+          telemetryProvider.overrideWithValue(telemetry),
+          cookieConsentProvider.overrideWithValue(consent),
+          appConsentProvider.overrideWithValue(appConsent),
+          pushServiceProvider.overrideWithValue(push),
+          supportStoreProvider.overrideWithValue(store),
+          appIconSwitcherProvider.overrideWithValue(icons),
+          appBuildProvider.overrideWithValue(build),
+          if (env == Env.demo && const bool.fromEnvironment('DEMO_NO_REFRESH'))
+            hideRefreshProvider.overrideWithValue(true),
+          if (fontsReady != null) ...[
+            fontsReadyProvider.overrideWithValue(fontsReady),
+            onFirstPageDrawnProvider.overrideWithValue(() {
+              if (!firstPageDrawn.isCompleted) firstPageDrawn.complete();
+            }),
+          ],
         ],
-      ],
-      // Streams retry by reconnecting themselves; a provider retry would
-      // only repeat a permission error.
-      retry: (_, _) => null,
-      child: const MarthaApp(),
+        // Streams retry by reconnecting themselves; a provider retry would
+        // only repeat a permission error.
+        retry: (_, _) => null,
+        child: const MarthaApp(),
+      ),
     ),
   );
 }
