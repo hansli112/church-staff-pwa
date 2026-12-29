@@ -5558,4 +5558,34 @@ class L10nJa extends L10n {
 
   @override
   String get adminHeardFrom => '知ったきっかけ';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return '$days日後';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      others,
+      {
+        'other': '',
+      },
+    );
+    return '$namesなど$count件$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return 'ほか$count件';
+  }
+
+  @override
+  String get homeWidgetSignedOut => 'ログインして奉仕の予定を確認';
+
+  @override
+  String get homeWidgetNoChurch => 'アプリを開いて教会に参加';
+
+  @override
+  String get homeWidgetStale => 'アプリを開いて奉仕の予定を更新';
 }

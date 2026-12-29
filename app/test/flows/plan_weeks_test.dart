@@ -2979,6 +2979,38 @@ void main() {
       expect(find.text('2026年12月'), findsOneWidget);
     });
 
+    testWidgets('gone back to a month gone by, it stays the next day, with yesterday gone by too', (tester) async {
+      var now = ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 11, 29, 1));
+      final b = PastReadingBackend(clock: () => now);
+      seededChurch(into: b, clock: () => now);
+      b.setServices('grace', [sundayService.copyWith(duties: sixDuties), youthService]);
+      final last = Day(2026, 11, 29);
+      b.rosters['grace']![Roster.idFor('sunday', last)] = Roster(
+        type: 'sunday',
+        day: last,
+        duties: savedDay(b, 4).duties,
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      expect(find.text('2026年11月'), findsOneWidget);
+      await tester.tap(find.byTooltip('上個月'));
+      await settle(tester);
+      expect(find.text('2026年10月'), findsOneWidget);
+
+      now = now.add(const Duration(days: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('2026年10月'), findsOneWidget);
+      }
+      expect(find.text('李美玉'), findsWidgets);
+      await tester.tap(find.byTooltip('下個月'));
+      await settle(tester);
+      expect(find.text('2026年11月'), findsOneWidget);
+      expect(find.text('林同工'), findsOneWidget, reason: 'the 29th, gone by since');
+    });
+
     testWidgets('a month gone by has its own columns: a duty since taken off shows there only', (tester) async {
       final b = church();
       b.rosters['grace']![Roster.idFor('sunday', Day(2026, 10, 4))] = savedDay(b, 4).copyWith(

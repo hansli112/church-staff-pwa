@@ -8,6 +8,23 @@ import 'day.dart';
 import 'whats_new.dart';
 
 final whatsNewItems = <WhatsNew>[
+  // Also read on the web and in 1.0.15, which have no widget: hence the version.
+  WhatsNew(
+    id: 'home-widget',
+    date: Day(2026, 12, 29),
+    who: WhatsNewFor.everyone,
+    text: const WhatsNewText(
+      zhHant: ('主畫面小工具', '手機 App 更新到 1.0.16 後，可以在主畫面看接下來的服事'),
+      zhHans: ('主屏幕小组件', '手机 App 更新到 1.0.16 后，可以在主屏幕看接下来的服事'),
+      en: ('Home Screen widget', 'Update the phone app to 1.0.16 to see when you’re serving next on your Home Screen'),
+      ja: ('ホーム画面のウィジェット', 'スマホのアプリを1.0.16に更新すると、これからの奉仕をホーム画面で見られます'),
+      ko: ('홈 화면 위젯', '휴대폰 앱을 1.0.16으로 업데이트하면 홈 화면에서 다가오는 봉사를 볼 수 있어요'),
+      it: ('Widget', 'Con l’app per telefono 1.0.16, i prossimi turni sono nella schermata Home'),
+      de: ('Widget', 'Ab Version 1.0.16 der Handy-App stehen deine nächsten Dienste auf dem Home-Bildschirm'),
+      es: ('Widget', 'Con la app del móvil 1.0.16, ves tus próximos servicios en la pantalla de inicio'),
+      pt: ('Widget', 'Com a app do telemóvel 1.0.16, ver as próximas escalas no ecrã principal'),
+    ),
+  ),
   WhatsNew(
     id: 'share-roster-range',
     date: Day(2026, 12, 29),

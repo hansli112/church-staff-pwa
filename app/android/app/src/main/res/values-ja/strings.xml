@@ -8,4 +8,15 @@
     <string name="share_pdf_too_large">PDF が 20 MB を超えています。スクリーンショットをお使いください。</string>
     <string name="share_office_too_large">Word、Excel が 10 MB を超えています。PDF で保存し直してください。</string>
     <string name="share_unsupported">読み込めるのは画像、PDF、Word、Excel だけです</string>
+    <string name="widget_name">自分の奉仕</string>
+    <string name="widget_description">これからの奉仕を表示します</string>
+    <string name="widget_sample_service">主日礼拝</string>
+    <string name="widget_sample_duty">賛美リード</string>
+    <string name="widget_sample_line">日 · 賛美リード</string>
+    <string name="widget_sample_month">10月</string>
+    <string name="widget_sample_date">10月4日(日)</string>
+    <string name="widget_sample_days_1">3日後</string>
+    <string name="widget_sample_days_2">10日後</string>
+    <string name="widget_sample_days_3">17日後</string>
+    <string name="widget_open_app">アプリを開いて奉仕の予定を更新</string>
 </resources>

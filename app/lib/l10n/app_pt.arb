@@ -1637,5 +1637,11 @@
   "heardFromStoreSearch": "{store, select, appStore{Pesquisa na App Store} googlePlay{Pesquisa no Google Play} other{Pesquisa na App Store ou no Google Play}}",
   "heardFromOther": "Outro",
   "heardFromSkip": "Pular",
-  "adminHeardFrom": "Como nos conheceu"
+  "adminHeardFrom": "Como nos conheceu",
+  "homeWidgetInDays": "Daqui a {days} dias",
+  "homeWidgetMoreDuties": "{names} e mais {others}{count, select, other{}}",
+  "homeWidgetOtherDuties": "e mais {count}",
+  "homeWidgetSignedOut": "Inicie sessão para ver quando está de serviço",
+  "homeWidgetNoChurch": "Abra a app para se juntar a uma igreja",
+  "homeWidgetStale": "Abra a app para atualizar as escalas"
 }

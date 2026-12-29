@@ -98,4 +98,6 @@ flutter {
 dependencies {
     // SharedFileKindTest.kt.
     testImplementation("junit:junit:4.13.2")
+    // HomeWidgetDataTest.kt: Android's own, which does nothing off a phone.
+    testImplementation("org.json:json:20250517")
 }

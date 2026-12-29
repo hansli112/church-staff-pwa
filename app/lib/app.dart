@@ -13,6 +13,7 @@ import 'deep_link.dart';
 import 'deferred_pages.dart';
 import 'features/common/update_required.dart';
 import 'features/common/usage_consent.dart';
+import 'features/home/home_widget.dart';
 import 'l10n/app_localizations.dart';
 import 'router.dart';
 import 'state/fonts.dart';
@@ -255,10 +256,12 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
       scaffoldMessengerKey: _messenger,
       builder: (context, child) => _LanguageShown(
         child: _SeenToday(
-          child: _RoomForConsent(
-            child: AppColumn(
-              child: UpdateRequiredGate(
-                child: UsageConsentAsk(router: router, child: child!),
+          child: HomeWidgetUpdater(
+            child: _RoomForConsent(
+              child: AppColumn(
+                child: UpdateRequiredGate(
+                  child: UsageConsentAsk(router: router, child: child!),
+                ),
               ),
             ),
           ),

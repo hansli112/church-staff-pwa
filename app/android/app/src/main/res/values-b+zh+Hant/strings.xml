@@ -8,4 +8,15 @@
     <string name="share_pdf_too_large">PDF 超過 20 MB，請改用截圖</string>
     <string name="share_office_too_large">Word、Excel 超過 10 MB，請另存成 PDF</string>
     <string name="share_unsupported">只能匯入圖片、PDF、Word、Excel</string>
+    <string name="widget_name">我的服事</string>
+    <string name="widget_description">顯示你接下來的服事</string>
+    <string name="widget_sample_service">主日崇拜</string>
+    <string name="widget_sample_duty">敬拜主領</string>
+    <string name="widget_sample_line">週日 · 敬拜主領</string>
+    <string name="widget_sample_month">10月</string>
+    <string name="widget_sample_date">10月4日 週日</string>
+    <string name="widget_sample_days_1">3 天後</string>
+    <string name="widget_sample_days_2">10 天後</string>
+    <string name="widget_sample_days_3">17 天後</string>
+    <string name="widget_open_app">打開 App 更新服事</string>
 </resources>

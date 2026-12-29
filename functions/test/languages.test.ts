@@ -207,6 +207,22 @@ describe("the app's name under its home-screen icon, in each language", () => {
     }
   });
 
+  // The home-screen widget (#318), where the app has not given it words.
+  test("the home-screen widget's words are in every language the app speaks", () => {
+    const strings = (path: string, line: RegExp) => Object.fromEntries([...read(path).matchAll(line)].map((m) => [m[1], m[2].replace(/\\'/g, "'")]));
+    const phone = (language: Language) => strings(`ios/HomeWidget/${ios[language]}.lproj/Localizable.strings`, /^"([^"]+)" = "([^"]+)";$/gm);
+    const english = Object.keys(phone('en'));
+    assert.ok(english.length > 0);
+    for (const language of LANGUAGES) {
+      const words = phone(language);
+      assert.deepEqual(Object.keys(words), english, language);
+      assert.deepEqual(strings(`android/app/src/main/res/${android[language]}/strings.xml`, /<string name="widget_([^"]+)">(.+)<\/string>/g), words, language);
+      const app = JSON.parse(read(`lib/l10n/${ARBS[language]}`)) as Record<string, string>;
+      assert.equal(words.open_app, app.homeWidgetStale, language);
+    }
+    assert.equal(read('ios/HomeWidget/pt.lproj/Localizable.strings'), read('ios/HomeWidget/pt-PT.lproj/Localizable.strings'), 'a Brazilian iPhone');
+  });
+
   test("Android's label and iOS's name come from them", () => {
     assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:label="@string\/app_name"/);
     assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Martha, sit<\/string>/, 'as English, the development language');

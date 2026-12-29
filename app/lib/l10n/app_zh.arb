@@ -3319,5 +3319,17 @@
   "heardFromOther": "其他",
   "heardFromSkip": "略過",
   "adminHeardFrom": "從哪裡知道",
-  "@heardFromStoreSearch": {"description": "The app store searched: the phone's own, or both on the web and in the back office", "placeholders": {"store": {"type": "String"}}}
+  "@heardFromStoreSearch": {"description": "The app store searched: the phone's own, or both on the web and in the back office", "placeholders": {"store": {"type": "String"}}},
+  "homeWidgetInDays": "{days} 天後",
+  "@homeWidgetInDays": {"description": "手機主畫面小工具 (#318): how far off a day of serving is, from two days on (今天, 明天 before that). The phone fills the number in, later than this is read, so it is never one", "placeholders": {"days": {"type": "String", "example": "5"}}},
+  "homeWidgetMoreDuties": "{names}等 {count} 項{others, select, other{}}",
+  "@homeWidgetMoreDuties": {"description": "手機主畫面小工具: the duties of a day when there are more than fit: the first ones joined by listSeparator; count is all of them, others those not named. The phone fills these in", "placeholders": {"names": {"type": "String", "example": "投影直播、音控支援"}, "count": {"type": "String", "example": "3"}, "others": {"type": "String", "example": "1"}}},
+  "homeWidgetOtherDuties": "另有 {count} 項",
+  "@homeWidgetOtherDuties": {"description": "手機主畫面小工具, small: under the first duty of a day, how many there are besides it. The phone fills it in", "placeholders": {"count": {"type": "String", "example": "2"}}},
+  "homeWidgetSignedOut": "登入後查看你的服事",
+  "@homeWidgetSignedOut": {"description": "手機主畫面小工具, signed out: the one line on it"},
+  "homeWidgetNoChurch": "打開 App 加入教會",
+  "@homeWidgetNoChurch": {"description": "手機主畫面小工具, in no church yet: the one line on it"},
+  "homeWidgetStale": "打開 App 更新服事",
+  "@homeWidgetStale": {"description": "手機主畫面小工具, not updated for over 14 days: the one line on it, over linkSourceUpdated"}
 }

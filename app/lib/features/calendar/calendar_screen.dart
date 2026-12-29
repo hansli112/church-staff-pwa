@@ -39,16 +39,26 @@ export '../../state/calendar.dart' show calendarSettingsProvider;
 
 /// The month on screen, as `YYYY-MM`.
 class CalendarMonth extends Notifier<DateTime> {
+  /// The one turned to; null on this month, which goes on with the day.
+  DateTime? _turned;
+
   @override
   DateTime build() {
-    final t = ref.watch(todayProvider);
-    return DateTime(t.year, t.month);
+    final month = _thisMonth(ref.watch(todayProvider));
+    if (_turned == month) _turned = null;
+    return _turned ?? month;
   }
 
-  void shift(int months) => state = DateTime(state.year, state.month + months);
+  static DateTime _thisMonth(Day today) => DateTime(today.year, today.month);
+
+  void shift(int months) => show(DateTime(state.year, state.month + months));
 
   /// [month]'s month, picked from its name.
-  void show(DateTime month) => state = DateTime(month.year, month.month);
+  void show(DateTime month) {
+    final shown = DateTime(month.year, month.month);
+    _turned = shown == _thisMonth(ref.read(todayProvider)) ? null : shown;
+    state = shown;
+  }
 }
 
 final calendarMonthProvider = NotifierProvider<CalendarMonth, DateTime>(CalendarMonth.new);

@@ -321,7 +321,12 @@ final savedRostersProvider = StreamProvider<List<Roster>>((ref) {
   }
 
   final sub = stored.listen((saved) {
+    final days = ref.read(_storedRostersProvider.notifier);
+    // Reading that may find the church has changed, which ends this one:
+    // these days are not the new church's.
+    if (out.isClosed) return;
     last = saved;
+    days.came(saved);
     emit();
   }, onError: out.addError);
   ref.listen(planDraftProvider.select((d) => d.shown), (_, _) => emit());
@@ -331,6 +336,20 @@ final savedRostersProvider = StreamProvider<List<Roster>>((ref) {
   });
   return out.stream;
 });
+
+/// [savedRostersProvider]'s days as the backend has them, without what
+/// 安排服事 has not saved; null till they have come.
+class _StoredRosters extends Notifier<List<Roster>?> {
+  @override
+  List<Roster>? build() {
+    ref.watch(churchDataProvider);
+    return null;
+  }
+
+  void came(List<Roster> rosters) => state = rosters;
+}
+
+final _storedRostersProvider = NotifierProvider<_StoredRosters, List<Roster>?>(_StoredRosters.new);
 
 /// How many weeks back arranging looks for how many people a duty takes.
 const recentWeeks = 8;
@@ -699,9 +718,21 @@ final mySmallGroupsProvider = Provider<Set<String>>((ref) {
 });
 
 /// [myServicesProvider]'s days with my family's (家人), soonest first.
-final servingWithFamilyProvider = Provider<AsyncValue<List<FamilyServing>>>((ref) {
+final servingWithFamilyProvider = Provider<AsyncValue<List<FamilyServing>>>(
+  (ref) => _servingWithFamily(ref, ref.watch(savedRostersProvider)),
+);
+
+/// The same as saved, without what 安排服事 has not saved yet: for what
+/// shows outside the app.
+final storedServingWithFamilyProvider = Provider<AsyncValue<List<FamilyServing>>>((ref) {
+  // What brings them.
+  ref.listen(savedRostersProvider, (_, _) {});
+  final stored = ref.watch(_storedRostersProvider);
+  return _servingWithFamily(ref, stored == null ? const AsyncLoading() : AsyncData(stored));
+});
+
+AsyncValue<List<FamilyServing>> _servingWithFamily(Ref ref, AsyncValue<List<Roster>> saved) {
   ref.watch(churchDataProvider);
-  final saved = ref.watch(savedRostersProvider);
   final settings = ref.watch(servicesProvider);
   final uid = ref.watch(uidProvider);
   final family = ref.watch(familyProvider);
@@ -718,7 +749,7 @@ final servingWithFamilyProvider = Provider<AsyncValue<List<FamilyServing>>>((ref
       mySmallGroups: ref.watch(mySmallGroupsProvider),
     ),
   );
-});
+}
 
 /// Where the app is, which decides the screen the router shows.
 enum AppStage {

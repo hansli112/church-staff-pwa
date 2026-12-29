@@ -94,6 +94,8 @@ cd app
 
 - SwiftPM 的套件版本鎖在 `app/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved`（`Runner.xcodeproj/project.xcworkspace` 底下也有一份），兩份都要進 git。建版後這兩個檔有變，就和 release 一起 commit；沒進 git，之後重建會拿到較新的套件，修補會被判成原生差異（1.0.11+38 就是這樣）。
 - 建版時資料夾的絕對路徑會編進主程式，所以 iOS 一律在固定的 `.claude/worktrees/release` 建 release，之後對它推修補時，把那一版的 commit checkout 到同一個路徑再建。換資料夾建，約 1000 個函式會被判成原生差異。
+- **1.0.15+42 的修補要在 `.claude/worktrees/ship-1015`（`683690cc`）建**，只把 `app/lib` 換成要發的內容，`app/ios`、`app/android` 維持那個 commit 的。1.0.16 起 main 多了主畫面小工具（#318）的原生檔，直接用 main 建會出現原生差異。
+- 1.0.16+43 在 `.claude/worktrees/ship-1016` 建，修補也在那裡建。
 - 1.0.11+38 的鎖檔在 `ios-38-package-resolved` 分支，它是在 `.claude/worktrees/release-1.0.11` 建的。
 
 **iOS 簽章與上傳**（不用 Xcode 登入）：Release 用手動簽章，憑證「Apple Distribution: Hsueh Han Lee」和描述檔「Martha sit App Store」都是用 App Store Connect API 金鑰建的（見 `app/ios/ExportOptions.plist`）。私鑰在 Mac 的登入鑰匙圈，備份在 `~/.appstoreconnect/signing/`；換電腦要把那裡的 `distribution.p12` 匯入鑰匙圈，描述檔放進 `~/Library/MobileDevice/Provisioning Profiles/`。第一次簽章時 macOS 會問 codesign 能不能用這把鑰匙，輸入 Mac 密碼按「永遠允許」。用上面的 `shorebird release ios` 建好，再上傳到 TestFlight：
@@ -106,14 +108,15 @@ xcrun altool --upload-app -t ios -f build/ios/ipa/*.ipa --apiKey <金鑰 ID> --a
 1. `openssl genrsa` 產生新私鑰和 CSR，`POST /v1/certificates`（`certificateType: DISTRIBUTION`）拿到憑證，和私鑰包成 `.p12` 用 `security import … -T /usr/bin/codesign` 匯入登入鑰匙圈。鑰匙圈要有 Apple WWDR G3 中繼憑證（apple.com/certificateauthority），否則 `security find-identity -v -p codesigning` 看不到它。
 2. `POST /v1/profiles`（`profileType: IOS_APP_STORE`，名稱一樣叫 Martha sit App Store，bundle ID `app.marthasit`，用新憑證），把回傳的描述檔存成 `<UUID>.mobileprovision` 放進上面的資料夾。描述檔要有推播和 Sign in with Apple（App ID 開著，就會帶進去）。
 
-分享圖片進來用的擴充功能（`app/ios/ShareExtension`，#222）是另一個 App ID，也要自己的描述檔。兩個 App ID 都要開 App Groups 並選 `group.app.marthasit`，不然 release 會簽章失敗：
+分享圖片進來用的擴充功能（`app/ios/ShareExtension`，#222）和主畫面小工具（`app/ios/HomeWidget`，#318）各是另一個 App ID，也各要自己的描述檔。三個 App ID 都要開 App Groups 並選 `group.app.marthasit`，不然 release 會簽章失敗：
 
 | App ID | 描述檔 | 要開的功能 |
 | --- | --- | --- |
 | `app.marthasit` | Martha sit App Store | 原有的，加 App Groups |
 | `app.marthasit.share` | Martha sit Share App Store | App Groups |
+| `app.marthasit.widget` | Martha sit Widget App Store | App Groups |
 
-App Group 要在 developer.apple.com 網頁上建和指定，App Store Connect API 沒有這個端點；描述檔可以用 API 建。憑證換新時兩個描述檔都要重建。
+App Group 要在 developer.apple.com 網頁上建和指定，App Store Connect API 沒有這個端點；描述檔可以用 API 建。憑證換新時三個描述檔都要重建。三個 App ID 和描述檔都已建好（小工具的是 2026-12-29）；換電腦時三個描述檔都要放進上面的資料夾。
 
 API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，altool 會自己找到。`Info.plist` 寫了 `ITSAppUsesNonExemptEncryption = false`（只用 HTTPS），上傳後不用每次回答出口合規。
 
@@ -125,11 +128,11 @@ API 金鑰放在 `~/.appstoreconnect/private_keys/AuthKey_<金鑰 ID>.p8`，alto
 
 **建好馬上上傳，或先複製一份**：之後跑 `shorebird patch` 會用修補的程式碼重建，蓋掉 `app/build/app/outputs/bundle/release/app-release.aab`。`shorebird preview` 下載到 `~/.shorebird/bin/cache/previews/` 的 AAB 也被改過，Play 會說簽章無效，不能上傳。1.0.0+13 就是這樣作廢的，所以從 +14 開始上架。
 
-**什麼能熱更新**：只有 Dart 程式碼，例如修 bug、改文字、調畫面。圖片、字型、原生程式碼、新套件、權限、App 圖示都要重新上架。只拿來修小 bug：iOS 上修補改到的函式要用直譯器跑，大約慢 100 倍，大改畫面或吃運算的地方會卡。新功能照常上架。
+**什麼能熱更新**：只有 Dart 程式碼，例如修 bug、改文字、調畫面。圖片、字型、原生程式碼、新套件、權限、App 圖示都要重新上架。主畫面小工具的版面是原生的，也要重新上架；上面的字多半由 Dart 給，能熱更新。只拿來修小 bug：iOS 上修補改到的函式要用直譯器跑，大約慢 100 倍，大改畫面或吃運算的地方會卡。新功能照常上架。
 
 改文字時 `shorebird patch` 會說資源有改動而停下來：`lib/l10n/*.arb` 也列在 pubspec 的 assets，但只有網頁版預載字型時讀（`lib/core/fonts.dart`），手機 App 的文字來自產生的 Dart 程式碼。所以**只有 ARB 改動**時，可以加 `--allow-asset-diffs`；改到其他資源就一定要重新上架。
 
-新增一種語言：ARB、產生的 Dart、示範資料只是 Dart／ARB，修補（加 `--allow-asset-diffs`）就能把 App 裡的文字送到手機；但還有原生的一半，修補改不了：iOS 的 `Info.plist` 的 `CFBundleLocalizations`、`Runner/<語言>.lproj/InfoPlist.strings`、`project.pbxproj`（義、德、西、葡四種語言另加 `pt.lproj`，iOS 找巴西葡語時不會找 pt-PT），和 Android 的 `res/values-<語言>/strings.xml`（桌面圖示名稱、通知頻道名稱與說明）。所以**兩邊都要發新版**才算完整；只發修補的話，App 裡看得到新語言，但 iOS 的語言清單與權限說明、Android 的通知頻道仍是英文（[Shorebird FAQ](https://docs.shorebird.dev/code-push/faq/)、[Flutter 國際化〈Localizing for iOS〉](https://docs.flutter.dev/ui/internationalization)）。
+新增一種語言：ARB、產生的 Dart、示範資料只是 Dart／ARB，修補（加 `--allow-asset-diffs`）就能把 App 裡的文字送到手機；但還有原生的一半，修補改不了：iOS 的 `Info.plist` 的 `CFBundleLocalizations`、`Runner/<語言>.lproj/InfoPlist.strings`、`project.pbxproj`（義、德、西、葡四種語言另加 `pt.lproj`，iOS 找巴西葡語時不會找 pt-PT），`HomeWidget/<語言>.lproj/Localizable.strings`（主畫面小工具），和 Android 的 `res/values-<語言>/strings.xml`（桌面圖示名稱、通知頻道名稱與說明、主畫面小工具）。所以**兩邊都要發新版**才算完整；只發修補的話，App 裡看得到新語言，但 iOS 的語言清單與權限說明、Android 的通知頻道仍是英文（[Shorebird FAQ](https://docs.shorebird.dev/code-push/faq/)、[Flutter 國際化〈Localizing for iOS〉](https://docs.flutter.dev/ui/internationalization)）。
 
 **圖示也是字型**：release 建置只留程式碼用到的圖示（icon tree shaking），修補新用的圖示不在商店版的字型裡，手機上顯示成問號，`--allow-asset-diffs` 也會把這個警告一起略過。照樣可以用新圖示（使用者決定，2026-11-02）：下一個商店版就正常。不關 tree shaking：三個 Material Symbols 字型全帶要多約 34 MB。
 
@@ -243,7 +246,7 @@ OAuth 同意畫面的首頁網址填 `/`，隱私權政策填 `/privacy`：Googl
 | | site | 網址 |
 |---|---|---|
 | dev | `marthasit-region-dev` | <https://marthasit-region-dev.web.app/region.json> |
-| prod | `marthasit-region`（還沒建） | <https://marthasit-region.web.app/region.json> |
+| prod | `marthasit-region`（2026-12-29 建好） | <https://marthasit-region.web.app/region.json> |
 
 不放在主站，是因為 Hosting 的 [`i18n`](https://firebase.google.com/docs/hosting/i18n-rewrites) 是整個 site 的設定：主站開了，每個檔的 CDN 快取都會依瀏覽器語言和國家拆開。
 

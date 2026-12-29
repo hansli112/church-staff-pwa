@@ -1,0 +1,11 @@
+"name" = "As minhas escalas";
+"description" = "As suas próximas escalas";
+"sample_service" = "Culto de domingo";
+"sample_duty" = "Louvor";
+"sample_line" = "domingo · Louvor";
+"sample_month" = "out.";
+"sample_date" = "domingo, 4/10";
+"sample_days_1" = "Daqui a 3 dias";
+"sample_days_2" = "Daqui a 10 dias";
+"sample_days_3" = "Daqui a 17 dias";
+"open_app" = "Abra a app para atualizar as escalas";

@@ -4,4 +4,11 @@
     <color name="notification">#1F5FD1</color>
     <!-- The icon's paper (tool/generate_icons.dart), behind it while the app starts. -->
     <color name="splash">#F4EDE1</color>
+    <!-- The home-screen widget's, the app's own (tokens.dart); values-night has the dark ones. -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_label">#000000</color>
+    <color name="widget_secondary">#5C5C62</color>
+    <color name="widget_fill">#E9E9EE</color>
+    <color name="widget_accent">#1F5FD1</color>
+    <color name="widget_on_accent">#FFFFFF</color>
 </resources>

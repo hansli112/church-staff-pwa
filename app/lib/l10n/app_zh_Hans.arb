@@ -1593,5 +1593,11 @@
   "heardFromStoreSearch": "{store, select, appStore{App Store 搜索} googlePlay{Google Play 搜索} other{App Store 或 Google Play 搜索}}",
   "heardFromOther": "其他",
   "heardFromSkip": "跳过",
-  "adminHeardFrom": "从哪里知道"
+  "adminHeardFrom": "从哪里知道",
+  "homeWidgetInDays": "{days} 天后",
+  "homeWidgetMoreDuties": "{names}等 {count} 项{others, select, other{}}",
+  "homeWidgetOtherDuties": "另有 {count} 项",
+  "homeWidgetSignedOut": "登录后查看你的服事",
+  "homeWidgetNoChurch": "打开 App 加入教会",
+  "homeWidgetStale": "打开 App 更新服事"
 }

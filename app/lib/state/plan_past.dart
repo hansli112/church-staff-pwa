@@ -16,17 +16,26 @@ typedef PlanPast = ({List<Roster> rosters, Day from, Day? earlier, bool ready, b
 /// them: opening reads this month's days gone by, and which month before
 /// it has a roster (one roster, not the month); each month further back is
 /// read when it is gone to. Read once, not live: a day gone by is only
-/// looked at. Starts over on another account, church or day.
+/// looked at. Starts over on another account or church; the next day, what
+/// was gone back to is read again, with the day before now gone by too.
 class PlanPastRosters extends Notifier<PlanPast> {
   PlanPastRosters(this.serviceType);
 
   final String serviceType;
 
+  /// Whose, and in which church, [state] was read.
+  Object? _scope;
+
+  /// What was read last.
+  PlanPast? _kept;
+
   @override
   PlanPast build() {
-    ref.watch(uidProvider);
-    ref.watch(churchDataProvider);
+    final scope = (ref.watch(uidProvider), ref.watch(churchDataProvider));
+    if (scope != _scope) _kept = null;
+    _scope = scope;
     final today = ref.watch(todayProvider);
+    if (_kept case final was?) return _readAgain(was, today);
     final month = Day(today.year, today.month, 1);
     final start = (rosters: const <Roster>[], from: month, earlier: null, ready: false, loading: true);
     Future.microtask(() async {
@@ -42,6 +51,26 @@ class PlanPastRosters extends Notifier<PlanPast> {
     });
     return start;
   }
+
+  /// [was], read again up to [today]: shown meanwhile, and still if it
+  /// cannot be read.
+  PlanPast _readAgain(PlanPast was, Day today) {
+    final asking = (rosters: was.rosters, from: was.from, earlier: was.earlier, ready: true, loading: true);
+    Future.microtask(() async {
+      var found = was.rosters;
+      try {
+        found = _ours(await openChurch(ref).pastRosters(from: was.from, before: today));
+      } catch (_) {}
+      if (!ref.mounted || !identical(state, asking)) return;
+      state = _kept = (rosters: found, from: was.from, earlier: was.earlier, ready: true, loading: false);
+    });
+    return asking;
+  }
+
+  List<Roster> _ours(List<Roster> read) => [
+    for (final r in read)
+      if (r.type == serviceType && !r.isEvent) r,
+  ];
 
   /// Reads [month], the month before those read with a roster saved, and
   /// the one before it. Throws when it cannot be read.
@@ -70,11 +99,8 @@ class PlanPastRosters extends Notifier<PlanPast> {
       church.rosterBefore(serviceType: serviceType, before: month),
     ).wait;
     if (!ref.mounted || !identical(state, from)) return;
-    final found = [
-      for (final r in read)
-        if (r.type == serviceType && !r.isEvent) r,
-    ];
-    state = (
+    final found = _ours(read);
+    state = _kept = (
       // The same list when none was found: what shows it need not change.
       rosters: found.isEmpty ? from.rosters : [...found, ...from.rosters],
       from: month,

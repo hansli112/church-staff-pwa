@@ -1,0 +1,11 @@
+"name" = "Mis servicios";
+"description" = "Tus próximos servicios";
+"sample_service" = "Culto del domingo";
+"sample_duty" = "Alabanza";
+"sample_line" = "dom · Alabanza";
+"sample_month" = "oct";
+"sample_date" = "dom, 4 oct";
+"sample_days_1" = "En 3 días";
+"sample_days_2" = "En 10 días";
+"sample_days_3" = "En 17 días";
+"open_app" = "Abre la app para actualizar tus servicios";

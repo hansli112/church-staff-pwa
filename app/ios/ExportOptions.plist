@@ -16,6 +16,8 @@
 		<string>Martha sit App Store</string>
 		<key>app.marthasit.share</key>
 		<string>Martha sit Share App Store</string>
+		<key>app.marthasit.widget</key>
+		<string>Martha sit Widget App Store</string>
 	</dict>
 	<key>uploadSymbols</key>
 	<true/>

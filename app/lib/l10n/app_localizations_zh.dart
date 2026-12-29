@@ -5555,6 +5555,36 @@ class L10nZh extends L10n {
 
   @override
   String get adminHeardFrom => '從哪裡知道';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return '$days 天後';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      others,
+      {
+        'other': '',
+      },
+    );
+    return '$names等 $count 項$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return '另有 $count 項';
+  }
+
+  @override
+  String get homeWidgetSignedOut => '登入後查看你的服事';
+
+  @override
+  String get homeWidgetNoChurch => '打開 App 加入教會';
+
+  @override
+  String get homeWidgetStale => '打開 App 更新服事';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11108,4 +11138,34 @@ class L10nZhHans extends L10nZh {
 
   @override
   String get adminHeardFrom => '从哪里知道';
+
+  @override
+  String homeWidgetInDays(String days) {
+    return '$days 天后';
+  }
+
+  @override
+  String homeWidgetMoreDuties(String names, String count, String others) {
+    String _temp0 = intl.Intl.selectLogic(
+      others,
+      {
+        'other': '',
+      },
+    );
+    return '$names等 $count 项$_temp0';
+  }
+
+  @override
+  String homeWidgetOtherDuties(String count) {
+    return '另有 $count 项';
+  }
+
+  @override
+  String get homeWidgetSignedOut => '登录后查看你的服事';
+
+  @override
+  String get homeWidgetNoChurch => '打开 App 加入教会';
+
+  @override
+  String get homeWidgetStale => '打开 App 更新服事';
 }
