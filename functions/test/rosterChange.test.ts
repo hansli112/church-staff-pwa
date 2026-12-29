@@ -410,7 +410,7 @@ describe('waiting for the editing to settle', () => {
     await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
     await told();
     assert.deepEqual(pushed.map((p) => p.body), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
-    assert.equal(pushed[0].link, '/c/C1?to=%2Fhome', 'two days: the home page, which lists them');
+    assert.equal(pushed[0].link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11', 'two days put on: the first of them');
     assert.deepEqual(await listed('mei'), ['你的服事有異動\n10/11 主日崇拜 排進司琴\n10/18 主日崇拜 排進司琴']);
   });
 
@@ -432,6 +432,44 @@ describe('waiting for the editing to settle', () => {
     await told();
     assert.deepEqual(pushed.map((p) => p.body), ['你被排進 10/11 主日崇拜：司琴']);
     assert.equal(pushed[0].link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11');
+  });
+
+  test('swapped from one day to another: it opens the day put on, though the one taken off comes first', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-11', [duty('司琴', [])]);
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.link), ['/c/C1?to=%2Frosters%2Fsunday%2F2026-10-18']);
+  });
+
+  test('taken off two days and put on none: it opens the first of them, however they were edited', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await write('C1', '2026-10-18', [duty('司琴', ['美玉'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-18', [duty('司琴', [])]);
+    await write('C1', '2026-10-11', [duty('司琴', [])]);
+    await told();
+    assert.deepEqual(pushed.map((p) => p.link), ['/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11']);
+  });
+
+  test('days of two services: it opens the day put on in its own service', async () => {
+    await church();
+    await db.doc('churches/C1/settings/services').set({
+      services: [{ id: 'sunday', name: '主日崇拜' }, { id: 'youth', name: '青年崇拜' }],
+      ids: ['sunday', 'youth'],
+    });
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉'])]);
+    await told();
+    pushed.length = 0;
+    await write('C1', '2026-10-11', [duty('司琴', [])]);
+    await write('C1', '2026-10-18', [duty('招待', ['美玉'])], { service: 'youth' });
+    await told();
+    assert.deepEqual(pushed.map((p) => p.link), ['/c/C1?to=%2Frosters%2Fyouth%2F2026-10-18']);
   });
 
   test('another day still being edited keeps all of a person\'s days waiting, and they go together', async () => {
@@ -742,6 +780,21 @@ describe('安排服事 (#90)', () => {
     await church();
     await plan('2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['黃鎮台'])]);
     assert.deepEqual(await notify(), { people: 1, later: false });
+  });
+
+  test('通知: several days open the earliest they were newly put on, else the earliest taken off (#338c)', async () => {
+    await church();
+    await write('C1', '2026-10-11', [duty('司琴', ['美玉']), duty('招待', ['志豪'])]);
+    await write('C1', '2026-10-18', [duty('招待', ['志豪'])]);
+    await told();
+    pushed.length = 0;
+    await plan('2026-10-11', [duty('司琴', []), duty('招待', [])]);
+    await plan('2026-10-18', [duty('招待', []), duty('司琴', ['美玉'])]);
+    await notify();
+    const links = Object.fromEntries(pushed.map((p) => [p.tokens[0], p.link]));
+    // 美玉: off 10/11, on 10/18. 志豪: off both.
+    assert.equal(links['tok-mei'], '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-18');
+    assert.equal(links['tok-hao'], '/c/C1?to=%2Frosters%2Fsunday%2F2026-10-11');
   });
 
   test('taken off a day arranged before: told so; their own edits are not news', async () => {

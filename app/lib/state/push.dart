@@ -40,9 +40,9 @@ abstract interface class PushService {
   /// no connection is deleted, so this device stops getting its pushes.
   Future<void> signedOut();
 
-  /// App routes from notifications the user tapped, including the one that
-  /// launched the app.
-  Stream<String> get openedLinks;
+  /// The notifications the user tapped, including the one that launched the
+  /// app, each tap once.
+  Stream<OpenedPush> get openedLinks;
 
   /// Notifications that arrive while the app is open in front. The system
   /// does not show these, so the app does.
@@ -53,15 +53,22 @@ abstract interface class PushService {
   Future<void> setBadge(int count);
 }
 
+/// A tapped notification: the app route it opens, and its kind as the push
+/// says it (functions/src/push.ts), null when it says none.
+typedef OpenedPush = ({String link, String? kind});
+
 /// A notification received while the app is open.
 class PushNotice {
-  const PushNotice({required this.title, required this.body, this.link});
+  const PushNotice({required this.title, required this.body, this.link, this.kind});
 
   final String title;
   final String body;
 
   /// App route to open, as in [PushService.openedLinks].
   final String? link;
+
+  /// The push's `kind`, as in [OpenedPush].
+  final String? kind;
 }
 
 class NoPush implements PushService {
@@ -92,7 +99,7 @@ class NoPush implements PushService {
   Future<void> signedOut() async {}
 
   @override
-  Stream<String> get openedLinks => const Stream.empty();
+  Stream<OpenedPush> get openedLinks => const Stream.empty();
 
   @override
   Stream<PushNotice> get foreground => const Stream.empty();
@@ -114,6 +121,6 @@ final pushTroubleProvider = FutureProvider.autoDispose<PushTrouble?>((ref) {
   return ref.watch(pushServiceProvider).trouble();
 });
 
-final pushLinksProvider = StreamProvider<String>((ref) => ref.watch(pushServiceProvider).openedLinks);
+final pushLinksProvider = StreamProvider<OpenedPush>((ref) => ref.watch(pushServiceProvider).openedLinks);
 
 final pushNoticesProvider = StreamProvider<PushNotice>((ref) => ref.watch(pushServiceProvider).foreground);

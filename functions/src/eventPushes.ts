@@ -53,7 +53,7 @@ export async function tellEventAdded(deps: PushDeps, church: DocumentSnapshot, e
   return notifyMembers(deps, church.id, people, 'event', (w) => ({
     title: church.get('name') as string,
     body: w.eventAdded(event.title!, w.shortDate(day)),
-    link: '/calendar',
+    link: `/calendar?day=${day}`,
   }));
 }
 
@@ -78,6 +78,6 @@ export async function tellEventCancelled(
   return notifyMembers(deps, church.id, people, 'event', (w) => ({
     title: church.get('name') as string,
     body: w.eventCancelled(event.title!, w.shortDate(day)),
-    link: '/calendar',
+    link: `/calendar?day=${day}`,
   }));
 }

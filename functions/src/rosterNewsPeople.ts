@@ -74,8 +74,8 @@ interface Told {
  * Tells [uid] their news of [days] in one push; of one without an account,
  * their 家人 (family.ts), but [Told.except], who made the changes. One news
  * alone reads as it always did (you were put on, taken off); more are a
- * line a day. The push opens the day when it is of one, the home page
- * (which lists them) when of more.
+ * line a day. The push opens a day: the earliest they were put on, else the
+ * earliest they were taken off, else the earliest ([days] come by date).
  */
 async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
   if (!days.length) return 0;
@@ -132,7 +132,7 @@ async function tell(deps: PushDeps, cid: string, uid: string, days: Told[]) {
     const lines = (w: Words) => all.flatMap(({ parts: p }) => p.map((x) => x.line(w)));
     const body = (w: Words, who: string | null) => (alone ? alone(w, who) : who ? w.familyRosterChanged(who, lines(w)) : w.rosterChanged(lines(w)));
     const first = all[0].t.day;
-    const link = all.length === 1 ? first.link : '/home';
+    const { link } = (all.find(({ t }) => t.news.added.length) ?? all.find(({ t }) => t.news.removed.length) ?? all[0]).t.day;
     sent += await notifyAbout(deps, cid, uid, 'rosterChange', (w, who) => ({ title: first.title, body: body(w, who), link }), except, family);
   }
   return sent;
@@ -393,7 +393,13 @@ export const people: Audience = {
       const on: [string, string, string[]][] = [];
       const off: [string, string, string[]][] = [];
       const served = new Set<string>();
-      let first: { serviceId: string | null; dateKey: string; event: PushDay['event'] } | null = null;
+      type Opens = { serviceId: string | null; dateKey: string; event: PushDay['event'] };
+      // The day the push opens: the earliest they were put on, else the earliest taken off (as [tell], #338c).
+      let putOn: Opens | null = null;
+      let takenOff: Opens | null = null;
+      // The earliest; of two on one day, the first by service, not by how they were read.
+      const earlier = (was: Opens | null, at: Opens) =>
+        !was || at.dateKey < was.dateKey || (at.dateKey === was.dateKey && (at.serviceId ?? '') < (was.serviceId ?? '')) ? at : was;
       for (const { e, day, dateKey, told: news } of mine) {
         // Their own 通知: they know.
         if (!news || uid === byOf(e)) continue;
@@ -403,15 +409,15 @@ export const people: Audience = {
         if (news.removed.length) off.push([dateKey, service, news.removed]);
         served.add(service);
         const serviceId = day?.serviceId ?? (e.get('serviceId') as string | null);
-        // The earliest day; of two on one day, the first by service, not by how they were read.
-        if (!first || dateKey < first.dateKey || (dateKey === first.dateKey && (serviceId ?? '') < (first.serviceId ?? ''))) {
-          first = { serviceId, dateKey, event: day?.event ?? null };
-        }
+        const opens = { serviceId, dateKey, event: day?.event ?? null };
+        if (news.added.length) putOn = earlier(putOn, opens);
+        else takenOff = earlier(takenOff, opens);
       }
-      if (first) {
+      const opened = putOn ?? takenOff;
+      if (opened) {
         // Of several services, one push for all: each line says its own.
         const service = [...served].join(' / ');
-        const about = pushDay(church, first, service);
+        const about = pushDay(church, opened, service);
         const names = await groupNamesIn(deps, cid, [...on, ...off].flatMap(([, , duties]) => duties));
         const lines = (w: Words, list: [string, string, string[]][]) =>
           [...list]

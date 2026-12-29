@@ -197,14 +197,14 @@ describe('服事表異動 to who oversees the day', () => {
     assert.equal((await db.collection('heldPushes').get()).size, 0);
   });
 
-  test('two days: one push for each who oversees them, a day after another, opening the home page', async () => {
+  test('two days: one push for each who oversees them, a day after another, opening the first', async () => {
     await saved('2026-12-20', [duty('音控', ['吳小明'])]);
     await saved('2026-12-27', [duty('音控', ['吳小華'])]);
     await write('2026-12-27', [duty('音控', [])], { editedBy: 'office' });
     await write('2026-12-20', [duty('音控', ['黃鎮台'])], { editedBy: 'office' });
     await told();
     assert.deepEqual(to('pastor'), ['「陳行政」改了 12/20 主日崇拜：音控「吳小明」→「黃鎮台」\n「陳行政」改了 12/27 主日崇拜：音控 移出「吳小華」']);
-    assert.equal(pushed.find((p) => p.tokens.includes('tok-pastor'))!.link, '/c/C1?to=%2Fhome');
+    assert.equal(pushed.find((p) => p.tokens.includes('tok-pastor'))!.link, '/c/C1?to=%2Frosters%2Fsunday%2F2026-12-20');
     assert.equal((await listed('pastor')).length, 1, 'one entry');
   });
 

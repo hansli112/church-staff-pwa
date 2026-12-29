@@ -299,7 +299,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [page('/calendar', (_) => const CalendarScreen())],
+            routes: [
+              page(
+                '/calendar',
+                // An event's notification opens its day (#338).
+                (s) => DayFromLink(day: s.uri.queryParameters['day'], child: const CalendarScreen()),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [

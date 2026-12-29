@@ -24,6 +24,13 @@ abstract interface class FileSaver {
   Future<bool> saveAll(List<(String, Uint8List)> files, String mimeType, {required String title});
 }
 
+/// How [FileSaver] hands a file of [mimeType] over, as GA4's `share` says it:
+/// in a browser only pictures go to the share sheet, and only a phone's.
+String sentBy(String mimeType, {bool web = kIsWeb, TargetPlatform? platform}) =>
+    web && !(isPhoneBrowser(platform ?? defaultTargetPlatform, web: web) && mimeType.startsWith('image/'))
+    ? 'download'
+    : 'share';
+
 /// Whether the picture to share is drawn before 分享 is tapped, to be handed
 /// over in the tap itself. Overridden in tests.
 final drawsBeforeTapProvider = Provider<bool>((ref) => isPhoneBrowser(defaultTargetPlatform, web: kIsWeb));
@@ -62,9 +69,7 @@ class PlatformFileSaver implements FileSaver {
       return true;
     }
 
-    final phoneBrowser = isPhoneBrowser(platform ?? defaultTargetPlatform, web: web);
-    // In a browser only pictures go to the share sheet.
-    if (web && !(phoneBrowser && mimeType.startsWith('image/'))) return downloadAll();
+    if (sentBy(mimeType, web: web, platform: platform) == 'download') return downloadAll();
     try {
       final result = await (share ?? SharePlus.instance.share)(
         ShareParams(

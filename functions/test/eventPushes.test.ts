@@ -60,7 +60,7 @@ describe('活動推播', () => {
     await calendarWrite(s.d, caller('editor'), { churchId: 'C1', op: 'upsert', event: event({ group: 'ministry:m1' }) });
     assert.deepEqual(tokens(s.sent), ['tok-lead', 'tok-mina']);
     assert.equal(s.sent[0].body, '新增了 12/20「敬拜團練習」');
-    assert.equal(s.sent[0].link, '/c/C1?to=%2Fcalendar');
+    assert.equal(s.sent[0].link, '/c/C1?to=%2Fcalendar%3Fday%3D2026-12-20', "opening the event's day");
     const list = await db.collection('users/mina/notifications').get();
     assert.equal(list.docs[0].get('kind'), 'event');
   });
@@ -86,6 +86,7 @@ describe('活動推播', () => {
     await calendarWrite(s.d, caller('editor'), { churchId: 'C1', op: 'delete', eventId: id });
     assert.deepEqual(tokens(s.sent), ['tok-lead', 'tok-mina', 'tok-server']);
     assert.equal(s.sent[0].body, '12/20「敬拜團練習」取消了');
+    assert.equal(s.sent[0].link, '/c/C1?to=%2Fcalendar%3Fday%3D2026-12-20', 'the day it was to be on');
   });
 
   test("an event of several 事工 (#87) tells each one's people, someone in two hears it once; 聚會 and 小組 among them tell nobody", async () => {

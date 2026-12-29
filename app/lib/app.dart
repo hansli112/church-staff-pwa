@@ -11,6 +11,7 @@ import 'core/builtin_localizations.dart';
 import 'core/languages.dart';
 import 'deep_link.dart';
 import 'deferred_pages.dart';
+import 'domain/models.dart';
 import 'features/common/update_required.dart';
 import 'features/common/usage_consent.dart';
 import 'features/home/home_widget.dart';
@@ -20,6 +21,7 @@ import 'state/fonts.dart';
 import 'state/app_update.dart';
 import 'state/calendar.dart';
 import 'state/consent.dart';
+import 'state/notifications.dart';
 import 'state/providers.dart';
 import 'state/push.dart';
 import 'state/saved_read.dart';
@@ -212,8 +214,11 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
     // never while something is being edited; it applies only when tapped.
     ref.listen(updatePromptProvider, (_, version) => _offerUpdate(version));
     // A tapped notification opens the page it is about.
-    ref.listen(pushLinksProvider, (_, link) {
-      final l = appLocation(link.value);
+    ref.listen(pushLinksProvider, (_, opened) {
+      final tap = opened.value;
+      if (tap == null) return;
+      countNotificationTap(ref.read(telemetryProvider), NotificationKind.values.asNameMap()[tap.kind], from: 'push');
+      final l = appLocation(tap.link);
       if (l != null) router.go(l);
     });
     // In front, the system shows nothing: say it here, with a way to open it.
@@ -231,7 +236,18 @@ class _MarthaAppState extends ConsumerState<MarthaApp> with WidgetsBindingObserv
             persist: false,
             action: link == null
                 ? null
-                : SnackBarAction(label: L10n.of(messenger.context).pushView, onPressed: () => router.go(link)),
+                : SnackBarAction(
+                    label: L10n.of(messenger.context).pushView,
+                    onPressed: () {
+                      // The same push, tapped in the app: the system showed none.
+                      countNotificationTap(
+                        ref.read(telemetryProvider),
+                        NotificationKind.values.asNameMap()[n.kind],
+                        from: 'push',
+                      );
+                      router.go(link);
+                    },
+                  ),
           ),
         );
     });

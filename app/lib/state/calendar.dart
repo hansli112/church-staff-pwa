@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/backend.dart';
 import '../data/cache/calendar_read_cache.dart';
 import '../domain/event_writes.dart';
+import '../domain/day.dart';
 import '../domain/models.dart';
 import '../env.dart';
 import 'connectivity.dart';
@@ -220,6 +221,36 @@ void readAhead(WidgetRef ref, DateTime month) {
     months.prefetch(monthKey(DateTime(month.year, month.month + step)));
   }
 }
+
+/// A day a link asked 行事曆 for, until it has shown it; [reading] while its
+/// month is read anew, what the link is about being perhaps not in the copy
+/// held.
+typedef LinkedDay = ({Day day, bool reading});
+
+class CalendarLinkedDay extends Notifier<LinkedDay?> {
+  @override
+  LinkedDay? build() {
+    // Opened by a link from closed, there is no calendar to read yet.
+    ref.listen(_calendarMonthsProvider, (_, months) {
+      if (state case (:final day, reading: true) when months != null) unawaited(_read(months, day));
+    });
+    return null;
+  }
+
+  void open(Day day) {
+    state = (day: day, reading: true);
+    if (ref.read(_calendarMonthsProvider) case final months?) unawaited(_read(months, day));
+  }
+
+  void shown() => state = null;
+
+  Future<void> _read(CalendarMonths months, Day day) async {
+    await months.readAnew(monthKey(day.midnight));
+    if (ref.mounted && state?.day == day) state = (day: day, reading: false);
+  }
+}
+
+final calendarLinkedDayProvider = NotifierProvider<CalendarLinkedDay, LinkedDay?>(CalendarLinkedDay.new);
 
 /// A month's events, from [CalendarMonths]: reused for a minute after the
 /// read, shared while read; a refresh or invalidation reads the complete

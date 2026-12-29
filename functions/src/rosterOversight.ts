@@ -411,7 +411,7 @@ export const overseers: Audience = {
       return await notifyMembers(deps, cid, [uid], 'rosterOversight', (w) => ({
         title: church.get('name') as string,
         body: mine.map(({ x, heard }) => bodyOf(w, heard, `${w.shortDate(x.about.dateKey)} ${x.name}`, (e) => member.get(e)?.get('name') as string | undefined)).join('\n'),
-        link: mine.length === 1 ? rosterLink(mine[0].x.about) : '/home',
+        link: rosterLink(mine[0].x.about),
       }));
     } catch (e) {
       logger.error('Oversight push failed', { cid, uid, error: loggable(e).message });

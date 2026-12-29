@@ -11,6 +11,7 @@ import '../../domain/models.dart';
 import '../../domain/roster_edit.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/session.dart';
 import '../../state/roster_actions.dart';
 import '../calendar/calendar_screen.dart';
 import '../common/errors.dart';
@@ -153,16 +154,20 @@ class EventRosterScreen extends ConsumerWidget {
             IconButton(
               tooltip: l10n.rosterCopyText,
               icon: const Icon(Symbols.content_copy_rounded),
-              onPressed: () => copyRosterText(
-                context,
-                rosterText(
-                  l10n,
-                  name: roster.forEvent!.title,
-                  days: [roster],
-                  arranges: const Arranges.all(),
-                  today: today,
-                ),
-              ),
+              onPressed: () async {
+                final telemetry = ref.read(telemetryProvider);
+                final copied = await copyRosterText(
+                  context,
+                  rosterText(
+                    l10n,
+                    name: roster.forEvent!.title,
+                    days: [roster],
+                    arranges: const Arranges.all(),
+                    today: today,
+                  ),
+                );
+                if (copied) telemetry.logEvent('share', {'content_type': 'roster_text', 'method': 'copy'});
+              },
             ),
         ]),
       ),
