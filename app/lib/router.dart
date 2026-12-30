@@ -62,6 +62,7 @@ import 'features/rosters/rosters_screen.dart';
 import 'data/backend.dart' show WarmUp;
 import 'features/common/warm_up.dart';
 import 'features/shell/shell.dart';
+import 'state/app_build.dart';
 import 'state/notifications.dart';
 import 'state/providers.dart';
 import 'state/session.dart';
@@ -268,7 +269,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     'plan/:type',
                     (s) => WarmUpOnOpen(
                       WarmUp.planWeeks,
-                      child: _ledDutiesWarm(PlanWeeksScreen(serviceType: s.pathParameters['type']!)),
+                      child: WarmUpOnOpen(
+                        WarmUp.notificationsOff,
+                        when: showNotificationsOffProvider,
+                        child: _ledDutiesWarm(PlanWeeksScreen(serviceType: s.pathParameters['type']!)),
+                      ),
                     ),
                   ),
                   page(

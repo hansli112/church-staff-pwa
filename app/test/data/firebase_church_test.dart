@@ -28,6 +28,12 @@ void main() {
     expect(minimumBuildsFromJson(const {'askHeardFrom': true}).askHeardFrom, isTrue);
   });
 
+  test('platform/app: who has notifications off (#341) is shown only once showNotificationsOff is true', () {
+    expect(minimumBuildsFromJson(const {}).showNotificationsOff, isFalse);
+    expect(minimumBuildsFromJson(const {'showNotificationsOff': 'true'}).showNotificationsOff, isFalse);
+    expect(minimumBuildsFromJson(const {'showNotificationsOff': true}).showNotificationsOff, isTrue);
+  });
+
   test('Storage giving up on a dead connection says offline', () async {
     final fixture = _Fixture();
     fixture.storage.deleteError = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded');

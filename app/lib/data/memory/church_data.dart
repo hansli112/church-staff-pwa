@@ -22,6 +22,7 @@ class MemoryChurchData extends _MemoryChurchBase
       DeleteSmallGroup(:final id) => deleteSmallGroup(id),
       OrderSmallGroups(:final service, :final ids) => orderSmallGroups(service, ids),
       NotifyPlanned(:final serviceTypes) => notifyPlanned(serviceTypes),
+      NotificationsOff(:final serviceTypes, :final ids) => notificationsOff(serviceTypes, ids),
       AskCover(:final roster, :final duty, :final to) => askCover(roster, duty, to: to),
       CoverCandidatesCall(:final roster, :final duty) => coverCandidates(roster, duty),
       SwapCandidates(:final roster, :final duty) => swapCandidates(roster, duty),

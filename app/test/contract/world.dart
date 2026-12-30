@@ -66,6 +66,13 @@ abstract interface class ContractWorld {
   /// else, no name (#175).
   Future<void> leaveOnlyPushStatus(String uid);
 
+  /// Turns on `platform/app.showNotificationsOff` (#341), as the operator does.
+  Future<void> showNotificationsOff();
+
+  /// Whether [uid] has a device that gets notifications: one with a push
+  /// token, or none.
+  Future<void> setDevice(String uid, {required bool on});
+
   /// The church as another device of the signed-in account reads it: one
   /// that changed nothing there.
   ChurchData anotherDevice(String churchId);

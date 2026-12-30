@@ -1439,6 +1439,25 @@ class L10nPt extends L10n {
       'Ficará também a saber quando a escala muda e receberá, todas as segundas à noite, um lembrete dos serviços da semana';
 
   @override
+  String get notifNextTitle => 'Um lembrete antes de cada serviço';
+
+  @override
+  String notifNextBody(String date) {
+    return 'Ficará também a saber quando a escala muda. O seu próximo serviço é a $date';
+  }
+
+  @override
+  String get notifNextBodyToday => 'Ficará também a saber quando a escala muda. O seu próximo serviço é hoje';
+
+  @override
+  String get notifSeenByArrangers => 'Quem organiza a escala pode ver se tem as notificações ativadas';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return 'Quem organiza a escala pode ver se tem as notificações de «$kind» ativadas';
+  }
+
+  @override
   String get notifAskLater => 'Agora não';
 
   @override
@@ -4298,6 +4317,17 @@ class L10nPt extends L10n {
       locale: localeName,
       other: 'Avisar $count pessoas?',
       one: 'Avisar 1 pessoa?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas não têm as notificações ativadas',
+      one: '1 pessoa não tem as notificações ativadas',
     );
     return '$_temp0';
   }

@@ -1384,6 +1384,25 @@ class L10nZh extends L10n {
   String get notifAskBody => '服事表有變動時也會通知，每週一晚上提醒這週的服事';
 
   @override
+  String get notifNextTitle => '每次服事前提醒你';
+
+  @override
+  String notifNextBody(String date) {
+    return '服事表有變動也會通知。你下次服事是$date';
+  }
+
+  @override
+  String get notifNextBodyToday => '服事表有變動也會通知。你下次服事是今天';
+
+  @override
+  String get notifSeenByArrangers => '排服事的人看得到你有沒有開啟通知';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return '排服事的人看得到你有沒有開啟「$kind」通知';
+  }
+
+  @override
   String get notifAskLater => '稍後再說';
 
   @override
@@ -4013,6 +4032,11 @@ class L10nZh extends L10n {
   @override
   String planNotifyAsk(int count) {
     return '通知 $count 位同工？';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    return '$count 位未開啟通知';
   }
 
   @override
@@ -6967,6 +6991,25 @@ class L10nZhHans extends L10nZh {
   String get notifAskBody => '服事表有变动时也会通知，每周一晚上提醒这周的服事';
 
   @override
+  String get notifNextTitle => '每次服事前提醒你';
+
+  @override
+  String notifNextBody(String date) {
+    return '服事表有变动也会通知。你下次服事是$date';
+  }
+
+  @override
+  String get notifNextBodyToday => '服事表有变动也会通知。你下次服事是今天';
+
+  @override
+  String get notifSeenByArrangers => '排服事的人看得到你有没有开启通知';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return '排服事的人看得到你有没有开启“$kind”通知';
+  }
+
+  @override
   String get notifAskLater => '稍后再说';
 
   @override
@@ -9596,6 +9639,11 @@ class L10nZhHans extends L10nZh {
   @override
   String planNotifyAsk(int count) {
     return '通知 $count 位同工？';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    return '$count 位未开启通知';
   }
 
   @override

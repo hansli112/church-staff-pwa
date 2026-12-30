@@ -1437,6 +1437,25 @@ class L10nEn extends L10n {
       'You’ll also hear when the schedule changes, plus a reminder of the week’s serving every Monday evening';
 
   @override
+  String get notifNextTitle => 'Get reminded before you serve';
+
+  @override
+  String notifNextBody(String date) {
+    return 'You’ll also hear when the schedule changes. You’re next serving on $date';
+  }
+
+  @override
+  String get notifNextBodyToday => 'You’ll also hear when the schedule changes. You’re serving today';
+
+  @override
+  String get notifSeenByArrangers => 'Those who arrange serving can see whether you have notifications on';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return 'Those who arrange serving can see whether you have “$kind” notifications on';
+  }
+
+  @override
   String get notifAskLater => 'Not now';
 
   @override
@@ -4290,6 +4309,17 @@ class L10nEn extends L10n {
       locale: localeName,
       other: 'Notify $count people?',
       one: 'Notify 1 person?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people have notifications off',
+      one: '1 person has notifications off',
     );
     return '$_temp0';
   }

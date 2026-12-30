@@ -1383,6 +1383,42 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await g.church.plannedWaiting('sunday').first, isEmpty);
     });
 
+    test('通知同工 asks who has notifications off (#341): only who arranges the service, of whom they tell', () async {
+      final g = await Grace.open(w);
+      await g.church.putMember(
+        (await g.church.member(g.mei).first)!.copyWith(
+          zones: const [
+            Zone(serviceType: 'sunday', duties: ['司琴']),
+          ],
+        ),
+      );
+      for (final uid in [g.pastor, g.editor, g.mei]) {
+        await w.setDevice(uid, on: false);
+      }
+      final everyone = [g.pastor, g.editor, g.mei];
+      await w.signIn(Grace.editorEmail);
+      expect(await g.church.notificationsOff(['sunday'], everyone), isEmpty, reason: 'not turned on yet');
+      await w.showNotificationsOff();
+      expect(
+        await g.church.notificationsOff(['sunday'], everyone),
+        {g.mei},
+        reason: 'not himself, nor the pastor, who serves nothing there',
+      );
+      await expectLater(g.church.notificationsOff(['youth'], everyone), denied(), reason: 'not a service he arranges');
+      await w.setDevice(g.mei, on: true);
+      expect(await g.church.notificationsOff(['sunday'], everyone), isEmpty);
+
+      await w.signIn(Grace.meiEmail);
+      await expectLater(g.church.notificationsOff(['sunday'], everyone), denied());
+      await g.church.save(NotificationPrefs(g.mei, muted: const {NotificationKind.rosterChange}));
+      await w.signIn(Grace.pastorEmail);
+      expect(
+        await g.church.notificationsOff(['sunday'], everyone),
+        {g.editor, g.mei},
+        reason: 'a device, but 服事表異動 off in this church',
+      );
+    });
+
     test('分享圖片 keeps the last picture of a month, for whoever arranges the service', () async {
       final g = await Grace.open(w);
       await g.church.putMember(

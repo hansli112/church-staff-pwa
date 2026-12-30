@@ -231,6 +231,19 @@ class FirebaseWorld implements ContractWorld {
     );
   }
 
+  @override
+  Future<void> showNotificationsOff() =>
+      _write('platform/app', {'showNotificationsOff': true}, mask: ['showNotificationsOff']);
+
+  @override
+  Future<void> setDevice(String uid, {required bool on}) => _write(
+    'users/$uid',
+    {
+      'fcm': {if (on) 'phone': 'token-$uid'},
+    },
+    mask: ['fcm'],
+  );
+
   Future<void> _updateAccount(String email, Map<String, Object?> fields) => _send(
     'POST',
     '$_auth/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',

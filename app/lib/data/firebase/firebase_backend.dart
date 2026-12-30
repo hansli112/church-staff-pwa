@@ -140,6 +140,7 @@ class FirebaseBackend implements Backend {
     WarmUp.smallGroupEdit => const ['editSmallGroup', 'setGroupMember'],
     WarmUp.dutyList => const ['setDuty'],
     WarmUp.planWeeks => const ['notifyPlanned'],
+    WarmUp.notificationsOff => const ['notificationsOff'],
     WarmUp.ledDuties => const ['editLedDuties'],
     WarmUp.swapAsk => const ['askCover', 'askSwap', 'coverCandidates', 'swapCandidates'],
     WarmUp.swapAnswer => const ['answerSwap'],
@@ -709,6 +710,7 @@ MinimumBuilds minimumBuildsFromJson(Map<String, Object?> d) {
     ios: build('ios'),
     web: build('web'),
     askHeardFrom: d['askHeardFrom'] == true,
+    showNotificationsOff: d['showNotificationsOff'] == true,
   );
 }
 
@@ -2557,6 +2559,7 @@ class _Callables {
       'previewInvite',
       'coverCandidates',
       'swapCandidates',
+      'notificationsOff',
       'pendingClaims',
       'churchPreview',
       'movePreview',

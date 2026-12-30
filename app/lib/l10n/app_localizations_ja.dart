@@ -1384,6 +1384,25 @@ class L10nJa extends L10n {
   String get notifAskBody => '奉仕表が変わったときもお知らせし、毎週月曜の夜にはその週の奉仕をお知らせします。';
 
   @override
+  String get notifNextTitle => '奉仕の前に毎回お知らせします';
+
+  @override
+  String notifNextBody(String date) {
+    return '奉仕表が変わったときもお知らせします。次の奉仕は$dateです。';
+  }
+
+  @override
+  String get notifNextBodyToday => '奉仕表が変わったときもお知らせします。次の奉仕は今日です。';
+
+  @override
+  String get notifSeenByArrangers => '奉仕を割り当てる人は、あなたの通知がオンかどうかを見られます';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return '奉仕を割り当てる人は、あなたの「$kind」の通知がオンかどうかを見られます';
+  }
+
+  @override
   String get notifAskLater => 'あとで';
 
   @override
@@ -4018,6 +4037,11 @@ class L10nJa extends L10n {
   @override
   String planNotifyAsk(int count) {
     return '$count人に通知しますか？';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    return '$count人が通知をオンにしていません';
   }
 
   @override

@@ -52,15 +52,20 @@ class _Step {
   bool orderFailed = false;
 }
 
-/// What 完成 leaves once saved: [people], how many of the 同工 通知 would
-/// tell (通知 N 位同工), counted before saving; [tell] sends.
+/// What 完成 leaves once saved: [people], those of the 同工 通知 would
+/// tell (通知 N 位同工), counted before saving; [tell] sends. [off] asks
+/// which of them have notifications off (RosterActions.whoIsOff).
 ///
 /// With [people], [tell] tells them and who oversees the days, saying how
 /// many it told, or throws. With none, it tells, quietly, only who oversees
 /// the days changed here (functions/src/rosterOversight.ts): it never
 /// throws and tells nobody of the 同工. Either is meant to run once the
 /// page is gone, and may run again (重試).
-typedef PlanFinish = ({int people, Future<PlannedNotice> Function() tell});
+typedef PlanFinish = ({
+  List<PlannedPerson> people,
+  Future<Set<String>> Function() off,
+  Future<PlannedNotice> Function() tell,
+});
 
 /// 安排服事's session: the days it changed and has not saved, by roster
 /// ID, held only while the page is open ([hold]); every other page saves at
@@ -345,11 +350,21 @@ class PlanDraft extends Notifier<PlanDraftState> {
     return (before: before, after: after, ids: ids);
   }
 
-  /// Whom 通知 would tell now for [types], by name, nothing saved: for ⋯'s
+  /// Whom 通知 would tell now for [types], nothing saved: for ⋯'s
   /// 「通知 N 位同工」. Read as [finish] reads it.
-  List<String> wouldTell(Set<String> types) {
-    final (:before, :after, ids: _) = _toSave();
-    return ref.read(rosterActionsProvider).wouldNotifyPlanned(types, before: before, after: after).names;
+  List<PlannedPerson> wouldTell(Set<String> types) => _wouldTell(types).people;
+
+  ({List<PlannedPerson> people, Set<String> services}) _wouldTell(Set<String> types) {
+    final (:before, :after, :ids) = _toSave();
+    final (:people, :waiting) = ref.read(rosterActionsProvider).wouldNotifyPlanned(types, before: before, after: after);
+    return (people: people, services: {...waiting, ...ids.keys});
+  }
+
+  /// Which of [wouldTell] have notifications off (RosterActions.whoIsOff),
+  /// nothing saved yet.
+  Future<Set<String>> wouldMiss(Set<String> types) {
+    final (:people, :services) = _wouldTell(types);
+    return ref.read(rosterActionsProvider).whoIsOff([...services], people, to: ref.churchData);
   }
 
   /// 完成, or ⋯'s 通知, for the services the page switches between
@@ -368,14 +383,19 @@ class PlanDraft extends Notifier<PlanDraftState> {
     // the time they are saved.
     final church = ref.churchData;
     final (:before, :after, :ids) = _toSave();
-    final (:names, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);
-    final people = names.length;
+    final (:people, :waiting) = actions.wouldNotifyPlanned(types, before: before, after: after);
     final tell = {...waiting, ...ids.keys};
     final session = _session;
     await save();
     if (told && ref.mounted && session == _session) _savedHere.clear();
-    if (people == 0) return (people: 0, tell: () => _tellOverseers(actions, church, ids));
-    return (people: people, tell: () => _tellPlanned(actions, church, tell, ids));
+    if (people.isEmpty) {
+      return (people: people, off: () async => const <String>{}, tell: () => _tellOverseers(actions, church, ids));
+    }
+    return (
+      people: people,
+      off: () => actions.whoIsOff([...tell], people, to: church, rosterIds: [for (final type in tell) ...?ids[type]]),
+      tell: () => _tellPlanned(actions, church, tell, ids),
+    );
   }
 
   static bool _same(Roster? a, Roster? b) => a?.copyWith(saved: true) == b?.copyWith(saved: true);

@@ -128,6 +128,12 @@ final minimumBuildsProvider = StreamProvider<MinimumBuilds>(
   (ref) => ref.watch(backendProvider).platform.minimumBuilds(),
 );
 
+/// Whether who arranges sees which of those they are about to tell have
+/// notifications off (#341), and everyone is told so. Off while not read.
+final showNotificationsOffProvider = Provider<bool>(
+  (ref) => ref.watch(minimumBuildsProvider.select((min) => min.value?.showNotificationsOff ?? false)),
+);
+
 /// When the web app running was built ([MinimumBuilds.web]): from
 /// `--dart-define=APP_BUILT=…` (scripts/deploy.sh). Null off the web and in
 /// web builds made otherwise (`flutter run`), which nothing holds back.

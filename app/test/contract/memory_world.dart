@@ -84,6 +84,17 @@ class MemoryWorld implements ContractWorld {
   Future<void> leaveOnlyPushStatus(String uid) async {}
 
   @override
+  Future<void> showNotificationsOff() async {
+    backend.minimumBuilds = const MinimumBuilds(showNotificationsOff: true);
+    backend.notify();
+  }
+
+  @override
+  Future<void> setDevice(String uid, {required bool on}) async {
+    on ? backend.noDevice.remove(uid) : backend.noDevice.add(uid);
+  }
+
+  @override
   Future<void> backdateDeletion(String churchId, Duration ago) async {
     final c = backend.churches[churchId]!;
     backend.churches[churchId] = Church(

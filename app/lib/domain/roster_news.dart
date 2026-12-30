@@ -53,6 +53,10 @@ List<String>? plannedAfter(
 /// (`plannedPushes`): what they had on [rosterId] before.
 typedef PlannedWait = ({String rosterId, String uid, List<String> roles});
 
+/// One of those 通知同工 would tell: a uid, or the ID of one of the 同工
+/// without an account, and their name.
+typedef PlannedPerson = ({String id, String name});
+
 /// Holds a duty as one of a 小組 (functions/src/rosters.ts groupDuty).
 const _group = '\u001f';
 

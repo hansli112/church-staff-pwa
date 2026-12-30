@@ -207,15 +207,73 @@ mixin _MemoryRosters on _MemoryChurchBase {
     ];
   }, equals: _sameList);
 
+  /// Me, who may press 通知同工 for [serviceTypes]: who arranges every one.
+  Member _requireArranges(List<String> serviceTypes) {
+    final me = _b.requireMember(churchId);
+    for (final serviceType in serviceTypes) {
+      if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
+        throw const CloudException(CloudErrorCode.permissionDenied);
+      }
+    }
+    return me;
+  }
+
+  /// As functions/src/notificationsOff.ts.
+  Future<Set<String>> notificationsOff(List<String> serviceTypes, List<String> ids) async {
+    _b.requireNetwork();
+    final me = _requireArranges(serviceTypes);
+    if (!_b.minimumBuilds.showNotificationsOff) return const {};
+    final members = _b.members[churchId]!;
+    bool on(String uid) =>
+        !_b.noDevice.contains(uid) &&
+        !(members[uid]?.mutedNotifications.contains(NotificationKind.rosterChange) ?? true);
+    final off = <String>{};
+    for (final id in ids) {
+      if (id == me.uid || !_tellable(me, serviceTypes, id)) continue;
+      final hear = members.containsKey(id)
+          ? [id]
+          : [
+              for (final h in _b.households[churchId]?.values ?? const <Household>[])
+                if (h.noAccount.contains(id)) ...h.people.where((u) => u != me.uid && members.containsKey(u)),
+            ];
+      if (hear.isNotEmpty && !hear.any(on)) off.add(id);
+    }
+    return off;
+  }
+
+  /// Whether [me] could tell [id] with 通知同工 for [serviceTypes]: of the
+  /// services and duties they arrange, on a list, on a day ahead, or with
+  /// news waiting. Admins and 行政, who arrange every service, anyone.
+  bool _tellable(Member me, List<String> serviceTypes, String id) {
+    final who = _b.members[churchId]![id] ?? _b.pendingMembers[churchId]?[id]?.asMember(const []);
+    if (who == null) return false;
+    if (me.inGroup(Group.rosterEditors)) return true;
+    final today = _b.churches[churchId]!.timeZone.today(_b.clock());
+    return serviceTypes.any((type) {
+      final arranges = me.arranges(type);
+      final groups = _b.smallGroups[churchId] ?? const <String, SmallGroupDetails>{};
+      return who.zones.any((z) => z.serviceType == type && (arranges.all || z.duties.any(arranges.has))) ||
+          arranges.all && who.smallGroups.any((g) => groups[g]?.service == type) ||
+          _b.rosters[churchId]!.values.any(
+            (r) =>
+                r.type == type &&
+                !r.day.isBefore(today) &&
+                r.dutiesOf(uid: id, smallGroups: who.smallGroups).any(arranges.has),
+          ) ||
+          (_b.planned[churchId] ?? const {}).entries.any((e) {
+            final [rosterId, uid] = e.key.split('/');
+            if (uid != id || e.value.service != type) return false;
+            final holds = _b.rosters[churchId]![rosterId]?.dutiesOf(uid: id) ?? const <String>[];
+            final news = plannedTold(e.value.roles, holds, arranges);
+            return news.added.isNotEmpty || news.removed.isNotEmpty;
+          });
+    });
+  }
+
   Future<PlannedNotice> notifyPlanned(List<String> serviceTypes) async {
     var people = 0;
     await _b.write(() {
-      final me = _b.requireMember(churchId);
-      for (final serviceType in serviceTypes) {
-        if (!_b.services[churchId]!.ids.contains(serviceType) || !me.arranges(serviceType).any) {
-          throw const CloudException(CloudErrorCode.permissionDenied);
-        }
-      }
+      final me = _requireArranges(serviceTypes);
       final saved = _b.rosters[churchId] ?? const <String, Roster>{};
       final today = _b.churches[churchId]!.timeZone.today(_b.clock());
       final waiting = _b.planned[churchId] ??= {};

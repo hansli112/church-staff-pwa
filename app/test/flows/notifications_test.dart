@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:martha/core/design/components.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/push.dart';
 
@@ -143,6 +144,36 @@ void main() {
     await tester.tap(find.text('活動'));
     await settle(tester);
     expect(b.members['grace']!['mei']!.mutedNotifications, isEmpty);
+  });
+
+  group('who arranges sees whether 服事表異動 is on (#341)', () {
+    const line = '排服事的人看得到你有沒有開啟「服事表異動」通知';
+    const night = '晚上 10 點後的通知，會在隔天早上 7 點送出';
+
+    Future<void> openAs(WidgetTester tester, Member who, {required bool on}) async {
+      final b = seededChurch(as: who)..minimumBuilds = MinimumBuilds(showNotificationsOff: on);
+      await pumpApp(tester, b);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/me/notifications');
+      await settle(tester);
+    }
+
+    testWidgets('said on a line of its own under those switches', (tester) async {
+      await openAs(tester, staffMei, on: true);
+      expect(find.byWidgetPredicate((w) => w is BalancedText && w.text == '$night\n$line'), findsOneWidget);
+    });
+
+    testWidgets('an admin has it under 服事表異動, not under 管理員', (tester) async {
+      await openAs(tester, pastor, on: true);
+      expect(tester.getTopLeft(find.text(line)).dy, greaterThan(tester.getTopLeft(find.text('服事表異動')).dy));
+      expect(tester.getTopLeft(find.text(line)).dy, lessThan(tester.getTopLeft(find.text('管理員')).dy));
+      expect(find.text(night), findsOneWidget);
+    });
+
+    testWidgets('not said while it is off', (tester) async {
+      await openAs(tester, staffMei, on: false);
+      expect(find.textContaining('看得到你'), findsNothing);
+      expect(find.text(night), findsOneWidget);
+    });
   });
 
   testWidgets("an admin's own notifications are under 管理員; nobody else has them", (tester) async {
