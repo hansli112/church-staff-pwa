@@ -263,7 +263,10 @@ mixin _MemoryRosters on _MemoryChurchBase {
           (_b.planned[churchId] ?? const {}).entries.any((e) {
             final [rosterId, uid] = e.key.split('/');
             if (uid != id || e.value.service != type) return false;
-            final holds = _b.rosters[churchId]![rosterId]?.dutiesOf(uid: id) ?? const <String>[];
+            final day = _b.rosters[churchId]![rosterId];
+            // Of a day gone by nobody is told.
+            if (day != null && day.lastDay.isBefore(today)) return false;
+            final holds = day?.dutiesOf(uid: id) ?? const <String>[];
             final news = plannedTold(e.value.roles, holds, arranges);
             return news.added.isNotEmpty || news.removed.isNotEmpty;
           });

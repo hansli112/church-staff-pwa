@@ -143,6 +143,15 @@ test('完成 has just saved the days: read first, for who was taken off them', a
   assert.deepEqual(await asked, ['mei']);
 });
 
+test('a day never read: answers before the app stops waiting (8 seconds, RosterActions.whoIsOff), with whom it knows', async () => {
+  const { Timestamp } = await import('firebase-admin/firestore');
+  await db.doc('churches/C1/members/ting').update({ zones: [{ serviceType: 'sunday', duties: ['投影'] }] });
+  await db.doc(`churches/C1/rosters/${day('2026-10-11')}`).set({ type: 'sunday', dateKey: '2026-10-11', duties: [], via: 'plan', updatedAt: Timestamp.now() });
+  const from = Date.now();
+  assert.deepEqual(await off('slides', ['mei', 'ting'], { rosterIds: [day('2026-10-11')] }), ['ting']);
+  assert.ok(Date.now() - from < 7000, `${Date.now() - from} ms`);
+});
+
 test('off until platform/app.showNotificationsOff is true: says nobody, and still refuses who may not ask', async () => {
   for (const on of [false, 'true', undefined]) {
     await db.doc('platform/app').set(on === undefined ? {} : { showNotificationsOff: on });

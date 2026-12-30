@@ -362,7 +362,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
 
   /// Which of [wouldTell] have notifications off (RosterActions.whoIsOff),
   /// nothing saved yet.
-  Future<Set<String>> wouldMiss(Set<String> types) {
+  Future<Set<String>> whoHasNotificationsOff(Set<String> types) {
     final (:people, :services) = _wouldTell(types);
     return ref.read(rosterActionsProvider).whoIsOff([...services], people, to: ref.churchData);
   }

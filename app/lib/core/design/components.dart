@@ -1353,8 +1353,7 @@ Widget _dialogMessage(String message, {required bool ios}) =>
 
 /// A dialog that just asks one question with two answers, e.g. whether to
 /// also add a duty to someone. Returns true for [yes]. [content] in place
-/// of [message] when it is more than one text, aligned as given; long, it
-/// scrolls between the title and the answers.
+/// of [message] when it is more than one text, aligned as given.
 Future<bool?> askChoice(
   BuildContext context, {
   required String title,
@@ -1370,9 +1369,7 @@ Future<bool?> askChoice(
       return AlertDialog.adaptive(
         title: Text(title),
         content: switch ((message, content)) {
-          // An iPhone alert scrolls what is in it already.
-          (_, final content?) when ios => content(TextAlign.center),
-          (_, final content?) => SingleChildScrollView(child: content(TextAlign.start)),
+          (_, final content?) => content(ios ? TextAlign.center : TextAlign.start),
           (final message?, _) => _dialogMessage(message, ios: ios),
           _ => null,
         },

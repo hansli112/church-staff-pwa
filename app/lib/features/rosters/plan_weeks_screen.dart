@@ -26,6 +26,7 @@ import '../../domain/swap_rule.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_build.dart';
 import '../../state/church_writes.dart';
 import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
@@ -739,7 +740,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final draft = _draft;
     if (draft == null || _leaving) return;
     final people = draft.wouldTell(_types);
-    _whoIsOff = people.isEmpty ? null : (people: people, off: draft.wouldMiss(_types));
+    _whoIsOff = people.isEmpty ? null : (people: people, off: draft.whoHasNotificationsOff(_types));
   }
 
   /// ⋯'s 通知 N 位同工: asked first, their names under it ([_askNotify]);
@@ -750,7 +751,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     final people = draft.wouldTell(_types);
     if (people.isEmpty) return;
     final asked = _whoIsOff;
-    final off = asked != null && listEquals(asked.people, people) ? asked.off : draft.wouldMiss(_types);
+    final off = asked != null && listEquals(asked.people, people) ? asked.off : draft.whoHasNotificationsOff(_types);
     final ok = await _askNotify(context, people, off);
     if (ok != true || !mounted) return;
     final toasts = _toasts;
@@ -2498,35 +2499,41 @@ Rect _globalRect(BuildContext context) {
 /// own. Shown at once, not waiting for it.
 Future<bool?> _askNotify(BuildContext context, List<PlannedPerson> people, Future<Set<String>> off) {
   final l10n = L10n.of(context);
+  final everyone = people.map((p) => p.name).join(l10n.listSeparator);
+  final shown = ProviderScope.containerOf(context, listen: false).read(showNotificationsOffProvider);
   return askChoice(
     context,
     title: l10n.planNotifyAsk(people.length),
-    content: (align) => FutureBuilder(
-      future: off,
-      builder: (context, asked) {
-        final off = asked.data ?? const <String>{};
-        String names(bool Function(PlannedPerson p) which) =>
-            people.where(which).map((p) => p.name).join(l10n.listSeparator);
-        final missing = people.where((p) => off.contains(p.id)).length;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (missing < people.length) BalancedText(names((p) => !off.contains(p.id)), textAlign: align),
-            if (missing > 0) ...[
-              if (missing < people.length) const SizedBox(height: Space.m),
-              BalancedText(
-                l10n.planNotifyOff(missing),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-                textAlign: align,
-              ),
-              const SizedBox(height: 2),
-              BalancedText(names((p) => off.contains(p.id)), textAlign: align),
-            ],
-          ],
-        );
-      },
-    ),
+    message: shown ? null : everyone,
+    content: !shown
+        ? null
+        : (align) => FutureBuilder(
+            future: off,
+            builder: (context, asked) {
+              final off = asked.data ?? const <String>{};
+              String names(bool Function(PlannedPerson p) which) =>
+                  people.where(which).map((p) => p.name).join(l10n.listSeparator);
+              final missing = people.where((p) => off.contains(p.id)).length;
+              if (missing == 0) return BalancedText(everyone, textAlign: align);
+              final parts = Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (missing < people.length) BalancedText(names((p) => !off.contains(p.id)), textAlign: align),
+                  if (missing < people.length) const SizedBox(height: Space.m),
+                  BalancedText(
+                    l10n.planNotifyOff(missing),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    textAlign: align,
+                  ),
+                  const SizedBox(height: 2),
+                  BalancedText(names((p) => off.contains(p.id)), textAlign: align),
+                ],
+              );
+              // An iPhone alert scrolls what is in it already.
+              return Theme.of(context).platform == TargetPlatform.iOS ? parts : SingleChildScrollView(child: parts);
+            },
+          ),
     yes: l10n.planNotifyNow,
     no: l10n.cancel,
   );

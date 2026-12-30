@@ -1419,6 +1419,138 @@ void contractTests(Future<ContractWorld> Function() open) {
       );
     });
 
+    test(
+      'who has notifications off (#341), asked by a 負責人: only of those of the service or duties they lead',
+      () async {
+        final g = await Grace.open(w);
+        const wait = Duration(seconds: 30);
+        final invite = await g.church.joiningWrites.createInvite(validFor: const Duration(days: 7));
+        Future<String> join(String name, {List<Zone> zones = const []}) async {
+          final uid = await w.signUp('${name.toLowerCase()}@example.com', name: name);
+          await g.cloud.redeemInvite(invite.code);
+          await w.setDevice(uid, on: false);
+          await w.signIn(Grace.pastorEmail);
+          if (zones.isNotEmpty) await g.church.putMember((await g.church.member(uid).first)!.copyWith(zones: zones));
+          return uid;
+        }
+
+        const sound = Zone(serviceType: 'sunday', duties: ['音控']);
+        final listed = await join('Listed', zones: const [sound]);
+        final otherDuty = await join(
+          'OtherDuty',
+          zones: const [
+            Zone(serviceType: 'sunday', duties: ['司琴']),
+          ],
+        );
+        final otherService = await join(
+          'OtherService',
+          zones: const [
+            Zone(serviceType: 'youth', duties: ['音控']),
+          ],
+        );
+        final inGroup = await join('InGroup');
+        final ahead = await join('Ahead');
+        final aheadOther = await join('AheadOther');
+        final goneBy = await join('GoneBy');
+        final takenOff = await join('TakenOff');
+        final everyone = [listed, otherDuty, otherService, inGroup, ahead, aheadOther, goneBy, takenOff];
+        final joy = await g.church.saveSmallGroup(
+          const SmallGroupDetails(id: '', name: '喜樂小組', service: 'sunday'),
+          leads: const [],
+        );
+        await g.church.setGroupMember(inGroup, SmallGroup(joy), member: true);
+        await g.church.putMember(
+          (await g.church.member(g.mei).first)!.withIdentities(const [DutyLead('sunday', '音控')]),
+        );
+        await w.showNotificationsOff();
+
+        Duty on(String role, String name, String uid) => Duty(role: role, people: [name], uids: {name: uid});
+        // Ahead of, and behind, any clock the backend runs on.
+        final next = Roster(
+          type: 'sunday',
+          day: Day(2030, 1, 6),
+          duties: [on('音控', 'Ahead', ahead), on('司琴', 'AheadOther', aheadOther)],
+        );
+        final later = Roster(type: 'sunday', day: Day(2030, 1, 13), duties: [on('音控', 'TakenOff', takenOff)]);
+        final past = Roster(type: 'sunday', day: Day(2020, 1, 5), duties: [on('音控', 'GoneBy', goneBy)]);
+        await g.church.putRosters([next, later, past]);
+        await w.signIn(Grace.meiEmail);
+        expect(await g.church.notificationsOff(['sunday'], everyone), {
+          listed,
+          ahead,
+          takenOff,
+        }, reason: 'the duty she leads, on a day ahead');
+        await w.signIn(Grace.editorEmail);
+        expect(await g.church.notificationsOff(['sunday'], everyone), {
+          listed,
+          otherDuty,
+          inGroup,
+          ahead,
+          aheadOther,
+          takenOff,
+        }, reason: 'the whole service, its 小組 too');
+
+        // Taken off in 安排服事: still to be told, but of a day gone by.
+        final editor = await g.church.member(g.editor).first;
+        final emptied = [
+          for (final r in [later, past]) r.copyWith(duties: const []),
+        ];
+        await g.church.saveRosters(
+          RosterChange(
+            before: {later.id: later, past.id: past},
+            after: {for (final r in emptied) r.id: r},
+            via: RosterVia.plan,
+          ),
+          by: editor,
+        );
+        await g.church.plannedWaiting('sunday').firstWhere((v) => v.any((p) => p.uid == takenOff)).timeout(wait);
+        expect(await g.church.notificationsOff(['sunday'], [takenOff, goneBy]), {takenOff});
+        await w.signIn(Grace.meiEmail);
+        expect(await g.church.notificationsOff(['sunday'], everyone), {listed, ahead, takenOff});
+
+        // Her duty given to the 小組: whoever is in it.
+        await w.signIn(Grace.editorEmail);
+        await g.church.putRoster(
+          next.copyWith(
+            duties: [
+              Duty(role: '音控', people: const ['喜樂小組'], groups: {'喜樂小組': joy}),
+            ],
+          ),
+          over: next,
+        );
+        await w.signIn(Grace.meiEmail);
+        expect(await g.church.notificationsOff(['sunday'], everyone), {listed, inGroup, takenOff});
+      },
+    );
+
+    test('who has notifications off (#341): of one without an account, their family but whoever asks', () async {
+      final g = await Grace.open(w);
+      const wait = Duration(seconds: 30);
+      await w.signIn(Grace.editorEmail);
+      final kid = await g.church.addByName('林小恩', const ServiceGroup('sunday'));
+      await w.showNotificationsOff();
+      for (final uid in [g.pastor, g.mei]) {
+        await w.setDevice(uid, on: false);
+      }
+      await w.setDevice(g.editor, on: true);
+      Future<Set<String>> asked() => g.church.notificationsOff(['sunday'], [kid]);
+      expect(await asked(), isEmpty, reason: 'nobody to hear of her: told of by nobody, so not off');
+      await w.signIn(Grace.meiEmail);
+      await g.church.addFamily(kid);
+      await g.church.addFamily(g.editor);
+      await w.signIn(Grace.editorEmail);
+      expect(await asked(), {kid}, reason: 'her mother has none on');
+      final asking = (await g.church.family.asking().firstWhere((h) => h.isNotEmpty).timeout(wait)).single;
+      await g.church.answerFamily(asking.id, yes: true);
+      expect(await asked(), {kid}, reason: 'he has it on, but is the one asking');
+      await w.signIn(Grace.pastorEmail);
+      expect(await asked(), isEmpty, reason: 'he hears of her');
+      await w.setDevice(g.editor, on: false);
+      expect(await asked(), {kid});
+      await w.setDevice(g.mei, on: true);
+      expect(await asked(), isEmpty);
+    });
+
     test('分享圖片 keeps the last picture of a month, for whoever arranges the service', () async {
       final g = await Grace.open(w);
       await g.church.putMember(

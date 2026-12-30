@@ -16,6 +16,13 @@ import { dateKeyIn, timeZoneOf } from './timeZones.js';
  * on what device, or since when.
  */
 
+/**
+ * How long to wait for days just saved to be read. The app stops waiting 8
+ * seconds after asking (RosterActions.whoIsOff): this leaves 3 of them for
+ * the rest, and then says of whom it knows.
+ */
+const READ_WAIT_MS = 5_000;
+
 /** An array of [max] IDs at most, or an invalid-argument failure. */
 function idsIn(value: unknown, max: number): string[] {
   if (!Array.isArray(value) || value.length > max || value.some((v) => typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(v))) {
@@ -116,7 +123,7 @@ async function tellable(deps: Deps, a: Awaited<ReturnType<typeof arrangedService
   }
   if (!left()) return may;
 
-  await readThrough(deps, cid, a.rosterIds);
+  await readThrough(deps, cid, a.rosterIds, READ_WAIT_MS);
   const waiting = await deps.db.collection('plannedPushes').where('cid', '==', cid).where('serviceId', 'in', services).get();
   const theirs = waiting.docs.filter((e) => people.has(e.get('uid') as string));
   for (const { uid, told } of await readPlanned(deps, a.church, theirs, a.scopeOf)) {

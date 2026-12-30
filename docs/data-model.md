@@ -182,7 +182,7 @@ App 與 Functions 各寫一次的教會資料規則也一樣：新教會的預�
 | 讀小組 | 同工；寫只有 Cloud Functions（`editSmallGroup`） |
 | 寫設定 | admin；`services` 的 `ids` 只增不減，不能刪；`calendar`、`linkContent`、`webhook`、`smallGroups`、`shared` 只有 Cloud Functions 能寫。服事項目改名要連同工的牧區與同工排序一起改，經 `editService`（比對改名前的那一個聚會，其他聚會照現在的保留；超過 500 筆寫入整筆拒絕）。`editService` 也給聚會負責人和牧者改自己聚會的 `duties`、`manyDuties` 和 `color`（聚會的顏色，2026-12-11）：新增、改名、排序、刪除服事項目、多人服事、換顏色；後端比對前後哪些欄位變了，除了這三個以外有變（名稱、聚會時間、常用特別活動、刪除聚會），或不是他負責的聚會，一律拒絕；改名連帶改的同工牧區、同工排序、那一項的負責人也只動那個聚會的（`testdata/church_rules.json` 的 `serviceDutyEditing`，2026-12-02）。規則逐筆擋不住，所以負責人不能直接寫 `settings/services`。指派服事項目的負責人照舊只有管理員 |
 | 讀寫 `users/{uid}` | 本人（限上列欄位，`fcm` 最多 50 支裝置）；刪除由 Cloud Functions 處理。別人都讀不到 `fcm`、`pushStatus` |
-| 查誰未開啟通知（`notificationsOff`，#341） | 經後端，和「通知同工」（`notifyPlanned`）同一個條件：能排 `serviceIds` 的每一個聚會。只回 `ids` 裡誰未開啟（沒有可用的 `fcm`，或 `notificationPrefs.muted` 有 `rosterChange`；沒有帳號的看家人），不回原因。管理員、行政查得到全教會；負責人只有他排的聚會或服事項目的名單上、接下來排到的、等著通知的人，其他人不回。`platform/app.showNotificationsOff` 不是 `true` 時一律回空的 |
+| 查誰未開啟通知（`notificationsOff`，#341） | 經後端，和「通知同工」（`notifyPlanned`）同一個條件：能排 `serviceIds` 的每一個聚會。只回 `ids` 裡誰未開啟（沒有可用的 `fcm`，或 `notificationPrefs.muted` 有 `rosterChange`；沒有帳號的看家人），不回原因。管理員、行政查得到全教會；聚會負責人查得到那個聚會的全部同工和那個聚會的小組成員；服事項目負責人只有那幾項名單上的人；兩者都再加上自己排的範圍裡接下來排到的、等著通知的人（過去的日子不算）。其他人不回。`platform/app.showNotificationsOff` 不是 `true` 時一律回空的 |
 | 讀 `users/{uid}/notifications` | 只有本人；建立、修改只有後端；刪除只有本人 |
 
 ## 人數統計（#85）

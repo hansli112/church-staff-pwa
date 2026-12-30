@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/balanced_text.dart';
@@ -9,6 +10,7 @@ import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
+import 'package:martha/state/current_church.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
@@ -26,6 +28,9 @@ class AskedBackend extends MemoryBackend {
   /// Whom each call asked about.
   final asked = <Set<String>>[];
   final told = <List<String>>[];
+
+  /// The church each of [told] went to.
+  final toldIn = <String>[];
 
   /// Holds the answer until completed; [error] fails it.
   Completer<void>? held;
@@ -51,6 +56,7 @@ class _AskedData extends MemoryChurchData {
   @override
   Future<PlannedNotice> notifyPlanned(List<String> serviceTypes) {
     backend.told.add(serviceTypes);
+    backend.toldIn.add(churchId);
     return super.notifyPlanned(serviceTypes);
   }
 }
@@ -174,6 +180,26 @@ void main() {
     });
   });
 
+  // Names alone are laid out as they always were; only the two parts scroll.
+  for (final (what, on, off, scrolls) in [
+    ('not turned on by the operator', false, true, false),
+    ('all of them have it on', true, false, false),
+    ('someone off', true, true, true),
+  ]) {
+    testWidgets('the box on Android, $what: ${scrolls ? 'scrolls' : 'just the names'}', (tester) async {
+      final b = AskedBackend(on: on);
+      if (off) b.noDevice.add('mei');
+      await arrange(tester, seededChurch(into: b));
+      await openAsk(tester);
+      final content = tester.widget<AlertDialog>(find.byWidgetPredicate((w) => w is AlertDialog)).content;
+      if (!on) expect(content, isA<BalancedText>());
+      expect(
+        find.descendant(of: dialog, matching: find.byType(SingleChildScrollView)),
+        scrolls ? findsOneWidget : findsNothing,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
   group('已儲存　通知 N 位同工, after 完成', () {
     testWidgets('someone off: the same box first; 取消 tells nobody', (tester) async {
       final b = AskedBackend()..noDevice.add('mei');
@@ -227,6 +253,79 @@ void main() {
       expect(b.told, hasLength(1));
       b.held!.complete();
       await settle(tester);
+    });
+
+    /// Someone off, 通知 N 位同工 tapped, and no answer yet.
+    Future<AskedBackend> tapped(WidgetTester tester) async {
+      final b = AskedBackend()
+        ..noDevice.add('mei')
+        ..held = Completer();
+      seededChurch(into: b, id: 'hope');
+      await arrange(tester, seededChurch(into: b));
+      await finish(tester);
+      await tester.tap(offered);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(b.told, isEmpty);
+      return b;
+    }
+
+    testWidgets('another church opened before the answer: told in the one it was tapped in, not asked', (tester) async {
+      final b = await tapped(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      container.read(selectedChurchProvider.notifier).select('hope');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(container.read(currentChurchIdProvider), 'hope');
+      b.held!.complete();
+      await settle(tester);
+      expect(dialog, findsNothing);
+      expect(b.toldIn, ['grace']);
+    });
+
+    testWidgets('another account signed in before the answer: nobody told, nor asked', (tester) async {
+      final b = await tapped(tester);
+      b.auth.signInAs('editor@example.com', uid: 'editor', name: '林同工');
+      b.users['editor'] = const UserProfile(uid: 'editor', name: '林同工', email: 'editor@example.com');
+      b.notify();
+      await tester.pump(const Duration(milliseconds: 100));
+      b.held!.complete();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(dialog, findsNothing);
+      expect(b.told, isEmpty);
+    });
+
+    testWidgets('tapped again and again: asked once, told once', (tester) async {
+      final b = AskedBackend()
+        ..noDevice.add('mei')
+        ..held = Completer();
+      await arrange(tester, seededChurch(into: b));
+      await finish(tester);
+      final at = tester.getCenter(offered);
+      for (var i = 0; i < 3; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      b.held!.complete();
+      await settle(tester);
+      expect(dialog, findsOneWidget);
+      await tester.tap(find.text('通知').last);
+      await settle(tester);
+      expect(dialog, findsNothing);
+      expect(b.told, hasLength(1));
+    });
+
+    testWidgets('all on, tapped again and again: told once', (tester) async {
+      final b = AskedBackend();
+      await arrange(tester, seededChurch(into: b));
+      await finish(tester);
+      final at = tester.getCenter(offered);
+      for (var i = 0; i < 3; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await settle(tester);
+      expect(b.told, hasLength(1));
     });
 
     testWidgets('not turned on by the operator: told at once, the backend not asked', (tester) async {

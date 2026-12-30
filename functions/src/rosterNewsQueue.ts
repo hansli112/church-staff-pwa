@@ -337,10 +337,10 @@ const READ_WAIT_MS = 20_000;
  * Waits until the trigger has read each of [ids], days 安排服事's 完成 has
  * just saved (`via: 'plan'`) and then tells of at once: what waits for
  * 通知同工 is what the trigger leaves (`plannedSeen`, [markRead]). Gives
- * up after [READ_WAIT_MS]: what is read later waits for the next time.
+ * up after [wait]: what is read later waits for the next time.
  */
-export async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[]) {
-  const until = Date.now() + READ_WAIT_MS;
+export async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[], wait = READ_WAIT_MS) {
+  const until = Date.now() + wait;
   let unread = ids;
   while (unread.length) {
     const [rosters, seen] = await Promise.all([
