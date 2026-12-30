@@ -1385,6 +1385,25 @@ class L10nKo extends L10n {
   String get notifAskBody => '봉사표가 바뀌어도 알려 드리고, 매주 월요일 저녁에 이번 주 봉사를 알려 드려요';
 
   @override
+  String get notifNextTitle => '봉사 전마다 알려 드려요';
+
+  @override
+  String notifNextBody(String date) {
+    return '봉사표가 바뀌어도 알려 드려요. 다음 봉사는 $date이에요';
+  }
+
+  @override
+  String get notifNextBodyToday => '봉사표가 바뀌어도 알려 드려요. 다음 봉사는 오늘이에요';
+
+  @override
+  String get notifSeenByArrangers => '봉사를 배정하는 사람은 내가 알림을 켰는지 볼 수 있어요';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return '봉사를 배정하는 사람은 내가 ‘$kind’ 알림을 켰는지 볼 수 있어요';
+  }
+
+  @override
   String get notifAskLater => '나중에';
 
   @override
@@ -4018,6 +4037,11 @@ class L10nKo extends L10n {
   @override
   String planNotifyAsk(int count) {
     return '$count명에게 알릴까요?';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    return '$count명이 알림을 켜지 않았어요';
   }
 
   @override

@@ -1438,6 +1438,25 @@ class L10nIt extends L10n {
       'Saprai anche quando cambiano i turni e riceverai ogni lunedì sera un promemoria dei turni della settimana';
 
   @override
+  String get notifNextTitle => 'Un promemoria prima di ogni turno';
+
+  @override
+  String notifNextBody(String date) {
+    return 'Saprai anche quando cambiano i turni. Il tuo prossimo turno: $date';
+  }
+
+  @override
+  String get notifNextBodyToday => 'Saprai anche quando cambiano i turni. Il tuo prossimo turno è oggi';
+
+  @override
+  String get notifSeenByArrangers => 'Chi pianifica i turni può vedere se hai attivato le notifiche';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return 'Chi pianifica i turni può vedere se hai attivato le notifiche “$kind”';
+  }
+
+  @override
   String get notifAskLater => 'Non ora';
 
   @override
@@ -4301,6 +4320,17 @@ class L10nIt extends L10n {
       locale: localeName,
       other: 'Avvisare $count persone?',
       one: 'Avvisare 1 persona?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone non hanno attivato le notifiche',
+      one: '1 persona non ha attivato le notifiche',
     );
     return '$_temp0';
   }

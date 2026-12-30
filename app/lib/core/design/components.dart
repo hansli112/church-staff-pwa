@@ -1352,11 +1352,13 @@ Widget _dialogMessage(String message, {required bool ios}) =>
     BalancedText(message, textAlign: ios ? TextAlign.center : TextAlign.start);
 
 /// A dialog that just asks one question with two answers, e.g. whether to
-/// also add a duty to someone. Returns true for [yes].
+/// also add a duty to someone. Returns true for [yes]. [content] in place
+/// of [message] when it is more than one text, aligned as given.
 Future<bool?> askChoice(
   BuildContext context, {
   required String title,
   String? message,
+  Widget Function(TextAlign align)? content,
   required String yes,
   required String no,
 }) {
@@ -1366,7 +1368,11 @@ Future<bool?> askChoice(
       final ios = Theme.of(context).platform == TargetPlatform.iOS;
       return AlertDialog.adaptive(
         title: Text(title),
-        content: message == null ? null : _dialogMessage(message, ios: ios),
+        content: switch ((message, content)) {
+          (_, final content?) => content(ios ? TextAlign.center : TextAlign.start),
+          (final message?, _) => _dialogMessage(message, ios: ios),
+          _ => null,
+        },
         actions: [
           _dialogAction(context, ios, no, () => Navigator.pop(context, false)),
           _dialogAction(

@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:martha/core/design/components.dart';
 import 'package:martha/core/design/tokens.dart';
 import 'package:martha/core/telemetry.dart';
+import 'package:martha/data/backend.dart';
 import 'package:martha/data/memory/memory_backend.dart';
+import 'package:martha/domain/day.dart';
 import 'package:martha/domain/models.dart';
 import 'package:martha/state/push.dart';
 import 'package:martha/state/session.dart';
@@ -72,6 +74,9 @@ Future<void> resume(WidgetTester tester) async {
 /// The sheet that asks when I am first in a service has been seen, so a
 /// test of the card is not in its way.
 const rosterAsked = {'roster_notifications_asked': true};
+
+/// The text said, however its lines break.
+Finder says(String text) => find.byWidgetPredicate((w) => w is BalancedText && w.text == text);
 
 void main() {
   testWidgets('joining asks for notifications, and the phone asks only once 開啟通知 is tapped', (tester) async {
@@ -203,9 +208,9 @@ void main() {
       savedPrefs: rosterAsked,
     );
 
-    expect(find.text('被排到服事時通知你'), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is BalancedText && w.text.startsWith('服事表有變動')), findsOneWidget);
-    final card = find.ancestor(of: find.text('被排到服事時通知你'), matching: find.byType(DecoratedBox)).first;
+    expect(find.text('每次服事前提醒你'), findsOneWidget);
+    expect(says('服事表有變動也會通知。你下次服事是10月4日'), findsOneWidget);
+    final card = find.ancestor(of: find.text('每次服事前提醒你'), matching: find.byType(DecoratedBox)).first;
     final colors = AppColors.of(tester.element(card));
     expect((tester.widget<DecoratedBox>(card).decoration as BoxDecoration).color, colors.accentSoft);
     final button = find.widgetWithText(FilledButton, '開啟通知');
@@ -219,6 +224,65 @@ void main() {
     final bell = find.descendant(of: card, matching: find.byIcon(Symbols.notifications_active_rounded));
     expect(bell, findsOneWidget, reason: 'the filled bell drawn on the canvas');
     expect(tester.widget<Icon>(bell).color, colors.accent);
+  });
+
+  group('the card and the first ask say when I serve next (#341)', () {
+    Future<void> openOn(WidgetTester tester, MemoryBackend b, {Map<String, Object> prefs = rosterAsked}) => pumpApp(
+      tester,
+      b,
+      overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+      savedPrefs: prefs,
+    );
+
+    testWidgets('serving today says 今天', (tester) async {
+      final sunday = testNow.add(const Duration(days: 3));
+      await openOn(tester, seededChurch(as: staffMei, clock: () => sunday));
+      expect(find.text('每次服事前提醒你'), findsOneWidget);
+      expect(says('服事表有變動也會通知。你下次服事是今天'), findsOneWidget);
+    });
+
+    testWidgets('a day with no meeting is not the next', (tester) async {
+      final b = seededChurch(as: staffMei);
+      final id = Roster.idFor('sunday', Day(2026, 10, 4));
+      b.rosters['grace']![id] = b.rosters['grace']![id]!.copyWith(noService: true);
+      await openOn(tester, b);
+      expect(says('服事表有變動也會通知。你下次服事是10月11日'), findsOneWidget);
+    });
+
+    testWidgets('serving nothing ahead: as before', (tester) async {
+      await openOn(tester, seededChurch(as: john));
+      expect(find.text('被排到服事時通知你'), findsOneWidget);
+      expect(find.text('每次服事前提醒你'), findsNothing);
+    });
+
+    testWidgets('the first ask, and the notification list, say the same', (tester) async {
+      await openOn(tester, seededChurch(as: staffMei), prefs: const {});
+      expect(find.text('稍後再說'), findsOneWidget);
+      expect(says('服事表有變動也會通知。你下次服事是10月4日'), findsNWidgets(2), reason: 'the card, and the sheet');
+      await tapText(tester, '稍後再說');
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/home/notifications');
+      await settle(tester);
+      expect(says('服事表有變動也會通知。你下次服事是10月4日'), findsWidgets);
+    });
+  });
+
+  group('who arranges sees whether notifications are on (#341)', () {
+    const line = '排服事的人看得到你有沒有開啟通知';
+
+    testWidgets('said on the page after joining, once the operator turned it on', (tester) async {
+      final b = invited()..minimumBuilds = const MinimumBuilds(showNotificationsOff: true);
+      await pumpApp(tester, b, overrides: [pushServiceProvider.overrideWithValue(FakePush())]);
+      await join(tester, 'grace', 'GRACE2026');
+      expect(find.text('被排到服事時通知你'), findsOneWidget);
+      expect(says(line), findsOneWidget);
+    });
+
+    testWidgets('not said while it is off', (tester) async {
+      await pumpApp(tester, invited(), overrides: [pushServiceProvider.overrideWithValue(FakePush())]);
+      await join(tester, 'grace', 'GRACE2026');
+      expect(find.text('被排到服事時通知你'), findsOneWidget);
+      expect(says(line), findsNothing);
+    });
   });
 
   testWidgets('a phone that already allows them is not asked', (tester) async {

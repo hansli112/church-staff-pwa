@@ -662,6 +662,11 @@ void main() {
       expect(d.saving, isTrue, reason: what);
       d.close();
     }
+
+    final d = EchoingChurchData(_Waiting());
+    d.notificationsOff(['sunday'], ['mei']).ignore();
+    expect(d.saving, isFalse, reason: 'who has notifications off is only read');
+    d.close();
   });
 }
 

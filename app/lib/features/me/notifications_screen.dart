@@ -8,6 +8,7 @@ import '../../core/design/tokens.dart';
 import '../../data/backend.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_build.dart';
 import '../../state/offering.dart';
 import '../../state/providers.dart';
 import '../../state/push.dart';
@@ -61,6 +62,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final permission = ref.watch(pushPermissionProvider).value;
     if (me == null) return unreadPage(context, ref, [meProvider]);
     final muted = me.mutedNotifications;
+    final seen = l10n.notifRosterSeenByArrangers(l10n.notifRosterChange);
     // Safari gets no notifications: only the page opened from the home screen.
     final needsHomeScreen = ref.watch(addToHomeProvider) == AddToHome.ios;
     // The phone will not ask: the switches are greyed out.
@@ -259,7 +261,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
           ListSection(
             // Said once for every push but 服事提醒 and 人數統計, under the last list.
-            footer: adminKinds.isEmpty ? l10n.notifNightHold : null,
+            // Whether 服事表異動 is on is seen by who arranges (#341), said on
+            // a line of its own.
+            footer: switch ((adminKinds.isEmpty, ref.watch(showNotificationsOffProvider))) {
+              (true, true) => '${l10n.notifNightHold}\n$seen',
+              (true, false) => l10n.notifNightHold,
+              (false, true) => seen,
+              (false, false) => null,
+            },
             children: [for (final k in kinds) row(k)],
           ),
           if (adminKinds.isNotEmpty)

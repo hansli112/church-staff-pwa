@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -18,6 +20,7 @@ import '../domain/serving_around.dart';
 import '../domain/shown_roster.dart';
 import '../domain/staff_order.dart';
 import '../domain/swap_rule.dart';
+import 'app_build.dart';
 import 'church_writes.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -517,15 +520,36 @@ class RosterActions {
     return notice;
   }
 
-  /// 安排服事's 完成, before saving (#90): whom [notifyPlanned] would tell,
-  /// by name ([names]), for [types] once the days are saved [before] → [after]
+  /// Which of [people] have notifications off (#341), to say before telling
+  /// them; [rosterIds] as [notifyPlanned]'s. Never fails: nobody while the
+  /// operator has it off, offline, or without an answer in 8 seconds, and
+  /// they are told as they always were.
+  Future<Set<String>> whoIsOff(
+    List<String> types,
+    List<PlannedPerson> people, {
+    required ChurchData to,
+    List<String> rosterIds = const [],
+  }) async {
+    if (people.isEmpty || !_ref.read(showNotificationsOffProvider)) return const {};
+    try {
+      return await to
+          .notificationsOff(types, [for (final p in people) p.id], rosterIds: rosterIds)
+          .timeout(const Duration(seconds: 8));
+    } catch (e, stack) {
+      if (e is! CloudException && e is! TimeoutException) _ref.read(telemetryProvider).recordError(e, stack);
+      return const {};
+    }
+  }
+
+  /// 安排服事's 完成, before saving (#90): whom [notifyPlanned] would tell
+  /// ([people]), for [types] once the days are saved [before] → [after]
   /// (plannedToTell): the 同工 whose duties I arrange changed. Counted from
   /// what the app has, since the backend may not have read the days yet;
   /// [waiting], the services with changes already waiting to be told.
   /// Read as loaded, not waited for: plannedWaitingProvider of each of
   /// [types], the members, the pending ones and the days are to be watched
   /// by the caller already.
-  ({List<String> names, Set<String> waiting}) wouldNotifyPlanned(
+  ({List<PlannedPerson> people, Set<String> waiting}) wouldNotifyPlanned(
     Set<String> types, {
     required Map<String, Roster?> before,
     required Map<String, Roster?> after,
@@ -536,7 +560,7 @@ class RosterActions {
         if (value.isNotEmpty) key,
     };
     final me = _ref.read(meProvider).value;
-    if (me == null) return (names: const <String>[], waiting: waiting);
+    if (me == null) return (people: const <PlannedPerson>[], waiting: waiting);
     final members = _ref.read(membersProvider).value ?? const <Member>[];
     final pending = _ref.read(pendingMembersProvider).value ?? const <PendingMember>[];
     final groupMembers = <String, Set<String>>{};
@@ -562,7 +586,7 @@ class RosterActions {
       today: _ref.read(todayProvider),
     );
     final names = {for (final m in members) m.uid: m.name, for (final p in pending) p.id: p.name};
-    return (names: [for (final id in ids) names[id] ?? id], waiting: waiting);
+    return (people: [for (final id in ids) (id: id, name: names[id] ?? id)], waiting: waiting);
   }
 
   /// 安排服事's 完成: [change], what waited there, saved now.

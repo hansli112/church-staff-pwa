@@ -2496,6 +2496,36 @@ abstract class L10n {
   /// **'服事表有變動時也會通知，每週一晚上提醒這週的服事'**
   String get notifAskBody;
 
+  /// Home page card, notification list and first ask to turn notifications on, in place of notifAskTitle when the reader serves on a day ahead
+  ///
+  /// In zh, this message translates to:
+  /// **'每次服事前提醒你'**
+  String get notifNextTitle;
+
+  /// Under notifNextTitle: when the reader serves next
+  ///
+  /// In zh, this message translates to:
+  /// **'服事表有變動也會通知。你下次服事是{date}'**
+  String notifNextBody(String date);
+
+  /// notifNextBody when that is today
+  ///
+  /// In zh, this message translates to:
+  /// **'服事表有變動也會通知。你下次服事是今天'**
+  String get notifNextBodyToday;
+
+  /// On the page after joining a church that asks to turn notifications on: a 負責人 sees who has them off before 通知同工
+  ///
+  /// In zh, this message translates to:
+  /// **'排服事的人看得到你有沒有開啟通知'**
+  String get notifSeenByArrangers;
+
+  /// 設定 → 通知, a line of its own under the switches: a 負責人 sees who has 服事表異動 off; [kind] is notifRosterChange
+  ///
+  /// In zh, this message translates to:
+  /// **'排服事的人看得到你有沒有開啟「{kind}」通知'**
+  String notifRosterSeenByArrangers(String kind);
+
   /// No description provided for @notifAskLater.
   ///
   /// In zh, this message translates to:
@@ -7031,6 +7061,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'通知 {count} 位同工？'**
   String planNotifyAsk(int count);
+
+  /// In the planNotifyAsk box, over the names of those of the people about to be told whose notifications are off; how many of them
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 位未開啟通知'**
+  String planNotifyOff(int count);
 
   /// No description provided for @planNotifyNow.
   ///

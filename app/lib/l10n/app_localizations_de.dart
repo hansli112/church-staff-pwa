@@ -1439,6 +1439,25 @@ class L10nDe extends L10n {
       'Du erfährst auch, wenn sich der Dienstplan ändert, und bekommst jeden Montagabend eine Erinnerung an die Dienste der Woche';
 
   @override
+  String get notifNextTitle => 'Erinnerung vor jedem Dienst';
+
+  @override
+  String notifNextBody(String date) {
+    return 'Du erfährst auch, wenn sich der Dienstplan ändert. Dein nächster Dienst ist am $date';
+  }
+
+  @override
+  String get notifNextBodyToday => 'Du erfährst auch, wenn sich der Dienstplan ändert. Dein nächster Dienst ist heute';
+
+  @override
+  String get notifSeenByArrangers => 'Wer den Dienstplan erstellt, sieht, ob du Benachrichtigungen eingeschaltet hast';
+
+  @override
+  String notifRosterSeenByArrangers(String kind) {
+    return 'Wer den Dienstplan erstellt, sieht, ob du Benachrichtigungen für „$kind“ eingeschaltet hast';
+  }
+
+  @override
   String get notifAskLater => 'Jetzt nicht';
 
   @override
@@ -4314,6 +4333,17 @@ class L10nDe extends L10n {
       locale: localeName,
       other: '$count Personen benachrichtigen?',
       one: '1 Person benachrichtigen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planNotifyOff(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen haben Benachrichtigungen nicht eingeschaltet',
+      one: '1 Person hat Benachrichtigungen nicht eingeschaltet',
     );
     return '$_temp0';
   }

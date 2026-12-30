@@ -66,7 +66,7 @@ void main() {
     );
 
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 1);
+    expect(finish.people.length, 1);
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
     expect(c.read(planDraftProvider).days, isEmpty);
     expect(c.read(planDraftProvider).saving, isFalse);
@@ -225,7 +225,7 @@ void main() {
     await pumpEventQueue();
 
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 1, reason: 'counted from what the app has');
+    expect(finish.people.length, 1, reason: 'counted from what the app has');
   });
 
   test('wouldTell names whom 通知 would tell, saving nothing; once ⋯ has told them, nobody', () async {
@@ -233,7 +233,7 @@ void main() {
     final c = await opened(b);
     expect(draft(c).wouldTell(const {'sunday'}), isEmpty);
     draft(c).add(onPiano(b, 11, '李美玉', 'mei'));
-    expect(draft(c).wouldTell(const {'sunday'}), ['李美玉']);
+    expect(draft(c).wouldTell(const {'sunday'}), [(id: 'mei', name: '李美玉')]);
     expect(peopleOn(b, 11, '司琴'), isEmpty, reason: 'nothing saved');
 
     final finish = await draft(c).finish(const {'sunday'}, told: true);
@@ -268,7 +268,7 @@ void main() {
     final c = await opened(b);
     draft(c).add(onPiano(b, 11, '林小恩', 'kid'));
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 0);
+    expect(finish.people.length, 0);
     expect(peopleOn(b, 11, '司琴'), ['林小恩']);
 
     b.failNextWrite = const CloudException(CloudErrorCode.unavailable);
@@ -279,7 +279,7 @@ void main() {
     final b = seededChurch();
     final c = await opened(b);
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 0);
+    expect(finish.people.length, 0);
     expect(await finish.tell(), (people: 0, later: false));
   });
 
@@ -294,7 +294,7 @@ void main() {
     expect(peopleOn(b, 11, '司琴'), isEmpty);
 
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 1);
+    expect(finish.people.length, 1);
     expect(peopleOn(b, 11, '司琴'), ['李美玉']);
   });
 
@@ -314,7 +314,7 @@ void main() {
     await pumpEventQueue();
     draft(c).hold();
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 0);
+    expect(finish.people.length, 0);
   });
 
   test('a save ending after the page went and opened again leaves the new one alone', () async {
@@ -332,7 +332,7 @@ void main() {
     await pumpEventQueue();
     draft(c).discard();
     final finish = await draft(c).finish(const {'sunday'});
-    expect(finish.people, 0, reason: 'the old page’s day is no news of this one');
+    expect(finish.people.length, 0, reason: 'the old page’s day is no news of this one');
   });
 
   test('the page going while it saves: what waits stays until the save ends, then goes with it (#189b)', () async {

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/design/components.dart';
 import '../../core/design/tokens.dart';
+import '../../domain/schedule.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_build.dart';
 import '../../state/device_flag.dart';
 import '../../state/providers.dart';
 import '../../state/push.dart';
@@ -34,6 +37,24 @@ final rosterAskedProvider = NotifierProvider<DeviceFlag, bool>(() => DeviceFlag(
 /// loaded at sign-in; not loaded yet, the home page's card asks instead.
 bool notificationsAskDue(WidgetRef ref) =>
     !ref.read(notificationsAskedProvider) && ref.read(pushPermissionProvider).value == PushPermission.notAsked;
+
+/// What asking for notifications says on the home page and in the
+/// notification list: when I serve next, if I do; otherwise as after
+/// joining.
+({String title, String body}) _askText(L10n l10n, WidgetRef ref) {
+  final today = ref.watch(todayProvider);
+  final next = (ref.watch(myServicesProvider).value ?? const <MyService>[])
+      .map((s) => s.roster)
+      .where((r) => !r.noService && !r.lastDay.isBefore(today))
+      .firstOrNull;
+  if (next == null) return (title: l10n.notifAskTitle, body: l10n.notifAskBody);
+  final day = next.day;
+  final date = day.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd();
+  return (
+    title: l10n.notifNextTitle,
+    body: day.isAfter(today) ? l10n.notifNextBody(date.format(day.midnight)) : l10n.notifNextBodyToday,
+  );
+}
 
 /// Asks the phone for permission and registers this device. Registering can
 /// fail even when allowed (no APNs token yet); the next launch tries again,
@@ -112,6 +133,13 @@ class _TurnOnNotificationsScreenState extends ConsumerState<TurnOnNotificationsS
                 BalancedText(l10n.notifAskTitle, style: AppText.title),
                 const SizedBox(height: Space.s),
                 BalancedText(l10n.notifAskBody, style: AppText.body.copyWith(color: c.secondaryLabel)),
+                if (ref.watch(showNotificationsOffProvider)) ...[
+                  const SizedBox(height: Space.m),
+                  BalancedText(
+                    l10n.notifSeenByArrangers,
+                    style: AppText.subheadline.copyWith(color: c.secondaryLabel),
+                  ),
+                ],
                 const SizedBox(height: Space.xl),
                 PrimaryButton(label: l10n.notifEnable, busy: _busy, onPressed: _enable),
                 const SizedBox(height: Space.s),
@@ -170,6 +198,7 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
     final l10n = L10n.of(context);
     final off = ref.watch(pushPermissionProvider).value == PushPermission.denied;
     final c = AppColors.of(context);
+    final (:title, :body) = _askText(l10n, ref);
     // Tinted so it reads as asking, not as one more row of the list below.
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.m),
@@ -192,10 +221,10 @@ class _TurnOnNotificationsCardState extends ConsumerState<TurnOnNotificationsCar
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        BalancedText(l10n.notifAskTitle, style: AppText.headline, textAlign: TextAlign.start),
+                        BalancedText(title, style: AppText.headline, textAlign: TextAlign.start),
                         const SizedBox(height: 2),
                         BalancedText(
-                          l10n.notifAskBody,
+                          body,
                           style: AppText.subheadline.copyWith(color: c.secondaryLabel),
                           textAlign: TextAlign.start,
                         ),
@@ -277,15 +306,16 @@ class _FirstRosterAskState extends ConsumerState<FirstRosterAsk> {
   }
 }
 
-class _RosterAskSheet extends StatelessWidget {
+class _RosterAskSheet extends ConsumerWidget {
   const _RosterAskSheet({required this.off});
 
   final bool off;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
+    final (:title, :body) = _askText(l10n, ref);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(Space.l),
@@ -293,9 +323,9 @@ class _RosterAskSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BalancedText(l10n.notifAskTitle, style: AppText.title),
+            BalancedText(title, style: AppText.title),
             const SizedBox(height: Space.s),
-            BalancedText(l10n.notifAskBody, style: AppText.body.copyWith(color: c.secondaryLabel)),
+            BalancedText(body, style: AppText.body.copyWith(color: c.secondaryLabel)),
             const SizedBox(height: Space.xl),
             PrimaryButton(
               label: off ? l10n.notifOpenSettings : l10n.notifEnable,

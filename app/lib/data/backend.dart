@@ -1431,14 +1431,26 @@ abstract interface class PlatformData {
 }
 
 /// `platform/app`: the lowest build each app may run (an older one asks for
-/// the update; 0, or unset, lets every build run), and whether a new church
-/// is asked where its maker heard of the app.
+/// the update; 0, or unset, lets every build run), and what the operator
+/// turned on.
 class MinimumBuilds {
-  const MinimumBuilds({this.android = 0, this.ios = 0, this.web = 0, this.askHeardFrom = false});
+  const MinimumBuilds({
+    this.android = 0,
+    this.ios = 0,
+    this.web = 0,
+    this.askHeardFrom = false,
+    this.showNotificationsOff = false,
+  });
 
   /// The same document's `askHeardFrom`: whether making a church is followed
   /// by 你從哪裡知道馬大別忙. Off until the backend turns it on.
   final bool askHeardFrom;
+
+  /// The same document's `showNotificationsOff` (#341): whether who arranges
+  /// sees which of those they are about to tell have notifications off, and
+  /// everyone is told so. Off until the privacy policy has said it a week;
+  /// the backend checks it too (functions/src/notificationsOff.ts).
+  final bool showNotificationsOff;
 
   /// The store apps': pubspec's build number (`+N`).
   final int android;
@@ -1501,6 +1513,10 @@ enum WarmUp {
 
   /// 安排服事 (#90): 完成 tells who was put on or taken off.
   planWeeks,
+
+  /// The same page, while `showNotificationsOff` is on (#341): who of those
+  /// told has notifications off.
+  notificationsOff,
 
   /// Where a 事工's 負責人 arranges (#82): the backend checks each change
   /// is only to the duties it leads.

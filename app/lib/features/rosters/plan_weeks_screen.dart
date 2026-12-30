@@ -26,6 +26,7 @@ import '../../domain/swap_rule.dart';
 import '../../domain/roster_news.dart';
 import '../../domain/shown_roster.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_build.dart';
 import '../../state/church_writes.dart';
 import '../../state/plan_draft.dart';
 import '../../state/plan_past.dart';
@@ -617,6 +618,7 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
     return PopupMenuButton<String>(
       tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
       icon: const Icon(Symbols.more_horiz_rounded),
+      onOpened: _askWhoIsOff,
       onSelected: (v) => switch (v) {
         'notify' => _notifyNow(),
         'unavailable' => _unavailable.show(type, from),
@@ -668,7 +670,10 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
   /// 完成: what was changed here saved, and back, asking nothing. With
   /// any of the 同工 to tell (put on or taken off here, now or before, and
   /// not told yet), 「已儲存」 offers 通知 N 位同工: tapped, it tells them
-  /// behind it, a failure said where it went, with 重試; left, nobody is
+  /// behind it, a failure said where it went, with 重試; with any of them
+  /// having notifications off (#341), it asks first, as ⋯ does. Which is
+  /// looked up from the save on, and waited for 2 seconds at most: without
+  /// an answer they are just told. Left, nobody is
   /// told (⋯ or a later 完成 offers it again). With none of the 同工 to
   /// tell, who oversees the days is told behind it ([PlanDraft.finish]).
   ///
@@ -697,10 +702,11 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
       if (toasts.mounted) showToast(toasts, saveErrorText(l10n, e));
       return;
     }
-    if (finish.people == 0) {
+    if (finish.people.isEmpty) {
       if (scope.sameAccount) unawaited(finish.tell());
       return;
     }
+    final asked = scope.sameAccount ? finish.off() : Future.value(const <String>{});
     void send() => unawaited(_toastTold(scope, toasts, finish.tell, onRetry: send));
     // Not in the frame that starts going back: the slide's first frames
     // are only the slide (#189b).
@@ -710,26 +716,43 @@ class _PlanWeeksScreenState extends ConsumerState<PlanWeeksScreen> with SingleTi
         scope,
         toasts,
         l10n.saved,
-        action: (label: l10n.planNotifyAction(finish.people), onPressed: send),
+        action: (
+          label: l10n.planNotifyAction(finish.people.length),
+          onPressed: () async {
+            final off = await asked.timeout(const Duration(seconds: 2), onTimeout: () => const {});
+            // Gone to another church meanwhile: tapped already, so just told.
+            if (off.isNotEmpty && toasts.mounted && scope.holds) {
+              if (await _askNotify(toasts, finish.people, Future.value(off)) != true) return;
+            }
+            send();
+          },
+        ),
       );
     });
   }
 
-  /// ⋯'s 通知 N 位同工: asked first, their names under it; 通知 saves what
-  /// waits and tells them, staying here. 取消 saves nothing.
+  /// Who had notifications off as ⋯ opened, and of whom that was asked.
+  ({List<PlannedPerson> people, Future<Set<String>> off})? _whoIsOff;
+
+  /// Asked as ⋯ opens with 通知 N 位同工 in it, so [_notifyNow]'s box mostly
+  /// has the answer as it comes up.
+  void _askWhoIsOff() {
+    final draft = _draft;
+    if (draft == null || _leaving) return;
+    final people = draft.wouldTell(_types);
+    _whoIsOff = people.isEmpty ? null : (people: people, off: draft.whoHasNotificationsOff(_types));
+  }
+
+  /// ⋯'s 通知 N 位同工: asked first, their names under it ([_askNotify]);
+  /// 通知 saves what waits and tells them, staying here. 取消 saves nothing.
   Future<void> _notifyNow() async {
     final draft = _draft;
     if (draft == null || _leaving || ref.read(planDraftProvider).saving) return;
-    final names = draft.wouldTell(_types);
-    if (names.isEmpty) return;
-    final l10n = L10n.of(context);
-    final ok = await askChoice(
-      context,
-      title: l10n.planNotifyAsk(names.length),
-      message: names.join(l10n.listSeparator),
-      yes: l10n.planNotifyNow,
-      no: l10n.cancel,
-    );
+    final people = draft.wouldTell(_types);
+    if (people.isEmpty) return;
+    final asked = _whoIsOff;
+    final off = asked != null && listEquals(asked.people, people) ? asked.off : draft.whoHasNotificationsOff(_types);
+    final ok = await _askNotify(context, people, off);
     if (ok != true || !mounted) return;
     final toasts = _toasts;
     final scope = ref.read(churchWritesProvider).scope();
@@ -2469,6 +2492,51 @@ class _AwaySaid extends StatelessWidget {
 Rect _globalRect(BuildContext context) {
   final box = context.findRenderObject()! as RenderBox;
   return box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// Asks before telling [people] (通知 N 位同工): their names, and once [off]
+/// says who has notifications off (#341), those apart under a line of their
+/// own. Shown at once, not waiting for it.
+Future<bool?> _askNotify(BuildContext context, List<PlannedPerson> people, Future<Set<String>> off) {
+  final l10n = L10n.of(context);
+  final everyone = people.map((p) => p.name).join(l10n.listSeparator);
+  final shown = ProviderScope.containerOf(context, listen: false).read(showNotificationsOffProvider);
+  return askChoice(
+    context,
+    title: l10n.planNotifyAsk(people.length),
+    message: shown ? null : everyone,
+    content: !shown
+        ? null
+        : (align) => FutureBuilder(
+            future: off,
+            builder: (context, asked) {
+              final off = asked.data ?? const <String>{};
+              String names(bool Function(PlannedPerson p) which) =>
+                  people.where(which).map((p) => p.name).join(l10n.listSeparator);
+              final missing = people.where((p) => off.contains(p.id)).length;
+              if (missing == 0) return BalancedText(everyone, textAlign: align);
+              final parts = Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (missing < people.length) BalancedText(names((p) => !off.contains(p.id)), textAlign: align),
+                  if (missing < people.length) const SizedBox(height: Space.m),
+                  BalancedText(
+                    l10n.planNotifyOff(missing),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    textAlign: align,
+                  ),
+                  const SizedBox(height: 2),
+                  BalancedText(names((p) => off.contains(p.id)), textAlign: align),
+                ],
+              );
+              // An iPhone alert scrolls what is in it already.
+              return Theme.of(context).platform == TargetPlatform.iOS ? parts : SingleChildScrollView(child: parts);
+            },
+          ),
+    yes: l10n.planNotifyNow,
+    no: l10n.cancel,
+  );
 }
 
 /// Sends [tell] (PlanFinish.tell) and says how many it told in a toast

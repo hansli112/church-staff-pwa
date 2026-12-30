@@ -58,6 +58,7 @@ import * as invites from './invites.js';
 import * as joinRequests from './joinRequests.js';
 import * as joinedPushes from './joinedPushes.js';
 import * as nightHold from './nightHold.js';
+import * as notifyOff from './notificationsOff.js';
 import * as ledDuties from './ledDuties.js';
 import { memoryGoogle } from './memoryGoogle.js';
 import * as ministries from './ministries.js';
@@ -277,6 +278,8 @@ export const setServicePastor = callable(servicePastors.setServicePastor);
 // adding or taking out its 同工, and who is on a duty's list (#94).
 export const editLedDuties = callable(ledDuties.editLedDuties);
 export const notifyPlanned = callable(rosterNewsQueue.notifyPlanned, pushDeps);
+// Who of those it would tell has no notification of it on (#341).
+export const notificationsOff = callable(notifyOff.notificationsOff);
 export const askUnavailable = callable(unavailable.askUnavailable, pushDeps);
 export const saveUnavailableDays = callable(unavailable.saveUnavailableDays);
 export const remindUnavailable = callable(unavailable.remindUnavailable, pushDeps);

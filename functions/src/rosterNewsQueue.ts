@@ -337,10 +337,10 @@ const READ_WAIT_MS = 20_000;
  * Waits until the trigger has read each of [ids], days 安排服事's 完成 has
  * just saved (`via: 'plan'`) and then tells of at once: what waits for
  * 通知同工 is what the trigger leaves (`plannedSeen`, [markRead]). Gives
- * up after [READ_WAIT_MS]: what is read later waits for the next time.
+ * up after [wait]: what is read later waits for the next time.
  */
-async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[]) {
-  const until = Date.now() + READ_WAIT_MS;
+export async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[], wait = READ_WAIT_MS) {
+  const until = Date.now() + wait;
   let unread = ids;
   while (unread.length) {
     const [rosters, seen] = await Promise.all([
@@ -388,26 +388,8 @@ async function markRead(deps: Deps, cid: string, after: DocumentSnapshot | undef
  * days), and whether later.
  */
 export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null, data: unknown) {
-  const input = record(data);
-  const rosterIds = input.rosterIds ?? [];
-  const one = input.serviceId;
-  const many = input.serviceIds;
-  const named = (id: unknown) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
-  const serviceIds = many === undefined ? [one] : many;
-  if (!Array.isArray(serviceIds) || serviceIds.length < 1 || serviceIds.length > 30 || !serviceIds.every(named)
-      || (many !== undefined && one !== undefined)
-      || !Array.isArray(rosterIds) || rosterIds.length > 500
-      || rosterIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
-      || Object.keys(input).some((k) => !['churchId', 'serviceId', 'serviceIds', 'rosterIds'].includes(k))) fail('invalid-argument', 'unknown');
-  const services = [...new Set(serviceIds as string[])];
-  // The caller must arrange every one of them.
-  let access = await churchAccess(deps, caller, data, { arranges: services[0] });
-  for (const id of services.slice(1)) access = await churchAccess(deps, caller, data, { arranges: id });
-  const { cid, church, caller: c, powers } = access;
-  const scopes = new Map<string, Scope>(services.map((id) => [id, powers.editsRosters(id) ? null : [...powers.ledDuties(id)]]));
-  // Only of the services asked for ([q]).
-  const scopeOf = (e: DocumentSnapshot) => scopes.get(e.get('serviceId') as string) as Scope;
-  await readThrough(deps, cid, rosterIds as string[]);
+  const { cid, church, caller: c, services, rosterIds, scopeOf } = await arrangedServices(deps, caller, data);
+  await readThrough(deps, cid, rosterIds);
   const q = await deps.db
     .collection('plannedPushes')
     .where('cid', '==', cid)
@@ -428,6 +410,36 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
   const told = await people.tellPlanned(deps, church, unpressed(people), now);
   await guarded(overseers, 'planned', cid, () => overseers.tellPlanned(deps, church, unpressed(overseers), now));
   return { people: told, later: false };
+}
+
+/**
+ * What 通知同工 and what is asked before it (notificationsOff.ts) are given:
+ * the services `data.serviceIds` (or one `data.serviceId`), every one of
+ * which the caller must arrange, and the days just saved (`data.rosterIds`).
+ * [more]: the other fields [data] may have. With the caller's [scopes], the
+ * duties of each service they arrange (null: all).
+ */
+export async function arrangedServices(deps: Deps, caller: Caller | null, data: unknown, more: string[] = []) {
+  const input = record(data);
+  const rosterIds = input.rosterIds ?? [];
+  const one = input.serviceId;
+  const many = input.serviceIds;
+  const named = (id: unknown) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  const serviceIds = many === undefined ? [one] : many;
+  if (!Array.isArray(serviceIds) || serviceIds.length < 1 || serviceIds.length > 30 || !serviceIds.every(named)
+      || (many !== undefined && one !== undefined)
+      || !Array.isArray(rosterIds) || rosterIds.length > 500
+      || rosterIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id))
+      || Object.keys(input).some((k) => !['churchId', 'serviceId', 'serviceIds', 'rosterIds', ...more].includes(k))) fail('invalid-argument', 'unknown');
+  const services = [...new Set(serviceIds as string[])];
+  // The caller must arrange every one of them.
+  let access = await churchAccess(deps, caller, data, { arranges: services[0] });
+  for (const id of services.slice(1)) access = await churchAccess(deps, caller, data, { arranges: id });
+  const { cid, church, caller: c, powers } = access;
+  const scopes = new Map<string, Scope>(services.map((id) => [id, powers.editsRosters(id) ? null : [...powers.ledDuties(id)]]));
+  // Only of the services asked for ([q]).
+  const scopeOf = (e: DocumentSnapshot) => scopes.get(e.get('serviceId') as string) as Scope;
+  return { cid, church, caller: c, powers, services, rosterIds: rosterIds as string[], scopes, scopeOf };
 }
 
 /**

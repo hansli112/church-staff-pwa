@@ -1,5 +1,5 @@
 import type { Messaging } from 'firebase-admin/messaging';
-import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore';
 
 import { notificationsOf, unreadOf } from './notificationList.js';
 import { languageOf, LANGUAGES, words, type Language, type Words } from './languages.js';
@@ -52,6 +52,16 @@ const DEAD_TOKEN_CODES = new Set([
 // another token in the same send went through.
 const INVALID_ARGUMENT = 'messaging/invalid-argument';
 
+/** Whether [member] (a member doc) turned [kind] off in their church: it goes in their list only. */
+export const mutes = (member: DocumentSnapshot, kind: NotificationKind) =>
+  ((member.get('notificationPrefs.muted') as string[] | undefined) ?? []).includes(kind);
+
+/** The devices pushes to [user] (a users doc) go to, each with its token. */
+export const devicesOf = (user: DocumentSnapshot) =>
+  Object.entries((user.get('fcm') as Record<string, unknown> | undefined) ?? {}).flatMap(([device, token]) =>
+    typeof token === 'string' && token ? [{ device, token }] : [],
+  );
+
 /**
  * Sends [message] to every device of [uids] in church [cid], written with
  * [Words] in each one's language (users/{uid}.appLocale), and keeps it in
@@ -100,11 +110,7 @@ export async function deliver(
   );
   const members = memberDocs.filter((m) => m.exists);
   if (members.length === 0) return 0;
-  const muted = new Set(
-    members
-      .filter((m) => ((m.get('notificationPrefs.muted') as string[] | undefined) ?? []).includes(kind))
-      .map((m) => m.id),
-  );
+  const muted = new Set(members.filter((m) => mutes(m, kind)).map((m) => m.id));
   const users = await db.getAll(...members.map((m) => db.doc(`users/${m.id}`)));
   const texts = new Map<Language, Required<PushMessage>>();
   const textIn = (language: Language) => {
@@ -140,10 +146,7 @@ export async function deliver(
     users
       .filter((u) => !muted.has(u.id))
       .map(async (u) => {
-        const fcm = (u.get('fcm') as Record<string, string> | undefined) ?? {};
-        const targets = Object.entries(fcm)
-          .filter(([, token]) => typeof token === 'string' && token)
-          .map(([device, token]) => ({ uid: u.id, device, token }));
+        const targets = devicesOf(u).map((d) => ({ uid: u.id, ...d }));
         if (targets.length === 0) return;
         const language = languageOf(u.get('appLocale'));
         const badge = await unreadOf(db, u.id, u.get('notificationsSeenAt'));
