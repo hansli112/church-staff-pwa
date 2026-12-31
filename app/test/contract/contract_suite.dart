@@ -1457,10 +1457,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       await w.signIn(Grace.editorEmail);
       final kid = await g.church.addByName('林小恩', const ServiceGroup('sunday'));
       await w.showNotificationsOff();
-      for (final uid in [g.pastor, g.mei]) {
+      for (final uid in [g.pastor, g.editor, g.mei]) {
         await w.setDevice(uid, on: false);
       }
-      await w.setDevice(g.editor, on: true);
       Future<Set<String>> asked() => g.church.notificationsOff(['sunday'], [kid]);
       expect(await asked(), isEmpty, reason: 'nobody to hear of her: told of by nobody, so not off');
       await w.signIn(Grace.meiEmail);
@@ -1470,6 +1469,9 @@ void contractTests(Future<ContractWorld> Function() open) {
       expect(await asked(), {kid}, reason: 'her mother has none on');
       final asking = (await g.church.family.asking().firstWhere((h) => h.isNotEmpty).timeout(wait)).single;
       await g.church.answerFamily(asking.id, yes: true);
+      // Only now: asked with a token, he would be sent a push for real, and
+      // the functions emulator wait on Google.
+      await w.setDevice(g.editor, on: true);
       expect(await asked(), {kid}, reason: 'he has it on, but is the one asking');
       await w.signIn(Grace.pastorEmail);
       expect(await asked(), isEmpty, reason: 'he hears of her');
