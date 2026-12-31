@@ -229,48 +229,17 @@ mixin _MemoryRosters on _MemoryChurchBase {
         !(members[uid]?.mutedNotifications.contains(NotificationKind.rosterChange) ?? true);
     final off = <String>{};
     for (final id in ids) {
-      if (id == me.uid || !_tellable(me, serviceTypes, id)) continue;
+      if (id == me.uid) continue;
       final hear = members.containsKey(id)
           ? [id]
           : [
-              for (final h in _b.households[churchId]?.values ?? const <Household>[])
-                if (h.noAccount.contains(id)) ...h.people.where((u) => u != me.uid && members.containsKey(u)),
+              if (_b.pendingMembers[churchId]?.containsKey(id) ?? false)
+                for (final h in _b.households[churchId]?.values ?? const <Household>[])
+                  if (h.noAccount.contains(id)) ...h.people.where((u) => u != me.uid && members.containsKey(u)),
             ];
       if (hear.isNotEmpty && !hear.any(on)) off.add(id);
     }
     return off;
-  }
-
-  /// Whether [me] could tell [id] with 通知同工 for [serviceTypes]: of the
-  /// services and duties they arrange, on a list, on a day ahead, or with
-  /// news waiting. Admins and 行政, who arrange every service, anyone.
-  bool _tellable(Member me, List<String> serviceTypes, String id) {
-    final who = _b.members[churchId]![id] ?? _b.pendingMembers[churchId]?[id]?.asMember(const []);
-    if (who == null) return false;
-    if (me.inGroup(Group.rosterEditors)) return true;
-    final today = _b.churches[churchId]!.timeZone.today(_b.clock());
-    return serviceTypes.any((type) {
-      final arranges = me.arranges(type);
-      final groups = _b.smallGroups[churchId] ?? const <String, SmallGroupDetails>{};
-      return who.zones.any((z) => z.serviceType == type && (arranges.all || z.duties.any(arranges.has))) ||
-          arranges.all && who.smallGroups.any((g) => groups[g]?.service == type) ||
-          _b.rosters[churchId]!.values.any(
-            (r) =>
-                r.type == type &&
-                !r.day.isBefore(today) &&
-                r.dutiesOf(uid: id, smallGroups: who.smallGroups).any(arranges.has),
-          ) ||
-          (_b.planned[churchId] ?? const {}).entries.any((e) {
-            final [rosterId, uid] = e.key.split('/');
-            if (uid != id || e.value.service != type) return false;
-            final day = _b.rosters[churchId]![rosterId];
-            // Of a day gone by nobody is told.
-            if (day != null && day.lastDay.isBefore(today)) return false;
-            final holds = day?.dutiesOf(uid: id) ?? const <String>[];
-            final news = plannedTold(e.value.roles, holds, arranges);
-            return news.added.isNotEmpty || news.removed.isNotEmpty;
-          });
-    });
   }
 
   Future<PlannedNotice> notifyPlanned(List<String> serviceTypes) async {

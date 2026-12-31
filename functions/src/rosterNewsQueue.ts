@@ -337,10 +337,10 @@ const READ_WAIT_MS = 20_000;
  * Waits until the trigger has read each of [ids], days 安排服事's 完成 has
  * just saved (`via: 'plan'`) and then tells of at once: what waits for
  * 通知同工 is what the trigger leaves (`plannedSeen`, [markRead]). Gives
- * up after [wait]: what is read later waits for the next time.
+ * up after [READ_WAIT_MS]: what is read later waits for the next time.
  */
-export async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[], wait = READ_WAIT_MS) {
-  const until = Date.now() + wait;
+async function readThrough(deps: Pick<Deps, 'db'>, cid: string, ids: string[]) {
+  const until = Date.now() + READ_WAIT_MS;
   let unread = ids;
   while (unread.length) {
     const [rosters, seen] = await Promise.all([
@@ -416,8 +416,8 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
  * What 通知同工 and what is asked before it (notificationsOff.ts) are given:
  * the services `data.serviceIds` (or one `data.serviceId`), every one of
  * which the caller must arrange, and the days just saved (`data.rosterIds`).
- * [more]: the other fields [data] may have. With the caller's [scopes], the
- * duties of each service they arrange (null: all).
+ * [more]: the other fields [data] may have. With [scopeOf], the duties the
+ * caller arranges of a waiting push's service (null: all).
  */
 export async function arrangedServices(deps: Deps, caller: Caller | null, data: unknown, more: string[] = []) {
   const input = record(data);
@@ -439,7 +439,7 @@ export async function arrangedServices(deps: Deps, caller: Caller | null, data: 
   const scopes = new Map<string, Scope>(services.map((id) => [id, powers.editsRosters(id) ? null : [...powers.ledDuties(id)]]));
   // Only of the services asked for ([q]).
   const scopeOf = (e: DocumentSnapshot) => scopes.get(e.get('serviceId') as string) as Scope;
-  return { cid, church, caller: c, powers, services, rosterIds: rosterIds as string[], scopes, scopeOf };
+  return { cid, church, caller: c, services, rosterIds: rosterIds as string[], scopeOf };
 }
 
 /**

@@ -85,24 +85,17 @@ final class NotifyPlanned extends ChurchCall<PlannedNotice> {
 
 /// A read: who has 服事表異動 off (#341), which only their own account can read.
 final class NotificationsOff extends ChurchCall<Set<String>> {
-  const NotificationsOff(this.serviceTypes, this.ids, {this.rosterIds = const []});
+  const NotificationsOff(this.serviceTypes, this.ids);
   final List<String> serviceTypes;
 
   /// Whom it asks about: uids, and IDs of the 同工 without an account.
   final List<String> ids;
 
-  /// As [NotifyPlanned.rosterIds].
-  final List<String> rosterIds;
-
   @override
   String get callable => 'notificationsOff';
 
   @override
-  Map<String, Object?> get data => {
-    'serviceIds': serviceTypes,
-    'ids': ids,
-    if (rosterIds.isNotEmpty) 'rosterIds': rosterIds,
-  };
+  Map<String, Object?> get data => {'serviceIds': serviceTypes, 'ids': ids};
 
   @override
   Set<String> answer(Map<String, Object?> data) => {...((data['off'] as List?) ?? const []).whereType<String>()};
@@ -628,13 +621,11 @@ extension ChurchCalls on ChurchData {
   /// Which of [ids] a push of 服事表異動 would reach on no device (#341), by
   /// whoever may [notifyPlanned] for [serviceTypes]: no reason given. Of a
   /// 同工 without an account, whether none of their family but me would
-  /// hear. One I could not tell is left out, as is everyone while the
-  /// operator has it off ([MinimumBuilds.showNotificationsOff]).
-  Future<Set<String>> notificationsOff(
-    List<String> serviceTypes,
-    List<String> ids, {
-    List<String> rosterIds = const [],
-  }) => run(NotificationsOff(serviceTypes, ids, rosterIds: rosterIds));
+  /// hear. Of anyone in the church, on a list of mine or not, and before
+  /// 完成 too: I may put anyone on what I arrange. Nobody while the operator
+  /// has it off ([MinimumBuilds.showNotificationsOff]).
+  Future<Set<String>> notificationsOff(List<String> serviceTypes, List<String> ids) =>
+      run(NotificationsOff(serviceTypes, ids));
 
   /// 請人代 for my [duty] on [roster], a service's day from today on:
   /// everyone on the duty's list free that day ([coverAsked]). How many it

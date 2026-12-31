@@ -111,7 +111,8 @@ class MemoryBackend implements Backend {
   /// The oldest store builds still allowed to run.
   MinimumBuilds minimumBuilds = const MinimumBuilds();
 
-  /// The accounts with no device that gets notifications (`users.fcm`).
+  /// The accounts with no device that gets notifications (`users.fcm`, or
+  /// their only one turned off in its settings: `users.pushStatus`).
   final noDevice = <String>{};
 
   /// Each church's `heardFrom`, by church ID.

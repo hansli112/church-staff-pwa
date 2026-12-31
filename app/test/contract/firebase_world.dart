@@ -244,6 +244,16 @@ class FirebaseWorld implements ContractWorld {
     mask: ['fcm'],
   );
 
+  @override
+  Future<void> turnOffInSystem(String uid, {bool another = false}) => _write(
+    'users/$uid',
+    {
+      'fcm': {'phone': 'token-$uid', if (another) 'tablet': 'tablet-$uid'},
+      'pushStatus': {'permission': 'denied', 'platform': 'iOS', 'tokenSaved': true, 'updatedAt': DateTime.now()},
+    },
+    mask: ['fcm', 'pushStatus'],
+  );
+
   Future<void> _updateAccount(String email, Map<String, Object?> fields) => _send(
     'POST',
     '$_auth/identitytoolkit.googleapis.com/v1/projects/$_project/accounts:update',

@@ -73,6 +73,10 @@ abstract interface class ContractWorld {
   /// token, or none.
   Future<void> setDevice(String uid, {required bool on});
 
+  /// [uid] turned notifications off in their phone's settings, its token
+  /// still kept; [another]: they have a tablet with a token too.
+  Future<void> turnOffInSystem(String uid, {bool another = false});
+
   /// The church as another device of the signed-in account reads it: one
   /// that changed nothing there.
   ChurchData anotherDevice(String churchId);

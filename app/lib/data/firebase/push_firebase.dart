@@ -144,10 +144,15 @@ class FirebasePushService implements PushService {
   /// them off, are told apart by it), only when it differs from what this
   /// device wrote last: no write on every launch. [failure] is a kind of
   /// failure, never a message.
+  ///
+  /// Turned off in the phone's settings, `tokenSaved` says whether this
+  /// device's token is still in users/{uid}.fcm: the backend then knows whose
+  /// it is (functions/src/notificationsOff.ts).
   void _report(String uid, String permission, {bool tokenSaved = false, String? failure}) {
+    if (permission == 'denied') tokenSaved = prefs.getString(_ownerKey) == uid;
     final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
     final signature = '$uid|$permission|$platform|$tokenSaved|${failure ?? ''}';
-    const key = 'push_status_sent';
+    const key = _statusKey;
     if (prefs.getString(key) == signature) return;
     prefs.setString(key, signature);
     _background(
@@ -164,6 +169,9 @@ class FirebasePushService implements PushService {
       onFail: () => prefs.remove(key),
     );
   }
+
+  /// What [_report] wrote last.
+  static const _statusKey = 'push_status_sent';
 
   /// Registering failed this many times (launches and returns to the app
   /// count alike) before the settings page says so.
@@ -386,7 +394,13 @@ class FirebasePushService implements PushService {
     _uid = null;
     final signIns = _signIns;
     try {
-      await _db.doc('users/$uid').update({'fcm.$deviceId': FieldValue.delete()});
+      // The status may be this device's, off with its token kept: it would
+      // be read as another device's once this token is gone.
+      final wroteOff = prefs.getString(_statusKey)?.startsWith('$uid|denied|') ?? false;
+      await _db.doc('users/$uid').update({
+        'fcm.$deviceId': FieldValue.delete(),
+        if (wroteOff) 'pushStatus.tokenSaved': false,
+      });
       if (signIns == _signIns) await _deleteToken();
     } catch (_) {
       // Signing out must not fail because of push.

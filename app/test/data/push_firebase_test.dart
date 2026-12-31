@@ -282,6 +282,37 @@ void main() {
       expect(db.statuses, hasLength(3));
     });
 
+    test("turned off in the phone's settings: says so, and that this device's token is still saved", () async {
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('mei');
+      await pumpEventQueue();
+      expect(db.tokens('mei'), hasLength(1));
+      expect(db.statuses, [
+        {'permission': 'denied', 'platform': 'android', 'tokenSaved': true},
+      ]);
+      // And on again.
+      messaging.status = AuthorizationStatus.authorized;
+      await push.refresh('mei');
+      await pumpEventQueue();
+      expect(db.statuses.last, {'permission': 'granted', 'platform': 'android', 'tokenSaved': true});
+    });
+
+    test('turned off on a device whose token this account never had: says none is saved', () async {
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.statuses.single, {'permission': 'denied', 'platform': 'android', 'tokenSaved': false});
+    });
+
+    test("signed out where it was turned off: its token is no longer said to be saved, of another device's", () async {
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('mei');
+      await pumpEventQueue();
+      await push.unregister('mei');
+      expect(db.tokens('mei'), isEmpty);
+      expect(db.tokenSaved['mei'], isFalse);
+    });
+
     test('turning it on writes what the person chose', () async {
       await push.unregister('mei');
       await push.refresh('jun');
@@ -381,6 +412,9 @@ class _Firestore extends Fake implements FirebaseFirestore {
   /// What users/{uid}.pushStatus was set to, each time, without the time.
   final statuses = <Map<String, Object?>>[];
   Map<String, dynamic> lastRaw = {};
+
+  /// users/{uid}.pushStatus.tokenSaved as it stands.
+  final tokenSaved = <String, bool>{};
   var offline = false;
 
   /// Rules refusing every write.
@@ -416,6 +450,7 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
     final status = data['pushStatus'] as Map<String, dynamic>?;
     if (status != null) {
       db.lastRaw = status;
+      db.tokenSaved[uid] = status['tokenSaved'] as bool;
       db.statuses.add({...status}..removeWhere((k, v) => k == 'updatedAt' || v is FieldValue));
     }
     final fcm = data['fcm'] as Map?;
@@ -425,7 +460,8 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
   @override
   Future<void> update(Map<Object, Object?> data) async {
     await db._sent();
-    for (final key in data.keys) {
+    if (data['pushStatus.tokenSaved'] case final bool saved) db.tokenSaved[uid] = saved;
+    for (final key in data.keys.where((k) => (k as String).startsWith('fcm.'))) {
       db._fcm[uid]?.remove((key as String).substring('fcm.'.length));
     }
   }
