@@ -62,6 +62,7 @@
       <li>Die Erklärung beschreibt künftig auch, was wir schon jetzt tun: Die Statistiken enthalten deine Sprache; in der Web-App deinen Browser, den Titel und die Adresse der Seite und die Adresse, von der du kommst; deine Rolle in der Gemeinde sowie Posten und Betrag, wenn du uns in der App unterstützt. Außerdem erklärt sie, wie Google diese Daten nutzen kann.</li>
       <li>Die Erklärung beschreibt künftig auch weitere Daten, die wir schon jetzt speichern, etwa Tage, an denen jemand nicht kann, Familie, Vertretungsanfragen, wöchentliche Nutzungsaufzeichnungen und die Liste der Benachrichtigungen. Sie stellt richtig, wer deine Daten sehen kann, dass die Fotoerkennung auch die Namensliste der Mitarbeitenden sendet und was nach dem Löschen deines Kontos bleibt.</li>
       <li>Die Erklärung nennt künftig die Rechte von Nutzenden in Europa, darunter den Widerruf der Einwilligung und die Beschwerde bei einer Aufsichtsbehörde.</li>
+      <li>Wer den Dienstplan erstellt und auf „N informieren“ tippt, sieht künftig, wer von den Personen, die informiert werden sollen, Benachrichtigungen nicht eingeschaltet hat. Angezeigt werden nur die Namen, nicht der Grund, und die Liste wird nicht gesondert gespeichert. Andere Mitarbeitende und Kleingruppenleitungen sehen sie nicht.</li>
     </ul>
     <p>Die Einleitung und die Abschnitte 1 bis 8 und 10 dieser Erklärung werden am selben Tag aktualisiert.</p>
     <!-- /privacy:upcoming -->
@@ -170,8 +171,16 @@
       <div><dt>Was</dt><dd>Ein Push-Token pro Gerät, von Firebase Cloud Messaging erzeugt. Benachrichtigungen können Namen, Daten und Angaben zu Diensten enthalten. Sie laufen über Firebase Cloud Messaging und dann über den Push-Dienst deines Geräts oder Browsers, auf iPhone und iPad ist das der von Apple.</dd></div>
     <!-- /privacy:next -->
       <div><dt>Zweck</dt><dd>Benachrichtigungen an dein Gerät senden. Du kannst Benachrichtigungen in den Systemeinstellungen deines Geräts ausschalten.</dd></div>
+    <!-- privacy:now -->
       <div><dt>Wo</dt><dd><code>users/{uid}</code> in Firestore. Nur du und unser Backend können es lesen; die Admins der Gemeinde sehen es nicht.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Wo</dt><dd><code>users/{uid}</code> in Firestore. Nur du und unser Backend können die Push-Tokens lesen; die Admins der Gemeinde sehen sie nicht.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Aufbewahrt bis</dt><dd>Du meldest dich ab, du löschst dein Konto oder der Push-Dienst meldet, dass das Token nicht mehr gültig ist.</dd></div>
+    <!-- privacy:next -->
+      <div><dt>Wer sieht, ob du Benachrichtigungen eingeschaltet hast</dt><dd>Wer den Dienstplan erstellen kann (Admins, das Gemeindebüro, Pastoren und die Leitungen von Gottesdiensten und Aufgaben) und auf „N informieren“ tippt, sieht, wer von den Personen, die informiert werden sollen, Benachrichtigungen nicht eingeschaltet hat, und weiß so, wer die Benachrichtigung zum Dienst nicht bekommt. „Benachrichtigungen nicht eingeschaltet“ heißt: Es gibt kein Gerät, das Benachrichtigungen empfangen kann, oder die Benachrichtigungen „Änderungen im Dienstplan“ für diese Gemeinde sind ausgeschaltet. Bei Mitarbeitenden ohne Konto, deren Benachrichtigungen an die Familie gehen, gilt das nur, wenn alle diese Angehörigen Benachrichtigungen nicht eingeschaltet haben. Angezeigt werden nur die Namen, nicht der Grund, das Gerät oder die letzte Nutzung, und die Liste wird nicht gesondert gespeichert. Andere Mitarbeitende und Kleingruppenleitungen sehen diese Liste nicht.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <!-- privacy:now -->
@@ -318,7 +327,7 @@
       <div><dt>Nutzungsaufzeichnungen</dt><dd>Unabhängig davon, ob Google Analytics eingeschaltet ist, speichert unsere Datenbank, an welchem Tag du die App zuletzt geöffnet hast, ob Push-Benachrichtigungen funktionieren und ob du der Fotoerkennung zugestimmt hast, bis du dein Konto löschst. Außerdem speichert sie, an welchen Tagen jeder Woche du die App geöffnet hast und welche Arten von Aktionen du in welcher Gemeinde ausgeführt hast: Anwesenheit melden, Tage eintragen, an denen du nicht kannst, um Vertretung oder Tausch bitten, jemanden zu einer Kleingruppe hinzufügen sowie Dienstpläne oder Termine ändern. Die wöchentlichen Aufzeichnungen werden nach etwa 380 Tagen gelöscht, oder früher, wenn du dein Konto löschst.</dd></div>
       <div><dt>Serverprotokolle</dt><dd>Unser Backend protokolliert, wer in welcher Gemeinde einen Dienstplan oder Termin geändert hat, sowie IP-Adresse, Browser und aufgerufene Adresse jeder Verbindung und löscht dies nach etwa 30 Tagen. Auch die Google-Dienste für Anmeldung und Website bewahren die IP-Adressen der Verbindungen auf: einige Wochen bei der Anmeldung, einige Monate bei der Website.</dd></div>
       <div><dt>E-Mails an uns</dt><dd>Wenn du uns schreibst, erhalten wir deine E-Mail-Adresse und den Inhalt deiner Nachricht und nutzen beides, um dir zu antworten und dein Anliegen zu bearbeiten. Danach bewahren wir sie höchstens 2 Jahre auf.</dd></div>
-      <div><dt>Zweck</dt><dd>Erkennen, ob der Dienst genutzt wird, Probleme finden und Missbrauch verhindern. Nur der Betreiber kann diese Aufzeichnungen sehen. Jede Woche werden sie zu einem Bericht ohne Namen von Mitarbeitenden zusammengefasst.</dd></div>
+      <div><dt>Zweck</dt><dd>Erkennen, ob der Dienst genutzt wird, Probleme finden und Missbrauch verhindern. Die Angabe, ob Push-Benachrichtigungen funktionieren, dient auch dazu, festzustellen, wer Benachrichtigungen nicht eingeschaltet hat; wer das sieht, steht in Abschnitt 3.5. Die übrigen Aufzeichnungen kann nur der Betreiber sehen. Jede Woche werden die Aufzeichnungen zu einem Bericht ohne Namen von Mitarbeitenden zusammengefasst.</dd></div>
     </dl>
 
     <!-- /privacy:next -->
@@ -334,6 +343,7 @@
     <!-- privacy:next -->
       <li><strong>Du</strong>: deine eigenen Kontodaten, deine Daten als Mitarbeitende und deine Push-Tokens.</li>
       <li><strong>Admins, das Gemeindebüro, Pastoren und die Leitungen von Gottesdiensten, Bereichen, Kleingruppen und Aufgaben derselben Gemeinde</strong>: die Daten aller Mitarbeitenden dieser Gemeinde, <strong>einschließlich E-Mail-Adresse</strong>.</li>
+      <li><strong>Wer den Dienstplan erstellen kann</strong>: beim Tippen auf „N informieren“, wer von den Personen, die informiert werden sollen, Benachrichtigungen nicht eingeschaltet hat (siehe Abschnitt 3.5).</li>
       <li><strong>Andere Mitarbeitende derselben Gemeinde</strong>: Dienstpläne (einschließlich der eingetragenen Namen), Hinweise und Anhänge, Kalendertermine, die Namen der Mitarbeitenden, Kleingruppen und die Einstellungen der Gemeinde.</li>
       <li><strong>Alle</strong>: Name und Logo der Gemeinde, wenn sie die Webadresse der Gemeinde öffnen, auch ohne Anmeldung.</li>
       <li><strong>Alle, die den Link haben</strong>: Ein Link von „Meine Dienste in den Kalender“ und der Download-Link eines Anhangs lassen sich ohne Anmeldung öffnen.</li>
@@ -439,7 +449,7 @@
     <ul>
       <li>dein Konto, die Anmeldung, die Funktionen, die du nutzt, und die Benachrichtigungen, die du einschaltest: Erfüllung unseres Vertrags mit dir, der Nutzungsbedingungen;</li>
       <li>Daten von Mitarbeitenden und Dienstpläne, die eine Gemeinde einträgt: Wir verarbeiten sie auf Weisung der Gemeinde, und sie bestimmt die Rechtsgrundlage;</li>
-      <li>Fehlerprotokolle, Schutz vor Missbrauch und die Aufzeichnungen in <a href="#usage-records">Abschnitt 3.16</a>: unser berechtigtes Interesse daran, dass der Dienst funktioniert. Du kannst widersprechen;</li>
+      <li>Fehlerprotokolle, Schutz vor Missbrauch und die Aufzeichnungen in <a href="#usage-records">Abschnitt 3.16</a>: unser berechtigtes Interesse daran, dass der Dienst funktioniert. Dass diejenigen, die den Dienstplan erstellen, wissen, wer Benachrichtigungen nicht eingeschaltet hat: das berechtigte Interesse daran, dass Mitarbeitende die Benachrichtigungen zu ihren Diensten bekommen. Du kannst all dem widersprechen;</li>
       <li>Nutzungsstatistiken der Website, der Web-App und der Versionen der mobilen Apps, die dich zuerst fragen: deine Einwilligung. Ältere Versionen, die nicht aktualisiert wurden, fragen nicht; für sie haben wir also keine Einwilligung von dir. Bitte aktualisiere die App. Du kannst uns auch schreiben, damit wir bereits gesendete Daten löschen.</li>
     </ul>
     <p>Zu welcher Gemeinde du gehörst und welche Dienste du übernimmst, kann deine religiösen Überzeugungen offenlegen. Wir nutzen diese Daten nicht für Werbung und auch nicht, um auf deinen Glauben zu schließen.</p>

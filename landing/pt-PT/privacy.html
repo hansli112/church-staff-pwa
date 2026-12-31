@@ -62,6 +62,7 @@
       <li>A política passará também a descrever o que já fazemos: as estatísticas incluem o seu idioma; na app web, o navegador, o título e o endereço da página e o endereço de onde veio; a sua função na igreja e, quando dá o seu apoio na app, o item e o valor. Explicará ainda como a Google pode usar estes dados.</li>
       <li>A política passará também a incluir outros dados que já guardamos, como os dias em que alguém não pode servir, a família, os pedidos de substituição, os registos de utilização semanais e a lista de notificações. Corrigirá ainda quem pode ver os seus dados, indicará que o reconhecimento de fotografias também envia a lista de nomes dos colaboradores e explicará o que se mantém depois de eliminar a sua conta.</li>
       <li>A política passará a incluir os direitos dos utilizadores na Europa, como retirar o consentimento e apresentar reclamação a uma autoridade de controlo.</li>
+      <li>Quando quem organiza a escala tocar em «Avisar N pessoas», verá quem, entre as pessoas a avisar, não tem as notificações ativadas. Aparecem apenas os nomes, não o motivo, e a lista não é guardada à parte. Os outros colaboradores e os responsáveis de pequenos grupos não a veem.</li>
     </ul>
     <p>A introdução e as Secções 1 a 8 e 10 desta política serão atualizadas no mesmo dia.</p>
     <!-- /privacy:upcoming -->
@@ -170,8 +171,16 @@
       <div><dt>O quê</dt><dd>Um token push por dispositivo, gerado pelo Firebase Cloud Messaging. As notificações podem conter nomes, datas e serviços. Passam pelo Firebase Cloud Messaging e depois pelo serviço push do seu dispositivo ou navegador, que no iPhone e no iPad é o da Apple.</dd></div>
     <!-- /privacy:next -->
       <div><dt>Finalidade</dt><dd>Enviar notificações para o seu dispositivo. Pode desativar as notificações nas definições do sistema do dispositivo.</dd></div>
+    <!-- privacy:now -->
       <div><dt>Onde</dt><dd><code>users/{uid}</code> no Firestore. Só o próprio e o nosso backend o podem ler; os administradores da igreja não o veem.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Onde</dt><dd><code>users/{uid}</code> no Firestore. Só o próprio e o nosso backend podem ler os tokens push; os administradores da igreja não os veem.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Conservado até</dt><dd>Terminar a sessão, eliminar a sua conta ou o serviço push indicar que o token já não é válido.</dd></div>
+    <!-- privacy:next -->
+      <div><dt>Quem pode ver se tem as notificações ativadas</dt><dd>Quando quem pode organizar a escala (administradores, secretaria, pastores e responsáveis de cultos e funções) toca em «Avisar N pessoas», vê quem, entre as pessoas a avisar, não tem as notificações ativadas, e assim sabe quem não vai receber a notificação do serviço. «Não ter as notificações ativadas» significa não ter nenhum dispositivo que as possa receber, ou ter desativado as notificações de «Alterações na escala» desta igreja. Um colaborador sem conta, cujas notificações vão para a família, só conta assim se nenhum desses familiares as tiver ativadas. Aparecem apenas os nomes, não o motivo, o dispositivo nem a última utilização, e a lista não é guardada à parte. Os outros colaboradores e os responsáveis de pequenos grupos não veem esta lista.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <!-- privacy:now -->
@@ -318,7 +327,7 @@
       <div><dt>Registos de utilização</dt><dd>Quer o Google Analytics esteja ativo quer não, a nossa base de dados regista a data em que abriu a app pela última vez, se as notificações push funcionam e se aceitou o reconhecimento de fotografias, até eliminar a sua conta. Regista também em que dias de cada semana abriu a app e que tipos de ações fez em que igreja: registar presenças, indicar os dias em que não pode servir, pedir uma substituição ou troca, adicionar alguém a um pequeno grupo e alterar escalas ou eventos. Os registos semanais são eliminados após cerca de 380 dias, ou antes, se eliminar a sua conta.</dd></div>
       <div><dt>Registos do servidor</dt><dd>O nosso backend regista quem alterou uma escala ou um evento e em que igreja, bem como o endereço IP, o navegador e o endereço web de cada ligação, e elimina-os após cerca de 30 dias. Os serviços da Google para o início de sessão e para o site também conservam os endereços IP das ligações: algumas semanas no início de sessão e alguns meses no site.</dd></div>
       <div><dt>Emails que nos envia</dt><dd>Quando nos escreve, recebemos o seu endereço de email e o conteúdo da mensagem, e usamo-los para responder e tratar o seu assunto. Conservamo-los no máximo 2 anos depois de este ficar resolvido.</dd></div>
-      <div><dt>Finalidade</dt><dd>Perceber se o Serviço é usado, encontrar problemas e evitar abusos. Só o Operador pode ver estes registos. Todas as semanas são resumidos num relatório sem nomes de colaboradores.</dd></div>
+      <div><dt>Finalidade</dt><dd>Perceber se o Serviço é usado, encontrar problemas e evitar abusos. A informação sobre se as notificações push funcionam serve também para saber quem não tem as notificações ativadas; a Secção 3.5 indica quem o pode ver. Os restantes registos só podem ser vistos pelo Operador. Todas as semanas os registos são resumidos num relatório sem nomes de colaboradores.</dd></div>
     </dl>
 
     <!-- /privacy:next -->
@@ -334,6 +343,7 @@
     <!-- privacy:next -->
       <li><strong>O próprio</strong>: os dados da sua conta, os seus dados de colaborador e os seus tokens push.</li>
       <li><strong>Administradores, secretaria, pastores e responsáveis de cultos, ministérios, pequenos grupos e funções da mesma igreja</strong>: os dados de colaborador de todos nessa igreja, <strong>incluindo o email</strong>.</li>
+      <li><strong>Quem pode organizar a escala</strong>: ao tocar em «Avisar N pessoas», quem, entre as pessoas a avisar, não tem as notificações ativadas (consulte a Secção 3.5).</li>
       <li><strong>Outros colaboradores da mesma igreja</strong>: as escalas (incluindo os nomes inscritos), as notas e os anexos, os eventos do calendário, os nomes dos colaboradores, os pequenos grupos e as definições da igreja.</li>
       <li><strong>Qualquer pessoa</strong>: o nome e o logótipo da igreja, ao abrir o endereço web da igreja, sem iniciar sessão.</li>
       <li><strong>Quem tiver a ligação</strong>: a ligação de «Adicionar o meu serviço ao calendário» e a de transferência de um anexo abrem sem iniciar sessão.</li>
@@ -439,7 +449,7 @@
     <ul>
       <li>a sua conta, o início de sessão, as funcionalidades que usa e as notificações que ativa: a execução do nosso contrato consigo, os Termos de utilização;</li>
       <li>os dados dos colaboradores e as escalas introduzidos por uma igreja: tratamo-los segundo as instruções da igreja, que determina o fundamento jurídico;</li>
-      <li>os registos de erros, a prevenção de abusos e os registos da <a href="#usage-records">Secção 3.16</a>: o nosso interesse legítimo em manter o Serviço a funcionar. Pode opor-se;</li>
+      <li>os registos de erros, a prevenção de abusos e os registos da <a href="#usage-records">Secção 3.16</a>: o nosso interesse legítimo em manter o Serviço a funcionar. Permitir que quem organiza a escala saiba quem não tem as notificações ativadas: o interesse legítimo em que os colaboradores recebam as notificações dos seus serviços. Pode opor-se a tudo isto;</li>
       <li>as estatísticas de utilização do site, da app web e das versões das apps móveis que perguntam primeiro: o seu consentimento. As versões anteriores que não tenham sido atualizadas não perguntam, pelo que para elas não temos o seu consentimento; atualize a app. Também nos pode escrever para eliminarmos os dados já enviados.</li>
     </ul>
     <p>A igreja a que pertence e os serviços que presta podem revelar as suas convicções religiosas. Não usamos estes dados para publicidade nem para deduzir quais são as suas crenças.</p>
