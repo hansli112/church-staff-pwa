@@ -53,7 +53,15 @@ class WhatsNewText {
 }
 
 class WhatsNew {
-  const WhatsNew({required this.id, required this.date, required this.who, required this.text});
+  const WhatsNew({
+    required this.id,
+    required this.date,
+    required this.who,
+    required this.text,
+    this.page,
+    this.effective,
+    this.waits = false,
+  });
 
   /// Its own for good: what this device remembers as seen, and what
   /// `scripts/deploy.sh prod` compares with the site's (scripts/whats-new.mjs).
@@ -61,8 +69,24 @@ class WhatsNew {
 
   /// The day it came out.
   final Day date;
+
+  /// Not listed before [date] in Taipei: in the app ahead of its day.
+  final bool waits;
   final WhatsNewFor who;
   final WhatsNewText text;
+
+  /// The website's page (/privacy) a tap on the item opens; null: none.
+  final String? page;
+
+  /// The day `{date}` in [text] stands for, written as the language does.
+  final Day? effective;
+}
+
+/// [items] as they are on [today], Taipei's: those that wait for a later day
+/// left out. [items] itself when none is.
+List<WhatsNew> listedWhatsNew(List<WhatsNew> items, Day today) {
+  bool early(WhatsNew i) => i.waits && i.date.isAfter(today);
+  return items.any(early) ? [...items.where((i) => !early(i))] : items;
 }
 
 /// [items] by day, the newest first; on one day what everyone may use comes

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/church_time.dart';
 import '../domain/offering.dart';
 import '../domain/whats_new.dart';
 import '../domain/whats_new_list.dart';
@@ -10,6 +11,21 @@ import 'connectivity.dart';
 import 'providers.dart';
 
 final whatsNewItemsProvider = Provider<List<WhatsNew>>((ref) => whatsNewItems);
+
+/// [whatsNewItemsProvider]'s that are listed by now ([listedWhatsNew]): all
+/// that is shown, dotted or recorded comes from these.
+final listedWhatsNewProvider = Provider<List<WhatsNew>>((ref) {
+  final items = ref.watch(whatsNewItemsProvider);
+  final now = ref.watch(clockProvider)();
+  final listed = listedWhatsNew(items, ChurchTimeZone.taipei.today(now));
+  // Again as the next of the rest comes due.
+  final due = [
+    for (final i in items)
+      if (!listed.contains(i)) i.date,
+  ]..sort();
+  if (due.isNotEmpty) rebuildAt(ref, ChurchTimeZone.taipei.instantOf(due.first.midnight), now);
+  return listed;
+});
 
 /// The IDs of the items mine to use here, by what the server says now; null
 /// while it cannot be asked. A phone's copy of my 身分 may be old, and what
@@ -20,7 +36,7 @@ final whatsNewUsableProvider = FutureProvider.autoDispose<Set<String>?>((ref) as
   if (!ref.watch(churchOpenProvider)) return null;
   final data = ref.watch(churchDataProvider);
   final uid = ref.watch(uidProvider);
-  final items = ref.watch(whatsNewItemsProvider);
+  final items = ref.watch(listedWhatsNewProvider);
   // Asked again as what it turns on changes, and as the network comes back.
   ref.watch(onlineProvider);
   ref.watch(churchProvider.select((c) => (c.value?.attendanceSince, c.value?.offeringSince)));
@@ -102,7 +118,7 @@ final whatsNewPassedOverProvider = NotifierProvider<_PassedOver, Set<String>>(_P
 
 /// The items not [usable] by me are passed over for good.
 void passOverWhatsNew(WidgetRef ref, Set<String> usable) => ref.read(whatsNewPassedOverProvider.notifier).add([
-  for (final i in ref.read(whatsNewItemsProvider))
+  for (final i in ref.read(listedWhatsNewProvider))
     if (!usable.contains(i.id)) i.id,
 ]);
 
@@ -116,7 +132,7 @@ Set<String> watchUnseenWhatsNew(WidgetRef ref) {
   final timeZone = ref.watch(churchTimeZoneProvider);
   if (usable == null) return const {};
   return unseenWhatsNew(
-    ref.watch(whatsNewItemsProvider),
+    ref.watch(listedWhatsNewProvider),
     usable: (i) => usable.contains(i.id),
     viewed: viewed,
     passedOver: passedOver,

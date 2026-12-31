@@ -7,7 +7,58 @@ library;
 import 'day.dart';
 import 'whats_new.dart';
 
-final whatsNewItems = <WhatsNew>[
+/// The next change to 隱私權政策: the day its notice goes up and the day it takes
+/// effect, the same as PRIVACY_NEXT in scripts/build-site.mjs. Null: no item
+/// here. Kept after the change takes effect, as the item stays listed
+/// (docs/firebase-setup.md〈新功能〉).
+// Nullable with days in too, so that the list still reads it as maybe unset.
+// ignore: unnecessary_nullable_for_final_variable_declarations
+final ({Day announced, Day effective})? privacyChange = null;
+
+/// Its item's ID, another for the change after this one. Not an `id: '…',`
+/// line: scripts/whats-new.mjs counts it only with [privacyChange] filled in.
+const privacyId = 'privacy-europe-notify';
+
+final whatsNewItems = whatsNewList(privacy: privacyChange);
+
+/// The list, with [privacy]'s item if there are days for it.
+List<WhatsNew> whatsNewList({({Day announced, Day effective})? privacy}) => [
+  if (privacy != null)
+    WhatsNew(
+      id: privacyId,
+      date: privacy.announced,
+      // Filled in ahead: no hot update or deploy shows it before the notice.
+      waits: true,
+      effective: privacy.effective,
+      page: '/privacy',
+      who: WhatsNewFor.everyone,
+      text: const WhatsNewText(
+        zhHant: ('隱私權政策', '新版{date}生效：排服事的人通知同工時，看得到誰未開啟通知；在歐洲，先經你同意才統計使用狀況'),
+        zhHans: ('隐私政策', '新版{date}生效：排服事的人通知同工时，看得到谁未开启通知；在欧洲，经你同意后才统计使用情况'),
+        en: (
+          'Privacy policy',
+          'New version takes effect {date}: when notifying people, those who arrange serving see who has notifications off; in Europe, we measure usage only if you agree',
+        ),
+        ja: ('プライバシーポリシー', '{date}から新しい内容になります。奉仕を割り当てる人は、通知するときに、通知をオンにしていない人がわかります。ヨーロッパでは、同意した場合だけ使用状況を測定します'),
+        ko: ('개인정보 처리방침', '{date}부터 새 방침이 시행돼요. 봉사를 배정하는 사람은 알릴 때 누가 알림을 켜지 않았는지 볼 수 있어요. 유럽에서는 동의한 경우에만 사용 현황을 측정해요'),
+        it: (
+          'Informativa sulla privacy',
+          'Nuova versione in vigore dal giorno {date}: quando avvisa, chi pianifica i turni vede chi non ha attivato le notifiche; in Europa misuriamo l’utilizzo solo se accetti',
+        ),
+        de: (
+          'Datenschutzerklärung',
+          'Neue Fassung ab {date}: Wer den Dienstplan erstellt, sieht beim Informieren, wer Benachrichtigungen nicht eingeschaltet hat; in Europa messen wir die Nutzung nur, wenn du zustimmst',
+        ),
+        es: (
+          'Política de privacidad',
+          'Nueva versión a partir del {date}: al avisar, quienes organizan la programación ven quién no tiene activadas las notificaciones; en Europa solo medimos el uso si aceptas',
+        ),
+        pt: (
+          'Política de privacidade',
+          'Nova versão a partir de {date}: ao avisar, quem organiza a escala vê quem não tem as notificações ativadas; na Europa, só medimos a utilização se aceitar',
+        ),
+      ),
+    ),
   // Also read on the web and in 1.0.15, which have no widget: hence the version.
   WhatsNew(
     id: 'home-widget',

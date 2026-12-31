@@ -12,6 +12,7 @@ import 'providers.dart';
 import 'notifications.dart';
 import 'push.dart';
 import 'support.dart';
+import 'whats_new.dart';
 
 /// Overridden in main() for builds that report to Firebase.
 final telemetryProvider = Provider<Telemetry>((ref) => const NoTelemetry());
@@ -95,6 +96,8 @@ final sessionEffectsProvider = Provider<void>((ref) {
       if (ref.read(churchTimeZoneProvider).today(ref.read(clockProvider)()) != ref.read(todayProvider)) {
         ref.invalidate(todayProvider);
       }
+      // The same, for what 新功能 waits to list.
+      ref.invalidate(listedWhatsNewProvider);
       final uid = ref.read(uidProvider);
       final wasOn = ref.read(pushPermissionProvider).value == PushPermission.granted;
       ref.invalidate(pushPermissionProvider);

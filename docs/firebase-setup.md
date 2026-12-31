@@ -200,6 +200,11 @@ Crashlytics 和 Error Reporting 只在出現**新種類**的錯誤時寄信（�
 - **不寫**：當機、速度、後端、改字、只有少數人遇到的。整次都是這些就不加。
 - **寫法**：一項一個名稱加一句話，名稱用 App 裡那個頁面或動作的字。九種語言都要填，少一種編譯不過。
 - **欄位**：`id` 用過就不改也不重用（手機靠它記看過沒有，部署靠它比對）；`date` 是推出那天；`who` 是誰用得到（`WhatsNewFor`），沒有合適的就在 `app/lib/domain/whats_new.dart` 加一種。還沒上線的功能不要列。
+- **隱私權政策更新**：項目已經寫好，公告日和生效日沒填就不列；填了也要到公告日（台北時間 00:00）才列出、亮藍點。
+  1. 可以提早做：填 `app/lib/domain/whats_new_list.dart` 的 `privacyChange`，例如 `(announced: Day(2027, 1, 4), effective: Day(2027, 1, 18))`，和 `scripts/build-site.mjs` 的 `PRIVACY_NEXT` 同樣的日期（`scripts/test/whats-new.test.mjs` 比對兩邊），推熱更新、部署網頁版。公告日到了 App 自己列出。提早部署時這一項還不算新的 ID，那次沒有別的可寫就加 `WHATS_NEW=none`。
+  2. **官網公告日當天要部署一次**（靜態網站，不會自己換；`PRIVACY_NEXT` 提早填、提早部署只會建出現行版），否則 App 點進去看不到公告。當天的部署會把這一項記進 `/whats-new.json`，不用加 `WHATS_NEW=none`。生效日再部署一次，那次要加。
+  - 公告日往後改：兩處日期一起改，趕在原公告日前推熱更新、部署。
+  - 生效後 `privacyChange` 留著（項目還在清單上），只有 `PRIVACY_NEXT` 改回 `null`。下一次改政策：換掉內文、`privacyId` 和兩個日期。
 
 `scripts/deploy.sh prod` 在建置前把清單和正式站的 `/whats-new.json`（上次部署時寫的 ID）比，沒有新的 ID 就停下來。這次沒有可寫的：`WHATS_NEW=none scripts/deploy.sh prod`。限制：比的是上一次網頁部署，只部署 `--only functions` 不檢查；Shorebird 修補和商店版不經過它，照上面的步驟自己看；`WEB_LIVE_ORIGIN=`（空值）也會跳過。
 
@@ -231,7 +236,7 @@ Hosting 部署前，`scripts/hosting-predeploy.sh` 用 `scripts/build-site.mjs` 
 - 官網的 GA4（`landing/analytics.js`）：預設關著。Hosting 部署時加 `SITE_ANALYTICS=on`，一定要和 `ANALYTICS_CONSENT=on` 一起，否則 `deploy.sh` 在建置前就停。measurement ID 取自 `app/config/<env>.json` 的 `FIREBASE_MEASUREMENT_ID`，沒有也會停。每次部署都要加，例如 `REGION_SITE=on ANALYTICS_CONSENT=on SITE_ANALYTICS=on SUPPORT_PAYMENTS=on scripts/deploy.sh prod --only hosting`；退回就是不加再部署一次。打開的條件：正式站要等寫明官網統計的新版隱私權政策生效（`build-site.mjs` 的 `PRIVACY_NEXT`，沒生效時 `deploy.sh prod` 在建置前就停，dev 不擋）。打開前先部署 Functions（週報），並在 GA4 後台把 `store`、`page`、`via` 登記成事件範圍的自訂維度：登記前收到的值不會補。
 - `/blog/`：教學文章。每篇是 `landing/blog/<網址>.md`，開頭寫 `title`、`date`、`description`，會變成 `/blog/<網址>/`。
 - `/privacy`、`/terms`：App 會打開這兩頁，所以它們沒有網站的頁首、頁尾，也不連到首頁，從 App 點不到支持頁（商店不准 App 把人帶去外部付款）。
-  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。`delete-account.html` 說的和政策第 6 節一樣，也用同樣的 `now`、`next` 標記，同一天換。公告裡列的章節要和實際有改的一致，測試會比對。日期只填一處：`scripts/build-site.mjs` 的 `PRIVACY_NEXT`，`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。這次的新版寫了歐洲的手機 App 會先問同意，要等有同意框的修補在 iOS、Android 還在用的每個版本都推到 stable 才能填（見〈手機 App 的統計同意〉），不用等下一個商店版。生效日起，正式站每次部署都要帶 `REGION_SITE=on ANALYTICS_CONSENT=on`，少一個 `deploy.sh prod` 在建置前就停，直接用 Firebase CLI 部署也會停。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
+  - 改隱私權政策：九種語言的 `privacy.html` 用 `<!-- privacy:now -->`（現行）、`privacy:upcoming`（公告）、`privacy:next`（新版）標出各自的段落，結尾是 `<!-- /privacy:… -->`，每個標記自己一行；打錯字或少了一半，建置會失敗。`delete-account.html` 說的和政策第 6 節一樣，也用同樣的 `now`、`next` 標記，同一天換。公告裡列的章節要和實際有改的一致，測試會比對。網站的日期填在 `scripts/build-site.mjs` 的 `PRIVACY_NEXT`（App「新功能」那一項要填同樣的日期，見〈新功能〉），`announced` 是公告上線那天，`effective` 是生效日，至少晚 8 天（中間滿 7 天），少了建置會失敗。這次的新版寫了歐洲的手機 App 會先問同意，要等有同意框的修補在 iOS、Android 還在用的每個版本都推到 stable 才能填（見〈手機 App 的統計同意〉），不用等下一個商店版。生效日起，正式站每次部署都要帶 `REGION_SITE=on ANALYTICS_CONSENT=on`，少一個 `deploy.sh prod` 在建置前就停，直接用 Firebase CLI 部署也會停。兩個都是 `null` 時，公告和新版都不會建出來。公告日起建置出公告加現行內文，生效日起建置出新版；網站是靜態的，兩天都要各部署一次。公告沒有在 `announced` 當天部署的話，兩個日期都要往後改。生效後把 `effective` 移到 `PRIVACY_EFFECTIVE`，`PRIVACY_NEXT` 改回 `null`，只留新版的段落。
 
 本機預覽網站：`node scripts/build-site.mjs <資料夾> --origin http://localhost:8090`，再用任何靜態伺服器打開那個資料夾。
 
