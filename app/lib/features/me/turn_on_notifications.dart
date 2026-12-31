@@ -325,7 +325,12 @@ class _RosterAskSheet extends ConsumerWidget {
           children: [
             BalancedText(title, style: AppText.title),
             const SizedBox(height: Space.s),
-            BalancedText(body, style: AppText.body.copyWith(color: c.secondaryLabel)),
+            // In Chinese and Japanese a new line for the second sentence: even
+            // lines alone would leave its first word 「你」 ending the first.
+            BalancedText(
+              body.replaceFirst('。', '。\n').trimRight(),
+              style: AppText.body.copyWith(color: c.secondaryLabel),
+            ),
             const SizedBox(height: Space.xl),
             PrimaryButton(
               label: off ? l10n.notifOpenSettings : l10n.notifEnable,

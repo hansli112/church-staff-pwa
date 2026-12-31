@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -258,7 +259,8 @@ void main() {
     testWidgets('the first ask, and the notification list, say the same', (tester) async {
       await openOn(tester, seededChurch(as: staffMei), prefs: const {});
       expect(find.text('稍後再說'), findsOneWidget);
-      expect(says('服事表有變動也會通知。你下次服事是10月4日'), findsNWidgets(2), reason: 'the card, and the sheet');
+      expect(says('服事表有變動也會通知。你下次服事是10月4日'), findsOneWidget, reason: 'the card');
+      expect(says('服事表有變動也會通知。\n你下次服事是10月4日'), findsOneWidget, reason: 'the sheet');
       await tapText(tester, '稍後再說');
       GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/home/notifications');
       await settle(tester);
@@ -425,6 +427,75 @@ void main() {
     testWidgets('a phone that allows them is not asked', (tester) async {
       await openAs(tester, PushPermission.granted);
       expect(find.text('稍後再說'), findsNothing);
+    });
+  });
+
+  group('the first ask breaks after the first sentence, not after 你 (#341)', () {
+    // The lines of the sheet's body, on a narrow phone.
+    Future<List<String>> lines(
+      WidgetTester tester, {
+      required Day day,
+      DateTime? now,
+      Locale locale = const Locale('zh', 'TW'),
+      double width = 390,
+      double textScale = 1,
+    }) async {
+      final b = seededChurch(as: staffMei, clock: now == null ? testClock : () => now);
+      final rosters = b.rosters['grace']!;
+      final mine = rosters[Roster.idFor('sunday', Day(2026, 10, 4))]!;
+      rosters
+        ..clear()
+        ..[Roster.idFor('sunday', day)] = mine.copyWith(day: day);
+      await pumpApp(
+        tester,
+        b,
+        overrides: [pushServiceProvider.overrideWithValue(FakePush())],
+        deviceLocales: [locale],
+        textScale: textScale,
+      );
+      tester.view.physicalSize = Size(width * 3, 844 * 3);
+      await settle(tester);
+
+      final body = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byWidgetPredicate((w) => w is BalancedText && w.text.contains('。')),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: body, matching: find.byType(RichText)),
+      );
+      final text = paragraph.text.toPlainText(includeSemanticsLabels: false);
+      final out = <double, StringBuffer>{};
+      for (var i = 0; i < text.length; i++) {
+        if (text[i] == '\n' || text[i] == '\u2060') continue;
+        final box = paragraph.getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1)).first;
+        (out[box.top] ??= StringBuffer()).write(text[i]);
+      }
+      expect(tester.takeException(), isNull);
+      return [for (final line in out.values) '$line'];
+    }
+
+    testWidgets('with a date', (tester) async {
+      expect(await lines(tester, day: Day(2027, 1, 3)), ['服事表有變動也會通知。', '你下次服事是2027年1月3日']);
+    });
+
+    testWidgets('with 今天', (tester) async {
+      expect(await lines(tester, day: Day(2026, 10, 4), now: testNow.add(const Duration(days: 3))), [
+        '服事表有變動也會通知。',
+        '你下次服事是今天',
+      ]);
+    });
+
+    testWidgets('in Simplified Chinese', (tester) async {
+      expect(await lines(tester, day: Day(2027, 1, 3), locale: const Locale('zh', 'CN')), [
+        '服事表有变动也会通知。',
+        '你下次服事是2027年1月3日',
+      ]);
+    });
+
+    testWidgets('narrow and twice the text size: wraps within each sentence, nothing cut', (tester) async {
+      final shown = await lines(tester, day: Day(2027, 1, 3), width: 320, textScale: 2);
+      expect(shown.join(), '服事表有變動也會通知。你下次服事是2027年1月3日');
+      expect(shown.any((line) => line.endsWith('。')), isTrue);
     });
   });
 
