@@ -95,6 +95,9 @@ class MemoryWorld implements ContractWorld {
   }
 
   @override
+  Future<void> turnOffInSystem(String uid, {bool another = false}) => setDevice(uid, on: another);
+
+  @override
   Future<void> backdateDeletion(String churchId, Duration ago) async {
     final c = backend.churches[churchId]!;
     backend.churches[churchId] = Church(

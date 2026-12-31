@@ -282,6 +282,52 @@ void main() {
       expect(db.statuses, hasLength(3));
     });
 
+    test("turned off in the phone's settings: says which device, until it is on again", () async {
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('mei');
+      await push.refresh('mei');
+      await pumpEventQueue();
+      expect(db.tokens('mei').keys, [push.deviceId], reason: 'its token is kept');
+      expect(db.statuses, [
+        {'permission': 'denied', 'platform': 'android', 'tokenSaved': false, 'device': push.deviceId},
+      ]);
+      messaging.status = AuthorizationStatus.authorized;
+      await push.refresh('mei');
+      await pumpEventQueue();
+      expect(db.statuses.last, {'permission': 'granted', 'platform': 'android', 'tokenSaved': true});
+      // Merged into what is there: left behind, an older app's `denied` on
+      // another device would read as this one's.
+      expect(db.lastRaw['device'], isA<FieldValue>());
+    });
+
+    test('an app from before it said which device: says so once updated, though nothing else changed', () async {
+      messaging.status = AuthorizationStatus.denied;
+      SharedPreferences.setMockInitialValues({
+        'push_device_id': push.deviceId,
+        'push_owner': 'mei',
+        'push_status_sent': 'mei|denied|android|false|',
+      });
+      final updated = FirebasePushService(
+        prefs: await SharedPreferences.getInstance(),
+        firestore: db,
+        messaging: messaging,
+      );
+      await updated.refresh('mei');
+      await pumpEventQueue();
+      expect(db.statuses.single['device'], push.deviceId);
+    });
+
+    test('signed out where it was off, and another signed in: of the first, no token of this device is left', () async {
+      messaging.status = AuthorizationStatus.denied;
+      await push.refresh('mei');
+      await push.unregister('mei');
+      await push.refresh('jun');
+      await pumpEventQueue();
+      expect(db.tokens('mei'), isEmpty);
+      expect(db.tokens('jun'), isEmpty);
+      expect(db.statuses, hasLength(2), reason: 'one each');
+    });
+
     test('turning it on writes what the person chose', () async {
       await push.unregister('mei');
       await push.refresh('jun');

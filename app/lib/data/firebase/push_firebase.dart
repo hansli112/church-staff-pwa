@@ -144,9 +144,14 @@ class FirebasePushService implements PushService {
   /// them off, are told apart by it), only when it differs from what this
   /// device wrote last: no write on every launch. [failure] is a kind of
   /// failure, never a message.
+  ///
+  /// Turned off, it says on which `device` (its key in users/{uid}.fcm,
+  /// where its token stays): there is one status for all their devices, and
+  /// the backend tells by it whose the last token is
+  /// (functions/src/notificationsOff.ts).
   void _report(String uid, String permission, {bool tokenSaved = false, String? failure}) {
     final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
-    final signature = '$uid|$permission|$platform|$tokenSaved|${failure ?? ''}';
+    final signature = '$uid|$permission|$platform|$tokenSaved|${failure ?? ''}|$deviceId';
     const key = 'push_status_sent';
     if (prefs.getString(key) == signature) return;
     prefs.setString(key, signature);
@@ -158,6 +163,9 @@ class FirebasePushService implements PushService {
           'tokenSaved': tokenSaved,
           // Merged into what is there: no failure must say so, or the last one stays.
           'failure': failure ?? FieldValue.delete(),
+          // Nor may this device's stay once it is on: an older app's `denied`
+          // on another, which names none, would be read as this one's.
+          'device': permission == 'denied' ? deviceId : FieldValue.delete(),
           'updatedAt': FieldValue.serverTimestamp(),
         },
       }, SetOptions(merge: true)),

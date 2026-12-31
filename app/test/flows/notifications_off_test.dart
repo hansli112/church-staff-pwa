@@ -137,6 +137,23 @@ void main() {
       expect(lines(tester), ['2 位未開啟通知', '李美玉、陳志豪']);
     });
 
+    testWidgets("a duty's 負責人 picks one not on its list, not saved yet: listed as off too", (tester) async {
+      final b = AskedBackend()..noDevice.add('john');
+      seededChurch(
+        into: b,
+        extra: [
+          staffMei.withIdentities(const [DutyLead('sunday', '司琴')]),
+          johnOnSunday,
+        ],
+        as: staffMei,
+      );
+      await pumpApp(tester, b);
+      await go(tester, '/rosters/plan/sunday');
+      await pick(tester, '司琴', 11, 'John Chen');
+      await openAsk(tester);
+      expect(lines(tester), ['1 位未開啟通知', 'John Chen']);
+    });
+
     testWidgets('all of them have it on: as before', (tester) async {
       final b = AskedBackend();
       await arrange(tester, seededChurch(into: b));

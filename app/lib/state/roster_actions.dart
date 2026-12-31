@@ -521,20 +521,16 @@ class RosterActions {
   }
 
   /// Which of [people] have notifications off (#341), to say before telling
-  /// them; [rosterIds] as [notifyPlanned]'s. Never fails: nobody while the
-  /// operator has it off, offline, or without an answer in 8 seconds, and
-  /// they are told as they always were.
+  /// them. Never fails: nobody while the operator has it off, offline, or
+  /// without an answer in 8 seconds, and they are told as they always were.
   Future<Set<String>> whoIsOff(
     List<String> types,
     List<PlannedPerson> people, {
     required ChurchData to,
-    List<String> rosterIds = const [],
   }) async {
     if (people.isEmpty || !_ref.read(showNotificationsOffProvider)) return const {};
     try {
-      return await to
-          .notificationsOff(types, [for (final p in people) p.id], rosterIds: rosterIds)
-          .timeout(const Duration(seconds: 8));
+      return await to.notificationsOff(types, [for (final p in people) p.id]).timeout(const Duration(seconds: 8));
     } catch (e, stack) {
       if (e is! CloudException && e is! TimeoutException) _ref.read(telemetryProvider).recordError(e, stack);
       return const {};

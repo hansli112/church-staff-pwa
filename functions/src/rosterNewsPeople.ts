@@ -281,8 +281,8 @@ async function given(_deps: PushDeps, c: RosterChange, q: Queue) {
  * 通知 by [scopeOf] tells (rosterNews.ts plannedTold), or null for a day
  * gone by or cancelled.
  */
-export async function readPlanned(
-  deps: Pick<Deps, 'db' | 'now'>,
+async function readPlanned(
+  deps: PushDeps & Pick<Deps, 'now'>,
   church: DocumentSnapshot,
   entries: DocumentSnapshot[],
   scopeOf: (e: DocumentSnapshot) => unknown,

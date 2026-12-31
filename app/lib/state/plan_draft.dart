@@ -393,7 +393,7 @@ class PlanDraft extends Notifier<PlanDraftState> {
     }
     return (
       people: people,
-      off: () => actions.whoIsOff([...tell], people, to: church, rosterIds: [for (final type in tell) ...?ids[type]]),
+      off: () => actions.whoIsOff([...tell], people, to: church),
       tell: () => _tellPlanned(actions, church, tell, ids),
     );
   }
