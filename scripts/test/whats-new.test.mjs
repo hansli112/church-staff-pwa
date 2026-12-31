@@ -9,6 +9,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { PRIVACY_EFFECTIVE, PRIVACY_NEXT } from '../build-site.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = join(root, 'scripts/whats-new.mjs');
 
@@ -47,12 +49,49 @@ test('publish writes the IDs the site then answers with', async (t) => {
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8')), { ids: ['b', 'a'] });
 });
 
+/** The list's privacyChange, as app/lib/domain/whats_new_list.dart writes it; null: not filled in. */
+function appPrivacyChange(source) {
+  const [, value] = source.match(/^final [^;]*?\bprivacyChange\s*=\s*([^;]*);/m);
+  if (value === 'null') return null;
+  const day = (name) => {
+    const [, y, m, d] = value.match(new RegExp(`${name}:\\s*Day\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)`));
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  };
+  return { announced: day('announced'), effective: day('effective') };
+}
+
+const shipped = join(root, 'app/lib/domain/whats_new_list.dart');
+
+test('the privacy policy item counts only once its days are filled in', async (t) => {
+  const { dir, list } = scratch(t, ['a']);
+  const source = readFileSync(list, 'utf8');
+  const published = async (change) => {
+    writeFileSync(list, `final ({Day announced, Day effective})? privacyChange = ${change};\nconst privacyId = 'policy';\n${source}`);
+    assert.equal((await run(['publish', list, dir])).status, 0);
+    return JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8')).ids;
+  };
+  assert.deepEqual(await published('null'), ['a']);
+  assert.deepEqual(await published('(\n  announced: Day(2027, 1, 4),\n  effective: Day(2027, 1, 18),\n)'), ['a', 'policy']);
+  assert.deepEqual(appPrivacyChange(readFileSync(list, 'utf8')), { announced: '2027-01-04', effective: '2027-01-18' });
+});
+
+test("the app's days for the privacy policy are the website's", () => {
+  const app = appPrivacyChange(readFileSync(shipped, 'utf8'));
+  if (PRIVACY_NEXT.announced !== null || PRIVACY_NEXT.effective !== null) {
+    assert.deepEqual(app, PRIVACY_NEXT, 'fill in privacyChange (app/lib/domain/whats_new_list.dart) with PRIVACY_NEXT’s days');
+  } else if (app) {
+    // In effect: the app keeps its item, the website has moved the day.
+    assert.ok(app.effective <= PRIVACY_EFFECTIVE, 'privacyChange is filled in, PRIVACY_NEXT (scripts/build-site.mjs) is not');
+  }
+});
+
 test('the shipped list publishes every item', async (t) => {
   const { dir } = scratch(t, []);
-  const list = join(root, 'app/lib/domain/whats_new_list.dart');
-  assert.equal((await run(['publish', list, dir])).status, 0);
+  assert.equal((await run(['publish', shipped, dir])).status, 0);
   const { ids } = JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8'));
-  assert.equal(ids.length, readFileSync(list, 'utf8').match(/WhatsNew\(\n/g).length);
+  const source = readFileSync(shipped, 'utf8');
+  const unlisted = appPrivacyChange(source) ? 0 : 1;
+  assert.equal(ids.length, source.match(/WhatsNew\(\n/g).length - unlisted);
 });
 
 test('an item the site does not list passes', async (t) => {

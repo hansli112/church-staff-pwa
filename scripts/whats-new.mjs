@@ -14,8 +14,12 @@ import { fileURLToPath } from 'node:url';
 const shipped = join(dirname(fileURLToPath(import.meta.url)), '../app/lib/domain/whats_new_list.dart');
 
 const idsIn = (list) => {
-  const ids = [...readFileSync(list, 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
+  const source = readFileSync(list, 'utf8');
+  const ids = [...source.matchAll(/^\s*id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
   if (!ids.length) throw new Error(`No "id: '…'," lines in ${list}`);
+  // The privacy policy's item is listed only with its days filled in.
+  const privacy = source.match(/^const privacyId = '([a-z0-9-]+)';$/m);
+  if (privacy && /^final [^;]*?\bprivacyChange\s*=\s*\(/m.test(source)) ids.push(privacy[1]);
   return ids;
 };
 

@@ -11,9 +11,11 @@ import '../../domain/whats_new.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/whats_new.dart';
+import '../common/site_pages.dart';
 
 /// 新功能 (#317): every item by the day it came out, the same for everyone;
-/// one not for all says who it is for beside its name.
+/// one not for all says who it is for beside its name. One with a page of
+/// the website opens it.
 class WhatsNewListView extends ConsumerWidget {
   const WhatsNewListView({super.key, required this.fresh});
 
@@ -34,13 +36,13 @@ class WhatsNewListView extends ConsumerWidget {
         for (final group in whatsNewByDay(ref.watch(whatsNewItemsProvider)))
           ListSection(
             header: header(group.date),
-            children: [for (final item in group.items) _row(context, l10n, language, item)],
+            children: [for (final item in group.items) _row(context, ref, l10n, language, item)],
           ),
       ],
     );
   }
 
-  ListRow _row(BuildContext context, L10n l10n, AppLanguage language, WhatsNew item) {
+  ListRow _row(BuildContext context, WidgetRef ref, L10n l10n, AppLanguage language, WhatsNew item) {
     final (name, body) = switch (language) {
       AppLanguage.zhHant => item.text.zhHant,
       AppLanguage.zhHans => item.text.zhHans,
@@ -77,7 +79,12 @@ class WhatsNewListView extends ConsumerWidget {
                 Tag(label: roles, background: c.fill, foreground: c.secondaryLabel),
               ],
             ),
-      subtitle: body,
+      subtitle: item.effective == null
+          ? body
+          : body.replaceAll('{date}', DateFormat.MMMMd().format(item.effective!.midnight)),
+      onTap: item.page == null ? null : () => openSitePage(context, ref, item.page!),
+      // The dot takes the trailing side, where › would not show by itself.
+      chevron: item.page != null,
       trailing: fresh.contains(item.id)
           ? UnreadDot(key: ValueKey('whats-new-dot-${item.id}'), label: l10n.notifUnread)
           : null,

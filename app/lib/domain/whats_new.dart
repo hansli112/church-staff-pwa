@@ -53,7 +53,14 @@ class WhatsNewText {
 }
 
 class WhatsNew {
-  const WhatsNew({required this.id, required this.date, required this.who, required this.text});
+  const WhatsNew({
+    required this.id,
+    required this.date,
+    required this.who,
+    required this.text,
+    this.page,
+    this.effective,
+  });
 
   /// Its own for good: what this device remembers as seen, and what
   /// `scripts/deploy.sh prod` compares with the site's (scripts/whats-new.mjs).
@@ -63,6 +70,12 @@ class WhatsNew {
   final Day date;
   final WhatsNewFor who;
   final WhatsNewText text;
+
+  /// The website's page (/privacy) a tap on the item opens; null: none.
+  final String? page;
+
+  /// The day `{date}` in [text] stands for, written as the language does.
+  final Day? effective;
 }
 
 /// [items] by day, the newest first; on one day what everyone may use comes

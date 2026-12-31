@@ -85,7 +85,7 @@ import { DEFAULT_REGION_URL, regionOrigin } from './region-url.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The day the privacy policy in force took effect; its pages say
 // __PRIVACY_EFFECTIVE__.
-const PRIVACY_EFFECTIVE = '2026-12-25';
+export const PRIVACY_EFFECTIVE = '2026-12-25';
 // The next change to it, as YYYY-MM-DD in Taipei: the day the notice goes up
 // (the day it is deployed: put it off if the deploy is) and the day the
 // change takes effect, over 7 whole days later. The pages mark what shows
@@ -97,7 +97,9 @@ const PRIVACY_EFFECTIVE = '2026-12-25';
 // No dates before the patches that ask first in Europe are out (stable) for
 // every version of the iOS and Android apps still in use: the new text and the
 // notice say they do. No need to wait for the next version in the stores.
-const PRIVACY_NEXT = { announced: null, effective: null };
+// The app's 新功能 lists the notice too: the same days in privacyChange
+// (app/lib/domain/whats_new_list.dart).
+export const PRIVACY_NEXT = { announced: null, effective: null };
 const landing = join(root, 'landing');
 const { marked } = createRequire(join(landing, 'package.json'))('marked');
 // A guide's link off the site (Cloud Shell, GitHub) or to the web app opens a

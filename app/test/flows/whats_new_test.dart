@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:martha/core/design/components.dart';
 import 'package:martha/core/languages.dart';
 import 'package:martha/data/memory/memory_backend.dart';
 import 'package:martha/domain/day.dart';
@@ -10,6 +12,8 @@ import 'package:martha/domain/models.dart';
 import 'package:martha/domain/offering.dart';
 import 'package:martha/domain/whats_new.dart';
 import 'package:martha/domain/whats_new_list.dart';
+import 'package:martha/l10n/app_localizations.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 import '../support/seed.dart';
@@ -74,7 +78,83 @@ MemoryBackend _asStaff({DateTime? joined}) => seededChurch(as: staffMei)
     Member(uid: staffMei.uid, name: staffMei.name, zones: staffMei.zones, joinedAt: joined),
   );
 
+/// 隱私權政策's days, filled in: none are in the shipped app yet.
+final _privacy = (announced: Day(2026, 9, 24), effective: Day(2027, 1, 18));
+
+final _policyFixture = [
+  ...whatsNewList(privacy: _privacy).where((i) => i.id == privacyId),
+  ..._fixture,
+];
+
+Finder _row(String name) => find.ancestor(of: findShown(name), matching: find.byType(ListRow));
+Finder _chevron(String name) => find.descendant(of: _row(name), matching: find.byIcon(Symbols.chevron_right_rounded));
+
 void main() {
+  testWidgets('without its days the privacy policy is not listed', (tester) async {
+    await pumpApp(tester, _asStaff(), whatsNew: whatsNewList());
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(findShown('隱私權政策'), findsNothing);
+    expect(_dot(privacyId), findsNothing);
+  });
+
+  testWidgets('the privacy policy: on the day announced, a dot left of ›, gone once seen', (tester) async {
+    final b = _asStaff();
+    await pumpApp(tester, b, whatsNew: _policyFixture);
+    await _openList(tester);
+    expect(_tabDot, findsOneWidget);
+    await _switchTo(tester, '新功能');
+    expect(findShown('新版1月18日生效：排服事的人通知同工時，看得到誰未開啟通知；在歐洲，先經你同意才統計使用狀況'), findsOneWidget);
+    double y(String text) => tester.getTopLeft(findShown(text)).dy;
+    expect(y('分享'), lessThan(y('9/24')));
+    expect(y('9/24'), lessThan(y('隱私權政策')));
+    expect(y('隱私權政策'), lessThan(y('9/21')));
+    expect(tester.getCenter(_dot(privacyId)).dx, lessThan(tester.getCenter(_chevron('隱私權政策')).dx));
+
+    await _back(tester);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(_dot(privacyId), findsNothing);
+    expect(findShown('隱私權政策'), findsOneWidget);
+    expect(_chevron('隱私權政策'), findsOneWidget);
+  });
+
+  testWidgets('the privacy policy opens its page; an item without one does nothing', (tester) async {
+    final launcher = captureLaunches();
+    await pumpApp(tester, _asStaff(), whatsNew: _policyFixture);
+    await _openList(tester);
+    await _switchTo(tester, '新功能');
+    expect(_chevron('分享'), findsNothing);
+    expect(
+      tester.widget<InkWell>(find.descendant(of: _row('分享'), matching: find.byType(InkWell))).onTap,
+      isNull,
+    );
+    await tester.tap(findShown('分享'));
+    await settle(tester);
+    expect(launcher.opened, isEmpty);
+
+    await tester.tap(findShown('隱私權政策'));
+    await settle(tester);
+    expect(launcher.opened.single, endsWith('/privacy?lang=zh-Hant&from=app'));
+  });
+
+  testWidgets('in German it says the day as German does, and opens the German page', (tester) async {
+    final launcher = captureLaunches();
+    await pumpApp(tester, _asStaff(), deviceLocales: [AppLanguage.de.locale], whatsNew: _policyFixture);
+    await _openList(tester);
+    await tester.tap(find.byKey(const ValueKey('whats-new-tab')));
+    await settle(tester);
+    expect(
+      findShown(
+        'Neue Fassung ab 18. Januar: Wer den Dienstplan erstellt, sieht beim Informieren, wer Benachrichtigungen nicht eingeschaltet hat; in Europa messen wir die Nutzung nur, wenn du zustimmst',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(findShown('Datenschutzerklärung'));
+    await settle(tester);
+    expect(launcher.opened.single, endsWith('/de/privacy?lang=de&from=app'));
+  });
+
   testWidgets('通知 opens first; 新功能 lists every item by day, those not for all tagged, without 通知\'s buttons', (
     tester,
   ) async {
@@ -256,21 +336,34 @@ void main() {
     expect(b.users[staffMei.uid]!.notificationsSeen['grace'], at);
   });
 
-  // The shipped list, on a 390-wide phone: a failing test on any overflow.
+  // The shipped list and the privacy policy, on a 390- and a 320-wide phone:
+  // a failing test on any overflow or cut text.
   for (final language in AppLanguage.values) {
-    for (final scale in [1.0, 2.0, 3.0]) {
-      testWidgets('新功能 fits in ${language.label} at $scale×', (tester) async {
+    for (final (width, scale) in [(390, 1.0), (390, 2.0), (390, 3.0), (320, 2.0)]) {
+      testWidgets('新功能 fits in ${language.label} at $scale× on $width', (tester) async {
         await pumpApp(
           tester,
           seededChurch(),
           deviceLocales: [language.locale],
           textScale: scale,
-          whatsNew: whatsNewItems,
+          whatsNew: whatsNewList(privacy: _privacy),
         );
-        tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+        tester.view.physicalSize = Size(width * 3, 844 * 3);
         await _openList(tester);
         await tester.tap(find.byKey(const ValueKey('whats-new-tab')));
         await settle(tester);
+        // Announced before the shipped items: at the end of the list.
+        final list = find.byKey(const ValueKey('whats-new-list'));
+        await tester.scrollUntilVisible(
+          _chevron(lookupL10n(language.locale).privacyPolicy),
+          300,
+          scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
+        );
+        for (final text in tester.renderObjectList<RenderParagraph>(
+          find.descendant(of: list, matching: find.byType(RichText)),
+        )) {
+          expect(text.didExceedMaxLines, isFalse, reason: text.text.toPlainText());
+        }
         expect(tester.takeException(), isNull);
       });
     }
