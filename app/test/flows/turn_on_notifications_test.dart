@@ -431,13 +431,14 @@ void main() {
   });
 
   group('the first ask breaks after the first sentence, not after 你 (#341)', () {
-    // The lines of the sheet's body, on a narrow phone.
-    Future<List<String>> lines(
+    // The sheet, on a narrow phone.
+    Future<void> openSheet(
       WidgetTester tester, {
       required Day day,
       DateTime? now,
       Locale locale = const Locale('zh', 'TW'),
       double width = 390,
+      double height = 844,
       double textScale = 1,
     }) async {
       final b = seededChurch(as: staffMei, clock: now == null ? testClock : () => now);
@@ -453,9 +454,20 @@ void main() {
         deviceLocales: [locale],
         textScale: textScale,
       );
-      tester.view.physicalSize = Size(width * 3, 844 * 3);
+      tester.view.physicalSize = Size(width * 3, height * 3);
       await settle(tester);
+    }
 
+    // The lines of its body.
+    Future<List<String>> lines(
+      WidgetTester tester, {
+      required Day day,
+      DateTime? now,
+      Locale locale = const Locale('zh', 'TW'),
+      double width = 390,
+      double textScale = 1,
+    }) async {
+      await openSheet(tester, day: day, now: now, locale: locale, width: width, textScale: textScale);
       final body = find.descendant(
         of: find.byType(BottomSheet),
         matching: find.byWidgetPredicate((w) => w is BalancedText && w.text.contains('。')),
@@ -491,6 +503,33 @@ void main() {
         '你下次服事是2027年1月3日',
       ]);
     });
+
+    testWidgets('in Japanese, a line for each sentence', (tester) async {
+      expect(await lines(tester, day: Day(2027, 1, 3), locale: const Locale('ja')), [
+        '奉仕表が変わったときもお知らせします。',
+        '次の奉仕は2027年1月3日です。',
+      ]);
+    });
+
+    for (final (name, locale, textScale) in [
+      ('Chinese at twice the text size', const Locale('zh', 'TW'), 2.0),
+      ('Japanese at twice the text size', const Locale('ja'), 2.0),
+      ('German', const Locale('de'), 1.0),
+    ]) {
+      testWidgets('on a short phone, $name: scrolls to both buttons, no overflow', (tester) async {
+        await openSheet(tester, day: Day(2027, 1, 3), locale: locale, width: 320, height: 568, textScale: textScale);
+        expect(tester.takeException(), isNull);
+        for (final type in [PrimaryButton, SecondaryButton]) {
+          final button = find.descendant(of: find.byType(BottomSheet), matching: find.byType(type));
+          await tester.ensureVisible(button);
+          await settle(tester);
+          expect(button.hitTestable(), findsOneWidget);
+        }
+        await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.byType(SecondaryButton)));
+        await settle(tester);
+        expect(find.byType(BottomSheet), findsNothing);
+      });
+    }
 
     testWidgets('narrow and twice the text size: wraps within each sentence, nothing cut', (tester) async {
       final shown = await lines(tester, day: Day(2027, 1, 3), width: 320, textScale: 2);

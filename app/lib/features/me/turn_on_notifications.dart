@@ -316,8 +316,9 @@ class _RosterAskSheet extends ConsumerWidget {
     final l10n = L10n.of(context);
     final c = AppColors.of(context);
     final (:title, :body) = _askText(l10n, ref);
+    // Scrolls: on a short phone or with large text it is taller than a sheet gets.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.l),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -326,7 +327,9 @@ class _RosterAskSheet extends ConsumerWidget {
             BalancedText(title, style: AppText.title),
             const SizedBox(height: Space.s),
             // In Chinese and Japanese a new line for the second sentence: even
-            // lines alone would leave its first word 「你」 ending the first.
+            // lines alone can leave its first word (「你」 in Chinese) ending the
+            // first. trimRight drops the break added after the 「。」 that ends
+            // the Japanese notifAskBody.
             BalancedText(
               body.replaceFirst('。', '。\n').trimRight(),
               style: AppText.body.copyWith(color: c.secondaryLabel),
