@@ -170,7 +170,12 @@
     <!-- privacy:next -->
       <div><dt>Cosa</dt><dd>Un token push per dispositivo, generato da Firebase Cloud Messaging. Le notifiche possono contenere nomi, date e servizi. Passano per Firebase Cloud Messaging e poi per il servizio push del dispositivo o del browser, che su iPhone e iPad è quello di Apple.</dd></div>
     <!-- /privacy:next -->
+    <!-- privacy:now -->
       <div><dt>Scopo</dt><dd>Inviare notifiche al tuo dispositivo. Puoi disattivare le notifiche nelle impostazioni di sistema del dispositivo.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Scopo</dt><dd>Inviare notifiche al tuo dispositivo e stabilire chi non ha attivato le notifiche. Puoi disattivare le notifiche nelle impostazioni di sistema del dispositivo.</dd></div>
+    <!-- /privacy:next -->
     <!-- privacy:now -->
       <div><dt>Dove</dt><dd><code>users/{uid}</code> in Firestore. Solo tu e il nostro backend potete leggerlo; gli amministratori della chiesa non lo vedono.</dd></div>
     <!-- /privacy:now -->
@@ -179,7 +184,7 @@
     <!-- /privacy:next -->
       <div><dt>Conservato fino a</dt><dd>Quando esci dall’account, elimini il tuo account o il servizio push segnala che il token non è più valido.</dd></div>
     <!-- privacy:next -->
-      <div><dt>Chi può vedere se hai attivato le notifiche</dt><dd>Quando chi può pianificare i turni (gli amministratori, la segreteria, i pastori e i responsabili di culti e ruoli) usa «Avvisa N persone», vede chi, tra le persone da avvisare, non ha attivato le notifiche, così sa chi non riceverà la notifica del turno. «Non ha attivato le notifiche» significa che non ha nessun dispositivo in grado di riceverle, oppure che ha disattivato le notifiche «Modifiche ai turni» di questa chiesa. Un membro del team senza account, le cui notifiche arrivano ai familiari, risulta così solo se nessuno di quei familiari ha attivato le notifiche. Compaiono solo i nomi, non il motivo, il dispositivo o l’ultimo utilizzo, e l’elenco non viene conservato a parte. Gli altri membri del team e i responsabili dei piccoli gruppi non vedono questo elenco.</dd></div>
+      <div><dt>Chi può vedere se hai attivato le notifiche</dt><dd>Quando chi può pianificare i turni (gli amministratori, la segreteria, i pastori e i responsabili di culti e ruoli) usa «Avvisa N persone», vede chi, tra le persone da avvisare, non ha attivato le notifiche, così sa chi non riceverà la notifica del turno. «Non ha attivato le notifiche» significa che non ha nessun dispositivo in grado di riceverle, oppure che ha disattivato le notifiche «Modifiche ai turni» di questa chiesa. La valutazione si basa sull’ultimo stato comunicato dall’app, quindi può non essere esatta. Un membro del team senza account, le cui notifiche arrivano ai familiari, risulta così solo se nessuno di quei familiari, esclusa la persona che invia la notifica, ha attivato le notifiche. Compaiono solo i nomi, non il motivo, il dispositivo o l’ultimo utilizzo, e l’elenco non viene conservato a parte. Gli altri membri del team e i responsabili dei piccoli gruppi non vedono questo elenco.</dd></div>
     <!-- /privacy:next -->
     </dl>
 
@@ -327,7 +332,7 @@
       <div><dt>Registrazioni di utilizzo</dt><dd>Che Google Analytics sia attivo o no, il nostro database registra la data in cui hai aperto l’app l’ultima volta, se le notifiche push funzionano e se hai accettato il riconoscimento delle foto, finché non elimini il tuo account. Registra anche in quali giorni di ogni settimana hai aperto l’app e quali tipi di azioni hai svolto in quale chiesa: segnalare le presenze, indicare i giorni in cui non puoi, chiedere una sostituzione o uno scambio, aggiungere qualcuno a un piccolo gruppo e modificare turni o eventi. Le registrazioni settimanali vengono eliminate dopo circa 380 giorni, o prima se elimini il tuo account.</dd></div>
       <div><dt>Registri del server</dt><dd>Il nostro backend registra chi ha modificato un turno o un evento e in quale chiesa, oltre all’indirizzo IP, al browser e all’indirizzo web di ogni connessione, e li elimina dopo circa 30 giorni. Anche i servizi di Google per l’accesso e per il sito conservano gli indirizzi IP delle connessioni: alcune settimane per l’accesso e alcuni mesi per il sito.</dd></div>
       <div><dt>Email che ci invii</dt><dd>Quando ci scrivi, riceviamo il tuo indirizzo email e il contenuto del messaggio e li usiamo per risponderti e gestire la tua richiesta. Li conserviamo al massimo per 2 anni dopo averla risolta.</dd></div>
-      <div><dt>Scopo</dt><dd>Capire se il Servizio viene usato, trovare problemi e prevenire abusi. Il dato sul funzionamento delle notifiche push serve anche a stabilire chi non ha attivato le notifiche; la Sezione 3.5 indica chi può vederlo. Le altre registrazioni può vederle solo il Gestore. Ogni settimana le registrazioni vengono riassunte in un rapporto senza nomi di membri del team.</dd></div>
+      <div><dt>Scopo</dt><dd>Capire se il Servizio viene usato, trovare problemi e prevenire abusi. Il dato sul funzionamento delle notifiche push serve anche a stabilire chi non ha attivato le notifiche; la Sezione 3.5 indica chi può vedere il risultato. Le altre registrazioni può vederle solo il Gestore. Ogni settimana le registrazioni vengono riassunte in un rapporto senza nomi di membri del team.</dd></div>
     </dl>
 
     <!-- /privacy:next -->
