@@ -62,6 +62,7 @@
       <li>La política también describirá lo que ya hacemos: las analíticas incluyen tu idioma; en la app web, el navegador, el título y la dirección de la página y la dirección desde la que llegas; tu rol en la iglesia y, cuando das tu apoyo en la app, el concepto y el importe. Además explicará cómo puede usar Google estos datos.</li>
       <li>La política también incluirá otros datos que ya guardamos, como los días en que alguien no puede servir, la familia, las solicitudes de sustitución, los registros de uso semanales y la lista de notificaciones. Además corregirá quién puede ver tus datos, indicará que el reconocimiento de fotos también envía la lista de nombres del equipo y explicará qué se conserva después de eliminar tu cuenta.</li>
       <li>La política añadirá los derechos de los usuarios en Europa, como retirar el consentimiento y reclamar ante una autoridad de control.</li>
+      <li>Cuando quienes organizan la programación toquen «Avisar a N», verán quién, de las personas a las que se va a avisar, no tiene activadas las notificaciones. Solo aparecen los nombres, no el motivo, y la lista no se guarda aparte. Los demás miembros del equipo y los líderes de pequeños grupos no pueden verla.</li>
     </ul>
     <p>La introducción y las Secciones 1 a 8 y 10 de esta política se actualizarán el mismo día.</p>
     <!-- /privacy:upcoming -->
@@ -167,11 +168,24 @@
       <div><dt>Qué</dt><dd>Un token push por dispositivo, generado por Firebase Cloud Messaging.</dd></div>
     <!-- /privacy:now -->
     <!-- privacy:next -->
-      <div><dt>Qué</dt><dd>Un token push por dispositivo, generado por Firebase Cloud Messaging. Las notificaciones pueden contener nombres, fechas y servicios. Pasan por Firebase Cloud Messaging y después por el servicio push de tu dispositivo o navegador, que en el iPhone y el iPad es el de Apple.</dd></div>
+      <div><dt>Qué</dt><dd>Un token push por dispositivo, generado por Firebase Cloud Messaging, y un identificador aleatorio que se usa para distinguir los dispositivos. Las notificaciones pueden contener nombres, fechas y servicios. Pasan por Firebase Cloud Messaging y después por el servicio push de tu dispositivo o navegador, que en el iPhone y el iPad es el de Apple.</dd></div>
     <!-- /privacy:next -->
+    <!-- privacy:now -->
       <div><dt>Finalidad</dt><dd>Enviar notificaciones a tu dispositivo. Puedes desactivar las notificaciones en los ajustes del sistema de tu dispositivo.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Finalidad</dt><dd>Enviar notificaciones a tu dispositivo y saber quién no tiene activadas las notificaciones. Puedes desactivar las notificaciones en los ajustes del sistema de tu dispositivo.</dd></div>
+    <!-- /privacy:next -->
+    <!-- privacy:now -->
       <div><dt>Dónde</dt><dd><code>users/{uid}</code> en Firestore. Solo tú y nuestro backend podéis leerlo; los administradores de la iglesia no lo ven.</dd></div>
+    <!-- /privacy:now -->
+    <!-- privacy:next -->
+      <div><dt>Dónde</dt><dd><code>users/{uid}</code> en Firestore. Solo tú y nuestro backend podéis leer los tokens push; los administradores de la iglesia no los ven.</dd></div>
+    <!-- /privacy:next -->
       <div><dt>Se conserva hasta</dt><dd>Que cierres sesión, elimines tu cuenta o el servicio push indique que el token ya no es válido.</dd></div>
+    <!-- privacy:next -->
+      <div><dt>Quién puede ver si tienes activadas las notificaciones</dt><dd>Cuando quienes pueden organizar la programación (los administradores, la secretaría, los pastores y los responsables de cultos y funciones) tocan «Avisar a N», ven quién, de las personas a las que se va a avisar, no tiene activadas las notificaciones, y así saben quién no recibirá la notificación del servicio. «No tener activadas las notificaciones» significa no tener ningún dispositivo que pueda recibirlas, o haber desactivado las notificaciones de «Cambios en la programación» de esta iglesia. Se basa en lo último que comunicó la app, así que puede no ser exacto. Un miembro del equipo sin cuenta, cuyas notificaciones llegan a su familia, solo aparece así si ninguno de esos familiares, sin contar a quien envía la notificación, las tiene activadas. Solo aparecen los nombres, no el motivo, el dispositivo ni el último uso, y la lista no se guarda aparte. Los demás miembros del equipo y los líderes de pequeños grupos no pueden ver esta lista.</dd></div>
+    <!-- /privacy:next -->
     </dl>
 
     <!-- privacy:now -->
@@ -318,7 +332,7 @@
       <div><dt>Registros de uso</dt><dd>Esté o no activado Google Analytics, nuestra base de datos registra la fecha en que abriste la app por última vez, si las notificaciones push funcionan y si aceptaste el reconocimiento de fotos, hasta que elimines tu cuenta. También registra qué días de cada semana abriste la app y qué tipos de acciones hiciste en qué iglesia: informar de la asistencia, rellenar los días en que no puedes servir, pedir una sustitución o un cambio, añadir a alguien a un pequeño grupo y modificar programaciones o eventos. Los registros semanales se eliminan a los 380 días aproximadamente, o antes si eliminas tu cuenta.</dd></div>
       <div><dt>Registros del servidor</dt><dd>Nuestro backend registra quién cambió una programación o un evento y en qué iglesia, así como la dirección IP, el navegador y la dirección web de cada conexión, y lo elimina a los 30 días aproximadamente. Los servicios de Google para el inicio de sesión y el sitio web también conservan las direcciones IP de las conexiones: unas semanas en el inicio de sesión y unos meses en el sitio web.</dd></div>
       <div><dt>Correos que nos envías</dt><dd>Cuando nos escribes, recibimos tu dirección de correo y el contenido del mensaje, y los usamos para responderte y atender tu consulta. Los conservamos como máximo 2 años después de haberla resuelto.</dd></div>
-      <div><dt>Finalidad</dt><dd>Saber si el Servicio se usa, encontrar problemas y evitar abusos. Solo el Operador puede ver estos registros. Cada semana se resumen en un informe sin nombres de miembros del equipo.</dd></div>
+      <div><dt>Finalidad</dt><dd>Saber si el Servicio se usa, encontrar problemas y evitar abusos. El dato de si las notificaciones push funcionan también sirve para saber quién no tiene activadas las notificaciones; en la Sección 3.5 se indica quién puede ver el resultado. Los demás registros solo puede verlos el Operador. Cada semana los registros se resumen en un informe sin nombres de miembros del equipo.</dd></div>
     </dl>
 
     <!-- /privacy:next -->
@@ -334,6 +348,7 @@
     <!-- privacy:next -->
       <li><strong>Tú</strong>: los datos de tu cuenta, tus datos de miembro del equipo y tus tokens push.</li>
       <li><strong>Los administradores, la secretaría, los pastores y los responsables de cultos, ministerios, pequeños grupos y funciones de la misma iglesia</strong>: los datos de miembro del equipo de todos en esa iglesia, <strong>incluido el correo</strong>.</li>
+      <li><strong>Quienes pueden organizar la programación</strong>: al tocar «Avisar a N», quién, de las personas a las que se va a avisar, no tiene activadas las notificaciones (consulta la Sección 3.5).</li>
       <li><strong>Otros miembros del equipo de la misma iglesia</strong>: las programaciones (con los nombres que figuran), las notas y los archivos adjuntos, los eventos del calendario, los nombres de los miembros del equipo, los pequeños grupos y los ajustes de la iglesia.</li>
       <li><strong>Cualquier persona</strong>: el nombre y el logotipo de la iglesia, al abrir la dirección web de la iglesia, sin iniciar sesión.</li>
       <li><strong>Quien tenga el enlace</strong>: el enlace de «Añadir mis servicios al calendario» y el de descarga de un archivo adjunto se abren sin iniciar sesión.</li>
@@ -439,7 +454,7 @@
     <ul>
       <li>tu cuenta, el inicio de sesión, las funciones que usas y las notificaciones que activas: la ejecución de nuestro contrato contigo, los Términos del servicio;</li>
       <li>los datos de los miembros del equipo y las programaciones que introduce una iglesia: los tratamos siguiendo las instrucciones de la iglesia, y ella determina la base jurídica;</li>
-      <li>los registros de errores, la prevención de abusos y los registros de la <a href="#usage-records">Sección 3.16</a>: nuestro interés legítimo en que el Servicio funcione. Puedes oponerte;</li>
+      <li>los registros de errores, la prevención de abusos y los registros de la <a href="#usage-records">Sección 3.16</a>: nuestro interés legítimo en que el Servicio funcione. Permitir que quienes organizan la programación sepan quién no tiene activadas las notificaciones: el interés legítimo en que los miembros del equipo reciban las notificaciones de sus servicios. Puedes oponerte a todo ello;</li>
       <li>las analíticas de uso del sitio web, de la app web y de las versiones de las apps móviles que te preguntan primero: tu consentimiento. Las versiones anteriores que no se hayan actualizado no preguntan, así que para ellas no tenemos tu consentimiento; actualiza la app. También puedes escribirnos para que eliminemos los datos ya enviados.</li>
     </ul>
     <p>La iglesia a la que perteneces y los servicios que haces pueden revelar tus convicciones religiosas. No usamos estos datos para publicidad ni para deducir cuáles son tus creencias.</p>
