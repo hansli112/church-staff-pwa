@@ -146,6 +146,9 @@ void main() {
     expect(item.effective, Day(2027, 1, 18));
     expect(item.who, WhatsNewFor.everyone);
     expect(item.page, '/privacy');
+    expect(listedWhatsNew(list, Day(2026, 12, 27)).map((i) => i.id), isNot(contains(privacyId)));
+    expect(listedWhatsNew(list, Day(2026, 12, 27)).length, list.length - 1);
+    expect(listedWhatsNew(list, Day(2026, 12, 28)), list);
     expect(list.where((i) => i.page != null), [item]);
     final days = whatsNewByDay(list).map((d) => d.date).toList();
     expect(days.indexOf(Day(2026, 12, 29)), lessThan(days.indexOf(Day(2026, 12, 28))));

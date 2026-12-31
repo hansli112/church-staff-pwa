@@ -62,7 +62,7 @@ function appPrivacyChange(source) {
 
 const shipped = join(root, 'app/lib/domain/whats_new_list.dart');
 
-test('the privacy policy item counts only once its days are filled in', async (t) => {
+test('the privacy policy item counts from the day it is announced', async (t) => {
   const { dir, list } = scratch(t, ['a']);
   const source = readFileSync(list, 'utf8');
   const published = async (change) => {
@@ -70,9 +70,21 @@ test('the privacy policy item counts only once its days are filled in', async (t
     assert.equal((await run(['publish', list, dir])).status, 0);
     return JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8')).ids;
   };
+  const days = (announced) => `(\n  announced: Day(${announced}),\n  effective: Day(2999, 1, 18),\n)`;
   assert.deepEqual(await published('null'), ['a']);
-  assert.deepEqual(await published('(\n  announced: Day(2027, 1, 4),\n  effective: Day(2027, 1, 18),\n)'), ['a', 'policy']);
-  assert.deepEqual(appPrivacyChange(readFileSync(list, 'utf8')), { announced: '2027-01-04', effective: '2027-01-18' });
+  assert.deepEqual(await published(days('2000, 1, 4')), ['a', 'policy']);
+  // Filled in ahead: not listed in the app yet, so not said to be.
+  assert.deepEqual(await published(days('2999, 1, 4')), ['a']);
+  assert.deepEqual(appPrivacyChange(readFileSync(list, 'utf8')), { announced: '2999-01-04', effective: '2999-01-18' });
+  // The day is Taipei's, from its midnight.
+  writeFileSync(list, readFileSync(list, 'utf8').replace('2999, 1, 4', '2027, 1, 4'));
+  const at = async (now) => {
+    const clock = `import { mock } from 'node:test'; mock.timers.enable({ apis: ['Date'], now: ${Date.parse(now)} });`;
+    assert.equal((await run(['publish', list, dir], { NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(clock)}`, TZ: 'UTC' })).status, 0);
+    return JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8')).ids;
+  };
+  assert.deepEqual(await at('2027-01-03T15:59:00Z'), ['a']);
+  assert.deepEqual(await at('2027-01-03T16:00:00Z'), ['a', 'policy']);
 });
 
 test("the app's days for the privacy policy are the website's", () => {
@@ -90,7 +102,8 @@ test('the shipped list publishes every item', async (t) => {
   assert.equal((await run(['publish', shipped, dir])).status, 0);
   const { ids } = JSON.parse(readFileSync(join(dir, 'whats-new.json'), 'utf8'));
   const source = readFileSync(shipped, 'utf8');
-  const unlisted = appPrivacyChange(source) ? 0 : 1;
+  const change = appPrivacyChange(source);
+  const unlisted = change && change.announced <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }) ? 0 : 1;
   assert.equal(ids.length, source.match(/WhatsNew\(\n/g).length - unlisted);
 });
 

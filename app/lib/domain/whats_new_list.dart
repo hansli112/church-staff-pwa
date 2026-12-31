@@ -27,6 +27,8 @@ List<WhatsNew> whatsNewList({({Day announced, Day effective})? privacy}) => [
     WhatsNew(
       id: privacyId,
       date: privacy.announced,
+      // Filled in ahead: no hot update or deploy shows it before the notice.
+      waits: true,
       effective: privacy.effective,
       page: '/privacy',
       who: WhatsNewFor.everyone,

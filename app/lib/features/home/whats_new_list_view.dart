@@ -33,7 +33,7 @@ class WhatsNewListView extends ConsumerWidget {
     return ListView(
       key: const ValueKey('whats-new-list'),
       children: [
-        for (final group in whatsNewByDay(ref.watch(whatsNewItemsProvider)))
+        for (final group in whatsNewByDay(ref.watch(listedWhatsNewProvider)))
           ListSection(
             header: header(group.date),
             children: [for (final item in group.items) _row(context, ref, l10n, language, item)],

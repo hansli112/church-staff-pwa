@@ -60,6 +60,7 @@ class WhatsNew {
     required this.text,
     this.page,
     this.effective,
+    this.waits = false,
   });
 
   /// Its own for good: what this device remembers as seen, and what
@@ -68,6 +69,9 @@ class WhatsNew {
 
   /// The day it came out.
   final Day date;
+
+  /// Not listed before [date] in Taipei: in the app ahead of its day.
+  final bool waits;
   final WhatsNewFor who;
   final WhatsNewText text;
 
@@ -76,6 +80,13 @@ class WhatsNew {
 
   /// The day `{date}` in [text] stands for, written as the language does.
   final Day? effective;
+}
+
+/// [items] as they are on [today], Taipei's: those that wait for a later day
+/// left out. [items] itself when none is.
+List<WhatsNew> listedWhatsNew(List<WhatsNew> items, Day today) {
+  bool early(WhatsNew i) => i.waits && i.date.isAfter(today);
+  return items.any(early) ? [...items.where((i) => !early(i))] : items;
 }
 
 /// [items] by day, the newest first; on one day what everyone may use comes

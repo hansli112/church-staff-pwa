@@ -200,9 +200,10 @@ Crashlytics 和 Error Reporting 只在出現**新種類**的錯誤時寄信（�
 - **不寫**：當機、速度、後端、改字、只有少數人遇到的。整次都是這些就不加。
 - **寫法**：一項一個名稱加一句話，名稱用 App 裡那個頁面或動作的字。九種語言都要填，少一種編譯不過。
 - **欄位**：`id` 用過就不改也不重用（手機靠它記看過沒有，部署靠它比對）；`date` 是推出那天；`who` 是誰用得到（`WhatsNewFor`），沒有合適的就在 `app/lib/domain/whats_new.dart` 加一種。還沒上線的功能不要列。
-- **隱私權政策更新**：項目已經寫好，公告日和生效日沒填就不列。公告當天：
-  1. 填 `app/lib/domain/whats_new_list.dart` 的 `privacyChange`，例如 `(announced: Day(2027, 1, 4), effective: Day(2027, 1, 18))`，和 `scripts/build-site.mjs` 的 `PRIVACY_NEXT` 同樣的日期（`scripts/test/whats-new.test.mjs` 比對兩邊）。
-  2. 同一天部署官網和網頁版、推熱更新。App 不會藏起未來日期的項目，不要提早推；公告日往後改，兩處日期一起改、再推一次。
+- **隱私權政策更新**：項目已經寫好，公告日和生效日沒填就不列；填了也要到公告日（台北時間 00:00）才列出、亮藍點。
+  1. 可以提早做：填 `app/lib/domain/whats_new_list.dart` 的 `privacyChange`，例如 `(announced: Day(2027, 1, 4), effective: Day(2027, 1, 18))`，和 `scripts/build-site.mjs` 的 `PRIVACY_NEXT` 同樣的日期（`scripts/test/whats-new.test.mjs` 比對兩邊），推熱更新、部署網頁版。公告日到了 App 自己列出。提早部署時這一項還不算新的 ID，那次沒有別的可寫就加 `WHATS_NEW=none`。
+  2. **官網公告日當天要部署一次**（靜態網站，不會自己換；`PRIVACY_NEXT` 提早填、提早部署只會建出現行版），否則 App 點進去看不到公告。當天的部署會把這一項記進 `/whats-new.json`，不用加 `WHATS_NEW=none`。生效日再部署一次，那次要加。
+  - 公告日往後改：兩處日期一起改，趕在原公告日前推熱更新、部署。
   - 生效後 `privacyChange` 留著（項目還在清單上），只有 `PRIVACY_NEXT` 改回 `null`。下一次改政策：換掉內文、`privacyId` 和兩個日期。
 
 `scripts/deploy.sh prod` 在建置前把清單和正式站的 `/whats-new.json`（上次部署時寫的 ID）比，沒有新的 ID 就停下來。這次沒有可寫的：`WHATS_NEW=none scripts/deploy.sh prod`。限制：比的是上一次網頁部署，只部署 `--only functions` 不檢查；Shorebird 修補和商店版不經過它，照上面的步驟自己看；`WEB_LIVE_ORIGIN=`（空值）也會跳過。

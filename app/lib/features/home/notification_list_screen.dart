@@ -87,7 +87,7 @@ class _NotificationListScreenState extends ConsumerState<NotificationListScreen>
     // Not during the build this is called from.
     scheduleMicrotask(() {
       if (!mounted) return;
-      ref.read(whatsNewViewedProvider.notifier).add([for (final i in ref.read(whatsNewItemsProvider)) i.id]);
+      ref.read(whatsNewViewedProvider.notifier).add([for (final i in ref.read(listedWhatsNewProvider)) i.id]);
     });
   }
 

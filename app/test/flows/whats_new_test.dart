@@ -336,6 +336,70 @@ void main() {
     expect(b.users[staffMei.uid]!.notificationsSeen['grace'], at);
   });
 
+  /// [time] in Taipei on the day before 9/24, when [_privacy]'s is announced,
+  /// or on it (day 24).
+  DateTime taipei(int day, int hour, int minute) =>
+      ChurchTimeZone.taipei.instantOf(DateTime.utc(2026, 9, day, hour, minute));
+
+  // The church and the phone elsewhere too: the day is Taipei's, not theirs.
+  for (final zone in [ChurchTimeZone.taipei, ChurchTimeZone.berlin, ChurchTimeZone.losAngeles]) {
+    Future<void> open(WidgetTester tester, DateTime now) async {
+      final b = seededChurch(as: staffMei, clock: () => now)
+        ..addMember('grace', Member(uid: staffMei.uid, name: staffMei.name, zones: staffMei.zones));
+      b.churches['grace'] = b.churches['grace']!.copyWith(timeZone: zone);
+      await pumpApp(
+        tester,
+        b,
+        whatsNew: _policyFixture,
+        phoneTimeZone: zone,
+        phoneOffset: zone.offsetAt(now),
+      );
+      await _openList(tester);
+      await _switchTo(tester, '新功能');
+    }
+
+    testWidgets('the privacy policy waits for its day: 23:59 in Taipei the day before, in ${zone.id}', (tester) async {
+      await open(tester, taipei(23, 23, 59));
+      expect(findShown('分享'), findsOneWidget);
+      expect(findShown('隱私權政策'), findsNothing);
+      expect(_dot(privacyId), findsNothing);
+      expect(_kept(await phonePrefs()), contains('share'));
+      expect(_kept(await phonePrefs()), isNot(contains(privacyId)));
+    });
+
+    testWidgets('the privacy policy is listed from 00:00 in Taipei, in ${zone.id}', (tester) async {
+      await open(tester, taipei(24, 0, 0));
+      expect(findShown('隱私權政策'), findsOneWidget);
+      expect(_dot(privacyId), findsOneWidget);
+    });
+  }
+
+  for (final resumed in [false, true]) {
+    testWidgets('left open over Taipei midnight${resumed ? ', asleep' : ''}, it is there with a dot', (tester) async {
+      var now = taipei(23, 23, 59);
+      final b = seededChurch(as: staffMei, clock: () => now)
+        ..addMember('grace', Member(uid: staffMei.uid, name: staffMei.name, zones: staffMei.zones));
+      await pumpApp(tester, b, whatsNew: _policyFixture);
+      await _openList(tester);
+      await _switchTo(tester, '新功能');
+      await _back(tester);
+      now = taipei(24, 0, 1);
+      if (resumed) {
+        // A timer stands still while the phone sleeps.
+        for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      } else {
+        await tester.pump(const Duration(minutes: 2));
+      }
+      await settle(tester);
+      await _openList(tester);
+      expect(_tabDot, findsOneWidget);
+      await _switchTo(tester, '新功能');
+      expect(_dot(privacyId), findsOneWidget);
+    });
+  }
+
   // The shipped list and the privacy policy, on a 390- and a 320-wide phone:
   // a failing test on any overflow or cut text.
   for (final language in AppLanguage.values) {
