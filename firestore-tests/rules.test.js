@@ -1773,6 +1773,13 @@ describe('全域個資 (users)', () => {
     const status = { permission: 'granted', platform: 'iOS', tokenSaved: true, updatedAt: Timestamp.now() };
     await assertSucceeds(updateDoc(ref, { pushStatus: status }));
     await assertSucceeds(updateDoc(ref, { pushStatus: { ...status, tokenSaved: false, failure: 'apns-not-set' } }));
+    // Which device turned it off (#341), its key in fcm; older apps say none.
+    const denied = { ...status, permission: 'denied', tokenSaved: false };
+    await assertSucceeds(updateDoc(ref, { pushStatus: denied }));
+    await assertSucceeds(updateDoc(ref, { pushStatus: { ...denied, device: '0123456789abcdef' } }));
+    for (const device of ['', 'x'.repeat(65), 'a.b', 7, null]) {
+      await assertFails(updateDoc(ref, { pushStatus: { ...denied, device } }), String(device));
+    }
     await assertFails(updateDoc(ref, { pushStatus: { ...status, permission: 'maybe' } }));
     await assertFails(updateDoc(ref, { pushStatus: { ...status, failure: 'long message with details' } }));
     await assertFails(updateDoc(ref, { pushStatus: { ...status, token: 'abc' } }), 'no other fields');

@@ -40,18 +40,30 @@ describe('who counts as off', () => {
     assert.deepEqual(answer, { off: ['mei', 'jun'] });
   });
 
-  test("turned off in the phone's settings, its token kept: off when that is the only device; unsure is on", async () => {
-    const kept = (permission: string, tokenSaved?: boolean) => ({ permission, platform: 'iOS', ...(tokenSaved === undefined ? {} : { tokenSaved }) });
-    const mei = (fcm: Record<string, string>, pushStatus?: unknown) => db.doc('users/mei').set({ fcm, ...(pushStatus ? { pushStatus } : {}) });
-    const one = { phone: 'tok' };
-    await mei(one, kept('denied', true));
-    assert.deepEqual(await off('pastor', ['mei']), ['mei']);
-    await mei({ ...one, tablet: 'tok-2' }, kept('denied', true));
-    assert.deepEqual(await off('pastor', ['mei']), [], 'the other may get them');
-    for (const said of [undefined, kept('denied', false), kept('denied'), kept('granted', true), kept('provisional', true), kept('notAsked', true)]) {
-      await mei(one, said);
-      assert.deepEqual(await off('pastor', ['mei']), [], JSON.stringify(said));
-    }
+  describe("turned off in the phone's settings, its token kept", () => {
+    const said = (permission: string, device?: string) => ({ permission, platform: 'iOS', tokenSaved: false, ...(device === undefined ? {} : { device }) });
+    const mei = async (fcm: Record<string, string>, pushStatus?: unknown) => {
+      await db.doc('users/mei').set({ fcm, ...(pushStatus ? { pushStatus } : {}) });
+      return off('pastor', ['mei']);
+    };
+
+    test('off when the one token left is of the device that said so', async () => {
+      assert.deepEqual(await mei({ phone: 'tok' }, said('denied', 'phone')), ['mei']);
+    });
+
+    test('on when it is of another: the one that said so signed out, or its token was dropped as dead', async () => {
+      assert.deepEqual(await mei({ phone: 'tok' }, { ...said('denied', 'chrome'), tokenSaved: true }), []);
+    });
+
+    test('unsure is on: another device too, no status, or none of which device', async () => {
+      assert.deepEqual(await mei({ phone: 'tok', tablet: 'tok-2' }, said('denied', 'phone')), []);
+      assert.deepEqual(await mei({ phone: 'tok' }), []);
+      assert.deepEqual(await mei({ phone: 'tok' }, said('denied')), []);
+      assert.deepEqual(await mei({ phone: 'tok' }, { ...said('denied'), tokenSaved: true }), []);
+      for (const permission of ['granted', 'provisional', 'notAsked']) {
+        assert.deepEqual(await mei({ phone: 'tok' }, said(permission, 'phone')), [], permission);
+      }
+    });
   });
 
   test('of one without an account, their family: on when anyone but the one asking is', async () => {

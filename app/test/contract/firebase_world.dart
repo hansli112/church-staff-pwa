@@ -249,7 +249,13 @@ class FirebaseWorld implements ContractWorld {
     'users/$uid',
     {
       'fcm': {'phone': 'token-$uid', if (another) 'tablet': 'tablet-$uid'},
-      'pushStatus': {'permission': 'denied', 'platform': 'iOS', 'tokenSaved': true, 'updatedAt': DateTime.now()},
+      'pushStatus': {
+        'permission': 'denied',
+        'platform': 'iOS',
+        'tokenSaved': false,
+        'device': 'phone',
+        'updatedAt': DateTime.now(),
+      },
     },
     mask: ['fcm', 'pushStatus'],
   );

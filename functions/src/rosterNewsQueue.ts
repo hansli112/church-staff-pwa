@@ -415,7 +415,8 @@ export async function notifyPlanned(deps: Deps & PushDeps, caller: Caller | null
 /**
  * What 通知同工 and what is asked before it (notificationsOff.ts) are given:
  * the services `data.serviceIds` (or one `data.serviceId`), every one of
- * which the caller must arrange, and the days just saved (`data.rosterIds`).
+ * which the caller must arrange, and the days just saved (`data.rosterIds`;
+ * notificationsOff does not use them, but older apps still send them).
  * [more]: the other fields [data] may have. With [scopeOf], the duties the
  * caller arranges of a waiting push's service (null: all).
  */

@@ -22,9 +22,10 @@ function idsIn(value: unknown, max: number): string[] {
 /**
  * Of `data.ids` (uids, and IDs of the 同工 without an account), those a push
  * of 服事表異動 would reach on no device, in the order given: no token
- * kept, their only device's notifications off in its settings, or the kind turned off in this church; of one without an account,
- * none of their family but the caller, who is not told. One nobody would
- * be told of is not among them.
+ * kept, their only device's notifications off in its settings, or the kind
+ * turned off in this church; of one without an account, none of their
+ * family but the caller, who is not told. One nobody would be told of is
+ * not among them.
  *
  * By who may press 通知同工 for `data.serviceIds` (arrangedServices), of
  * anyone in the church: whoever arranges a duty may put anyone on it, on
@@ -59,15 +60,15 @@ export async function notificationsOff(deps: Deps, caller: Caller | null, data: 
 /**
  * Whether a push to [user] (a users doc) shows on a device of theirs. A
  * phone keeps its token when notifications are turned off in its settings,
- * and says so in `pushStatus`, one for all their devices: `denied` with
- * `tokenSaved` is a device whose token is kept, so with a single token it
- * is that one. Anything less certain (more tokens, no status, a status
- * from an older app or a device never registered) counts as reached.
+ * and says so in `pushStatus`, one for all their devices: off only when
+ * the one token left is of the device that said `denied`. Anything less
+ * certain (more tokens, no status, another device's, or an older app's,
+ * which does not say which) counts as reached.
  */
 function reached(user: DocumentSnapshot) {
-  const devices = devicesOf(user).length;
-  const deniedHere = user.get('pushStatus.permission') === 'denied' && user.get('pushStatus.tokenSaved') === true;
-  return devices > 1 || (devices === 1 && !deniedHere);
+  const devices = devicesOf(user);
+  if (devices.length !== 1) return devices.length > 1;
+  return user.get('pushStatus.permission') !== 'denied' || user.get('pushStatus.device') !== devices[0].device;
 }
 
 /** Of [uids], the members of church [cid] a push of 服事表異動 reaches (push.ts deliver, [reached]). */

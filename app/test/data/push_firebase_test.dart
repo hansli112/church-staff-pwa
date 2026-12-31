@@ -282,35 +282,50 @@ void main() {
       expect(db.statuses, hasLength(3));
     });
 
-    test("turned off in the phone's settings: says so, and that this device's token is still saved", () async {
+    test("turned off in the phone's settings: says which device, until it is on again", () async {
       messaging.status = AuthorizationStatus.denied;
       await push.refresh('mei');
+      await push.refresh('mei');
       await pumpEventQueue();
-      expect(db.tokens('mei'), hasLength(1));
+      expect(db.tokens('mei').keys, [push.deviceId], reason: 'its token is kept');
       expect(db.statuses, [
-        {'permission': 'denied', 'platform': 'android', 'tokenSaved': true},
+        {'permission': 'denied', 'platform': 'android', 'tokenSaved': false, 'device': push.deviceId},
       ]);
-      // And on again.
       messaging.status = AuthorizationStatus.authorized;
       await push.refresh('mei');
       await pumpEventQueue();
       expect(db.statuses.last, {'permission': 'granted', 'platform': 'android', 'tokenSaved': true});
+      // Merged into what is there: left behind, an older app's `denied` on
+      // another device would read as this one's.
+      expect(db.lastRaw['device'], isA<FieldValue>());
     });
 
-    test('turned off on a device whose token this account never had: says none is saved', () async {
+    test('an app from before it said which device: says so once updated, though nothing else changed', () async {
       messaging.status = AuthorizationStatus.denied;
-      await push.refresh('jun');
+      SharedPreferences.setMockInitialValues({
+        'push_device_id': push.deviceId,
+        'push_owner': 'mei',
+        'push_status_sent': 'mei|denied|android|false|',
+      });
+      final updated = FirebasePushService(
+        prefs: await SharedPreferences.getInstance(),
+        firestore: db,
+        messaging: messaging,
+      );
+      await updated.refresh('mei');
       await pumpEventQueue();
-      expect(db.statuses.single, {'permission': 'denied', 'platform': 'android', 'tokenSaved': false});
+      expect(db.statuses.single['device'], push.deviceId);
     });
 
-    test("signed out where it was turned off: its token is no longer said to be saved, of another device's", () async {
+    test('signed out where it was off, and another signed in: of the first, no token of this device is left', () async {
       messaging.status = AuthorizationStatus.denied;
       await push.refresh('mei');
-      await pumpEventQueue();
       await push.unregister('mei');
+      await push.refresh('jun');
+      await pumpEventQueue();
       expect(db.tokens('mei'), isEmpty);
-      expect(db.tokenSaved['mei'], isFalse);
+      expect(db.tokens('jun'), isEmpty);
+      expect(db.statuses, hasLength(2), reason: 'one each');
     });
 
     test('turning it on writes what the person chose', () async {
@@ -412,9 +427,6 @@ class _Firestore extends Fake implements FirebaseFirestore {
   /// What users/{uid}.pushStatus was set to, each time, without the time.
   final statuses = <Map<String, Object?>>[];
   Map<String, dynamic> lastRaw = {};
-
-  /// users/{uid}.pushStatus.tokenSaved as it stands.
-  final tokenSaved = <String, bool>{};
   var offline = false;
 
   /// Rules refusing every write.
@@ -450,7 +462,6 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
     final status = data['pushStatus'] as Map<String, dynamic>?;
     if (status != null) {
       db.lastRaw = status;
-      db.tokenSaved[uid] = status['tokenSaved'] as bool;
       db.statuses.add({...status}..removeWhere((k, v) => k == 'updatedAt' || v is FieldValue));
     }
     final fcm = data['fcm'] as Map?;
@@ -460,8 +471,7 @@ class _User extends Fake implements DocumentReference<Map<String, dynamic>> {
   @override
   Future<void> update(Map<Object, Object?> data) async {
     await db._sent();
-    if (data['pushStatus.tokenSaved'] case final bool saved) db.tokenSaved[uid] = saved;
-    for (final key in data.keys.where((k) => (k as String).startsWith('fcm.'))) {
+    for (final key in data.keys) {
       db._fcm[uid]?.remove((key as String).substring('fcm.'.length));
     }
   }
